@@ -132,8 +132,9 @@ const {
     }
   }
 
-  const phoenix = document.querySelector<HTMLImageElement>('[data-phoenix-easter-egg]');
-  if (phoenix) {
+  function initPhoenixEasterEgg(): void {
+    const phoenix = document.querySelector<HTMLImageElement>('[data-phoenix-easter-egg]');
+    if (!phoenix) return;
     let clicks = 0;
     let lastClick = 0;
     let flying = false;
@@ -151,4 +152,7 @@ const {
       });
     });
   }
+
+  // Also fires on the first load; the client router swaps in a new <img> on every visit.
+  document.addEventListener('astro:page-load', initPhoenixEasterEgg);
 </script>
