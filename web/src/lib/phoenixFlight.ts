@@ -86,7 +86,7 @@ function logoBox(image: HTMLImageElement): { x: number; y: number; scale: number
 export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
   const layers = await buildPhoenixLayers(image.currentSrc || image.src);
   if (!layers) return;
-  const { svg, lily, tailBits, phoenix } = layers;
+  const { svg, lily, tailBits, underbody, phoenix } = layers;
 
   // The overlay covers the window and uses its pixels; the layers are placed in it.
   svg.removeAttribute("viewBox");
@@ -101,15 +101,20 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
   });
   const ground = document.createElementNS(SVG_NS, 'g');
   ground.append(lily, tailBits);
+  // The part the lily hid flies along behind the lily, the rest in front of it.
+  const hiddenFlight = document.createElementNS(SVG_NS, 'g');
+  const hiddenBody = document.createElementNS(SVG_NS, 'g');
+  hiddenBody.append(underbody);
+  hiddenFlight.append(hiddenBody);
   const flight = document.createElementNS(SVG_NS, 'g');
   const body = document.createElementNS(SVG_NS, 'g');
   body.append(phoenix);
   flight.append(body);
-  svg.append(ground, flight);
+  svg.append(hiddenFlight, ground, flight);
   document.body.append(svg);
   image.style.visibility = 'hidden';
   try {
-    await animate(image, layers, ground, flight, body);
+    await animate(image, layers, ground, [flight, hiddenFlight], [body, hiddenBody]);
   } finally {
     image.style.visibility = '';
     svg.remove();
@@ -118,12 +123,11 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
 
 function animate(
   image: HTMLImageElement,
-  { tailBits, leftWing, rightWing }: PhoenixLayers,
+  { tailBits, underbody, leftWing, rightWing }: PhoenixLayers,
   ground: SVGGElement,
-  flight: SVGGElement,
-  body: SVGGElement,
+  flights: SVGGElement[],
+  bodies: SVGGElement[],
 ): Promise<void> {
-
   const centerX = LOGO_WIDTH / 2;
   const centerY = LOGO_HEIGHT * 0.4;
   return new Promise<void>((resolve, reject) => {
@@ -141,19 +145,22 @@ function animate(
       const box = logoBox(image);
       const place = `translate(${box.x} ${box.y}) scale(${box.scale})`;
       ground.setAttribute('transform', place);
-      tailBits.style.opacity = String(
-        time < TOTAL / 2 ? 1 - clamp01(time / FADE) : clamp01((time - TOTAL + FADE) / FADE),
-      );
+      // On the lily the bits of the tail show through it, in the air the legs and the belly.
+      const onLily = time < TOTAL / 2 ? 1 - clamp01(time / FADE) : clamp01((time - TOTAL + FADE) / FADE);
+      tailBits.style.opacity = String(onLily);
+      underbody.style.opacity = String(1 - onLily);
 
       const p = pose(time, box.rect);
       const beat = Math.sin((time / 1000) * BEATS * 2 * Math.PI);
       const angle = WING_ANGLE * beat * p.flap;
       const bob = -beat * 10 * p.flap;
-      flight.setAttribute('transform', `translate(${p.x} ${p.y}) ${place}`);
-      body.setAttribute(
-        'transform',
-        `translate(0 ${bob}) rotate(${p.tilt} ${centerX} ${centerY}) translate(${centerX} ${centerY}) scale(${p.scale}) translate(${-centerX} ${-centerY})`,
-      );
+      for (const flight of flights) flight.setAttribute('transform', `translate(${p.x} ${p.y}) ${place}`);
+      for (const body of bodies) {
+        body.setAttribute(
+          'transform',
+          `translate(0 ${bob}) rotate(${p.tilt} ${centerX} ${centerY}) translate(${centerX} ${centerY}) scale(${p.scale}) translate(${-centerX} ${-centerY})`,
+        );
+      }
       leftWing.setAttribute('transform', `rotate(${-angle} ${LEFT_SHOULDER.x} ${LEFT_SHOULDER.y})`);
       rightWing.setAttribute('transform', `rotate(${angle} ${RIGHT_SHOULDER.x} ${RIGHT_SHOULDER.y})`);
 
