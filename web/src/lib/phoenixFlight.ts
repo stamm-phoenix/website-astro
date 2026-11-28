@@ -1,6 +1,6 @@
 // Easter egg of the start page: the phoenix leaves its lily, flies once across the page
 // with beating wings and lands on the lily again.
-import { buildPhoenixLayers, LEFT_SHOULDER, RIGHT_SHOULDER } from './phoenixLayers';
+import { buildPhoenixLayers, LEFT_SHOULDER, RIGHT_SHOULDER, type PhoenixLayers } from './phoenixLayers';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LOGO_WIDTH = 1000;
@@ -86,7 +86,7 @@ function logoBox(image: HTMLImageElement): { x: number; y: number; scale: number
 export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
   const layers = await buildPhoenixLayers(image.currentSrc || image.src);
   if (!layers) return;
-  const { svg, lily, tailBits, phoenix, leftWing, rightWing } = layers;
+  const { svg, lily, tailBits, phoenix } = layers;
 
   // The overlay covers the window and uses its pixels; the layers are placed in it.
   svg.removeAttribute("viewBox");
@@ -108,12 +108,34 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
   svg.append(ground, flight);
   document.body.append(svg);
   image.style.visibility = 'hidden';
+  try {
+    await animate(image, layers, ground, flight, body);
+  } finally {
+    image.style.visibility = '';
+    svg.remove();
+  }
+}
+
+function animate(
+  image: HTMLImageElement,
+  { tailBits, leftWing, rightWing }: PhoenixLayers,
+  ground: SVGGElement,
+  flight: SVGGElement,
+  body: SVGGElement,
+): Promise<void> {
 
   const centerX = LOGO_WIDTH / 2;
   const centerY = LOGO_HEIGHT * 0.4;
-  await new Promise<void>((resolve) => {
+  return new Promise<void>((resolve, reject) => {
     let start: number | null = null;
     const frame = (now: number): void => {
+      try {
+        draw(now);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    const draw = (now: number): void => {
       start ??= now;
       const time = Math.min(now - start, TOTAL);
       const box = logoBox(image);
@@ -140,7 +162,4 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
     };
     requestAnimationFrame(frame);
   });
-
-  image.style.visibility = '';
-  svg.remove();
 }
