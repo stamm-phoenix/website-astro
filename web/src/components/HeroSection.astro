@@ -75,62 +75,6 @@ const {
   // Easter egg: clicking the phoenix several times in a row lets it fly across the page.
   const CLICKS_NEEDED = 7;
   const MAX_PAUSE_MS = 800;
-  const FLIGHT_MS = 2800;
-
-  async function fly(phoenix: HTMLImageElement): Promise<void> {
-    const rect = phoenix.getBoundingClientRect();
-    const clone = phoenix.cloneNode() as HTMLImageElement;
-    clone.removeAttribute('data-phoenix-easter-egg');
-    Object.assign(clone.style, {
-      position: 'fixed',
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      margin: '0',
-      zIndex: '1000',
-      pointerEvents: 'none',
-    });
-    document.body.append(clone);
-    phoenix.style.visibility = 'hidden';
-
-    // Up and out to the right in a wavy line, flapping on the way.
-    const distanceX = window.innerWidth - rect.left + rect.width * 0.2;
-    const distanceY = rect.top + rect.height;
-    const steps = 48;
-    const keyframes: Keyframe[] = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const crouch = t < 0.1 ? Math.sin((t / 0.1) * Math.PI) * 12 : 0;
-      const x = distanceX * t * t * (1.6 - 0.6 * t);
-      const y = -distanceY * t + Math.sin(t * Math.PI * 5) * 24 * (1 - t) + crouch;
-      const flap = 1 + Math.sin(t * Math.PI * 14) * 0.1;
-      const scale = 1 - 0.45 * t;
-      const tilt = Math.sin(t * Math.PI * 5) * 8 + 12 * t;
-      keyframes.push({
-        transform: `translate(${x}px, ${y}px) rotate(${tilt}deg) scale(${scale}, ${scale * flap})`,
-      });
-    }
-
-    try {
-      await clone.animate(keyframes, { duration: FLIGHT_MS, easing: 'ease-in' }).finished;
-    } catch {
-      // Cancelled animation: just put the phoenix back.
-    }
-    clone.remove();
-    phoenix.style.visibility = '';
-    try {
-      await phoenix.animate(
-        [
-          { opacity: 0, transform: 'scale(0.6)' },
-          { opacity: 1, transform: 'scale(1)' },
-        ],
-        { duration: 600, easing: 'ease-out' }
-      ).finished;
-    } catch {
-      // Cancelled animation: the phoenix is visible anyway.
-    }
-  }
 
   function initPhoenixEasterEgg(): void {
     const phoenix = document.querySelector<HTMLImageElement>('[data-phoenix-easter-egg]');
@@ -147,9 +91,15 @@ const {
       clicks = 0;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       flying = true;
-      void fly(phoenix).finally(() => {
-        flying = false;
-      });
+      import('../lib/phoenixFlight')
+        .then(({ flyPhoenix }) => flyPhoenix(phoenix))
+        .catch(() => {
+          // An easter egg that cannot load just does nothing.
+          phoenix.style.visibility = '';
+        })
+        .finally(() => {
+          flying = false;
+        });
     });
   }
 
