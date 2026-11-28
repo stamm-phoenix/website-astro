@@ -28,6 +28,18 @@ const MAX_TAIL_BIT = 150;
 /** Where the tail lay over the lily: filled with the tail's shape in yellow once it is gone. */
 const TAIL_COLOR = '#bf0d3e';
 const LILY_PATCH_AREA = '493,931 560,850 620,830 746,812 733,849 650,900 600,953 516,948';
+/** The body behind the lily, continued along its lower edge, and the legs with their claws. */
+const UNDERBODY = '533,527 470,573 400,617 350,646 305,686 280,660 380,560 470,518 520,498';
+const LEGS = [
+  'M463 579 L470 632 L450 690',
+  'M397 621 L400 667 L378 720',
+];
+const CLAWS = [
+  'M450 690 Q438 708 428 722 M450 690 Q452 712 446 734 M450 690 Q466 704 474 720',
+  'M378 720 Q366 738 356 750 M378 720 Q380 742 374 762 M378 720 Q394 734 402 748',
+];
+/** Above this line the body was cut off at the lily; below it the tail lies over the lily. */
+const BODY_CUT_BOTTOM = 700;
 /** The gap between the two parts of the lily's foot. */
 const LILY_SEAM = '572,903 583,903 583,948 572,948';
 
@@ -36,6 +48,8 @@ export interface PhoenixLayers {
   lily: SVGGElement;
   /** Bits of the tail that showed through the lily: fade out when the phoenix starts. */
   tailBits: SVGGElement;
+  /** The part of the body the lily hid, with legs and claws: drawn behind the lily. */
+  underbody: SVGGElement;
   phoenix: SVGGElement;
   leftWing: SVGGElement;
   rightWing: SVGGElement;
@@ -193,7 +207,7 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   if (lilyParts.size === 0) return null;
 
   const defs = createElement('defs');
-  defs.append(outlineFilter(`${prefix}-outline`, 5), outlineFilter(`${prefix}-edge`, 3));
+  defs.append(outlineFilter(`${prefix}-outline`, 3), outlineFilter(`${prefix}-edge`, 3));
   const clip = (name: string, points: string): string => {
     const clipPath = createElement('clipPath', { id: `${prefix}-${name}` });
     clipPath.append(createElement('polygon', { points }));
@@ -231,19 +245,19 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
 
   // Phoenix without the lily: its own outline behind the original drawing.
   const phoenixArt = createElement('g', { id: `${prefix}-art` });
-  const silhouette = createElement('g', { filter: `url(#${prefix}-edge)` });
+  // Its outline is drawn anew, except where the body was cut off at the lily.
+  const silhouette = createElement('g', { filter: `url(#${prefix}-edge)`, mask: `url(#${prefix}-nocut)` });
   for (const shape of shapes) {
     const left = [...(lilyParts.get(shape) ?? []), ...(tailBits.get(shape) ?? [])];
     const rest = left.length > 0 ? shape.subpaths.filter((d) => !left.includes(d)) : undefined;
     if (rest && rest.length === 0) continue;
     const copy = copyShape(shape, rest);
+    // The outline also runs around the lily, the fine edge lines along the cut of the body: hide them there.
     if (isOutline(shape.element)) copy.setAttribute('mask', `url(#${prefix}-nolily)`);
+    else if (shape.element.closest('g')) copy.setAttribute('mask', `url(#${prefix}-nocut)`);
     phoenixArt.append(copy);
     if (!isOutline(shape.element) && !shape.element.closest('g')) silhouette.append(copyShape(shape, rest));
   }
-  // The logo's outline also runs around the lily: hide it there.
-  const noLily = createElement('mask', { id: `${prefix}-nolily`, maskUnits: 'userSpaceOnUse', x: '-50', y: '-50', width: '1100', height: '1150' });
-  noLily.append(createElement('rect', { x: '-50', y: '-50', width: '1100', height: '1150', fill: '#fff' }));
   const hole = (parts: Map<Shape, string[]>, width: number): SVGGElement => {
     const group = createElement('g', { fill: '#000', stroke: '#000', 'stroke-width': String(width) });
     for (const [shape, subpaths] of parts) {
@@ -251,8 +265,14 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
     }
     return group;
   };
-  noLily.append(hole(lilyParts, 18), hole(tailBits, 26));
-  defs.append(noLily);
+  const mask = (name: string, bottom: number): SVGMaskElement => {
+    const element = createElement('mask', { id: `${prefix}-${name}`, maskUnits: 'userSpaceOnUse', x: '-50', y: '-50', width: '1100', height: '1150' });
+    const holes = createElement('svg', { x: '-50', y: '-50', width: '1100', height: String(bottom + 50), viewBox: `-50 -50 1100 ${bottom + 50}` });
+    holes.append(hole(lilyParts, 18), hole(tailBits, 26));
+    element.append(createElement('rect', { x: '-50', y: '-50', width: '1100', height: '1150', fill: '#fff' }), holes);
+    return element;
+  };
+  defs.append(mask('nolily', 1100), mask('nocut', BODY_CUT_BOTTOM));
   const art = createElement('g', { id: `${prefix}-whole` });
   art.append(silhouette, phoenixArt);
   defs.append(art);
@@ -270,6 +290,21 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   const body = use(`url(#${prefix}-body)`);
   const phoenix = createElement('g');
   phoenix.append(leftWing, rightWing, body);
-  svg.append(lily, tailBitsLayer, phoenix);
-  return { svg, lily, tailBits: tailBitsLayer, phoenix, leftWing, rightWing };
+  const underbody = createElement('g', { filter: `url(#${prefix}-edge)` });
+  underbody.append(createElement('polygon', { points: UNDERBODY, fill: TAIL_COLOR }));
+  const strokes = (paths: string[], width: string): SVGGElement => {
+    const group = createElement('g', {
+      fill: 'none',
+      stroke: LILY_YELLOW[0],
+      'stroke-width': width,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    });
+    for (const d of paths) group.append(createElement('path', { d }));
+    return group;
+  };
+  underbody.append(strokes(LEGS, '15'), strokes(CLAWS, '8'));
+
+  svg.append(underbody, lily, tailBitsLayer, phoenix);
+  return { svg, lily, tailBits: tailBitsLayer, underbody, phoenix, leftWing, rightWing };
 }
