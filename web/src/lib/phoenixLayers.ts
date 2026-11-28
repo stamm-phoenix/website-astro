@@ -3,7 +3,13 @@
 // Built in the browser from /Logo_Phoenix_Neu_Vector.svg, so no derived image is committed.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const VIEW_BOX = '0 0 1000 1053';
+/** What the served logo must look like for the layers to fit (checked in test/phoenix-logo.test.ts). */
+export const PHOENIX_LOGO = {
+  viewBox: '0 0 1000 1053',
+  shapes: 31,
+  colors: ['#fedd00', '#7f6f00', '#bf0d3e'],
+} as const;
+const VIEW_BOX = PHOENIX_LOGO.viewBox;
 const LILY_YELLOW = ['#fedd00', '#7f6f00'];
 /** The lily in the logo's coordinates; yellow shapes centred in it belong to the lily. */
 const LILY_BOX = { x1: 330, y1: 515, x2: 775, y2: 975 };
@@ -139,12 +145,21 @@ export async function buildPhoenixLayers(src: string): Promise<PhoenixLayers | n
   const source = new DOMParser().parseFromString(await response.text(), 'image/svg+xml').documentElement;
   if (source.getAttribute('viewBox') !== VIEW_BOX) return null;
   const elements = [...source.querySelectorAll('path, circle')].filter((e) => !e.closest('clipPath'));
-  if (elements.length !== 31) return null;
+  if (elements.length !== PHOENIX_LOGO.shapes) return null;
 
   const prefix = `phoenix-egg-${Math.random().toString(36).slice(2)}`;
   const svg = createElement('svg', { viewBox: VIEW_BOX, 'aria-hidden': 'true' });
   svg.style.cssText = 'position:absolute;width:0;height:0;overflow:visible';
   document.body.append(svg);
+  try {
+    return buildLayers(svg, elements, prefix);
+  } finally {
+    // Measuring needs the document; the caller puts the layers in place itself.
+    svg.remove();
+  }
+}
+
+function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): PhoenixLayers | null {
   const measure = createElement('path');
   svg.append(measure);
 
@@ -175,10 +190,7 @@ export async function buildPhoenixLayers(src: string): Promise<PhoenixLayers | n
     if (bits.length > 0) tailBits.set(shape, bits);
   }
   measure.remove();
-  if (lilyParts.size === 0) {
-    svg.remove();
-    return null;
-  }
+  if (lilyParts.size === 0) return null;
 
   const defs = createElement('defs');
   defs.append(outlineFilter(`${prefix}-outline`, 5), outlineFilter(`${prefix}-edge`, 3));
@@ -259,6 +271,5 @@ export async function buildPhoenixLayers(src: string): Promise<PhoenixLayers | n
   const phoenix = createElement('g');
   phoenix.append(leftWing, rightWing, body);
   svg.append(lily, tailBitsLayer, phoenix);
-  svg.remove();
   return { svg, lily, tailBits: tailBitsLayer, phoenix, leftWing, rightWing };
 }
