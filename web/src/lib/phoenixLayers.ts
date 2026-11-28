@@ -28,16 +28,14 @@ const MAX_TAIL_BIT = 150;
 /** Where the tail lay over the lily: filled with the tail's shape in yellow once it is gone. */
 const TAIL_COLOR = '#bf0d3e';
 const LILY_PATCH_AREA = '493,931 560,850 620,830 746,812 733,849 650,900 600,953 516,948';
-/** The body behind the lily, continued along its lower edge, and the legs with their claws. */
+/** The body behind the lily, continued along its lower edge down to the tail. */
 const UNDERBODY = '533,527 470,573 400,617 350,646 305,686 280,660 380,560 470,518 520,498';
-const LEGS = [
-  'M463 579 L470 632 L450 690',
-  'M397 621 L400 667 L378 720',
-];
-const CLAWS = [
-  'M450 690 Q443 700 436 707 M450 690 Q451 702 448 713 M450 690 Q459 698 464 706',
-  'M378 720 Q371 730 364 737 M378 720 Q379 732 376 743 M378 720 Q387 728 392 736',
-];
+/** Below the new lower edge of the body: what is left of its cut at the lily is trimmed away. */
+const BODY_TRIM = '533,527 560,590 560,660 330,660 350,646 400,617 470,573';
+/** A short black line in the body that ended at the lily: painted over, so the body runs on smoothly. */
+const BODY_LINE = 'M448 564 L431 594';
+/** The gap above the left petal: the bits of the tail in it would hang loose below the body in flight. */
+const GAP_BITS_BOX = { x1: 340, y1: 620, x2: 430, y2: 700 };
 /** The thin strand of the tail that runs behind the lily, from the loop on the left to the feather on the right. */
 const TAIL_STRAND = 'M300 828 C380 830 430 812 466 790 S600 700 752 666';
 /** The lily is symmetric about this line; its right half is drawn as the mirror of the left one. */
@@ -52,8 +50,8 @@ export interface PhoenixLayers {
   lily: SVGGElement;
   /** What the lily hid of the body and the tail: flies behind the lily. */
   underbody: SVGGElement;
-  /** Legs and claws, also behind the lily: shown once the phoenix is in the air. */
-  legs: SVGGElement;
+  /** Bits of the tail in the gap above the left petal: stay with the lily and fade out. */
+  gapBits: SVGGElement;
   phoenix: SVGGElement;
   leftWing: SVGGElement;
   rightWing: SVGGElement;
@@ -118,6 +116,17 @@ function copyShape(shape: Shape, subpaths?: string[]): Element {
   }
   if (subpaths) copy.setAttribute('d', subpaths.join(''));
   return copy;
+}
+
+/** A line in the red of the phoenix with round ends. */
+function redLine(d: string, width: number): SVGPathElement {
+  return createElement('path', {
+    d,
+    fill: 'none',
+    stroke: TAIL_COLOR,
+    'stroke-width': String(width),
+    'stroke-linecap': 'round',
+  });
 }
 
 function isOutline(element: Element): boolean {
@@ -198,11 +207,13 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   }
   // Small bits of the phoenix inside the lily: the tail where it shows through.
   const tailBits = new Map<Shape, string[]>();
+  const boxes = new Map<string, DOMRect>();
   for (const shape of shapes) {
     if (isLilyYellow(shape) || isOutline(shape.element)) continue;
     const bits = shape.subpaths.filter((d) => {
       measure.setAttribute('d', d);
       const box = measure.getBBox();
+      boxes.set(d, box);
       return inside(box, TAIL_BITS_BOX) && box.width < MAX_TAIL_BIT && box.height < MAX_TAIL_BIT;
     });
     if (bits.length > 0) tailBits.set(shape, bits);
@@ -224,7 +235,7 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   bodyClipPath.append(
     createElement('path', {
       'clip-rule': 'evenodd',
-      d: `M-50-50H1050V1100H-50Z M${LEFT_WING.replaceAll(' ', 'L')}Z M${RIGHT_WING.replaceAll(' ', 'L')}Z`,
+      d: `M-50-50H1050V1100H-50Z ${[LEFT_WING, RIGHT_WING, BODY_TRIM].map((points) => `M${points.replaceAll(' ', 'L')}Z`).join(' ')}`,
     }),
   );
   defs.append(bodyClipPath);
@@ -289,7 +300,9 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   };
   defs.append(mask('nolily', 1100), mask('nocut', BODY_CUT_BOTTOM));
   const art = createElement('g', { id: `${prefix}-whole` });
-  art.append(silhouette, phoenixArt);
+  const bodyLine = redLine(BODY_LINE, 12);
+  bodyLine.setAttribute('mask', `url(#${prefix}-nocut)`);
+  art.append(silhouette, phoenixArt, bodyLine);
   defs.append(art);
   svg.append(defs);
 
@@ -305,26 +318,18 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   const body = use(`url(#${prefix}-body)`);
   const phoenix = createElement('g');
   phoenix.append(leftWing, rightWing, body);
-  const strokes = (paths: string[], width: string, color = LILY_YELLOW[0]): SVGGElement => {
-    const group = createElement('g', {
-      fill: 'none',
-      stroke: color,
-      'stroke-width': width,
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-    });
-    for (const d of paths) group.append(createElement('path', { d }));
-    return group;
-  };
   const underbody = createElement('g', { filter: `url(#${prefix}-edge)` });
-  underbody.append(createElement('polygon', { points: UNDERBODY, fill: TAIL_COLOR }), strokes([TAIL_STRAND], '23', TAIL_COLOR));
+  underbody.append(createElement('polygon', { points: UNDERBODY, fill: TAIL_COLOR }), redLine(TAIL_STRAND, 23));
+  const gapBits = createElement('g', { filter: `url(#${prefix}-edge)` });
   for (const [shape, subpaths] of tailBits) {
     // Only the shapes: their fine edge lines would cross the strand.
-    if (!shape.element.closest('g')) underbody.append(copyShape(shape, subpaths));
+    if (shape.element.closest('g')) continue;
+    for (const d of subpaths) {
+      const box = boxes.get(d);
+      (box && inside(box, GAP_BITS_BOX) ? gapBits : underbody).append(copyShape(shape, [d]));
+    }
   }
-  const legs = createElement('g', { filter: `url(#${prefix}-edge)` });
-  legs.append(strokes(LEGS, '15'), strokes(CLAWS, '8'));
 
-  svg.append(legs, underbody, lily, phoenix);
-  return { svg, lily, underbody, legs, phoenix, leftWing, rightWing };
+  svg.append(underbody, lily, gapBits, phoenix);
+  return { svg, lily, underbody, gapBits, phoenix, leftWing, rightWing };
 }
