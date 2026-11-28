@@ -86,7 +86,7 @@ function logoBox(image: HTMLImageElement): { x: number; y: number; scale: number
 export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
   const layers = await buildPhoenixLayers(image.currentSrc || image.src);
   if (!layers) return;
-  const { svg, lily, tailBits, underbody, phoenix } = layers;
+  const { svg, lily, underbody, legs, phoenix } = layers;
 
   // The overlay covers the window and uses its pixels; the layers are placed in it.
   svg.removeAttribute("viewBox");
@@ -100,11 +100,11 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
     zIndex: '1000',
   });
   const ground = document.createElementNS(SVG_NS, 'g');
-  ground.append(lily, tailBits);
+  ground.append(lily);
   // The part the lily hid flies along behind the lily, the rest in front of it.
   const hiddenFlight = document.createElementNS(SVG_NS, 'g');
   const hiddenBody = document.createElementNS(SVG_NS, 'g');
-  hiddenBody.append(underbody);
+  hiddenBody.append(legs, underbody);
   hiddenFlight.append(hiddenBody);
   const flight = document.createElementNS(SVG_NS, 'g');
   const body = document.createElementNS(SVG_NS, 'g');
@@ -123,7 +123,7 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
 
 function animate(
   image: HTMLImageElement,
-  { tailBits, underbody, leftWing, rightWing }: PhoenixLayers,
+  { legs, leftWing, rightWing }: PhoenixLayers,
   ground: SVGGElement,
   flights: SVGGElement[],
   bodies: SVGGElement[],
@@ -145,10 +145,9 @@ function animate(
       const box = logoBox(image);
       const place = `translate(${box.x} ${box.y}) scale(${box.scale})`;
       ground.setAttribute('transform', place);
-      // On the lily the bits of the tail show through it, in the air the legs and the belly.
+      // The legs would show through the gaps of the lily: only in the air.
       const onLily = time < TOTAL / 2 ? 1 - clamp01(time / FADE) : clamp01((time - TOTAL + FADE) / FADE);
-      tailBits.style.opacity = String(onLily);
-      underbody.style.opacity = String(1 - onLily);
+      legs.style.opacity = String(1 - onLily);
 
       const p = pose(time, box.rect);
       const beat = Math.sin((time / 1000) * BEATS * 2 * Math.PI);
