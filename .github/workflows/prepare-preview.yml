@@ -3,7 +3,7 @@ on:
   workflow_call:
     outputs:
       prepared:
-        description: Whether this open PR still points at the tested commit
+        description: Whether this open PR asks for a preview and still points at the tested commit
         value: ${{ jobs.database.outputs.prepared }}
 permissions:
   id-token: write
@@ -24,20 +24,28 @@ jobs:
     outputs:
       prepared: ${{ steps.current.outputs.prepared }}
     steps:
-      - name: Skip closed or outdated pull requests
+      # Previews only on request: the label "preview", for PRs of people and of bots such as the
+      # Claude remote manager alike. Read from the PR, not from the event: a re-run started by
+      # preview-request.yml keeps the payload from before the label was set. Dependabot PRs get
+      # none, because their runs get no secrets and no OIDC token.
+      - name: Skip closed, outdated or unrequested pull requests
         id: current
         uses: actions/github-script@v9
         with:
           script: |
             const expected = context.payload.pull_request;
-            if (!expected || expected.head.repo.full_name !== context.repo.owner + '/' + context.repo.repo || expected.user.type === 'Bot') {
+            if (!expected || expected.head.repo.full_name !== context.repo.owner + '/' + context.repo.repo) {
               core.setOutput('prepared', 'false');
               return;
             }
             const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: expected.number });
+            const requested = pr.labels.some((label) => label.name === 'preview');
             const current = pr.state === 'open' && pr.head.sha === expected.head.sha;
-            core.setOutput('prepared', String(current));
-            if (!current) core.notice('Not preparing a closed or outdated pull request.');
+            const prepared = requested && current && pr.user.login !== 'dependabot[bot]';
+            core.setOutput('prepared', String(prepared));
+            if (!requested) core.notice('No preview: set the label "preview" on the pull request to get one.');
+            else if (!current) core.notice('Not preparing a closed or outdated pull request.');
+            else if (!prepared) core.notice('Dependabot pull requests get no preview.');
       - uses: actions/checkout@v7
         if: steps.current.outputs.prepared == 'true'
       - uses: oven-sh/setup-bun@v2

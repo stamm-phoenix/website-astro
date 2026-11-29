@@ -388,9 +388,10 @@ Variable Pflicht, der Job „Check API tests“ startet dafür einen SQL-Server-
 
 Jede PR-Preview hat eine eigene Datenbank `website-pr-<Nummer>` auf dem eigenen logischen Server
 `stamm-phoenix-previews` (`CONFIG.database.previewServer`) und einen Blob-Container `pr-<Nummer>` im Storage-Konto `stammphoenixpreviews`, mit erfundenen Testdaten
-statt der echten Daten. PRs von Bots (z. B. Dependabot) und aus Forks bekommen keine Preview.
+statt der echten Daten. Eine Preview gibt es nur auf Anfrage mit dem Label `preview` am PR, auch für PRs von
+Bots wie dem Claude Remote Manager; Dependabot-PRs und PRs aus Forks bekommen keine (`docs/ci.md`).
 
-- **PR geöffnet oder aktualisiert:** Der Deploy-Job legt die Datenbank an, falls es sie noch
+- **PR mit Label `preview` geöffnet, aktualisiert oder neu markiert:** Der Deploy-Job legt die Datenbank an, falls es sie noch
   nicht gibt (Stufe *Basic*, lokale Sicherungen), wendet alle Migrationen an, gibt der Website
   Lese- und Schreibrechte und füllt eine neue Datenbank mit Testdaten
   (`scripts/nikolaus-testdata.ts`: Familien in allen Terminen, etwa 30 Helfende; dazu die
