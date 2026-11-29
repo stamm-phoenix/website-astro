@@ -374,9 +374,11 @@ jobs:
           exit 1
   prepare-preview:
     # Prepares the isolated PR database while the website and API build; Deploy preview needs it.
-    # Skipped with the plan (documentation only), which skips Deploy preview too.
+    # Skipped with the plan (documentation only), which skips Deploy preview too. Runs on every
+    # other PR of this repository, but prepares only PRs with the label "preview" (read in the
+    # job, see prepare-preview.yml); preview-request.yml re-runs it when the label comes later.
     needs: plan
-    if: needs.plan.outputs.preview == 'true' && github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot'
+    if: needs.plan.outputs.preview == 'true' && github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     uses: ./.github/workflows/prepare-preview.yml
     permissions:
       id-token: write
@@ -387,9 +389,10 @@ jobs:
     # The PR preview waits only for the website build, the API package and its database, not
     # for the tests (#565): agents and reviewers need it early, and the checks on the PR still
     # show a red test. Build and Browser tests never depend on it.
-    # PRs from forks get neither secrets nor OIDC tokens and PRs opened by bots (Dependabot) get
-    # no preview; prepare-preview is skipped for both, which skips this job. Close Pull Request
-    # still runs for them and removes any leftovers.
+    # Only on request: PRs without the label "preview", PRs from forks (neither secrets nor OIDC
+    # tokens) and Dependabot PRs get no preview; prepare-preview reports them as not prepared or
+    # is skipped, which skips this job. Close Pull Request still runs for them and removes any
+    # leftovers.
     needs: [build-web, api-static, prepare-preview]
     if: github.event_name == 'pull_request' && needs.prepare-preview.outputs.prepared == 'true'
     runs-on: ubuntu-24.04

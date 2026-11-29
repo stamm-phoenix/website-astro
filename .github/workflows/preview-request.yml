@@ -1,0 +1,104 @@
+name: Request preview
+# PR previews are built only on request: the label "preview" on a PR, also on PRs opened by bots
+# such as the Claude remote manager (Dependabot excepted). Prepare preview database in the main
+# workflow reads the label from the PR, so every later push of a PR with the label deploys its
+# preview on its own. This workflow covers the run of the current commit that passed that step
+# without the label: it waits for that run to finish and re-runs prepare-preview, which re-runs
+# Deploy preview with the build of that run. When the run's artifacts (kept for one day) are gone,
+# it re-runs the whole run instead. The label stays; removing it stops further previews, the
+# existing one goes when the PR closes. A file of its own: in the main workflow a labeled event
+# would report its required checks as skipped on the PR's commit.
+on:
+  pull_request:
+    types: [labeled]
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  request:
+    # PRs from forks get no OIDC token and have no preview
+    if: github.event.label.name == 'preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    name: Request preview
+    # Setting the label again replaces a waiting request of the same PR
+    concurrency:
+      group: preview-request-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      # Re-running jobs of the main workflow
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Deploy the preview of the current commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WORKFLOW: azure-static-web-apps-zealous-water-04f606303.yml
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          pr="$(gh api "$api/pulls/$PR_NUMBER" --jq '"\(.state) \(.head.sha) \(.user.login)"')"
+          read -r state head author <<< "$pr"
+          if [ "$state" != open ]; then
+            echo "::notice::The pull request is $state."
+            exit 0
+          fi
+          if [ "$author" = 'dependabot[bot]' ]; then
+            echo "::notice::Dependabot pull requests get no preview (no secrets, no OIDC token)."
+            exit 0
+          fi
+
+          while :; do
+            run="$(gh api "$api/actions/workflows/$WORKFLOW/runs?head_sha=$head&event=pull_request&per_page=1" \
+              --jq '.workflow_runs[0] // empty | "\(.id) \(.status)"')"
+            if [ -z "$run" ]; then
+              echo "::notice::No run for $head yet; its Prepare preview database will see the label."
+              exit 0
+            fi
+            read -r id status <<< "$run"
+            [ "$status" = completed ] && break
+            # A database step that has not started yet reads the label itself
+            prepare="$(gh api "$api/actions/runs/$id/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name | startswith("prepare-preview"))][0].status // "pending"')"
+            case "$prepare" in
+              queued | waiting | pending | requested)
+                echo "::notice::Run $id has not prepared its preview yet and will see the label."
+                exit 0
+                ;;
+            esac
+            echo "Waiting for run $id ($status) …"
+            sleep 30
+          done
+
+          # The PR may have moved on while waiting; the run of the new commit sees the label
+          current="$(gh api "$api/pulls/$PR_NUMBER" --jq '"\(.state) \(.head.sha)"')"
+          if [ "$current" != "open $head" ]; then
+            echo "::notice::The pull request was closed or moved on; nothing to re-run."
+            exit 0
+          fi
+
+          jobs="$(gh api "$api/actions/runs/$id/jobs?per_page=100")"
+          deploy="$(jq -r '[.jobs[] | select(.name == "Deploy preview")][0].conclusion // ""' <<< "$jobs")"
+          prepare_id="$(jq -r '[.jobs[] | select(.name | startswith("prepare-preview"))][0] | select(.conclusion != "skipped") | .id // ""' <<< "$jobs")"
+          if [ "$deploy" = success ]; then
+            echo "::notice::Run $id already deployed the preview."
+            exit 0
+          fi
+          if [ -z "$prepare_id" ]; then
+            echo "::notice::Run $id builds no preview for this change (documentation only, or the plan failed)."
+            exit 0
+          fi
+
+          # Deploy preview needs the website build and the API package of that run
+          artifacts="$(gh api "$api/actions/runs/$id/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not) | .name] | any(. == "dist") and any(. == "swa-api")')"
+          if [ "$artifacts" = true ]; then
+            echo "Re-running the preview jobs of run $id"
+            gh api -X POST "$api/actions/jobs/$prepare_id/rerun" --silent
+          else
+            echo "The build of run $id has expired; re-running the whole run"
+            gh api -X POST "$api/actions/runs/$id/rerun" --silent
+          fi
+          echo "::notice::Preview requested: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"

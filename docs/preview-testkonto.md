@@ -43,7 +43,7 @@ Nicht in den Chat einfügen und nicht ins Repo schreiben. Eine neue Session übe
 
 ## Benutzen
 
-Die Adresse der Preview steht im Kommentar „Your stage site is ready!“ am PR (die Region im Hostnamen ändert sich, deshalb nimmt das Skript keine PR-Nummer).
+Eine Preview gibt es nur, wenn der PR das Label `preview` hat (Claude Code kann es nicht selbst setzen und bittet darum). Die Adresse der Preview steht im Kommentar „Your stage site is ready!“ am PR (die Region im Hostnamen ändert sich, deshalb nimmt das Skript keine PR-Nummer).
 
 ```bash
 cd web
