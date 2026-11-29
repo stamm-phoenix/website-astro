@@ -43,9 +43,9 @@ jobs:
             const current = pr.state === 'open' && pr.head.sha === expected.head.sha;
             const prepared = requested && current && pr.user.login !== 'dependabot[bot]';
             core.setOutput('prepared', String(prepared));
-            if (!requested) core.notice('No preview: set the label "preview" on the pull request to get one.');
+            if (pr.user.login === 'dependabot[bot]') core.notice('Dependabot pull requests get no preview.');
             else if (!current) core.notice('Not preparing a closed or outdated pull request.');
-            else if (!prepared) core.notice('Dependabot pull requests get no preview.');
+            else if (!requested) core.notice('No preview: set the label "preview" on the pull request to get one.');
       - uses: actions/checkout@v7
         if: steps.current.outputs.prepared == 'true'
       - uses: oven-sh/setup-bun@v2
