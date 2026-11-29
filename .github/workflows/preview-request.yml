@@ -91,7 +91,15 @@ jobs:
             exit 0
           fi
 
-          # Deploy preview needs the website build and the API package of that run
+          # Deploy preview needs the website build and the API package of that run. A failed or
+          # cancelled build would fail again on a re-run; a push with a fix brings the preview.
+          for job in "Build website" "api / Check API static"; do
+            result="$(jq -r --arg name "$job" '[.jobs[] | select(.name == $name)][0].conclusion // "missing"' <<< "$jobs")"
+            if [ "$result" != success ]; then
+              echo "::warning::No preview: \"$job\" of run $id ended with $result. Push a fix; the label stays and its run deploys the preview."
+              exit 0
+            fi
+          done
           artifacts="$(gh api "$api/actions/runs/$id/artifacts?per_page=100" \
             --jq '[.artifacts[] | select(.expired | not) | .name] | any(. == "dist") and any(. == "swa-api")')"
           if [ "$artifacts" = true ]; then
