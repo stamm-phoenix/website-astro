@@ -1,6 +1,6 @@
 <script lang="ts">
   import { formatDateTime } from '../../lib/format';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
 
@@ -37,6 +37,12 @@
   const stale = $derived(versionConflict || (form !== null && etag !== data.etag));
   let errors = $state<Record<string, string>>({});
   let conflicts = $state<string[]>([]);
+  /** Whether the conflicts may be accepted („Trotzdem speichern“). */
+  let acceptable = $state(false);
+  /** Conflicts accepted with the last save, still to be cleared up in the other modules. */
+  let followUp = $state<string[]>([]);
+  /** The list of conflicts, shown below the form while the save button sticks to the top. */
+  let conflictBox = $state<HTMLElement | null>(null);
   let saving = $state(false);
   let nextKey = 0;
 
@@ -75,6 +81,7 @@
     };
     errors = {};
     conflicts = [];
+    acceptable = false;
   }
 
   function addDay(): void {
@@ -110,8 +117,17 @@
     return errors[`days.${sentIndex(day)}.${field}`];
   }
 
-  async function save(event: SubmitEvent): Promise<void> {
+  function save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
+    return submit([]);
+  }
+
+  /** Saves although bookings or plans no longer fit; they are cleared up afterwards. */
+  function saveAnyway(): Promise<void> {
+    return submit(conflicts);
+  }
+
+  async function submit(acceptConflicts: string[]): Promise<void> {
     if (!form || saving || stale) return;
     if (
       data.settings.staffActive &&
@@ -128,6 +144,8 @@
     saving = true;
     errors = {};
     conflicts = [];
+    acceptable = false;
+    followUp = [];
     onnotice(null, 'success');
     const sent = toSettings(form);
     // The staff switches and the maintenance mode work at once; everything else is baked
@@ -146,10 +164,12 @@
         {
           etag,
           settings: sent,
+          ...(acceptConflicts.length ? { acceptConflicts } : {}),
         }
       );
       store.data = view;
       fill(view);
+      followUp = acceptConflicts;
       void refreshNikolausStatus();
 
       onnotice(
@@ -160,9 +180,13 @@
       );
     } catch (error: unknown) {
       if (error instanceof ApiError) {
-        versionConflict = error.status === 409 && error.code !== 'SETTINGS_CONFLICT';
-        if (error.code === 'SETTINGS_CONFLICT' && error.fields?.conflicts) {
+        const settingsConflict =
+          error.code === 'SETTINGS_CONFLICT' || error.code === 'SETTINGS_BLOCKED';
+        versionConflict = error.status === 409 && !settingsConflict;
+        if (settingsConflict && error.fields?.conflicts) {
           conflicts = error.fields.conflicts.split('\n');
+          acceptable = error.code === 'SETTINGS_CONFLICT';
+          void tick().then(() => conflictBox?.scrollIntoView({ block: 'center' }));
         } else if (error.fields) {
           errors = error.fields;
         }
@@ -521,14 +545,69 @@
       </section>
 
       {#if conflicts.length}
-        <div class="border-l-2 border-danger py-1 pl-3 text-sm text-danger" role="alert">
+        <div
+          bind:this={conflictBox}
+          class="border-l-2 border-danger py-1 pl-3 text-sm text-danger"
+          role="alert"
+        >
           <p class="font-semibold">Nicht gespeichert: Das passt nicht zu vorhandenen Daten.</p>
           <ul class="mt-1 list-disc pl-5">
             {#each conflicts as conflict (conflict)}
               <li>{conflict}</li>
             {/each}
           </ul>
-          <p class="mt-1">Erst die Anmeldungen verlegen oder die Planung anpassen.</p>
+          {#if acceptable}
+            <p class="mt-1">
+              Du kannst trotzdem speichern. Danach verlegst du die Anmeldungen nach Absprache mit
+              den Familien und teilst Dispo und Helfende neu ein.
+            </p>
+            <div class="mt-3">
+              <ActionButton
+                variant="danger"
+                type="button"
+                disabled={saving || stale}
+                onclick={saveAnyway}
+              >
+                Trotzdem speichern
+              </ActionButton>
+            </div>
+          {:else}
+            <p class="mt-1">Erst die Anmeldungen verlegen oder die Planung anpassen.</p>
+          {/if}
+        </div>
+      {/if}
+
+      {#if followUp.length}
+        <div class="border-l-2 border-warning py-1 pl-3 text-sm" role="status">
+          <p class="font-semibold text-warning">Gespeichert. Das ist jetzt noch zu klären:</p>
+          <ul class="mt-1 list-disc pl-5 text-neutral-900">
+            {#each followUp as conflict (conflict)}
+              <li>{conflict}</li>
+            {/each}
+          </ul>
+          <ul class="mt-2 space-y-1">
+            <li>
+              <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus">
+                Anmeldungen verlegen
+              </a>
+            </li>
+            <li>
+              <a
+                class="font-semibold text-brand-800 underline"
+                href="/leitendenbereich/nikolaus-dispo"
+              >
+                Dispo neu planen
+              </a>
+            </li>
+            <li>
+              <a
+                class="font-semibold text-brand-800 underline"
+                href="/leitendenbereich/nikolaus-helfende"
+              >
+                Helfende neu einteilen
+              </a>
+            </li>
+          </ul>
         </div>
       {/if}
 

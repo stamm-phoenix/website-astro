@@ -3,7 +3,7 @@
   import EinteilungBoard from './nikolaus/EinteilungBoard.svelte';
   import { createPlanEditor } from '../lib/planEditor.svelte';
   import { untrack } from 'svelte';
-  import { ApiError, errorMessage, fetchApi, saveFile, sendApi } from '../lib/api';
+  import { errorMessage, saveFile, sendApi } from '../lib/api';
   import { confirmAction } from '../lib/confirm';
   import FilterTabs from './ui/FilterTabs.svelte';
   import ActionButton from './ui/ActionButton.svelte';
@@ -30,8 +30,10 @@
     StaffNikolausEinteilungRow,
     StaffNikolausHelper,
   } from '../lib/types/nikolausStaff';
-  import type { StaffNikolausSteuerung } from '../lib/types/nikolaus';
   import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
+  import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
+  import { strandedRows } from '../lib/nikolausEinteilungTeams';
+  import { applyTeamCount } from '../lib/nikolausTeamzahl';
   import {
     applyParked,
     countEinsaetze,
@@ -123,9 +125,15 @@
   /** Posts per person over all days, the kitchen included. */
   const einsaetze = $derived(countEinsaetze(result.assignments));
 
+  /** Saved posts whose team the Steuerung removed; the persons are free again. */
+  const stranded = $derived(strandedRows(data.rows, data.days));
+
   function fromRows(rows: StaffNikolausEinteilungRow[]): EinteilungAssignment[] {
+    // One post per person and day
+    const gone = new Set(stranded.map((row) => `${row.date}|${row.personId}`));
     return rows
       .filter((row) => row.team !== KITCHEN && personById.has(row.personId))
+      .filter((row) => !gone.has(`${row.date}|${row.personId}`))
       .map((row) => ({ ...row }));
   }
 
@@ -148,12 +156,20 @@
         };
       } else {
         teamAssignments = fromRows(current.rows);
+        // Persons of removed teams count as placed, so they are free instead of put aside
         parked = parkedFromRows(
           problem.persons,
           current.rows.filter((row) => personById.has(row.personId)),
           current.days.map((day) => day.date)
         );
-        dirty = false;
+        // Posts of removed teams are dropped; saving makes that the Einteilung
+        dirty = stranded.length > 0;
+        if (stranded.length > 0) {
+          editor.state.notice = {
+            text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',
+            kind: 'warning',
+          };
+        }
       }
     });
   });
@@ -223,7 +239,7 @@
       !(await confirmAction({
         title: `${teamsText(count)} am ${formatShortDate(date)} anbieten?`,
         message: fewer
-          ? `Bisher ${day.teams.length === 1 ? 'ist es' : 'sind es'} ${teamsText(day.teams.length)}. Familien können dann pro Termin nur noch ${visitsText(count)} buchen. Schon gebuchte Termine bleiben; passen sie nicht mehr, nennt dir die Steuerung die Termine.`
+          ? `Bisher ${day.teams.length === 1 ? 'ist es' : 'sind es'} ${teamsText(day.teams.length)}. Familien können dann pro Termin nur noch ${visitsText(count)} buchen. Schon gebuchte Termine bleiben; passen sie nicht mehr, verlegst du sie danach.`
           : `Bisher ${day.teams.length === 1 ? 'ist es' : 'sind es'} ${teamsText(day.teams.length)}. Familien können dann pro Termin ${visitsText(count)} buchen.`,
         confirmLabel: 'In die Steuerung übernehmen',
         tone: 'neutral',
@@ -235,24 +251,23 @@
     const planned = plannedDays.find((d) => d.date === date) ?? day;
     applying = date;
     editor.state.notice = null;
+    const shortDate = formatShortDate(date).replace(/\.$/, '');
     try {
-      const current = await fetchApi<StaffNikolausSteuerung>('/intern/nikolaus/steuerung');
-      // Someone may have removed the day meanwhile; then there is nothing to take over
-      if (!current.settings.days.some((d) => d.date === date)) {
+      const applied = await applyTeamCount(date, count, {
+        teams: teamsText(count),
+        day: shortDate,
+      });
+      if (applied.status !== 'saved') {
         editor.state.notice = {
-          text: `Den ${formatShortDate(date).replace(/\.$/, '')} gibt es in der Steuerung nicht mehr; die Teamzahl wurde nicht übernommen. Lade die Einteilung neu.`,
-          kind: 'error',
+          text: {
+            missing: `Den ${shortDate} gibt es in der Steuerung nicht mehr; die Teamzahl wurde nicht übernommen. Lade die Einteilung neu.`,
+            declined: `Die Teamzahl am ${shortDate} wurde nicht übernommen.`,
+            changed: `Inzwischen hat sich noch etwas geändert; die Teamzahl wurde nicht übernommen. Bitte noch einmal übernehmen.`,
+          }[applied.status],
+          kind: applied.status === 'declined' ? 'warning' : 'error',
         };
         return;
       }
-      const settings = {
-        ...current.settings,
-        days: current.settings.days.map((d) => (d.date === date ? { ...d, teams: count } : d)),
-      };
-      await sendApi('PUT', '/intern/pflege/nikolaus-steuerung', {
-        etag: current.etag,
-        settings,
-      });
       // The draft stays; the day now comes with the new teams
       trial = withoutTrial(date);
       keepDraft = true;
@@ -261,20 +276,15 @@
         days: data.days.map((d) => (d.date === date ? planned : d)),
       };
       editor.state.notice = {
-        text: `In der Steuerung ${count === 1 ? 'steht' : 'stehen'} jetzt ${teamsText(count)} am ${formatShortDate(date).replace(/\.$/, '')}.${dirty ? ' Die Einteilung ist noch nicht gespeichert.' : ''}`,
+        text: `In der Steuerung ${count === 1 ? 'steht' : 'stehen'} jetzt ${teamsText(count)} am ${shortDate}.${dirty ? ' Die Einteilung ist noch nicht gespeichert.' : ''}`,
         kind: dirty ? 'warning' : 'success',
       };
     } catch (error) {
-      const conflicts =
-        error instanceof ApiError && error.fields?.conflicts
-          ? ` ${error.fields.conflicts.split('\n').join(' · ')} – erst die Anmeldungen verlegen, die Dispo neu planen und die Einteilung speichern, dann noch einmal übernehmen.`
-          : '';
       editor.state.notice = {
-        text:
-          errorMessage(
-            error,
-            'Die Teamzahl wurde nicht übernommen. Die Einteilung ist unverändert. Bitte noch einmal versuchen.'
-          ) + conflicts,
+        text: errorMessage(
+          error,
+          'Die Teamzahl wurde nicht übernommen. Die Einteilung ist unverändert. Bitte noch einmal versuchen.'
+        ),
         kind: 'error',
       };
     } finally {
@@ -447,6 +457,8 @@
   </div>
 
   <StatusNotice message={editor.state.notice?.text ?? null} kind={editor.state.notice?.kind} />
+
+  <EinteilungWeggefallen rows={stranded} {name} />
 
   {#if data.persons.length === 0}
     <p class="surface p-6 text-sm text-neutral-800">Noch keine Helfenden eingetragen.</p>

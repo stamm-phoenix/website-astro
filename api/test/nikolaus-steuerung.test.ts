@@ -215,6 +215,94 @@ dbTest(
   }
 );
 
+dbTest(
+  'teams can be reduced under bookings and plans when the conflicts are accepted',
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW });
+    const [first] = getNikolausSlots(TEST_SETTINGS);
+    const a = await insertBooking(first.key);
+    await insertBooking(first.key);
+    await insertDispo(a.booking.id, '2026-12-06', { team: 'C' });
+    const helper = await insertHelper({
+      name: 'Anna',
+      availability: { '2026-12-06': ['Nikolaus'] },
+    });
+    await getDb()
+      .insertInto('nikolaus.assignment')
+      .values({
+        helper_id: Number(helper),
+        date: '2026-12-06',
+        team: 'C',
+        role: 'Nikolaus',
+        fixed: false,
+      })
+      .execute();
+    const { etag } = await loadNikolausSettings();
+    const fewerTeams = settings({
+      days: [
+        { ...TEST_SETTINGS.days[0], teams: 1 },
+        { ...TEST_SETTINGS.days[1], teams: 2 },
+      ],
+    });
+
+    let shown: string[] = [];
+    await assert.rejects(saveNikolausSettings(fewerTeams, etag, 'staff', NOW), (error: unknown) => {
+      assert.equal((error as { acceptable: boolean }).acceptable, true);
+      shown = (error as { conflicts: string[] }).conflicts;
+      return true;
+    });
+    // Only the conflicts shown count; one less is not enough
+    await assert.rejects(
+      saveNikolausSettings(fewerTeams, etag, 'staff', NOW, { acceptConflicts: shown.slice(1) }),
+      /passen nicht/
+    );
+
+    const rebuilds = captureRebuilds(t);
+    const response = await NikolausSteuerungSave(
+      request('PUT', { etag, settings: fewerTeams, acceptConflicts: shown }),
+      context(t)
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(rebuilds, ['nikolaus']);
+    assert.deepEqual((await loadNikolausSettings()).settings.days, fewerTeams.days);
+    // Bookings and plans stay; the team moves them afterwards
+    assert.equal((await getDb().selectFrom('nikolaus.booking').selectAll().execute()).length, 2);
+    assert.equal(
+      (await getDb().selectFrom('nikolaus.dispo_visit').selectAll().execute()).length,
+      1
+    );
+    assert.equal((await getDb().selectFrom('nikolaus.assignment').selectAll().execute()).length, 1);
+    const [entry] = (body(response).log as { details: Record<string, unknown> }[]) ?? [];
+    assert.deepEqual(entry.details.acceptedConflicts, shown);
+  }
+);
+
+dbTest('a team that has checked off visits cannot be removed', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  const { booking } = await insertBooking('2026-12-06T17:00');
+  await insertDispo(booking.id, '2026-12-06', { team: 'C', visitedAt: NOW });
+  const { etag } = await loadNikolausSettings();
+  const fewerTeams = settings({
+    days: [TEST_SETTINGS.days[0], { ...TEST_SETTINGS.days[1], teams: 2 }],
+  });
+  const response = await NikolausSteuerungSave(
+    request('PUT', { etag, settings: fewerTeams, acceptConflicts: ['anything'] }),
+    context(t)
+  );
+  assert.equal(response.status, 409);
+  assert.equal(body(response).code, 'SETTINGS_BLOCKED');
+  assert.match(
+    (body(response).fields as { conflicts: string }).conflicts,
+    /Team C hat schon Besuche abgehakt/
+  );
+  await assert.rejects(
+    saveNikolausSettings(fewerTeams, etag, 'staff', NOW, {
+      acceptConflicts: ['anything'],
+    }),
+    (error: unknown) => (error as { acceptable: boolean }).acceptable === false
+  );
+});
+
 dbTest('Dispo and Einteilung refuse teams the Steuerung removed in the meantime', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
   const { booking } = await insertBooking('2026-12-06T17:00');
