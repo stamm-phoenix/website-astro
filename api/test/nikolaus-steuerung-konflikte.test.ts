@@ -114,6 +114,12 @@ dbTest(
     // The removed team can no longer check off its visit
     const [row] = await getDispoRows('2026-12-06');
     await assert.rejects(setDispoVisited(row, true, NOW.toISOString()), NikolausStateConflictError);
+
+    // Once the day is over, a late check-off of the offline queue is still taken
+    const after = new Date('2026-12-07T09:00:00Z');
+    t.mock.timers.setTime(after.getTime());
+    const done = await setDispoVisited(row, true, after.toISOString());
+    assert.equal(done.visited, true);
   }
 );
 

@@ -7,6 +7,7 @@ import { NikolausStateConflictError } from './nikolaus-state';
 import { ValidationError } from './validation/errors';
 import type { DispoLoadedCheckOff } from './validation/nikolaus-dispo';
 import { assertTeamsConfigured, dispoLock as planLock } from './nikolaus-settings';
+import { dateToLocalParts } from './nikolaus-config';
 
 /** One planned visit of the Dispo (one row per booking and day). */
 export interface DispoRow {
@@ -152,9 +153,13 @@ export async function setDispoVisited(
       if (getDispoVisitVersion(existing) !== mutation.version)
         throw new NikolausStateConflictError();
     }
-    // A team the Steuerung removed before the day began no longer checks off; undoing still
-    // works. Once the day has begun, the Steuerung keeps the teams of the Dispo.
-    if (visited) await assertTeamsConfigured(trx, [{ date: row.date, team: existing.team }]);
+    // A team the Steuerung removed before its day no longer checks off; undoing still works. On
+    // the day itself the Steuerung keeps the teams of the Dispo. Days that are over are not
+    // protected there, so late check-offs of the offline queue are still taken.
+    const today = dateToLocalParts(new Date()).date;
+    if (visited && row.date >= today) {
+      await assertTeamsConfigured(trx, [{ date: row.date, team: existing.team }]);
+    }
     const updated = await trx
       .updateTable('nikolaus.dispo_visit')
       .set({
