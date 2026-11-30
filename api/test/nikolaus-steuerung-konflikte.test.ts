@@ -3,6 +3,7 @@ import { NikolausSteuerungSave } from '../endpoints/intern-nikolaus-steuerung';
 import { getDb } from '../lib/db';
 import type { NikolausSettings } from '../lib/nikolaus-config';
 import { getNikolausSlots } from '../lib/nikolaus-config';
+import { findActiveBookingByEmail } from '../lib/nikolaus-bookings';
 import { loadNikolausSettings, saveNikolausSettings } from '../lib/nikolaus-settings';
 import { NikolausStateConflictError } from '../lib/nikolaus-state';
 import { getDispoRows, setDispoVisited } from '../lib/nikolaus-dispo-list';
@@ -184,4 +185,25 @@ dbTest('a team that has checked off visits cannot be removed', async (t) => {
     }),
     (error: unknown) => (error as { acceptable: boolean }).acceptable === false
   );
+});
+
+dbTest('a booking whose slot was removed still counts for its e-mail address', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  const { booking } = await insertBooking('2026-12-05T17:00');
+  const old = await insertBooking('2025-12-05T17:00');
+  const { etag } = await loadNikolausSettings();
+  const later = settings({
+    days: [{ ...TEST_SETTINGS.days[0], start: '18:00' }, TEST_SETTINGS.days[1]],
+  });
+  let shown: string[] = [];
+  await assert.rejects(saveNikolausSettings(later, etag, 'staff', NOW), (error: unknown) => {
+    shown = (error as { conflicts: string[] }).conflicts;
+    return true;
+  });
+  await saveNikolausSettings(later, etag, 'staff', NOW, { acceptConflicts: shown });
+
+  // Until the team moves it, the family cannot book a second slot and still gets its link
+  assert.equal((await findActiveBookingByEmail(booking.email, undefined, NOW))?.id, booking.id);
+  // Past seasons do not count
+  assert.equal(await findActiveBookingByEmail(old.booking.email, undefined, NOW), undefined);
 });
