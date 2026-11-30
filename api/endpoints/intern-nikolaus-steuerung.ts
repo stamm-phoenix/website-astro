@@ -55,8 +55,9 @@ export const NikolausSteuerungSave = staffHandler(
     const settings = validateNikolausSettings(body?.settings);
     const acceptConflicts = acceptedSchema.safeParse(body?.acceptConflicts).data ?? [];
     let publicChanged: boolean;
+    let acceptedConflicts: string[];
     try {
-      ({ publicChanged } = await saveNikolausSettings(
+      ({ publicChanged, acceptedConflicts } = await saveNikolausSettings(
         settings,
         etag,
         principal.userDetails,
@@ -82,7 +83,8 @@ export const NikolausSteuerungSave = staffHandler(
     }
     // Navigation, banner and the Nikolaus page are baked into the HTML
     if (publicChanged) await requestSiteRebuild('nikolaus', context);
-    return ok(await steuerungView());
+    // What still has to be cleared up, as the server saw it (not what the form had shown)
+    return ok({ ...(await steuerungView()), acceptedConflicts });
   }
 );
 

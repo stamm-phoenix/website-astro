@@ -166,6 +166,8 @@ export interface SaveSettingsResult {
   stored: StoredNikolausSettings;
   /** Whether anything shown on the public pages changed. */
   publicChanged: boolean;
+  /** The conflicts this save accepted, still to be cleared up in the other modules. */
+  acceptedConflicts: string[];
 }
 
 export interface SaveSettingsOptions {
@@ -225,7 +227,8 @@ async function saveInTransaction(
     }
 
     const changes = describeChanges(current.settings, next);
-    if (Object.keys(changes).length === 0) return { stored: current, publicChanged: false };
+    if (Object.keys(changes).length === 0)
+      return { stored: current, publicChanged: false, acceptedConflicts: [] };
 
     const result = await trx
       .updateTable('nikolaus.settings')
@@ -277,6 +280,7 @@ async function saveInTransaction(
     return {
       stored: await loadNikolausSettings(trx),
       publicChanged: Object.keys(changes).some((field) => !internal.has(field)),
+      acceptedConflicts: conflicts.open,
     };
   });
 }
