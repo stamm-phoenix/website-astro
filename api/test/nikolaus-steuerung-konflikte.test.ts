@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { HttpRequest } from '@azure/functions';
 import { ConfirmNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-confirm';
+import ResendNikolausLinkEndpoint from '../endpoints/nikolaus-manage-resend-link';
+import * as mailQuota from '../lib/nikolaus-mail-quota';
+import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
+import { solvedAltcha, useAltcha } from './fixtures/altcha';
+import { setupSharedState } from './fixtures/shared-state';
 import * as mails from '../lib/nikolaus-mails';
 import { NikolausSteuerungSave } from '../endpoints/intern-nikolaus-steuerung';
 import { getDb } from '../lib/db';
@@ -9,7 +14,12 @@ import { getNikolausSlots } from '../lib/nikolaus-config';
 import { findActiveBookingByEmail, getBooking } from '../lib/nikolaus-bookings';
 import { loadNikolausSettings, saveNikolausSettings } from '../lib/nikolaus-settings';
 import { NikolausStateConflictError } from '../lib/nikolaus-state';
-import { getDispoRows, setDispoVisited } from '../lib/nikolaus-dispo-list';
+import {
+  getDispoRows,
+  getDispoVersion,
+  saveDispo,
+  setDispoVisited,
+} from '../lib/nikolaus-dispo-list';
 import { dbTest } from './fixtures/database';
 import { insertBooking, insertDispo, insertHelper } from './fixtures/nikolaus-data';
 import { TEST_SETTINGS } from './fixtures/nikolaus-settings';
@@ -125,10 +135,10 @@ dbTest('an accepted overbooking only needs accepting again when it gets worse', 
   assert.equal((await loadNikolausSettings()).settings.days[0].teams, 2);
 });
 
-dbTest('a team cannot be removed once its visit day has begun', async (t) => {
-  // 5 December, 17:30 in Berlin: the teams set off at 17:00
-  const evening = new Date('2026-12-05T16:30:00Z');
-  t.mock.timers.enable({ apis: ['Date'], now: evening });
+dbTest('on its visit day a team of the Dispo is planned out of the Dispo first', async (t) => {
+  // 5 December, 10:00 in Berlin: hours before the start, but the teams may already prepare
+  const morning = new Date('2026-12-05T09:00:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now: morning });
   const { booking } = await insertBooking('2026-12-05T18:00');
   await insertDispo(booking.id, '2026-12-05', { team: 'B', slotKey: '2026-12-05T18:00' });
   const { etag } = await loadNikolausSettings();
@@ -136,32 +146,32 @@ dbTest('a team cannot be removed once its visit day has begun', async (t) => {
     days: [{ ...TEST_SETTINGS.days[0], teams: 1 }, TEST_SETTINGS.days[1]],
   });
   await assert.rejects(
-    saveNikolausSettings(fewerTeams, etag, 'staff', evening, { acceptConflicts: ['x'] }),
+    saveNikolausSettings(fewerTeams, etag, 'staff', morning, { acceptConflicts: ['x'] }),
     (error: unknown) =>
       (error as { acceptable: boolean }).acceptable === false &&
-      (error as { conflicts: string[] }).conflicts.some((c) => /Team B ist schon unterwegs/.test(c))
+      (error as { conflicts: string[] }).conflicts.some((c) =>
+        /Team B hat heute eine Route in der Dispo/.test(c)
+      )
   );
-  // Moving the start of the day first does not get around it
-  const later = settings({
-    days: [{ ...TEST_SETTINGS.days[0], start: '19:00' }, TEST_SETTINGS.days[1]],
-  });
-  let shown: string[] = [];
-  await assert.rejects(saveNikolausSettings(later, etag, 'staff', evening), (error: unknown) => {
-    shown = (error as { conflicts: string[] }).conflicts;
-    return true;
-  });
-  await saveNikolausSettings(later, etag, 'staff', evening, { acceptConflicts: shown });
-  const { etag: next } = await loadNikolausSettings();
-  await assert.rejects(
-    saveNikolausSettings(
-      settings({ days: [{ ...later.days[0], teams: 1 }, TEST_SETTINGS.days[1]] }),
-      next,
-      'staff',
-      evening,
-      { acceptConflicts: ['x'] }
-    ),
-    (error: unknown) => (error as { acceptable: boolean }).acceptable === false
+
+  // Once the Dispo gives the visit to team A, team B can go
+  const [row] = await getDispoRows('2026-12-05');
+  await saveDispo(
+    '2026-12-05',
+    [
+      {
+        bookingId: row.bookingId,
+        team: 'A',
+        order: 1,
+        slotKey: row.slotKey,
+        plannedArrival: row.plannedArrival,
+        fixed: false,
+      },
+    ],
+    getDispoVersion(await getDispoRows('2026-12-05'))
   );
+  await saveNikolausSettings(fewerTeams, etag, 'staff', morning);
+  assert.equal((await loadNikolausSettings()).settings.days[0].teams, 1);
 });
 
 dbTest('a team that has checked off visits cannot be removed', async (t) => {
@@ -240,4 +250,45 @@ dbTest('a reservation whose slot was removed can still be confirmed', async (t) 
   );
   assert.equal(response.status, 200);
   assert.equal((await getBooking(booking.id))?.status, 'Bestaetigt');
+});
+
+dbTest('the link of a booking whose slot was removed can be sent again', async (t) => {
+  setupSharedState(t);
+  useAltcha(t);
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  t.mock.method(mailQuota, 'reserveNikolausMailQuota', async () => ({}) as NikolausMailPermit);
+  const sent = t.mock.method(mails, 'sendManageLinkMail', async () => undefined);
+  await insertBooking('2026-12-05T17:00', { email: 'removed@example.test' });
+  const { etag } = await loadNikolausSettings();
+  const later = settings({
+    days: [{ ...TEST_SETTINGS.days[0], start: '18:00' }, TEST_SETTINGS.days[1]],
+  });
+  let shown: string[] = [];
+  await assert.rejects(saveNikolausSettings(later, etag, 'staff', NOW), (error: unknown) => {
+    shown = (error as { conflicts: string[] }).conflicts;
+    return true;
+  });
+  await saveNikolausSettings(later, etag, 'staff', NOW, { acceptConflicts: shown });
+
+  const response = await ResendNikolausLinkEndpoint(
+    new HttpRequest({
+      method: 'POST',
+      url: 'http://localhost/api/nikolaus/manage/resend-link',
+      body: {
+        string: JSON.stringify({ email: 'removed@example.test', altcha: await solvedAltcha() }),
+      },
+    }),
+    context(t)
+  );
+  assert.equal(response.status, 200);
+  assert.equal(sent.mock.callCount(), 1);
+  // The mail names the slot the family booked, rebuilt although it is no longer offered
+  const [mail] = sent.mock.calls[0].arguments;
+  assert.deepEqual(mail?.slot, {
+    key: '2026-12-05T17:00',
+    date: '2026-12-05',
+    time: '17:00',
+    endTime: '17:30',
+    capacity: 0,
+  });
 });

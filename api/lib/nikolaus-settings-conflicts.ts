@@ -10,8 +10,6 @@ import {
   formatNikolausDate,
   getNikolausSlots,
   getNikolausTeams,
-  localDateTimeToDate,
-  NIKOLAUS_SLOT_MINUTES,
 } from './nikolaus-config';
 
 /**
@@ -37,7 +35,6 @@ interface SettingsConflict {
 async function findConflicts(
   db: Db,
   next: NikolausSettings,
-  current: NikolausSettings,
   now: Date
 ): Promise<SettingsConflict[]> {
   const today = dateToLocalParts(now).date;
@@ -86,7 +83,7 @@ async function findConflicts(
 
   const dispo = await db
     .selectFrom('nikolaus.dispo_visit')
-    .select(['date', 'team', 'slot_key', 'visited_at'])
+    .select(['date', 'team', 'visited_at'])
     .where('date', '>=', today)
     .execute();
   const planned: { date: Date | string; team: string; dispo: boolean; visited: boolean }[] = [
@@ -106,34 +103,15 @@ async function findConflicts(
         .execute()
     ).map((row) => ({ ...row, dispo: false, visited: false })),
   ];
-  // From the start of a visit day the teams of its Dispo are on their way, maybe offline with
-  // check-offs that are not synced yet; their route cannot be planned anew
-  // The saved start can be moved by the same form, so the first planned visit counts as well:
-  // teams set off at the latest one slot before it
-  const firstVisit = new Map<string, string>();
-  for (const row of dispo) {
-    const date = toDateString(row.date);
-    const first = firstVisit.get(date);
-    if (!first || row.slot_key < first) firstVisit.set(date, row.slot_key);
-  }
-  const started = (date: string): boolean => {
-    const start = current.days.find((day) => day.date === date)?.start;
-    const first = firstVisit.get(date);
-    const begin = [
-      start ? localDateTimeToDate(date, start).getTime() : Infinity,
-      first
-        ? localDateTimeToDate(date, first.slice(11, 16)).getTime() - NIKOLAUS_SLOT_MINUTES * 60_000
-        : Infinity,
-    ];
-    return Math.min(...begin) <= now.getTime();
-  };
+  // On its visit day a team of the Dispo may already be on its way, maybe offline with check-offs
+  // that are not synced yet. Its route is planned anew in the Dispo first; then it can go.
   const STATE_RANK = { planned: 0, onTheWay: 1, visited: 2 } as const;
   const missing = new Map<string, keyof typeof STATE_RANK>();
   for (const row of planned) {
     const date = toDateString(row.date);
     if (teamsOf(date).has(row.team)) continue;
     const entry = `${date}|${row.team}`;
-    const state = row.visited ? 'visited' : row.dispo && started(date) ? 'onTheWay' : 'planned';
+    const state = row.visited ? 'visited' : row.dispo && date === today ? 'onTheWay' : 'planned';
     const previous = missing.get(entry);
     if (!previous || STATE_RANK[state] > STATE_RANK[previous]) missing.set(entry, state);
   }
@@ -146,7 +124,7 @@ async function findConflicts(
       text: {
         planned: `${day}: Dispo oder Einteilung nutzen Team ${team}, das es nicht mehr gäbe.`,
         visited: `${day}: Team ${team} hat schon Besuche abgehakt und muss bleiben.`,
-        onTheWay: `${day}: Team ${team} ist schon unterwegs und muss bleiben.`,
+        onTheWay: `${day}: Team ${team} hat heute eine Route in der Dispo. Plane die Dispo erst ohne Team ${team}.`,
       }[state],
       blocking: state !== 'planned',
     });
@@ -170,9 +148,9 @@ export async function findNewConflicts(
   next: NikolausSettings,
   now: Date
 ): Promise<SettingsConflicts> {
-  const before = await findConflicts(db, current, current, now);
+  const before = await findConflicts(db, current, now);
   const known = new Map(before.map((conflict) => [conflict.key, conflict.severity]));
-  const added = (await findConflicts(db, next, current, now)).filter(
+  const added = (await findConflicts(db, next, now)).filter(
     (conflict) => conflict.severity > (known.get(conflict.key) ?? 0)
   );
   return {
