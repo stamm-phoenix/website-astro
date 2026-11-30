@@ -298,6 +298,46 @@ dbTest(
   }
 );
 
+dbTest('an accepted overbooking only needs accepting again when it gets worse', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  const [first] = getNikolausSlots(TEST_SETTINGS);
+  for (let i = 0; i < 3; i++) await insertBooking(first.key);
+  const withTeams = (teams: number): NikolausSettings =>
+    settings({ days: [{ ...TEST_SETTINGS.days[0], teams }, TEST_SETTINGS.days[1]] });
+
+  // Already 3 bookings for 2 teams; one team less makes it worse
+  let shown: string[] = [];
+  const { etag } = await loadNikolausSettings();
+  await assert.rejects(saveNikolausSettings(withTeams(1), etag, 'staff', NOW), (error: unknown) => {
+    shown = (error as { conflicts: string[] }).conflicts;
+    return true;
+  });
+  await saveNikolausSettings(withTeams(1), etag, 'staff', NOW, { acceptConflicts: shown });
+
+  // Back to 2 teams is better, though still overbooked
+  const { etag: next } = await loadNikolausSettings();
+  await saveNikolausSettings(withTeams(2), next, 'staff', NOW);
+  assert.equal((await loadNikolausSettings()).settings.days[0].teams, 2);
+});
+
+dbTest('a team cannot be removed once its visit day has begun', async (t) => {
+  // 5 December, 17:30 in Berlin: the teams set off at 17:00
+  const evening = new Date('2026-12-05T16:30:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now: evening });
+  const { booking } = await insertBooking('2026-12-05T18:00');
+  await insertDispo(booking.id, '2026-12-05', { team: 'B', slotKey: '2026-12-05T18:00' });
+  const { etag } = await loadNikolausSettings();
+  const fewerTeams = settings({
+    days: [{ ...TEST_SETTINGS.days[0], teams: 1 }, TEST_SETTINGS.days[1]],
+  });
+  await assert.rejects(
+    saveNikolausSettings(fewerTeams, etag, 'staff', evening, { acceptConflicts: ['x'] }),
+    (error: unknown) =>
+      (error as { acceptable: boolean }).acceptable === false &&
+      (error as { conflicts: string[] }).conflicts.some((c) => /Team B ist schon unterwegs/.test(c))
+  );
+});
+
 dbTest('a team that has checked off visits cannot be removed', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
   const { booking } = await insertBooking('2026-12-06T17:00');
