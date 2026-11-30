@@ -32,7 +32,7 @@
   } from '../lib/types/nikolausStaff';
   import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
   import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
-  import { strandedRows } from '../lib/nikolausEinteilungTeams';
+  import { strandedAhead, strandedRows } from '../lib/nikolausEinteilungTeams';
   import { todayIso } from '../lib/format';
   import { applyTeamCount } from '../lib/nikolausTeamzahl';
   import {
@@ -127,7 +127,9 @@
   const einsaetze = $derived(countEinsaetze(result.assignments));
 
   /** Saved posts whose team the Steuerung removed; the persons are free again. */
-  const stranded = $derived(strandedRows(data.rows, data.days, todayIso()));
+  const stranded = $derived(strandedRows(data.rows, data.days));
+  /** Of those, the posts still ahead: their persons have to be told. */
+  const strandedToTell = $derived(strandedAhead(stranded, todayIso()));
 
   function fromRows(rows: StaffNikolausEinteilungRow[]): EinteilungAssignment[] {
     // One post per person and day
@@ -164,8 +166,9 @@
           current.days.map((day) => day.date)
         );
         // Posts of removed teams are dropped; saving makes that the Einteilung
-        dirty = stranded.length > 0;
-        if (stranded.length > 0) {
+        // Past ones are only dropped with the next save
+        dirty = strandedToTell.length > 0;
+        if (strandedToTell.length > 0) {
           editor.state.notice = {
             text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',
             kind: 'warning',
@@ -460,7 +463,7 @@
 
   <StatusNotice message={editor.state.notice?.text ?? null} kind={editor.state.notice?.kind} />
 
-  <EinteilungWeggefallen rows={stranded} {name} />
+  <EinteilungWeggefallen rows={strandedToTell} {name} />
 
   {#if data.persons.length === 0}
     <p class="surface p-6 text-sm text-neutral-800">Noch keine Helfenden eingetragen.</p>
