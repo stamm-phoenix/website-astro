@@ -45,6 +45,7 @@
   import {
     einteilungStore,
     einteilungToTell,
+    addToTell,
     fetchEinteilung,
   } from '../lib/nikolausHelfendeStore.svelte';
   import StatusNotice from './pflege/StatusNotice.svelte';
@@ -151,7 +152,7 @@
       if (keepDraft) {
         keepDraft = false;
         // A team count taken over from here may have freed persons to tell
-        if (strandedToTell.length > 0) einteilungToTell.rows = [...strandedToTell];
+        addToTell(strandedToTell);
         return;
       }
       editor.state.conflict = false;
@@ -175,7 +176,7 @@
         // days still shown (also past ones) and for those ahead; last season needs no save.
         const offered = new Set(current.days.map((day) => day.date));
         dirty = strandedToTell.length > 0 || stranded.some((row) => offered.has(row.date));
-        if (strandedToTell.length > 0) einteilungToTell.rows = [...strandedToTell];
+        addToTell(strandedToTell);
         if (dirty) {
           editor.state.notice = {
             text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',

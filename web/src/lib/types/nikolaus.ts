@@ -33,6 +33,8 @@ export interface NikolausBookingInfo extends NikolausBookingDetails {
   /** Stored location of the address, if it could be found. */
   location: NikolausLocation | null;
   slot: { key: string; date: string; time: string; endTime: string } | null;
+  /** The Steuerung no longer offers this time; the team arranges a new one with the family. */
+  slotRemoved?: boolean;
   reservedUntil: string | null;
   /** Latest point in time for online changes and cancellations (ISO). */
   changeDeadline: string | null;

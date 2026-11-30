@@ -250,6 +250,10 @@ dbTest('a reservation whose slot was removed can still be confirmed', async (t) 
   );
   assert.equal(response.status, 200);
   assert.equal((await getBooking(booking.id))?.status, 'Bestaetigt');
+  // The family sees its time and that the team arranges a new one
+  const info = response.jsonBody as { slot: { time: string } | null; slotRemoved: boolean };
+  assert.equal(info.slot?.time, '17:00');
+  assert.equal(info.slotRemoved, true);
 });
 
 dbTest('the link of a booking whose slot was removed can be sent again', async (t) => {
@@ -284,6 +288,7 @@ dbTest('the link of a booking whose slot was removed can be sent again', async (
   assert.equal(sent.mock.callCount(), 1);
   // The mail names the slot the family booked, rebuilt although it is no longer offered
   const [mail] = sent.mock.calls[0].arguments;
+  assert.equal(mail?.slotRemoved, true);
   assert.deepEqual(mail?.slot, {
     key: '2026-12-05T17:00',
     date: '2026-12-05',
