@@ -1,6 +1,7 @@
 import { createResource } from './resource.svelte';
 import type {
   StaffNikolausEinteilungData,
+  StaffNikolausEinteilungRow,
   StaffNikolausHelfendeData,
   StaffNikolausStufenData,
 } from './types/nikolausStaff';
@@ -30,3 +31,10 @@ export function fetchEinteilung(): Promise<void> {
 export function fetchStufen(): Promise<void> {
   return stufen.load({ force: true });
 }
+
+/**
+ * Persons whose post fell away with a team the Steuerung removed, to be told about their new
+ * post. Kept outside the Einteilung, so switching the tabs after saving does not lose them;
+ * cleared when the Einteilung is reloaded.
+ */
+export const einteilungToTell = $state<{ rows: StaffNikolausEinteilungRow[] }>({ rows: [] });

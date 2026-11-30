@@ -21,6 +21,12 @@
     onaccept,
     box = $bindable(null),
   }: Props = $props();
+
+  // Only the modules with something to do: bookings without a place, or plans of a removed team
+  const movesBookings = $derived(followUp.some((conflict) => conflict.includes('Anmeldung')));
+  const movesPlans = $derived(
+    followUp.some((conflict) => conflict.includes('Dispo oder Einteilung'))
+  );
 </script>
 
 {#if conflicts.length}
@@ -56,24 +62,28 @@
       {/each}
     </ul>
     <ul class="mt-2 space-y-1">
-      <li>
-        <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus">
-          Anmeldungen verlegen
-        </a>
-      </li>
-      <li>
-        <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus-dispo">
-          Dispo neu planen
-        </a>
-      </li>
-      <li>
-        <a
-          class="font-semibold text-brand-800 underline"
-          href="/leitendenbereich/nikolaus-helfende"
-        >
-          Helfende neu einteilen
-        </a>
-      </li>
+      {#if movesBookings}
+        <li>
+          <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus">
+            Anmeldungen verlegen
+          </a>
+        </li>
+      {/if}
+      {#if movesPlans}
+        <li>
+          <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus-dispo">
+            Dispo neu planen
+          </a>
+        </li>
+        <li>
+          <a
+            class="font-semibold text-brand-800 underline"
+            href="/leitendenbereich/nikolaus-helfende?ansicht=einteilung"
+          >
+            Helfende neu einteilen
+          </a>
+        </li>
+      {/if}
     </ul>
   </div>
 {/if}

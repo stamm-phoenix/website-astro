@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { HttpRequest } from '@azure/functions';
+import { ConfirmNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-confirm';
+import * as mails from '../lib/nikolaus-mails';
 import { NikolausSteuerungSave } from '../endpoints/intern-nikolaus-steuerung';
 import { getDb } from '../lib/db';
 import type { NikolausSettings } from '../lib/nikolaus-config';
 import { getNikolausSlots } from '../lib/nikolaus-config';
-import { findActiveBookingByEmail } from '../lib/nikolaus-bookings';
+import { findActiveBookingByEmail, getBooking } from '../lib/nikolaus-bookings';
 import { loadNikolausSettings, saveNikolausSettings } from '../lib/nikolaus-settings';
 import { NikolausStateConflictError } from '../lib/nikolaus-state';
 import { getDispoRows, setDispoVisited } from '../lib/nikolaus-dispo-list';
@@ -206,4 +209,35 @@ dbTest('a booking whose slot was removed still counts for its e-mail address', a
   assert.equal((await findActiveBookingByEmail(booking.email, undefined, NOW))?.id, booking.id);
   // Past seasons do not count
   assert.equal(await findActiveBookingByEmail(old.booking.email, undefined, NOW), undefined);
+});
+
+dbTest('a reservation whose slot was removed can still be confirmed', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  t.mock.method(mails, 'sendBookingConfirmedMail', async () => undefined);
+  const { booking, token } = await insertBooking('2026-12-05T17:00', {
+    status: 'Ausstehend',
+    reserved_until: new Date(NOW.getTime() + 60 * 60_000),
+  });
+  const { etag } = await loadNikolausSettings();
+  const later = settings({
+    days: [{ ...TEST_SETTINGS.days[0], start: '18:00' }, TEST_SETTINGS.days[1]],
+  });
+  let shown: string[] = [];
+  await assert.rejects(saveNikolausSettings(later, etag, 'staff', NOW), (error: unknown) => {
+    shown = (error as { conflicts: string[] }).conflicts;
+    return true;
+  });
+  await saveNikolausSettings(later, etag, 'staff', NOW, { acceptConflicts: shown });
+
+  // Confirmed, it stays among the bookings the team moves after talking to the family
+  const response = await ConfirmNikolausBookingEndpoint(
+    new HttpRequest({
+      method: 'POST',
+      url: 'http://localhost/api/nikolaus/manage/confirm',
+      body: { string: JSON.stringify({ token, etag: booking.etag }) },
+    }),
+    context(t)
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await getBooking(booking.id))?.status, 'Bestaetigt');
 });
