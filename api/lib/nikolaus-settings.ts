@@ -313,7 +313,14 @@ async function saveInTransaction(
     const dates = new Set([...current.settings.days, ...next.days].map((day) => day.date));
     for (const date of [...dates].sort()) await lockResource(trx, dispoLock(date));
 
-    const conflicts = await findConflicts(trx, next, now);
+    // Conflicts accepted with an earlier save stay until they are cleared up; only new ones count
+    const before = await findConflicts(trx, current.settings, now);
+    const after = await findConflicts(trx, next, now);
+    const known = new Set([...before.open, ...before.blocking]);
+    const conflicts = {
+      open: after.open.filter((conflict) => !known.has(conflict)),
+      blocking: after.blocking.filter((conflict) => !known.has(conflict)),
+    };
     if (conflicts.blocking.length) {
       throw new SettingsConflictError([...conflicts.blocking, ...conflicts.open], false);
     }

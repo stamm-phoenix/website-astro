@@ -16,9 +16,16 @@ test('posts in teams or on days the Steuerung no longer offers are stranded', ()
     // The day was removed
     { personId: '5', date: '2026-12-07', team: 'A' },
     { personId: '6', date: '2026-12-07', team: 'Küche' },
+    // Last season is not listed
+    { personId: '7', date: '2025-12-06', team: 'C' },
   ];
   assert.deepEqual(
-    strandedRows(rows, days).map((row) => row.personId),
+    strandedRows(rows, days, '2026-11-30').map((row) => row.personId),
     ['2', '5', '6']
+  );
+  // A day that is over is not planned any more
+  assert.deepEqual(
+    strandedRows(rows, days, '2026-12-06').map((row) => row.personId),
+    ['5', '6']
   );
 });

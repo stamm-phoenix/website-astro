@@ -5,6 +5,7 @@
   import InfoHint from '../ui/InfoHint.svelte';
 
   import FormField from '../pflege/FormField.svelte';
+  import SettingsConflicts from './SettingsConflicts.svelte';
 
   import { confirmAction } from '../../lib/confirm';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
@@ -544,72 +545,14 @@
         </div>
       </section>
 
-      {#if conflicts.length}
-        <div
-          bind:this={conflictBox}
-          class="border-l-2 border-danger py-1 pl-3 text-sm text-danger"
-          role="alert"
-        >
-          <p class="font-semibold">Nicht gespeichert: Das passt nicht zu vorhandenen Daten.</p>
-          <ul class="mt-1 list-disc pl-5">
-            {#each conflicts as conflict (conflict)}
-              <li>{conflict}</li>
-            {/each}
-          </ul>
-          {#if acceptable}
-            <p class="mt-1">
-              Du kannst trotzdem speichern. Danach verlegst du die Anmeldungen nach Absprache mit
-              den Familien und teilst Dispo und Helfende neu ein.
-            </p>
-            <div class="mt-3">
-              <ActionButton
-                variant="danger"
-                type="button"
-                disabled={saving || stale}
-                onclick={saveAnyway}
-              >
-                Trotzdem speichern
-              </ActionButton>
-            </div>
-          {:else}
-            <p class="mt-1">Erst die Anmeldungen verlegen oder die Planung anpassen.</p>
-          {/if}
-        </div>
-      {/if}
-
-      {#if followUp.length}
-        <div class="border-l-2 border-warning py-1 pl-3 text-sm" role="status">
-          <p class="font-semibold text-warning">Gespeichert. Das ist jetzt noch zu klären:</p>
-          <ul class="mt-1 list-disc pl-5 text-neutral-900">
-            {#each followUp as conflict (conflict)}
-              <li>{conflict}</li>
-            {/each}
-          </ul>
-          <ul class="mt-2 space-y-1">
-            <li>
-              <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus">
-                Anmeldungen verlegen
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-semibold text-brand-800 underline"
-                href="/leitendenbereich/nikolaus-dispo"
-              >
-                Dispo neu planen
-              </a>
-            </li>
-            <li>
-              <a
-                class="font-semibold text-brand-800 underline"
-                href="/leitendenbereich/nikolaus-helfende"
-              >
-                Helfende neu einteilen
-              </a>
-            </li>
-          </ul>
-        </div>
-      {/if}
+      <SettingsConflicts
+        {conflicts}
+        {acceptable}
+        {followUp}
+        disabled={saving || stale}
+        onaccept={saveAnyway}
+        bind:box={conflictBox}
+      />
 
       {#if stale}<p role="alert" class="border-l-2 border-warning pl-3 text-sm text-warning">
           Die Einstellungen wurden inzwischen geändert. Deine Eingaben sind noch da. Lade die

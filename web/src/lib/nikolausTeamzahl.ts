@@ -10,9 +10,14 @@ export type ApplyTeamsResult =
   /** Bookings or plans no longer fit and the user kept the old number. */
   | { status: 'declined' }
   /** Other conflicts appeared while the user was asked. */
-  | { status: 'changed'; conflicts: string[] };
+  | { status: 'changed'; conflicts: string[] }
+  /** Cannot be saved at all, e.g. a team that has already checked off visits. */
+  | { status: 'blocked'; conflicts: string[] };
 
-type Attempt = { status: 'saved' | 'missing' } | { status: 'conflicts'; conflicts: string[] };
+type Attempt =
+  | { status: 'saved' | 'missing' }
+  | { status: 'conflicts'; conflicts: string[] }
+  | { status: 'blocked'; conflicts: string[] };
 
 async function attempt(date: string, count: number, acceptConflicts: string[]): Promise<Attempt> {
   const current = await fetchApi<StaffNikolausSteuerung>('/intern/nikolaus/steuerung');
@@ -30,12 +35,10 @@ async function attempt(date: string, count: number, acceptConflicts: string[]): 
     });
     return { status: 'saved' };
   } catch (error: unknown) {
-    if (
-      error instanceof ApiError &&
-      error.code === 'SETTINGS_CONFLICT' &&
-      error.fields?.conflicts
-    ) {
-      return { status: 'conflicts', conflicts: error.fields.conflicts.split('\n') };
+    if (error instanceof ApiError && error.fields?.conflicts) {
+      const conflicts = error.fields.conflicts.split('\n');
+      if (error.code === 'SETTINGS_CONFLICT') return { status: 'conflicts', conflicts };
+      if (error.code === 'SETTINGS_BLOCKED') return { status: 'blocked', conflicts };
     }
     throw error;
   }

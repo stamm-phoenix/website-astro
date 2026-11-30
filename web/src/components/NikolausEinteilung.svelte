@@ -33,6 +33,7 @@
   import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
   import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
   import { strandedRows } from '../lib/nikolausEinteilungTeams';
+  import { todayIso } from '../lib/format';
   import { applyTeamCount } from '../lib/nikolausTeamzahl';
   import {
     applyParked,
@@ -126,7 +127,7 @@
   const einsaetze = $derived(countEinsaetze(result.assignments));
 
   /** Saved posts whose team the Steuerung removed; the persons are free again. */
-  const stranded = $derived(strandedRows(data.rows, data.days));
+  const stranded = $derived(strandedRows(data.rows, data.days, todayIso()));
 
   function fromRows(rows: StaffNikolausEinteilungRow[]): EinteilungAssignment[] {
     // One post per person and day
@@ -262,6 +263,7 @@
           text: {
             missing: `Den ${shortDate} gibt es in der Steuerung nicht mehr; die Teamzahl wurde nicht übernommen. Lade die Einteilung neu.`,
             declined: `Die Teamzahl am ${shortDate} wurde nicht übernommen.`,
+            blocked: `Die Teamzahl am ${shortDate} wurde nicht übernommen. ${'conflicts' in applied ? applied.conflicts.join(' ') : ''}`,
             changed: `Inzwischen hat sich noch etwas geändert; die Teamzahl wurde nicht übernommen. Bitte noch einmal übernehmen.`,
           }[applied.status],
           kind: applied.status === 'declined' ? 'warning' : 'error',
