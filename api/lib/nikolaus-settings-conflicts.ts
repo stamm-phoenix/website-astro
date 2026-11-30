@@ -165,3 +165,30 @@ export async function findNewConflicts(
     },
   };
 }
+
+/**
+ * Removes the Dispo visits from today on that are planned for a team or day the new settings no
+ * longer have and are not checked off yet. Such a team no longer sees a route to drive; the Dispo
+ * gives the families to the other teams when it is opened and saved. Checked-off visits stay:
+ * the Steuerung refuses to remove their team.
+ */
+export async function dropRemovedRoutes(db: Db, next: NikolausSettings, now: Date): Promise<void> {
+  const today = dateToLocalParts(now).date;
+  const rows = await db
+    .selectFrom('nikolaus.dispo_visit')
+    .select(['date', 'team'])
+    .distinct()
+    .where('date', '>=', today)
+    .where('visited_at', 'is', null)
+    .execute();
+  for (const row of rows) {
+    const date = toDateString(row.date);
+    if (getNikolausTeams(date, next).some((team) => team.name === row.team)) continue;
+    await db
+      .deleteFrom('nikolaus.dispo_visit')
+      .where('date', '=', date)
+      .where('team', '=', row.team)
+      .where('visited_at', 'is', null)
+      .execute();
+  }
+}

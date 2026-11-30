@@ -13,7 +13,7 @@ import {
 } from './db';
 import type { NikolausDayConfig, NikolausSettings } from './nikolaus-config';
 import { getNikolausTeams } from './nikolaus-config';
-import { findNewConflicts } from './nikolaus-settings-conflicts';
+import { dropRemovedRoutes, findNewConflicts } from './nikolaus-settings-conflicts';
 import type { ClearUp } from './nikolaus-config';
 import { invalidateNikolausSettingsCache } from './nikolaus-settings-cache';
 import { NikolausStateConflictError } from './nikolaus-state';
@@ -276,6 +276,8 @@ async function saveInTransaction(
           )
           .execute();
       }
+      // Routes of removed teams go; their families are planned anew in the Dispo
+      await dropRemovedRoutes(trx, next, now);
     }
     await writeAuditLog(
       trx,

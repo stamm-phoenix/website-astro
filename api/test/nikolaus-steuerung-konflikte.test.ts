@@ -89,11 +89,12 @@ dbTest(
     assert.deepEqual(body(response).clearUp, { bookings: true, plans: true });
     assert.deepEqual(rebuilds, ['nikolaus']);
     assert.deepEqual((await loadNikolausSettings()).settings.days, fewerTeams.days);
-    // Bookings and plans stay; the team moves them afterwards
+    // Bookings and the Einteilung stay; the team moves them afterwards. The route of the removed
+    // team C goes, so nobody drives it; the Dispo plans its families anew.
     assert.equal((await getDb().selectFrom('nikolaus.booking').selectAll().execute()).length, 2);
     assert.equal(
       (await getDb().selectFrom('nikolaus.dispo_visit').selectAll().execute()).length,
-      1
+      0
     );
     assert.equal((await getDb().selectFrom('nikolaus.assignment').selectAll().execute()).length, 1);
     const [entry] = (body(response).log as { details: Record<string, unknown> }[]) ?? [];
@@ -111,7 +112,8 @@ dbTest(
     ).map((row) => JSON.parse(row.details) as Record<string, unknown>);
     assert.equal(log.acceptedConflicts, undefined);
 
-    // The removed team can no longer check off its visit
+    // A route of the removed team that is still loaded can no longer check off before its day
+    await insertDispo(a.booking.id, '2026-12-06', { team: 'C' });
     const [row] = await getDispoRows('2026-12-06');
     await assert.rejects(setDispoVisited(row, true, NOW.toISOString()), NikolausStateConflictError);
 
