@@ -25,7 +25,7 @@
     class="border-l-4 border-warning py-1 pl-4 text-sm text-neutral-900"
   >
     <h2 id="einteilung-weggefallen" class="font-semibold text-warning">
-      <span aria-hidden="true">⚠</span> Team weggefallen: neu einteilen und Bescheid geben
+      <span aria-hidden="true">⚠</span> Weggefallen: neu einteilen und Bescheid geben
     </h2>
     <ul class="mt-2 space-y-1">
       {#each sorted as row (`${row.date}|${row.personId}`)}

@@ -26,7 +26,12 @@ import {
   mutateNikolausState,
   readNikolausState,
 } from '../lib/nikolaus-state';
-import { getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
+import {
+  getDispoRows,
+  getDispoVersion,
+  saveDispo,
+  setDispoVisited,
+} from '../lib/nikolaus-dispo-list';
 import { getEinteilungVersion, saveEinteilung } from '../lib/nikolaus-einteilung-list';
 import { dbTest } from './fixtures/database';
 import { FAMILY, insertBooking, insertDispo, insertHelper } from './fixtures/nikolaus-data';
@@ -274,6 +279,22 @@ dbTest(
     assert.equal((await getDb().selectFrom('nikolaus.assignment').selectAll().execute()).length, 1);
     const [entry] = (body(response).log as { details: Record<string, unknown> }[]) ?? [];
     assert.deepEqual(entry.details.acceptedConflicts, shown);
+
+    // Conflicts accepted before are not asked for again by an unrelated save
+    const { etag: next } = await loadNikolausSettings();
+    await saveNikolausSettings({ ...fewerTeams, maintenance: true }, next, 'staff', NOW);
+    const [log] = (
+      await getDb()
+        .selectFrom('nikolaus.audit_log')
+        .select('details')
+        .orderBy('id', 'desc')
+        .execute()
+    ).map((row) => JSON.parse(row.details) as Record<string, unknown>);
+    assert.equal(log.acceptedConflicts, undefined);
+
+    // The removed team can no longer check off its visit
+    const [row] = await getDispoRows('2026-12-06');
+    await assert.rejects(setDispoVisited(row, true, NOW.toISOString()), NikolausStateConflictError);
   }
 );
 
