@@ -42,7 +42,11 @@
     withoutParked,
   } from '../lib/nikolausEinteilungKacheln';
   import type { Parked } from '../lib/nikolausEinteilungKacheln';
-  import { einteilungStore, fetchEinteilung } from '../lib/nikolausHelfendeStore.svelte';
+  import {
+    einteilungStore,
+    einteilungToTell,
+    fetchEinteilung,
+  } from '../lib/nikolausHelfendeStore.svelte';
   import StatusNotice from './pflege/StatusNotice.svelte';
   import {
     buildEinteilungBild,
@@ -130,8 +134,6 @@
   const stranded = $derived(strandedRows(data.rows, data.days));
   /** Of those, the posts still ahead: their persons have to be told. */
   const strandedToTell = $derived(strandedAhead(stranded, todayIso()));
-  /** Persons to tell about their new post; kept after saving, until the Einteilung is reloaded. */
-  let toTell = $state<StaffNikolausEinteilungRow[]>([]);
 
   function fromRows(rows: StaffNikolausEinteilungRow[]): EinteilungAssignment[] {
     // One post per person and day
@@ -149,7 +151,7 @@
       if (keepDraft) {
         keepDraft = false;
         // A team count taken over from here may have freed persons to tell
-        if (strandedToTell.length > 0) toTell = [...strandedToTell];
+        if (strandedToTell.length > 0) einteilungToTell.rows = [...strandedToTell];
         return;
       }
       editor.state.conflict = false;
@@ -173,7 +175,7 @@
         // days still shown (also past ones) and for those ahead; last season needs no save.
         const offered = new Set(current.days.map((day) => day.date));
         dirty = strandedToTell.length > 0 || stranded.some((row) => offered.has(row.date));
-        if (strandedToTell.length > 0) toTell = [...strandedToTell];
+        if (strandedToTell.length > 0) einteilungToTell.rows = [...strandedToTell];
         if (dirty) {
           editor.state.notice = {
             text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',
@@ -393,7 +395,7 @@
       return;
     // The tried numbers of teams belong to the discarded draft
     trial = {};
-    toTell = [];
+    einteilungToTell.rows = [];
     void fetchEinteilung();
   }
 </script>
@@ -433,7 +435,7 @@
 
   <StatusNotice message={editor.state.notice?.text ?? null} kind={editor.state.notice?.kind} />
 
-  <EinteilungWeggefallen rows={toTell} {name} />
+  <EinteilungWeggefallen rows={einteilungToTell.rows} {name} />
 
   {#if data.persons.length === 0}
     <p class="surface p-6 text-sm text-neutral-800">Noch keine Helfenden eingetragen.</p>

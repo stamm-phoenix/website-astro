@@ -14,6 +14,7 @@ import {
   loadAuthorizedBooking,
 } from '../lib/nikolaus-api';
 import { errorResponse } from '../lib/response-utils';
+import { bookedSlot, dateToLocalParts } from '../lib/nikolaus-config';
 import { getSiteUrl } from '../lib/site-url';
 
 async function handleConfirmNikolausBooking(
@@ -34,8 +35,8 @@ async function handleConfirmNikolausBooking(
     return errorResponse(410, 'CANCELLED', 'Dieser Termin wurde bereits abgesagt.');
   }
 
-  if (!slot) {
-    // The slot is not (or no longer) part of the configuration. This is not an expired
+  if (!slot && booking.slotKey.slice(0, 10) < dateToLocalParts(new Date()).date) {
+    // A slot of a past season that is no longer configured. This is not an expired
     // reservation, so the booking is left untouched for the team to sort out.
     return errorResponse(
       409,
@@ -55,13 +56,16 @@ async function handleConfirmNikolausBooking(
     );
   }
 
+  // The Steuerung may have removed the slot after the reservation (conflict accepted). The
+  // family still confirms; the booking is then listed for the team to move after talking to it.
+  const confirmedSlot = slot ?? bookedSlot(booking.slotKey, config);
   const confirmed = await confirmBooking(booking);
 
   try {
     await sendBookingConfirmedMail({
       ...confirmed,
       token,
-      slot,
+      slot: confirmedSlot,
       config,
       siteUrl: getSiteUrl(request),
     });
