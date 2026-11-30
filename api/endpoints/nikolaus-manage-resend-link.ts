@@ -6,7 +6,7 @@ import {
 } from '@azure/functions';
 import { isAltchaConfigured, verifyAltchaPayload } from '../lib/altcha';
 import { getErrorStatus, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
-import { findNikolausSlot } from '../lib/nikolaus-config';
+import { bookedSlot } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { isValidNikolausEmail } from '../lib/nikolaus-validation';
 import {
@@ -101,10 +101,9 @@ export async function ResendNikolausLinkEndpoint(
 
   const booking = await findActiveBookingByEmail(body.email);
   const config = await getNikolausSettings();
-  const slot = booking ? findNikolausSlot(booking.slotKey, config) : undefined;
-  if (!booking || !slot) {
-    return sent;
-  }
+  if (!booking) return sent;
+  // Also for a slot the Steuerung removed: exactly then the family needs its link
+  const slot = bookedSlot(booking.slotKey, config);
 
   if (!canResendLink(booking)) {
     context.warn(`Nikolaus link request for booking ${booking.id} skipped due to cooldown`);

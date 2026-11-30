@@ -15,6 +15,7 @@ import {
 import type { Db } from './db';
 import type { NikolausConfig, NikolausSlotDefinition } from './nikolaus-config';
 import {
+  dateToLocalParts,
   findNikolausSlot,
   getChangeDeadline,
   getNikolausSlots,
@@ -293,6 +294,9 @@ async function activeByEmail(
   const slots = new Set(
     getNikolausSlots({ days: await loadNikolausDays(db) }).map((slot) => slot.key)
   );
+  // Past seasons do not count; a booking from today on still does when the Steuerung removed
+  // its slot, until the team has moved it
+  const today = dateToLocalParts(now).date;
   let query = db
     .selectFrom('nikolaus.booking')
     .selectAll()
@@ -301,7 +305,9 @@ async function activeByEmail(
   if (exclude?.tokenHash) query = query.where('token_hash', '<>', exclude.tokenHash);
   if (exclude?.id !== undefined) query = query.where('id', '<>', exclude.id);
   const rows = await query.orderBy('id', 'desc').execute();
-  return rows.map(mapBooking).find((booking) => slots.has(booking.slotKey));
+  return rows
+    .map(mapBooking)
+    .find((booking) => slots.has(booking.slotKey) || booking.slotKey.slice(0, 10) >= today);
 }
 
 /**
