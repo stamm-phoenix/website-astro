@@ -379,7 +379,7 @@
     </div>
 
     <!-- Progress on the visit day -->
-    {#if booking.status === 'confirmed' && booking.slot}
+    {#if booking.status === 'confirmed' && booking.slot && !booking.slotRemoved}
       <NikolausVisitProgress
         {token}
         date={booking.slot.date}
@@ -421,6 +421,12 @@
             Ihr Termin
           </h3>
           <p class="mt-1 font-semibold text-brand-900">{slotText(booking)}</p>
+          {#if booking.slotRemoved}
+            <p class="mt-1 text-sm text-warning">
+              Diese Uhrzeit können wir leider nicht mehr anbieten. Wir melden uns bei Ihnen, um
+              einen neuen Termin abzustimmen.
+            </p>
+          {/if}
         </div>
         {#if canChange && !rescheduling}
           <ActionButton variant="secondary" type="button" onclick={startRescheduling}>

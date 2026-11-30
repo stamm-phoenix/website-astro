@@ -66,6 +66,7 @@ async function handleConfirmNikolausBooking(
       ...confirmed,
       token,
       slot: confirmedSlot,
+      slotRemoved: !slot,
       config,
       siteUrl: getSiteUrl(request),
     });

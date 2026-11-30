@@ -3,7 +3,12 @@ import type { NikolausBooking } from './nikolaus-bookings';
 import { findBookingByToken, isBeforeChangeDeadline } from './nikolaus-bookings';
 import type { NikolausConfig, NikolausSettings, NikolausSlotDefinition } from './nikolaus-config';
 import type { NikolausBookingDetails } from './nikolaus-validation';
-import { findNikolausSlot, getChangeDeadline } from './nikolaus-config';
+import {
+  bookedSlot,
+  dateToLocalParts,
+  findNikolausSlot,
+  getChangeDeadline,
+} from './nikolaus-config';
 import { getNikolausSettings } from './nikolaus-settings';
 import { publicHandler } from './handler';
 import {
@@ -28,6 +33,8 @@ export interface PublicBookingInfo extends NikolausBookingDetails {
     time: string;
     endTime: string;
   } | null;
+  /** The Steuerung no longer offers this time; the team arranges a new one with the family. */
+  slotRemoved: boolean;
   reservedUntil: string | null;
   /** Latest point in time for online changes and cancellations. */
   changeDeadline: string | null;
@@ -80,6 +87,10 @@ export function toPublicBookingInfo(
   config: NikolausConfig
 ): PublicBookingInfo {
   const slot = findNikolausSlot(booking.slotKey, config);
+  // A slot the Steuerung removed from today on: the family still sees its time, and that the
+  // team will get in touch to arrange a new one
+  const slotRemoved = !slot && booking.slotKey.slice(0, 10) >= dateToLocalParts(new Date()).date;
+  const shown = slot ?? (slotRemoved ? bookedSlot(booking.slotKey, config) : undefined);
   return {
     etag: booking.etag,
     status: getPublicStatus(booking),
@@ -95,7 +106,10 @@ export function toPublicBookingInfo(
     hidingPlace: booking.hidingPlace,
     notes: booking.notes,
     location: toLocation(booking),
-    slot: slot ? { key: slot.key, date: slot.date, time: slot.time, endTime: slot.endTime } : null,
+    slot: shown
+      ? { key: shown.key, date: shown.date, time: shown.time, endTime: shown.endTime }
+      : null,
+    slotRemoved,
     reservedUntil: booking.reservedUntil?.toISOString() ?? null,
     changeDeadline: slot ? getChangeDeadline(slot.key, config).toISOString() : null,
     changeDeadlineHours: config.changeDeadlineHours,

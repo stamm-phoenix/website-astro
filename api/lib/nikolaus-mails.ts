@@ -23,6 +23,8 @@ export interface BookingMailData extends NikolausBookingDetails {
   siteUrl: string;
   /** A pre-admitted creation/resend; other mails reserve before delivery. */
   mailPermit?: NikolausMailPermit;
+  /** The Steuerung no longer offers the slot; the team arranges a new one with the family. */
+  slotRemoved?: boolean;
 }
 
 async function sendMail(
@@ -95,6 +97,14 @@ function summary(data: BookingMailData): string {
 }
 
 /** Explains member changes, cancellation and day-of-visit tracking in the booking email. */
+/** The deadline hint, or for a removed slot that the team will arrange a new time. */
+function slotHint(data: BookingMailData): string {
+  return data.slotRemoved
+    ? `<p><strong>Diese Uhrzeit können wir leider nicht mehr anbieten.</strong> Wir melden uns bei Ihnen,
+      um einen neuen Termin abzustimmen. Fragen gern an <a href="mailto:${CONTACT_MAIL}" style="color:#003056;">${CONTACT_MAIL}</a>.</p>`
+    : deadlineHint(data.slot, data.config);
+}
+
 function deadlineHint(slot: NikolausSlotDefinition, config: NikolausConfig): string {
   return `<p>Über denselben Link können Sie Ihre Angaben ändern, auf einen anderen freien Termin umbuchen
       oder absagen – bis <strong>${escapeHtml(formatDeadline(slot, config))}</strong>
@@ -143,7 +153,7 @@ export async function sendBookingConfirmedMail(data: BookingMailData): Promise<v
     ${summary(data)}
     <p>Bitte legen Sie die Zettel für das Goldene Buch und ggf. Geschenke vor dem Termin draußen bereit.
       Es kann zu Verspätungen von bis zu 30 Minuten kommen.</p>
-    ${deadlineHint(data.slot, data.config)}
+    ${slotHint(data)}
     ${button(url, 'Termin verwalten')}
   `);
   await sendMail(data.email, 'Bestätigt: Ihr Termin mit dem Nikolaus', html);
@@ -211,7 +221,7 @@ export async function sendManageLinkMail(
     ${confirmHint}
     ${button(url, reservedUntil ? 'Termin bestätigen' : 'Termin verwalten')}
     <p><strong>Wichtig:</strong> Links aus früheren E-Mails zu diesem Termin funktionieren ab sofort nicht mehr.</p>
-    ${deadlineHint(data.slot, data.config)}
+    ${slotHint(data)}
     <p style="font-size:12px;color:#6b7280;">Sie haben keinen neuen Link angefordert? Dann können Sie diese E-Mail ignorieren –
       Ihr Termin bleibt unverändert, nutzen Sie einfach den Link aus dieser E-Mail.</p>
   `);

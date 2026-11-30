@@ -35,6 +35,14 @@ export function fetchStufen(): Promise<void> {
 /**
  * Persons whose post fell away with a team the Steuerung removed, to be told about their new
  * post. Kept outside the Einteilung, so switching the tabs after saving does not lose them;
- * cleared when the Einteilung is reloaded.
+ * a further removal adds to them. Cleared when the Einteilung is reloaded.
  */
 export const einteilungToTell = $state<{ rows: StaffNikolausEinteilungRow[] }>({ rows: [] });
+
+/** Adds posts that fell away; one entry per person and day. */
+export function addToTell(rows: StaffNikolausEinteilungRow[]): void {
+  const key = (row: StaffNikolausEinteilungRow): string => `${row.date}|${row.personId}`;
+  const known = einteilungToTell.rows.map(key);
+  const added = rows.filter((row) => !known.includes(key(row)));
+  if (added.length > 0) einteilungToTell.rows = [...einteilungToTell.rows, ...added];
+}
