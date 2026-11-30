@@ -21,7 +21,8 @@ import {
   isBookingClosed,
   slotKeyToDate,
 } from './nikolaus-config';
-import { CAPACITY_LOCK, EXPIRY_GRACE_MS, loadNikolausDays } from './nikolaus-settings';
+import { CAPACITY_LOCK, loadNikolausDays } from './nikolaus-settings';
+import { EXPIRY_GRACE_MS } from './nikolaus-settings-conflicts';
 import { hashToken, sameTokenHash } from './nikolaus-token';
 import type { NikolausBookingDetails } from './nikolaus-validation';
 import type { GeocodeResult } from './geocoding';
