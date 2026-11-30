@@ -3,7 +3,7 @@
   import EinteilungBoard from './nikolaus/EinteilungBoard.svelte';
   import { createPlanEditor } from '../lib/planEditor.svelte';
   import { untrack } from 'svelte';
-  import { errorMessage, saveFile, sendApi } from '../lib/api';
+  import { errorMessage, fetchApi, saveFile, sendApi } from '../lib/api';
   import { confirmAction } from '../lib/confirm';
   import FilterTabs from './ui/FilterTabs.svelte';
   import ActionButton from './ui/ActionButton.svelte';
@@ -30,6 +30,7 @@
     StaffNikolausEinteilungRow,
     StaffNikolausHelper,
   } from '../lib/types/nikolausStaff';
+  import type { StaffNikolausSteuerung } from '../lib/types/nikolaus';
   import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
   import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
   import { strandedAhead, strandedRows } from '../lib/nikolausEinteilungTeams';
@@ -130,6 +131,8 @@
   const stranded = $derived(strandedRows(data.rows, data.days));
   /** Of those, the posts still ahead: their persons have to be told. */
   const strandedToTell = $derived(strandedAhead(stranded, todayIso()));
+  /** Persons to tell about their new post; kept after saving, until the Einteilung is reloaded. */
+  let toTell = $state<StaffNikolausEinteilungRow[]>([]);
 
   function fromRows(rows: StaffNikolausEinteilungRow[]): EinteilungAssignment[] {
     // One post per person and day
@@ -146,6 +149,8 @@
     untrack(() => {
       if (keepDraft) {
         keepDraft = false;
+        // A team count taken over from here may have freed persons to tell
+        if (strandedToTell.length > 0) toTell = [...strandedToTell];
         return;
       }
       editor.state.conflict = false;
@@ -169,6 +174,7 @@
         // Past ones are only dropped with the next save
         dirty = strandedToTell.length > 0;
         if (strandedToTell.length > 0) {
+          toTell = [...strandedToTell];
           editor.state.notice = {
             text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',
             kind: 'warning',
@@ -257,7 +263,13 @@
     editor.state.notice = null;
     const shortDate = formatShortDate(date).replace(/\.$/, '');
     try {
-      const applied = await applyTeamCount(date, count, {
+      const io = {
+        load: () => fetchApi<StaffNikolausSteuerung>('/intern/nikolaus/steuerung'),
+        save: (body: Record<string, unknown>) =>
+          sendApi('PUT', '/intern/pflege/nikolaus-steuerung', body),
+        confirm: confirmAction,
+      };
+      const applied = await applyTeamCount(io, date, count, {
         teams: teamsText(count),
         day: shortDate,
       });
@@ -424,6 +436,7 @@
       return;
     // The tried numbers of teams belong to the discarded draft
     trial = {};
+    toTell = [];
     void fetchEinteilung();
   }
 </script>
@@ -463,7 +476,7 @@
 
   <StatusNotice message={editor.state.notice?.text ?? null} kind={editor.state.notice?.kind} />
 
-  <EinteilungWeggefallen rows={strandedToTell} {name} />
+  <EinteilungWeggefallen rows={toTell} {name} />
 
   {#if data.persons.length === 0}
     <p class="surface p-6 text-sm text-neutral-800">Noch keine Helfenden eingetragen.</p>
