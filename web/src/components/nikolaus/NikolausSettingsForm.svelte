@@ -125,15 +125,23 @@
   }
 
   /** Saves although bookings or plans no longer fit; they are cleared up afterwards. */
+  /** Whether switching the staff modules off was confirmed for the current choice. */
+  let switchOffConfirmed = false;
+  $effect(() => {
+    // Any change of the switch asks again
+    void form?.staffActive;
+    switchOffConfirmed = false;
+  });
+
   function saveAnyway(): Promise<void> {
     return submit(conflicts);
   }
 
   async function submit(acceptConflicts: string[]): Promise<void> {
     if (!form || saving || stale) return;
-    // Accepting conflicts repeats a save whose switch-off was confirmed already
+    // Asked once per switch-off; „Trotzdem speichern“ repeats the save without asking again
     if (
-      acceptConflicts.length === 0 &&
+      !switchOffConfirmed &&
       data.settings.staffActive &&
       !form.staffActive &&
       !(await confirmAction({
@@ -145,6 +153,7 @@
       }))
     )
       return;
+    if (data.settings.staffActive && !form.staffActive) switchOffConfirmed = true;
     saving = true;
     errors = {};
     conflicts = [];
