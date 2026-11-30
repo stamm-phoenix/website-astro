@@ -4,7 +4,7 @@
  */
 import type { Db } from './db';
 import { toDateString } from './db';
-import type { NikolausSettings } from './nikolaus-config';
+import type { ClearUp, NikolausSettings } from './nikolaus-config';
 import {
   dateToLocalParts,
   formatNikolausDate,
@@ -136,6 +136,8 @@ async function findConflicts(
 export interface SettingsConflicts {
   open: string[];
   blocking: string[];
+  /** What the open conflicts leave to clear up: bookings to move, Dispo and Einteilung to plan. */
+  clearUp: ClearUp;
 }
 
 /**
@@ -153,8 +155,13 @@ export async function findNewConflicts(
   const added = (await findConflicts(db, next, now)).filter(
     (conflict) => conflict.severity > (known.get(conflict.key) ?? 0)
   );
+  const open = added.filter((conflict) => !conflict.blocking);
   return {
-    open: added.filter((conflict) => !conflict.blocking).map((conflict) => conflict.text),
+    open: open.map((conflict) => conflict.text),
     blocking: added.filter((conflict) => conflict.blocking).map((conflict) => conflict.text),
+    clearUp: {
+      bookings: open.some((conflict) => conflict.key.startsWith('slot|')),
+      plans: open.some((conflict) => conflict.key.startsWith('team|')),
+    },
   };
 }

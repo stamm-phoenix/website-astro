@@ -8,6 +8,7 @@ import {
   saveNikolausSettings,
   validateNikolausSettings,
 } from '../lib/nikolaus-settings';
+import type { ClearUp } from '../lib/nikolaus-config';
 import type { CleanupScope } from '../lib/nikolaus-cleanup';
 import {
   CLEANUP_CONFIRMATIONS,
@@ -56,8 +57,9 @@ export const NikolausSteuerungSave = staffHandler(
     const acceptConflicts = acceptedSchema.safeParse(body?.acceptConflicts).data ?? [];
     let publicChanged: boolean;
     let acceptedConflicts: string[];
+    let clearUp: ClearUp;
     try {
-      ({ publicChanged, acceptedConflicts } = await saveNikolausSettings(
+      ({ publicChanged, acceptedConflicts, clearUp } = await saveNikolausSettings(
         settings,
         etag,
         principal.userDetails,
@@ -84,7 +86,7 @@ export const NikolausSteuerungSave = staffHandler(
     // Navigation, banner and the Nikolaus page are baked into the HTML
     if (publicChanged) await requestSiteRebuild('nikolaus', context);
     // What still has to be cleared up, as the server saw it (not what the form had shown)
-    return ok({ ...(await steuerungView()), acceptedConflicts });
+    return ok({ ...(await steuerungView()), acceptedConflicts, clearUp });
   }
 );
 

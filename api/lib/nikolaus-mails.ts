@@ -96,7 +96,6 @@ function summary(data: BookingMailData): string {
     </table>`;
 }
 
-/** Explains member changes, cancellation and day-of-visit tracking in the booking email. */
 /** The deadline hint, or for a removed slot that the team will arrange a new time. */
 function slotHint(data: BookingMailData): string {
   return data.slotRemoved
@@ -105,6 +104,7 @@ function slotHint(data: BookingMailData): string {
     : deadlineHint(data.slot, data.config);
 }
 
+/** Explains member changes, cancellation and day-of-visit tracking in the booking email. */
 function deadlineHint(slot: NikolausSlotDefinition, config: NikolausConfig): string {
   return `<p>Über denselben Link können Sie Ihre Angaben ändern, auf einen anderen freien Termin umbuchen
       oder absagen – bis <strong>${escapeHtml(formatDeadline(slot, config))}</strong>

@@ -16,6 +16,7 @@
   import { NIKOLAUS_SLOT_MINUTES, NIKOLAUS_TEAMS } from '../../lib/nikolausConfig';
 
   import type { StaffNikolausSteuerung } from '../../lib/types/nikolaus';
+  import type { ClearUp } from '../../../../api/lib/nikolaus-config';
 
   import {
     canonical,
@@ -43,6 +44,8 @@
   let acceptable = $state(false);
   /** Conflicts accepted with the last save, still to be cleared up in the other modules. */
   let followUp = $state<string[]>([]);
+  /** Where they are cleared up, as the server says. */
+  let clearUp = $state<ClearUp>({ bookings: false, plans: false });
   /** The list of conflicts, shown below the form while the save button sticks to the top. */
   let conflictBox = $state<HTMLElement | null>(null);
   let saving = $state(false);
@@ -183,6 +186,7 @@
       store.data = view;
       fill(view);
       followUp = view.acceptedConflicts ?? [];
+      clearUp = view.clearUp ?? { bookings: false, plans: false };
       void refreshNikolausStatus();
 
       onnotice(
@@ -530,6 +534,7 @@
         {conflicts}
         {acceptable}
         {followUp}
+        {clearUp}
         disabled={saving || stale}
         onaccept={saveAnyway}
         bind:box={conflictBox}
