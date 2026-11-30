@@ -14,7 +14,7 @@ const entry: ChangelogEntry = {
       href: '/leitendenbereich/nikolaus',
     },
     {
-      text: 'Helfende aus einem weggefallenen Team sind in der Einteilung wieder frei und werden oben aufgelistet, damit du sie neu einteilen und ihnen Bescheid geben kannst. Die Dispo verteilt ihre Familien beim Öffnen auf die übrigen Teams.',
+      text: 'Helfende aus einem weggefallenen Team sind in der Einteilung wieder frei und werden oben aufgelistet, damit du sie neu einteilen und ihnen Bescheid geben kannst. Das weggefallene Team sieht keine Route mehr; die Dispo verteilt seine Familien beim Öffnen auf die übrigen Teams. Speichere die Dispo danach.',
       href: '/leitendenbereich/nikolaus-helfende',
     },
   ],
