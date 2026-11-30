@@ -124,7 +124,6 @@
     return submit([]);
   }
 
-  /** Saves although bookings or plans no longer fit; they are cleared up afterwards. */
   /** Whether switching the staff modules off was confirmed for the current choice. */
   let switchOffConfirmed = false;
   $effect(() => {
@@ -133,6 +132,7 @@
     switchOffConfirmed = false;
   });
 
+  /** Saves although bookings or plans no longer fit; they are cleared up afterwards. */
   function saveAnyway(): Promise<void> {
     return submit(conflicts);
   }
