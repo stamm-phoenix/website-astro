@@ -88,12 +88,17 @@ export function toPublicBookingInfo(
 ): PublicBookingInfo {
   const slot = findNikolausSlot(booking.slotKey, config);
   // A slot the Steuerung removed from today on: the family still sees its time, and that the
-  // team will get in touch to arrange a new one
-  const slotRemoved = !slot && booking.slotKey.slice(0, 10) >= dateToLocalParts(new Date()).date;
+  // team will get in touch to arrange a new one. Only for active bookings: nobody calls about
+  // a cancelled or expired one.
+  const status = getPublicStatus(booking);
+  const slotRemoved =
+    (status === 'pending' || status === 'confirmed') &&
+    !slot &&
+    booking.slotKey.slice(0, 10) >= dateToLocalParts(new Date()).date;
   const shown = slot ?? (slotRemoved ? bookedSlot(booking.slotKey, config) : undefined);
   return {
     etag: booking.etag,
-    status: getPublicStatus(booking),
+    status,
     familyName: booking.familyName,
     email: booking.email,
     phone: booking.phone,

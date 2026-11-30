@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import { toPublicBookingInfo } from '../lib/nikolaus-api';
 import { HttpRequest } from '@azure/functions';
 import { ConfirmNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-confirm';
 import ResendNikolausLinkEndpoint from '../endpoints/nikolaus-manage-resend-link';
@@ -296,4 +299,25 @@ dbTest('the link of a booking whose slot was removed can be sent again', async (
     endTime: '17:30',
     capacity: 0,
   });
+});
+
+test('only active bookings of a removed slot are told that the team gets in touch', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  // 5 December starts at 18:00 now; the bookings were made for 17:00
+  const config = settings({
+    days: [{ ...TEST_SETTINGS.days[0], start: '18:00' }, TEST_SETTINGS.days[1]],
+  });
+  const base = { slotKey: '2026-12-05T17:00', geo: {} } as unknown as NikolausBooking;
+  const info = (booking: Partial<NikolausBooking>) =>
+    toPublicBookingInfo({ ...base, ...booking }, config);
+
+  const confirmed = info({ status: 'Bestaetigt' });
+  assert.equal(confirmed.slotRemoved, true);
+  assert.equal(confirmed.slot?.time, '17:00');
+  assert.equal(info({ status: 'Storniert' }).slotRemoved, false);
+  assert.equal(
+    info({ status: 'Ausstehend', reservedUntil: new Date(NOW.getTime() - 60 * 60_000) })
+      .slotRemoved,
+    false
+  );
 });
