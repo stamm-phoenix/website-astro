@@ -1,5 +1,5 @@
-import { ApiError, fetchApi, sendApi } from './api';
-import { confirmAction } from './confirm';
+import { ApiError } from './apiError';
+import type { ConfirmOptions } from './confirm';
 import type { StaffNikolausSteuerung } from './types/nikolaus';
 
 /** Result of writing the number of teams of a day into the Steuerung. */
@@ -14,13 +14,25 @@ export type ApplyTeamsResult =
   /** Cannot be saved at all, e.g. a team that has already checked off visits. */
   | { status: 'blocked'; conflicts: string[] };
 
+/** How the Steuerung is read, saved and the user asked; passed in so the flow can be tested. */
+export interface TeamCountIo {
+  load: () => Promise<StaffNikolausSteuerung>;
+  save: (body: Record<string, unknown>) => Promise<unknown>;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+}
+
 type Attempt =
   | { status: 'saved' | 'missing' }
   | { status: 'conflicts'; conflicts: string[] }
   | { status: 'blocked'; conflicts: string[] };
 
-async function attempt(date: string, count: number, acceptConflicts: string[]): Promise<Attempt> {
-  const current = await fetchApi<StaffNikolausSteuerung>('/intern/nikolaus/steuerung');
+async function attempt(
+  io: TeamCountIo,
+  date: string,
+  count: number,
+  acceptConflicts: string[]
+): Promise<Attempt> {
+  const current = await io.load();
   // Someone may have removed the day meanwhile; then there is nothing to take over
   if (!current.settings.days.some((day) => day.date === date)) return { status: 'missing' };
   const settings = {
@@ -28,7 +40,7 @@ async function attempt(date: string, count: number, acceptConflicts: string[]): 
     days: current.settings.days.map((day) => (day.date === date ? { ...day, teams: count } : day)),
   };
   try {
-    await sendApi('PUT', '/intern/pflege/nikolaus-steuerung', {
+    await io.save({
       etag: current.etag,
       settings,
       ...(acceptConflicts.length ? { acceptConflicts } : {}),
@@ -50,13 +62,14 @@ async function attempt(date: string, count: number, acceptConflicts: string[]): 
  * the bookings are then moved after talking to the families.
  */
 export async function applyTeamCount(
+  io: TeamCountIo,
   date: string,
   count: number,
   label: { teams: string; day: string }
 ): Promise<ApplyTeamsResult> {
-  const first = await attempt(date, count, []);
+  const first = await attempt(io, date, count, []);
   if (first.status !== 'conflicts') return first;
-  const accept = await confirmAction({
+  const accept = await io.confirm({
     title: `Trotzdem ${label.teams} am ${label.day} anbieten?`,
     message:
       'Das passt nicht zu vorhandenen Daten. Danach verlegst du die Anmeldungen nach Absprache mit den Familien und planst die Dispo neu.',
@@ -65,7 +78,7 @@ export async function applyTeamCount(
     tone: 'danger',
   });
   if (!accept) return { status: 'declined' };
-  const second = await attempt(date, count, first.conflicts);
+  const second = await attempt(io, date, count, first.conflicts);
   return second.status === 'conflicts'
     ? { status: 'changed', conflicts: second.conflicts }
     : second;
