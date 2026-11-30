@@ -23,6 +23,9 @@ import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 /** The area of the Steuerung in `staffHandler`: reachable while the modules are off. */
 const AREA = 'nikolaus-steuerung';
 
+/** The conflicts the team accepts when saving anyway, as they were shown. */
+const acceptedSchema = z.array(z.string().max(500)).max(500);
+
 /** Everything the module shows. */
 async function steuerungView() {
   const [stored, cleanup, log] = await Promise.all([
@@ -50,17 +53,25 @@ export const NikolausSteuerungSave = staffHandler(
     const body = await readJsonBody(request);
     const etag = requireEtag(readEtag(body));
     const settings = validateNikolausSettings(body?.settings);
+    const acceptConflicts = acceptedSchema.safeParse(body?.acceptConflicts).data ?? [];
     let publicChanged: boolean;
     try {
-      ({ publicChanged } = await saveNikolausSettings(settings, etag, principal.userDetails));
+      ({ publicChanged } = await saveNikolausSettings(
+        settings,
+        etag,
+        principal.userDetails,
+        new Date(),
+        { acceptConflicts }
+      ));
     } catch (error: unknown) {
       if (error instanceof SettingsConflictError) {
         return {
           status: 409,
           headers: NO_STORE_HEADERS,
           jsonBody: {
-            error: 'SETTINGS_CONFLICT',
-            code: 'SETTINGS_CONFLICT',
+            // SETTINGS_CONFLICT can be saved anyway by sending the conflicts as `acceptConflicts`
+            error: error.acceptable ? 'SETTINGS_CONFLICT' : 'SETTINGS_BLOCKED',
+            code: error.acceptable ? 'SETTINGS_CONFLICT' : 'SETTINGS_BLOCKED',
             message: error.message,
             // One line per conflict; `fields` is what the forms already read
             fields: { conflicts: error.conflicts.join('\n') },

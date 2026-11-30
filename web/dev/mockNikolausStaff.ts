@@ -30,6 +30,7 @@ import {
   steuerungView,
 } from './mock-data/nikolaus';
 import type { NikolausSettings } from '../src/lib/nikolausConfig';
+import { getNikolausSlots } from '../src/lib/nikolausConfig';
 import { MOCK_NOW, newEtag } from './mock-data/util';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
 import type { MockRequest } from './mockCore';
@@ -59,11 +60,38 @@ route('GET', '/api/intern/nikolaus/status', () =>
 
 route('GET', '/api/intern/nikolaus/steuerung', () => json(steuerungView()));
 
+/** Slots with more active bookings than the new settings have teams. */
+function overbooked(settings: NikolausSettings): string[] {
+  return getNikolausSlots(settings).flatMap((slot) => {
+    const count = bookings.filter(
+      (b) => b.slotKey === slot.key && (b.status === 'confirmed' || b.status === 'pending')
+    ).length;
+    return count > slot.capacity
+      ? [`${slot.date}, ${slot.time} Uhr: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`]
+      : [];
+  });
+}
+
 route('PUT', '/api/intern/pflege/nikolaus-steuerung', (req) => {
   const body = req.json ?? {};
   if (body.etag !== steuerungEtag())
     return error(409, 'CONFLICT', 'Die Einstellungen wurden inzwischen geändert.');
-  saveSteuerung(body.settings as NikolausSettings, 'mock@stamm-phoenix.de');
+  const settings = body.settings as NikolausSettings;
+  // Like the API: overbooked slots are refused unless exactly these conflicts are accepted
+  const conflicts = overbooked(settings);
+  const accepted = Array.isArray(body.acceptConflicts) ? body.acceptConflicts : [];
+  if (conflicts.some((conflict) => !accepted.includes(conflict))) {
+    return json(
+      {
+        error: 'SETTINGS_CONFLICT',
+        code: 'SETTINGS_CONFLICT',
+        message: 'Die Einstellungen passen nicht zu vorhandenen Anmeldungen oder Planungen.',
+        fields: { conflicts: conflicts.join('\n') },
+      },
+      409
+    );
+  }
+  saveSteuerung(settings, 'mock@stamm-phoenix.de');
   return json(steuerungView());
 });
 

@@ -138,13 +138,27 @@ export { validateNikolausSettings } from './nikolaus-settings-schema';
 // Saving
 // ---------------------------------------------------------------------------------------------
 
-/** Plans and bookings that would no longer fit the new days, times or teams. */
-async function findConflicts(db: Db, next: NikolausSettings, now: Date): Promise<string[]> {
+/**
+ * Plans and bookings that would no longer fit the new days, times or teams. `open` can be
+ * cleared up afterwards (move the bookings after talking to the family, plan the Dispo and the
+ * Einteilung again), so it may be saved deliberately; `blocking` cannot be undone.
+ */
+interface SettingsConflicts {
+  open: string[];
+  blocking: string[];
+}
+
+async function findConflicts(
+  db: Db,
+  next: NikolausSettings,
+  now: Date
+): Promise<SettingsConflicts> {
   const today = dateToLocalParts(now).date;
   const slots = new Map(getNikolausSlots(next).map((slot) => [slot.key, slot]));
   const teamsOf = (date: string): Set<string> =>
     new Set(getNikolausTeams(date, next).map((team) => team.name));
-  const conflicts: string[] = [];
+  const open: string[] = [];
+  const blocking: string[] = [];
 
   // Past seasons are kept until they are deleted; only what is still ahead must fit
   const booked = await db
@@ -166,38 +180,51 @@ async function findConflicts(db: Db, next: NikolausSettings, now: Date): Promise
     const slot = slots.get(key);
     const [date, time] = key.split('T');
     const label = `${formatNikolausDate(date)}, ${time} Uhr`;
-    if (!slot) conflicts.push(`${label}: ${count} Anmeldung(en), den Termin gäbe es nicht mehr.`);
+    if (!slot) open.push(`${label}: ${count} Anmeldung(en), den Termin gäbe es nicht mehr.`);
     else if (Number(count) > slot.capacity)
-      conflicts.push(`${label}: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`);
+      open.push(`${label}: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`);
   }
 
-  const planned = [
-    ...(await db
-      .selectFrom('nikolaus.dispo_visit')
-      .select(['date', 'team'])
-      .distinct()
-      .where('date', '>=', today)
-      .execute()),
-    ...(await db
-      .selectFrom('nikolaus.assignment')
-      .select(['date', 'team'])
-      .distinct()
-      .where('date', '>=', today)
-      .where('team', '<>', 'Küche')
-      .execute()),
+  const planned: { date: Date | string; team: string; visited: boolean }[] = [
+    ...(
+      await db
+        .selectFrom('nikolaus.dispo_visit')
+        .select(['date', 'team', 'visited_at'])
+        .where('date', '>=', today)
+        .execute()
+    ).map((row) => ({ date: row.date, team: row.team, visited: row.visited_at !== null })),
+    ...(
+      await db
+        .selectFrom('nikolaus.assignment')
+        .select(['date', 'team'])
+        .distinct()
+        .where('date', '>=', today)
+        .where('team', '<>', 'Küche')
+        .execute()
+    ).map((row) => ({ ...row, visited: false })),
   ];
   const missing = new Set<string>();
+  const onTheWay = new Set<string>();
   for (const row of planned) {
     const date = toDateString(row.date);
-    if (!teamsOf(date).has(row.team)) missing.add(`${date}|${row.team}`);
+    if (teamsOf(date).has(row.team)) continue;
+    missing.add(`${date}|${row.team}`);
+    if (row.visited) onTheWay.add(`${date}|${row.team}`);
   }
   for (const entry of [...missing].sort()) {
     const [date, team] = entry.split('|');
-    conflicts.push(
-      `${formatNikolausDate(date)}: Dispo oder Einteilung nutzen Team ${team}, das es nicht mehr gäbe.`
-    );
+    // A team that has checked off visits is on its way; its route cannot be planned anew
+    if (onTheWay.has(entry)) {
+      blocking.push(
+        `${formatNikolausDate(date)}: Team ${team} hat schon Besuche abgehakt und muss bleiben.`
+      );
+    } else {
+      open.push(
+        `${formatNikolausDate(date)}: Dispo oder Einteilung nutzen Team ${team}, das es nicht mehr gäbe.`
+      );
+    }
   }
-  return conflicts;
+  return { open, blocking };
 }
 
 /** The fields that differ, for the log. */
@@ -240,19 +267,29 @@ export interface SaveSettingsResult {
   publicChanged: boolean;
 }
 
+export interface SaveSettingsOptions {
+  /**
+   * Conflicts the team accepts, e.g. one team less on a fully booked day: the bookings are
+   * moved afterwards after talking to the families, Dispo and Einteilung are planned again.
+   * Exactly the conflicts shown must be accepted; if others appeared meanwhile, nothing is saved.
+   */
+  acceptConflicts?: string[];
+}
+
 /**
  * Saves the settings if they still have the loaded version. Bookings, Dispo and Einteilung
- * from today on must fit the new days and teams; the capacity lock keeps bookings from
- * slipping in while this is checked.
+ * from today on must fit the new days and teams, unless their conflicts are accepted; the
+ * capacity lock keeps bookings from slipping in while this is checked.
  */
 export async function saveNikolausSettings(
   next: NikolausSettings,
   etag: string,
   actor: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: SaveSettingsOptions = {}
 ): Promise<SaveSettingsResult> {
   try {
-    return await saveInTransaction(next, etag, actor, now);
+    return await saveInTransaction(next, etag, actor, now, options);
   } finally {
     // After the commit, so the next read of the staff gate loads the saved settings at once
     invalidateNikolausSettingsCache();
@@ -263,7 +300,8 @@ async function saveInTransaction(
   next: NikolausSettings,
   etag: string,
   actor: string,
-  now: Date
+  now: Date,
+  { acceptConflicts = [] }: SaveSettingsOptions
 ): Promise<SaveSettingsResult> {
   const version = requireRowversion(etag);
   return inTransaction(async (trx) => {
@@ -276,7 +314,13 @@ async function saveInTransaction(
     for (const date of [...dates].sort()) await lockResource(trx, dispoLock(date));
 
     const conflicts = await findConflicts(trx, next, now);
-    if (conflicts.length) throw new SettingsConflictError(conflicts);
+    if (conflicts.blocking.length) {
+      throw new SettingsConflictError([...conflicts.blocking, ...conflicts.open], false);
+    }
+    const accepted = new Set(acceptConflicts);
+    if (conflicts.open.some((conflict) => !accepted.has(conflict))) {
+      throw new SettingsConflictError(conflicts.open, true);
+    }
 
     const changes = describeChanges(current.settings, next);
     if (Object.keys(changes).length === 0) return { stored: current, publicChanged: false };
@@ -320,7 +364,12 @@ async function saveInTransaction(
           .execute();
       }
     }
-    await writeAuditLog(trx, actor, 'settings', { changes });
+    await writeAuditLog(
+      trx,
+      actor,
+      'settings',
+      conflicts.open.length ? { changes, acceptedConflicts: conflicts.open } : { changes }
+    );
 
     const internal = new Set(['staffActive', 'maintenance', 'dayContact']);
     return {
@@ -330,9 +379,15 @@ async function saveInTransaction(
   });
 }
 
-/** The new settings do not fit bookings or plans that already exist. */
+/**
+ * The new settings do not fit bookings or plans that already exist. If `acceptable`, they can
+ * be saved anyway by accepting exactly these conflicts.
+ */
 export class SettingsConflictError extends Error {
-  constructor(public conflicts: string[]) {
+  constructor(
+    public conflicts: string[],
+    public acceptable: boolean
+  ) {
     super('Die Einstellungen passen nicht zu vorhandenen Anmeldungen oder Planungen.');
     this.name = 'SettingsConflictError';
   }
