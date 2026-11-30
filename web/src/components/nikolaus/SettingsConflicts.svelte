@@ -1,5 +1,6 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
+  import type { ClearUp } from '../../../../api/lib/nikolaus-config';
 
   interface Props {
     /** Bookings and plans the settings no longer fit. */
@@ -8,6 +9,8 @@
     acceptable: boolean;
     /** Conflicts accepted with the last save, still to be cleared up in the other modules. */
     followUp: string[];
+    /** Which modules have something to do, as the server says. */
+    clearUp: ClearUp;
     disabled: boolean;
     onaccept: () => void;
     /** The list of conflicts, so the form can scroll to it. */
@@ -17,16 +20,11 @@
     conflicts,
     acceptable,
     followUp,
+    clearUp,
     disabled,
     onaccept,
     box = $bindable(null),
   }: Props = $props();
-
-  // Only the modules with something to do: bookings without a place, or plans of a removed team
-  const movesBookings = $derived(followUp.some((conflict) => conflict.includes('Anmeldung')));
-  const movesPlans = $derived(
-    followUp.some((conflict) => conflict.includes('Dispo oder Einteilung'))
-  );
 </script>
 
 {#if conflicts.length}
@@ -60,14 +58,14 @@
       {/each}
     </ul>
     <ul class="mt-2 space-y-1">
-      {#if movesBookings}
+      {#if clearUp.bookings}
         <li>
           <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus">
             Anmeldungen verlegen
           </a>
         </li>
       {/if}
-      {#if movesPlans}
+      {#if clearUp.plans}
         <li>
           <a class="font-semibold text-brand-800 underline" href="/leitendenbereich/nikolaus-dispo">
             Dispo neu planen

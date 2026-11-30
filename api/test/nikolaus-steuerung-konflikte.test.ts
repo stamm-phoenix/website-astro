@@ -86,6 +86,7 @@ dbTest(
     );
     assert.equal(response.status, 200);
     assert.deepEqual(body(response).acceptedConflicts, shown);
+    assert.deepEqual(body(response).clearUp, { bookings: true, plans: true });
     assert.deepEqual(rebuilds, ['nikolaus']);
     assert.deepEqual((await loadNikolausSettings()).settings.days, fewerTeams.days);
     // Bookings and plans stay; the team moves them afterwards

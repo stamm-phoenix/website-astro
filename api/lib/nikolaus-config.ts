@@ -102,6 +102,14 @@ export const NIKOLAUS_SLOT_MINUTES = 30;
 
 export const NIKOLAUS_TIME_ZONE = 'Europe/Berlin';
 
+/** Where conflicts accepted in the Steuerung are cleared up afterwards. */
+export interface ClearUp {
+  /** Bookings without a place: Anmeldungen. */
+  bookings: boolean;
+  /** Plans of a removed team: Dispo and Einteilung. */
+  plans: boolean;
+}
+
 export interface NikolausSlotDefinition {
   /** Unique key in local time, e.g. `2026-12-05T17:00`. */
   key: string;

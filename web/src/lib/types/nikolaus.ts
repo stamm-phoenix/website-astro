@@ -1,6 +1,6 @@
 /** Nikolausdienst: booking, visit progress and the staff view of bookings. */
 import type { NikolausBookingDetails, NikolausSettings } from '../nikolausConfig';
-import type { NikolausDayContact } from '../../../../api/lib/nikolaus-config';
+import type { ClearUp, NikolausDayContact } from '../../../../api/lib/nikolaus-config';
 
 export interface NikolausSlot {
   /** Local slot key, e.g. `2026-12-05T17:00`. */
@@ -175,4 +175,6 @@ export interface StaffNikolausSteuerung {
   log: NikolausAuditEntry[];
   /** After saving: the conflicts the save accepted, still to be cleared up. */
   acceptedConflicts?: string[];
+  /** Where they are cleared up: bookings to move, Dispo and Einteilung to plan. */
+  clearUp?: ClearUp;
 }

@@ -14,6 +14,7 @@ import {
 import type { NikolausDayConfig, NikolausSettings } from './nikolaus-config';
 import { getNikolausTeams } from './nikolaus-config';
 import { findNewConflicts } from './nikolaus-settings-conflicts';
+import type { ClearUp } from './nikolaus-config';
 import { invalidateNikolausSettingsCache } from './nikolaus-settings-cache';
 import { NikolausStateConflictError } from './nikolaus-state';
 
@@ -168,6 +169,8 @@ export interface SaveSettingsResult {
   publicChanged: boolean;
   /** The conflicts this save accepted, still to be cleared up in the other modules. */
   acceptedConflicts: string[];
+  /** Where the accepted conflicts are cleared up. */
+  clearUp: ClearUp;
 }
 
 export interface SaveSettingsOptions {
@@ -228,7 +231,12 @@ async function saveInTransaction(
 
     const changes = describeChanges(current.settings, next);
     if (Object.keys(changes).length === 0)
-      return { stored: current, publicChanged: false, acceptedConflicts: [] };
+      return {
+        stored: current,
+        publicChanged: false,
+        acceptedConflicts: [],
+        clearUp: { bookings: false, plans: false },
+      };
 
     const result = await trx
       .updateTable('nikolaus.settings')
@@ -281,6 +289,7 @@ async function saveInTransaction(
       stored: await loadNikolausSettings(trx),
       publicChanged: Object.keys(changes).some((field) => !internal.has(field)),
       acceptedConflicts: conflicts.open,
+      clearUp: conflicts.clearUp,
     };
   });
 }
