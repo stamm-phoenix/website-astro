@@ -170,7 +170,7 @@
       );
       store.data = view;
       fill(view);
-      followUp = acceptConflicts;
+      followUp = view.acceptedConflicts ?? [];
       void refreshNikolausStatus();
 
       onnotice(

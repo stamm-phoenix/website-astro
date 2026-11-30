@@ -103,7 +103,7 @@ route('PUT', '/api/intern/pflege/nikolaus-steuerung', (req) => {
     );
   }
   saveSteuerung(settings, 'mock@stamm-phoenix.de');
-  return json(steuerungView());
+  return json({ ...steuerungView(), acceptedConflicts: conflicts });
 });
 
 route('POST', '/api/intern/pflege/nikolaus-steuerung/loeschen', (req) => {

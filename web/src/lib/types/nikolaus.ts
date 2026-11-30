@@ -171,4 +171,6 @@ export interface StaffNikolausSteuerung {
   /** What has to be typed to confirm a deletion. */
   confirmations: Record<NikolausCleanupScope, string>;
   log: NikolausAuditEntry[];
+  /** After saving: the conflicts the save accepted, still to be cleared up. */
+  acceptedConflicts?: string[];
 }

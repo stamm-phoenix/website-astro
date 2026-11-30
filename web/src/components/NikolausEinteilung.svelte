@@ -170,11 +170,12 @@
           current.rows.filter((row) => personById.has(row.personId)),
           current.days.map((day) => day.date)
         );
-        // Posts of removed teams are dropped; saving makes that the Einteilung
-        // Past ones are only dropped with the next save
-        dirty = strandedToTell.length > 0;
-        if (strandedToTell.length > 0) {
-          toTell = [...strandedToTell];
+        // Posts of removed teams are dropped; saving makes that the Einteilung. That counts for
+        // days still shown (also past ones) and for those ahead; last season needs no save.
+        const offered = new Set(current.days.map((day) => day.date));
+        dirty = strandedToTell.length > 0 || stranded.some((row) => offered.has(row.date));
+        if (strandedToTell.length > 0) toTell = [...strandedToTell];
+        if (dirty) {
           editor.state.notice = {
             text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',
             kind: 'warning',
