@@ -3,16 +3,14 @@
   import EinteilungBoard from './nikolaus/EinteilungBoard.svelte';
   import { createPlanEditor } from '../lib/planEditor.svelte';
   import { untrack } from 'svelte';
-  import { errorMessage, fetchApi, saveFile, sendApi } from '../lib/api';
+  import { errorMessage, saveFile, sendApi } from '../lib/api';
   import { confirmAction } from '../lib/confirm';
-  import FilterTabs from './ui/FilterTabs.svelte';
   import ActionButton from './ui/ActionButton.svelte';
 
   import { NIKOLAUS_TEAMS } from '../lib/nikolausConfig';
   import { formatShortDate } from '../lib/nikolausAdmin';
   import {
     KITCHEN,
-    MAX_TEAMS_PER_DAY,
     REQUIRED_ROLES,
     completeEinteilung,
     readyTeams,
@@ -30,12 +28,13 @@
     StaffNikolausEinteilungRow,
     StaffNikolausHelper,
   } from '../lib/types/nikolausStaff';
-  import type { StaffNikolausSteuerung } from '../lib/types/nikolaus';
   import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
   import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
   import { strandedAhead, strandedRows } from '../lib/nikolausEinteilungTeams';
   import { todayIso } from '../lib/format';
-  import { applyTeamCount } from '../lib/nikolausTeamzahl';
+  import { teamsText } from '../lib/nikolausTeamzahl';
+  import { takeOverTeamCount } from '../lib/nikolausTeamzahlUebernehmen';
+  import EinteilungTeamzahl from './nikolaus/EinteilungTeamzahl.svelte';
   import {
     applyParked,
     countEinsaetze,
@@ -198,14 +197,6 @@
     editor.state.notice = { text: 'Neu berechnet – noch nicht gespeichert.', kind: 'warning' };
   }
 
-  function teamsText(count: number): string {
-    return `${count} ${count === 1 ? 'Team' : 'Teams'}`;
-  }
-
-  function visitsText(count: number): string {
-    return `${count} ${count === 1 ? 'Besuch' : 'Besuche'}`;
-  }
-
   function withoutTrial(date: string): Record<string, number> {
     return Object.fromEntries(Object.entries(trial).filter(([key]) => key !== date));
   }
@@ -245,45 +236,15 @@
     const count = trial[date];
     const day = data.days.find((d) => d.date === date);
     if (count === undefined || !day) return;
-    const fewer = count < day.teams.length;
-    if (
-      !(await confirmAction({
-        title: `${teamsText(count)} am ${formatShortDate(date)} anbieten?`,
-        message: fewer
-          ? `Bisher ${day.teams.length === 1 ? 'ist es' : 'sind es'} ${teamsText(day.teams.length)}. Familien können dann pro Termin nur noch ${visitsText(count)} buchen. Schon gebuchte Termine bleiben; passen sie nicht mehr, verlegst du sie danach.`
-          : `Bisher ${day.teams.length === 1 ? 'ist es' : 'sind es'} ${teamsText(day.teams.length)}. Familien können dann pro Termin ${visitsText(count)} buchen.`,
-        confirmLabel: 'In die Steuerung übernehmen',
-        tone: 'neutral',
-      }))
-    ) {
-      return;
-    }
     // The day as it is sent; the choice cannot change while the request runs
     const planned = plannedDays.find((d) => d.date === date) ?? day;
     applying = date;
     editor.state.notice = null;
     const shortDate = formatShortDate(date).replace(/\.$/, '');
     try {
-      const io = {
-        load: () => fetchApi<StaffNikolausSteuerung>('/intern/nikolaus/steuerung'),
-        save: (body: Record<string, unknown>) =>
-          sendApi('PUT', '/intern/pflege/nikolaus-steuerung', body),
-        confirm: confirmAction,
-      };
-      const applied = await applyTeamCount(io, date, count, {
-        teams: teamsText(count),
-        day: shortDate,
-      });
-      if (applied.status !== 'saved') {
-        editor.state.notice = {
-          text: {
-            missing: `Den ${shortDate} gibt es in der Steuerung nicht mehr; die Teamzahl wurde nicht übernommen. Lade die Einteilung neu.`,
-            declined: `Die Teamzahl am ${shortDate} wurde nicht übernommen.`,
-            blocked: `Die Teamzahl am ${shortDate} wurde nicht übernommen. ${'conflicts' in applied ? applied.conflicts.join(' ') : ''}`,
-            changed: `Inzwischen hat sich noch etwas geändert; die Teamzahl wurde nicht übernommen. Bitte noch einmal übernehmen.`,
-          }[applied.status],
-          kind: applied.status === 'declined' ? 'warning' : 'error',
-        };
+      const taken = await takeOverTeamCount(date, count, day.teams.length);
+      if (taken !== 'saved') {
+        if (taken !== 'cancelled') editor.state.notice = taken;
         return;
       }
       // The draft stays; the day now comes with the new teams
@@ -324,11 +285,6 @@
     );
     dirty = true;
   }
-
-  const TEAM_COUNT_OPTIONS = Array.from({ length: MAX_TEAMS_PER_DAY }, (_, i) => ({
-    value: String(i + 1),
-    label: String(i + 1),
-  }));
 
   function name(personId: string): string {
     return personById.get(personId)?.name ?? '?';
@@ -491,62 +447,15 @@
           {formatShortDate(day.date)}
         </h2>
 
-        <div class="surface-muted space-y-3 p-4 text-sm">
-          <p class="text-neutral-800">
-            {#if cap.ready === 0}
-              Kein Team kann losfahren – dafür braucht es {REQUIRED_ROLES.join(' und ')}.
-            {:else}
-              Leute für
-              <strong>
-                {cap.ready >= MAX_TEAMS_PER_DAY ? 'mindestens' : 'höchstens'}
-                {teamsText(cap.ready)}
-              </strong>{cap.complete > 0 ? `, ${cap.complete} davon komplett` : ''}.
-            {/if}
-            {#if official > cap.ready}
-              <span class="text-warning">
-                Angeboten {official === 1 ? 'ist' : 'sind'}
-                {teamsText(official)} – für
-                {teamsText(official - cap.ready)} fehlen Leute.
-              </span>
-            {/if}
-          </p>
-          <FilterTabs
-            variant="segmented"
-            showLabel
-            label="Teams zum Ausprobieren (ändert die Steuerung nicht)"
-            options={TEAM_COUNT_OPTIONS}
-            value={String(day.teams.length)}
-            onselect={(value) => tryTeams(day.date, Number(value))}
-            disabled={applying !== null || editor.state.saving}
-          />
-          {#if day.teams.length !== official}
-            <p class="text-warning">
-              Ausprobiert: {teamsText(day.teams.length)} statt {official} – gilt erst nach dem Übernehmen.
-              {#if day.teams.length > official}
-                Speichern geht erst danach.
-              {/if}
-            </p>
-            <div class="flex flex-wrap gap-3">
-              <ActionButton
-                variant="primary"
-                type="button"
-                disabled={applying !== null || editor.state.saving}
-                onclick={() => applyTeams(day.date)}
-              >
-                {applying === day.date
-                  ? 'Wird übernommen …'
-                  : `${teamsText(day.teams.length)} in die Steuerung übernehmen`}
-              </ActionButton>
-              <ActionButton
-                type="button"
-                disabled={applying !== null || editor.state.saving}
-                onclick={() => tryTeams(day.date, official)}
-              >
-                Zurück auf {teamsText(official)}
-              </ActionButton>
-            </div>
-          {/if}
-        </div>
+        <EinteilungTeamzahl
+          tried={day.teams.length}
+          {official}
+          {cap}
+          busy={applying !== null || editor.state.saving}
+          applying={applying === day.date}
+          ontry={(count) => tryTeams(day.date, count)}
+          onapply={() => applyTeams(day.date)}
+        />
 
         {#if day.familyTags === null}
           <p class="border-l-4 border-warning py-1 pl-3 text-sm text-warning">

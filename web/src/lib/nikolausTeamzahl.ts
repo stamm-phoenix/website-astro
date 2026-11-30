@@ -83,3 +83,11 @@ export async function applyTeamCount(
     ? { status: 'changed', conflicts: second.conflicts }
     : second;
 }
+
+export function teamsText(count: number): string {
+  return `${count} ${count === 1 ? 'Team' : 'Teams'}`;
+}
+
+export function visitsText(count: number): string {
+  return `${count} ${count === 1 ? 'Besuch' : 'Besuche'}`;
+}

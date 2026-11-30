@@ -148,7 +148,6 @@ export function getNikolausSlots(config: Pick<NikolausConfig, 'days'>): Nikolaus
   return slots;
 }
 
-/** Finds a slot definition by its key, or `undefined` if the slot is not configured. */
 /**
  * The slot of a booking. A slot the Steuerung no longer offers (its conflict accepted) is
  * rebuilt from its key without capacity, so mails can still name it.
@@ -169,6 +168,7 @@ export function bookedSlot(
   };
 }
 
+/** Finds a slot definition by its key, or `undefined` if the slot is not configured. */
 export function findNikolausSlot(
   key: string,
   config: Pick<NikolausConfig, 'days'>

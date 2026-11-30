@@ -6,6 +6,7 @@
 
   import FormField from '../pflege/FormField.svelte';
   import SettingsConflicts from './SettingsConflicts.svelte';
+  import SettingsDayContact from './SettingsDayContact.svelte';
 
   import { confirmAction } from '../../lib/confirm';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
@@ -130,7 +131,9 @@
 
   async function submit(acceptConflicts: string[]): Promise<void> {
     if (!form || saving || stale) return;
+    // Accepting conflicts repeats a save whose switch-off was confirmed already
     if (
+      acceptConflicts.length === 0 &&
       data.settings.staffActive &&
       !form.staffActive &&
       !(await confirmAction({
@@ -507,43 +510,12 @@
         </div>
       </section>
 
-      <section class="surface p-5 md:p-6" aria-labelledby="contact-heading">
-        <h2 id="contact-heading" class="font-serif text-xl font-bold text-brand-900">
-          Kontakt am Besuchstag
-        </h2>
-        <p class="mt-1 text-sm text-neutral-700">
-          Notfallnummer für Familien am Besuchstag; sie sehen sie ab zwei Stunden vor ihrem Termin.
-        </p>
-        <div class="mt-4 grid gap-5 md:grid-cols-2">
-          <FormField id="contactName" label="Name" optional error={errors['dayContact.name']}>
-            {#snippet children(attrs)}
-              <input
-                {...attrs}
-                type="text"
-                autocomplete="off"
-                class="form-input"
-                bind:value={form!.contactName}
-              />
-            {/snippet}
-          </FormField>
-          <FormField
-            id="contactPhone"
-            label="Handynummer"
-            optional
-            error={errors['dayContact.phone']}
-          >
-            {#snippet children(attrs)}
-              <input
-                {...attrs}
-                type="tel"
-                autocomplete="off"
-                class="form-input"
-                bind:value={form!.contactPhone}
-              />
-            {/snippet}
-          </FormField>
-        </div>
-      </section>
+      <SettingsDayContact
+        bind:name={form!.contactName}
+        bind:phone={form!.contactPhone}
+        nameError={errors['dayContact.name']}
+        phoneError={errors['dayContact.phone']}
+      />
 
       <SettingsConflicts
         {conflicts}
