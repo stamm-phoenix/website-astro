@@ -60,14 +60,20 @@ route('GET', '/api/intern/nikolaus/status', () =>
 
 route('GET', '/api/intern/nikolaus/steuerung', () => json(steuerungView()));
 
-/** Slots with more active bookings than the new settings have teams. */
-function overbooked(settings: NikolausSettings): string[] {
+/** Slots with more active bookings than the settings have teams. */
+function overbooked(settings: NikolausSettings): { key: string; excess: number; text: string }[] {
   return getNikolausSlots(settings).flatMap((slot) => {
     const count = bookings.filter(
       (b) => b.slotKey === slot.key && (b.status === 'confirmed' || b.status === 'pending')
     ).length;
     return count > slot.capacity
-      ? [`${slot.date}, ${slot.time} Uhr: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`]
+      ? [
+          {
+            key: slot.key,
+            excess: count - slot.capacity,
+            text: `${slot.date}, ${slot.time} Uhr: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`,
+          },
+        ]
       : [];
   });
 }
@@ -77,8 +83,13 @@ route('PUT', '/api/intern/pflege/nikolaus-steuerung', (req) => {
   if (body.etag !== steuerungEtag())
     return error(409, 'CONFLICT', 'Die Einstellungen wurden inzwischen geändert.');
   const settings = body.settings as NikolausSettings;
-  // Like the API: overbooked slots are refused unless exactly these conflicts are accepted
-  const conflicts = overbooked(settings);
+  // Like the API: new or worse overbookings are refused unless exactly these are accepted
+  const known = new Map(
+    overbooked(steuerungView().settings).map((conflict) => [conflict.key, conflict.excess])
+  );
+  const conflicts = overbooked(settings)
+    .filter((conflict) => conflict.excess > (known.get(conflict.key) ?? 0))
+    .map((conflict) => conflict.text);
   const accepted = Array.isArray(body.acceptConflicts) ? body.acceptConflicts : [];
   if (conflicts.some((conflict) => !accepted.includes(conflict))) {
     return json(

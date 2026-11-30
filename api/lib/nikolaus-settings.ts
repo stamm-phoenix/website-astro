@@ -17,6 +17,7 @@ import {
   formatNikolausDate,
   getNikolausSlots,
   getNikolausTeams,
+  localDateTimeToDate,
 } from './nikolaus-config';
 import { invalidateNikolausSettingsCache } from './nikolaus-settings-cache';
 import { NikolausStateConflictError } from './nikolaus-state';
@@ -139,26 +140,30 @@ export { validateNikolausSettings } from './nikolaus-settings-schema';
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Plans and bookings that would no longer fit the new days, times or teams. `open` can be
- * cleared up afterwards (move the bookings after talking to the family, plan the Dispo and the
- * Einteilung again), so it may be saved deliberately; `blocking` cannot be undone.
+ * A booking or plan that would no longer fit the new days, times or teams. Open conflicts can
+ * be cleared up afterwards (move the bookings after talking to the family, plan the Dispo and
+ * the Einteilung again), so they may be saved deliberately; blocking ones cannot.
  */
-interface SettingsConflicts {
-  open: string[];
-  blocking: string[];
+interface SettingsConflict {
+  /** What the conflict is about, to recognize it under other settings. */
+  key: string;
+  /** How bad it is, e.g. bookings beyond the capacity; a higher number is worse. */
+  severity: number;
+  text: string;
+  blocking: boolean;
 }
 
 async function findConflicts(
   db: Db,
   next: NikolausSettings,
+  current: NikolausSettings,
   now: Date
-): Promise<SettingsConflicts> {
+): Promise<SettingsConflict[]> {
   const today = dateToLocalParts(now).date;
   const slots = new Map(getNikolausSlots(next).map((slot) => [slot.key, slot]));
   const teamsOf = (date: string): Set<string> =>
     new Set(getNikolausTeams(date, next).map((team) => team.name));
-  const open: string[] = [];
-  const blocking: string[] = [];
+  const conflicts: SettingsConflict[] = [];
 
   // Past seasons are kept until they are deleted; only what is still ahead must fit
   const booked = await db
@@ -176,23 +181,41 @@ async function findConflicts(
     )
     .groupBy('slot_key')
     .execute();
-  for (const { slot_key: key, count } of booked) {
+  for (const { slot_key: key, count: raw } of booked) {
+    const count = Number(raw);
     const slot = slots.get(key);
     const [date, time] = key.split('T');
     const label = `${formatNikolausDate(date)}, ${time} Uhr`;
-    if (!slot) open.push(`${label}: ${count} Anmeldung(en), den Termin gäbe es nicht mehr.`);
-    else if (Number(count) > slot.capacity)
-      open.push(`${label}: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`);
+    if (!slot) {
+      conflicts.push({
+        key: `slot|${key}`,
+        severity: count,
+        text: `${label}: ${count} Anmeldung(en), den Termin gäbe es nicht mehr.`,
+        blocking: false,
+      });
+    } else if (count > slot.capacity) {
+      conflicts.push({
+        key: `slot|${key}`,
+        severity: count - slot.capacity,
+        text: `${label}: ${count} Anmeldungen, aber nur ${slot.capacity} Team(s).`,
+        blocking: false,
+      });
+    }
   }
 
-  const planned: { date: Date | string; team: string; visited: boolean }[] = [
+  const planned: { date: Date | string; team: string; dispo: boolean; visited: boolean }[] = [
     ...(
       await db
         .selectFrom('nikolaus.dispo_visit')
         .select(['date', 'team', 'visited_at'])
         .where('date', '>=', today)
         .execute()
-    ).map((row) => ({ date: row.date, team: row.team, visited: row.visited_at !== null })),
+    ).map((row) => ({
+      date: row.date,
+      team: row.team,
+      dispo: true,
+      visited: row.visited_at !== null,
+    })),
     ...(
       await db
         .selectFrom('nikolaus.assignment')
@@ -201,30 +224,39 @@ async function findConflicts(
         .where('date', '>=', today)
         .where('team', '<>', 'Küche')
         .execute()
-    ).map((row) => ({ ...row, visited: false })),
+    ).map((row) => ({ ...row, dispo: false, visited: false })),
   ];
-  const missing = new Set<string>();
-  const onTheWay = new Set<string>();
+  // From the start of a visit day the teams of its Dispo are on their way, maybe offline with
+  // check-offs that are not synced yet; their route cannot be planned anew
+  const started = (date: string): boolean => {
+    const start = current.days.find((day) => day.date === date)?.start;
+    return start !== undefined && localDateTimeToDate(date, start).getTime() <= now.getTime();
+  };
+  const STATE_RANK = { planned: 0, onTheWay: 1, visited: 2 } as const;
+  const missing = new Map<string, keyof typeof STATE_RANK>();
   for (const row of planned) {
     const date = toDateString(row.date);
     if (teamsOf(date).has(row.team)) continue;
-    missing.add(`${date}|${row.team}`);
-    if (row.visited) onTheWay.add(`${date}|${row.team}`);
+    const entry = `${date}|${row.team}`;
+    const state = row.visited ? 'visited' : row.dispo && started(date) ? 'onTheWay' : 'planned';
+    const previous = missing.get(entry);
+    if (!previous || STATE_RANK[state] > STATE_RANK[previous]) missing.set(entry, state);
   }
-  for (const entry of [...missing].sort()) {
+  for (const [entry, state] of [...missing].sort(([a], [b]) => a.localeCompare(b))) {
     const [date, team] = entry.split('|');
-    // A team that has checked off visits is on its way; its route cannot be planned anew
-    if (onTheWay.has(entry)) {
-      blocking.push(
-        `${formatNikolausDate(date)}: Team ${team} hat schon Besuche abgehakt und muss bleiben.`
-      );
-    } else {
-      open.push(
-        `${formatNikolausDate(date)}: Dispo oder Einteilung nutzen Team ${team}, das es nicht mehr gäbe.`
-      );
-    }
+    const day = formatNikolausDate(date);
+    conflicts.push({
+      key: `team|${entry}`,
+      severity: state === 'planned' ? 1 : 2,
+      text: {
+        planned: `${day}: Dispo oder Einteilung nutzen Team ${team}, das es nicht mehr gäbe.`,
+        visited: `${day}: Team ${team} hat schon Besuche abgehakt und muss bleiben.`,
+        onTheWay: `${day}: Team ${team} ist schon unterwegs und muss bleiben.`,
+      }[state],
+      blocking: state !== 'planned',
+    });
   }
-  return { open, blocking };
+  return conflicts;
 }
 
 /** The fields that differ, for the log. */
@@ -314,12 +346,15 @@ async function saveInTransaction(
     for (const date of [...dates].sort()) await lockResource(trx, dispoLock(date));
 
     // Conflicts accepted with an earlier save stay until they are cleared up; only new ones count
-    const before = await findConflicts(trx, current.settings, now);
-    const after = await findConflicts(trx, next, now);
-    const known = new Set([...before.open, ...before.blocking]);
+    // (or got worse, e.g. a slot reduced further)
+    const before = await findConflicts(trx, current.settings, current.settings, now);
+    const known = new Map(before.map((conflict) => [conflict.key, conflict.severity]));
+    const added = (await findConflicts(trx, next, current.settings, now)).filter(
+      (conflict) => conflict.severity > (known.get(conflict.key) ?? 0)
+    );
     const conflicts = {
-      open: after.open.filter((conflict) => !known.has(conflict)),
-      blocking: after.blocking.filter((conflict) => !known.has(conflict)),
+      open: added.filter((conflict) => !conflict.blocking).map((conflict) => conflict.text),
+      blocking: added.filter((conflict) => conflict.blocking).map((conflict) => conflict.text),
     };
     if (conflicts.blocking.length) {
       throw new SettingsConflictError([...conflicts.blocking, ...conflicts.open], false);

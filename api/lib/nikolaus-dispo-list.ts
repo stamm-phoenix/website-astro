@@ -144,8 +144,6 @@ export async function setDispoVisited(
       .executeTakeFirst();
     if (!current) throw new NikolausStateConflictError();
     const existing = mapRow(current);
-    // A team the Steuerung removed (its conflicts accepted) no longer checks off; undoing still works
-    if (visited) await assertTeamsConfigured(trx, [{ date: row.date, team: existing.team }]);
     if (mutation) {
       if (existing.visitOperationId === mutation.operationId) {
         if (existing.visited !== visited) throw new NikolausStateConflictError();
@@ -154,6 +152,9 @@ export async function setDispoVisited(
       if (getDispoVisitVersion(existing) !== mutation.version)
         throw new NikolausStateConflictError();
     }
+    // A team the Steuerung removed before the day began no longer checks off; undoing still
+    // works. Once the day has begun, the Steuerung keeps the teams of the Dispo.
+    if (visited) await assertTeamsConfigured(trx, [{ date: row.date, team: existing.team }]);
     const updated = await trx
       .updateTable('nikolaus.dispo_visit')
       .set({
