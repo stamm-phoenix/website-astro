@@ -18,6 +18,7 @@ import {
   getNikolausSlots,
   getNikolausTeams,
   localDateTimeToDate,
+  NIKOLAUS_SLOT_MINUTES,
 } from './nikolaus-config';
 import { invalidateNikolausSettingsCache } from './nikolaus-settings-cache';
 import { NikolausStateConflictError } from './nikolaus-state';
@@ -203,14 +204,13 @@ async function findConflicts(
     }
   }
 
+  const dispo = await db
+    .selectFrom('nikolaus.dispo_visit')
+    .select(['date', 'team', 'slot_key', 'visited_at'])
+    .where('date', '>=', today)
+    .execute();
   const planned: { date: Date | string; team: string; dispo: boolean; visited: boolean }[] = [
-    ...(
-      await db
-        .selectFrom('nikolaus.dispo_visit')
-        .select(['date', 'team', 'visited_at'])
-        .where('date', '>=', today)
-        .execute()
-    ).map((row) => ({
+    ...dispo.map((row) => ({
       date: row.date,
       team: row.team,
       dispo: true,
@@ -228,9 +228,24 @@ async function findConflicts(
   ];
   // From the start of a visit day the teams of its Dispo are on their way, maybe offline with
   // check-offs that are not synced yet; their route cannot be planned anew
+  // The saved start can be moved by the same form, so the first planned visit counts as well:
+  // teams set off at the latest one slot before it
+  const firstVisit = new Map<string, string>();
+  for (const row of dispo) {
+    const date = toDateString(row.date);
+    const first = firstVisit.get(date);
+    if (!first || row.slot_key < first) firstVisit.set(date, row.slot_key);
+  }
   const started = (date: string): boolean => {
     const start = current.days.find((day) => day.date === date)?.start;
-    return start !== undefined && localDateTimeToDate(date, start).getTime() <= now.getTime();
+    const first = firstVisit.get(date);
+    const begin = [
+      start ? localDateTimeToDate(date, start).getTime() : Infinity,
+      first
+        ? localDateTimeToDate(date, first.slice(11, 16)).getTime() - NIKOLAUS_SLOT_MINUTES * 60_000
+        : Infinity,
+    ];
+    return Math.min(...begin) <= now.getTime();
   };
   const STATE_RANK = { planned: 0, onTheWay: 1, visited: 2 } as const;
   const missing = new Map<string, keyof typeof STATE_RANK>();
@@ -357,7 +372,8 @@ async function saveInTransaction(
       blocking: added.filter((conflict) => conflict.blocking).map((conflict) => conflict.text),
     };
     if (conflicts.blocking.length) {
-      throw new SettingsConflictError([...conflicts.blocking, ...conflicts.open], false);
+      // Only what blocks; the open conflicts are asked for once that is solved
+      throw new SettingsConflictError(conflicts.blocking, false);
     }
     const accepted = new Set(acceptConflicts);
     if (conflicts.open.some((conflict) => !accepted.has(conflict))) {

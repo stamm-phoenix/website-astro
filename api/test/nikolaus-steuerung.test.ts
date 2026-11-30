@@ -336,6 +336,27 @@ dbTest('a team cannot be removed once its visit day has begun', async (t) => {
       (error as { acceptable: boolean }).acceptable === false &&
       (error as { conflicts: string[] }).conflicts.some((c) => /Team B ist schon unterwegs/.test(c))
   );
+  // Moving the start of the day first does not get around it
+  const later = settings({
+    days: [{ ...TEST_SETTINGS.days[0], start: '19:00' }, TEST_SETTINGS.days[1]],
+  });
+  let shown: string[] = [];
+  await assert.rejects(saveNikolausSettings(later, etag, 'staff', evening), (error: unknown) => {
+    shown = (error as { conflicts: string[] }).conflicts;
+    return true;
+  });
+  await saveNikolausSettings(later, etag, 'staff', evening, { acceptConflicts: shown });
+  const { etag: next } = await loadNikolausSettings();
+  await assert.rejects(
+    saveNikolausSettings(
+      settings({ days: [{ ...later.days[0], teams: 1 }, TEST_SETTINGS.days[1]] }),
+      next,
+      'staff',
+      evening,
+      { acceptConflicts: ['x'] }
+    ),
+    (error: unknown) => (error as { acceptable: boolean }).acceptable === false
+  );
 });
 
 dbTest('a team that has checked off visits cannot be removed', async (t) => {
