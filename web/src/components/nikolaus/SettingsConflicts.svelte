@@ -47,8 +47,6 @@
           Trotzdem speichern
         </ActionButton>
       </div>
-    {:else}
-      <p class="mt-1">So geht es nicht: Lass diese Teams bestehen.</p>
     {/if}
   </div>
 {/if}

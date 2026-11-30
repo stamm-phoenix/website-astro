@@ -424,7 +424,10 @@
           {#if booking.slotRemoved}
             <p class="mt-1 text-sm text-warning">
               Diese Uhrzeit können wir leider nicht mehr anbieten. Wir melden uns bei Ihnen, um
-              einen neuen Termin abzustimmen.
+              einen neuen Termin abzustimmen. Möchten Sie lieber absagen, schreiben Sie an
+              <a class="underline" href="mailto:kontakt@stamm-phoenix.de">
+                kontakt@stamm-phoenix.de
+              </a>.
             </p>
           {/if}
         </div>
