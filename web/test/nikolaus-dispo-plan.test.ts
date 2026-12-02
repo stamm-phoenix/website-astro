@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { releaseBlockedPins, restoreDispoDraft, toProblem } from '../src/lib/nikolausDispoPlan';
+import {
+  blockedHints,
+  releaseBlockedPins,
+  restoreDispoDraft,
+  toProblem,
+} from '../src/lib/nikolausDispoPlan';
 import type { StaffNikolausBooking } from '../src/lib/types/nikolaus';
 import type { StaffNikolausDispoData, StaffNikolausDispoRow } from '../src/lib/types/nikolausStaff';
 
@@ -128,10 +133,24 @@ describe('tags of the families', () => {
     };
   }
 
-  test('names a family saved with a team its tags rule out', () => {
-    const restored = restoreDispoDraft(tagged([row('1', 1), row('2', 2)]));
-    assert.equal(restored.changes.length, 1);
-    assert.match(restored.changes[0], /Familie 2: passt wegen der Merkmale nicht zu Team A/);
+  test('names a family saved with a team its tags rule out, without marking it unsaved', () => {
+    const source = tagged([row('1', 1), row('2', 2)]);
+    const restored = restoreDispoDraft(source);
+    assert.deepEqual(restored.changes, []);
+    const hints = blockedHints(source, toProblem(source), restored.assignment);
+    assert.equal(hints.length, 1);
+    assert.match(hints[0], /^Familie 2: passt wegen der Merkmale nicht zu Team A/);
+  });
+
+  test('leaves checked-off visits with their team', () => {
+    const source = tagged([
+      row('1', 1),
+      row('2', 2, { fixed: true, visited: true, visitedAt: '17:20' }),
+    ]);
+    const problem = toProblem(source);
+    assert.deepEqual(blockedHints(source, problem, { A: ['1', '2'], B: [] }), []);
+    const released = releaseBlockedPins(source, problem, { '2': 'A' });
+    assert.deepEqual(released, { fixed: { '2': 'A' }, hints: [] });
   });
 
   test('puts a new family only into a team its tags allow', () => {

@@ -9,7 +9,7 @@ const entry: ChangelogEntry = {
       text: 'Passt ein Merkmal einer Familie nicht zu jemandem in einem Team, bekommt dieses Team den Termin bei „Neu berechnen“ nie mehr – auch wenn der Termin dort festgehalten war. Die Dispo plant die übrigen Termine dann so gut wie möglich um.',
       href: '/leitendenbereich/nikolaus-dispo',
     },
-    'In der Team-Auswahl eines Termins sind Teams, zu denen ein Merkmal nicht passt, gesperrt. Steht eine Familie noch bei so einem Team, zeigt die Dispo das oben unter den Änderungen.',
+    'In der Team-Auswahl eines Termins sind Teams, zu denen ein Merkmal nicht passt, gesperrt. Steht eine Familie noch bei so einem Team, zeigt die Dispo das oben unter „Passt nicht zu den Merkmalen“.',
   ],
 };
 
