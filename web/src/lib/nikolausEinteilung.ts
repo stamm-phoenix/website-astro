@@ -5,6 +5,7 @@ export {
   MAX_TEAMS_PER_DAY,
   OPEN_REASON_LABELS,
   REQUIRED_ROLES,
+  TAGGED_ROLES,
   TEAM_ROLES,
   completeEinteilung,
   conflictingTags,

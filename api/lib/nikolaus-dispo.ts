@@ -58,9 +58,15 @@ export interface DispoProblem {
   /**
    * Teams a stop must not go to (booking ID → teams), e.g. because a helper in that team has a
    * negative tag matching the family. A hard rule: it beats a fixed team, and the search finds
-   * the best plan among the teams left. Ignored only if it would leave no team at all.
+   * the best plan among the teams left. If it would leave no team at all, only the teams with
+   * the smallest `conflicts` stay allowed.
    */
   forbidden?: Record<string, string[]>;
+  /**
+   * How bad a forbidden team is for a stop (booking ID → team → e.g. number of helpers with a
+   * matching tag). Only decides when every team is forbidden; a missing value counts as 1.
+   */
+  conflicts?: Record<string, Record<string, number>>;
   /**
    * Visits already checked off on the visit day (booking ID → team and when the team left, in
    * minutes since midnight). They stay at the start of their team's route, in the order they
@@ -353,14 +359,24 @@ function bestInsertion(
   return best;
 }
 
+/** Whether a tag rules out every team of the day for a stop. */
+export function blocksEveryTeam(problem: DispoProblem, id: string): boolean {
+  const forbidden = problem.forbidden?.[id] ?? [];
+  return problem.teams.length > 0 && problem.teams.every((team) => forbidden.includes(team));
+}
+
 /**
- * Teams a stop must not go to because of a matching tag. Empty if that would be every team: the
- * visit has to go somewhere, and the list and the map name the conflict.
+ * Teams a stop must not go to because of a matching tag. If that is every team, the visit still
+ * has to go somewhere: then only the teams with more conflicts than the least one are blocked.
  */
 export function blockedTeams(problem: DispoProblem, id: string): string[] {
   const forbidden = problem.forbidden?.[id] ?? [];
-  const blocked = problem.teams.filter((team) => forbidden.includes(team));
-  return blocked.length < problem.teams.length ? blocked : [];
+  if (!blocksEveryTeam(problem, id)) {
+    return problem.teams.filter((team) => forbidden.includes(team));
+  }
+  const weight = (team: string): number => problem.conflicts?.[id]?.[team] ?? 1;
+  const least = Math.min(...problem.teams.map(weight));
+  return problem.teams.filter((team) => weight(team) > least);
 }
 
 const allowedCache = new WeakMap<DispoProblem, number[][]>();

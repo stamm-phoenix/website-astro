@@ -2,6 +2,7 @@ import { NIKOLAUS_SLOT_MINUTES } from './nikolausConfig';
 import { conflictingTags } from './nikolausEinteilung';
 import {
   blockedTeams,
+  blocksEveryTeam,
   timeToMinutes,
   visitMinutes,
   moveStop,
@@ -26,12 +27,16 @@ export function tagConflicts(
 
 export function toProblem(source: StaffNikolausDispoData): DispoProblem {
   // Families must not go to a team with a helper who has a matching negative tag
+  // (if every team has one, the team with the fewest such helpers)
   const forbidden: Record<string, string[]> = {};
+  const conflicts: Record<string, Record<string, number>> = {};
   for (const booking of source.stops) {
-    const teams = source.teams
-      .map((team) => team.name)
-      .filter((team) => tagConflicts(source, booking, team).length > 0);
-    if (teams.length > 0) forbidden[booking.id] = teams;
+    for (const { name } of source.teams) {
+      const count = tagConflicts(source, booking, name).length;
+      if (count === 0) continue;
+      (forbidden[booking.id] ??= []).push(name);
+      (conflicts[booking.id] ??= {})[name] = count;
+    }
   }
   // Visits checked off on the visit day stay with their team and are not planned again
   const done: Record<string, DispoDone> = {};
@@ -46,6 +51,7 @@ export function toProblem(source: StaffNikolausDispoData): DispoProblem {
   }
   return {
     forbidden,
+    conflicts,
     done,
     stops: source.stops.map((booking) => {
       const slotStart = timeToMinutes(booking.slotKey.split('T')[1] ?? '00:00');
@@ -163,11 +169,21 @@ export function blockedHints(
   const names = new Map(source.stops.map((stop) => [stop.id, stop.familyName]));
   return Object.entries(assignment).flatMap(([team, ids]) =>
     ids
-      .filter((id) => !target.done?.[id] && blockedTeams(target, id).includes(team))
-      .map(
-        (id) =>
-          `Familie ${names.get(id) ?? id}: passt wegen der Merkmale nicht zu Team ${team} – am besten neu berechnen.`
-      )
+      .filter((id) => !target.done?.[id])
+      .flatMap((id) => {
+        const family = `Familie ${names.get(id) ?? id}`;
+        if (blockedTeams(target, id).includes(team)) {
+          return [
+            `${family}: passt wegen der Merkmale nicht zu Team ${team} – am besten neu berechnen.`,
+          ];
+        }
+        if (blocksEveryTeam(target, id)) {
+          return [
+            `${family}: passt wegen der Merkmale zu keinem Team und ist bei Team ${team}. Ändere die Einteilung oder sprich mit dem Team.`,
+          ];
+        }
+        return [];
+      })
   );
 }
 
