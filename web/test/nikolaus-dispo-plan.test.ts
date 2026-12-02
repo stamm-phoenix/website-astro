@@ -6,6 +6,7 @@ import {
   restoreDispoDraft,
   toProblem,
 } from '../src/lib/nikolausDispoPlan';
+import { blockedTeams } from '../src/lib/nikolausDispo';
 import type { StaffNikolausBooking } from '../src/lib/types/nikolaus';
 import type { StaffNikolausDispoData, StaffNikolausDispoRow } from '../src/lib/types/nikolausStaff';
 
@@ -164,5 +165,34 @@ describe('tags of the families', () => {
     assert.deepEqual(released.fixed, { '1': 'A' });
     assert.equal(released.hints.length, 1);
     assert.match(released.hints[0], /^Familie 2: war bei Team A festgehalten/);
+  });
+});
+
+describe('a family that fits no team', () => {
+  test('goes to the team with fewer conflicts and is named', () => {
+    const member = (personId: string, role: string) => ({
+      personId,
+      name: personId,
+      role,
+      negativeTags: ['Wölflinge'],
+      positiveTags: [],
+    });
+    const source: StaffNikolausDispoData = {
+      ...data([], [{ ...booking('1', '17:00'), internalTags: ['Wölflinge'] }]),
+      teams: [
+        { name: 'A', color: '#000' },
+        { name: 'B', color: '#fff' },
+      ],
+      travel: [
+        [0, 5],
+        [5, 0],
+      ],
+      members: { A: [member('n', 'Nikolaus'), member('e', 'Engerl')], B: [member('k', 'Krampus')] },
+    };
+    const problem = toProblem(source);
+    assert.deepEqual(blockedTeams(problem, '1'), ['A']);
+    assert.deepEqual(blockedHints(source, problem, { A: [], B: ['1'] }), [
+      'Familie 1: passt wegen der Merkmale zu keinem Team und ist bei Team B. Ändere die Einteilung oder sprich mit dem Team.',
+    ]);
   });
 });

@@ -54,3 +54,17 @@ test('blocked teams leave at least one team for every visit', () => {
   assert.deepEqual(Object.values(result).flat().sort(), ['1', '2', '3']);
   assert.ok(result.A.includes('1'));
 });
+
+test('when every team is ruled out, the team with the fewest conflicts takes the visit', () => {
+  for (const [team, other] of [
+    ['A', 'B'],
+    ['B', 'A'],
+  ]) {
+    const problem = dispo({
+      forbidden: { '2': ['A', 'B'] },
+      conflicts: { '2': { [team]: 1, [other]: 2 } },
+    });
+    assert.deepEqual(blockedTeams(problem, '2'), [other]);
+    assert.ok(solveDispo(problem)[team].includes('2'));
+  }
+});

@@ -10,6 +10,11 @@ const entry: ChangelogEntry = {
       href: '/leitendenbereich/nikolaus-dispo',
     },
     'In der Team-Auswahl eines Termins sind Teams, zu denen ein Merkmal nicht passt, gesperrt. Steht eine Familie noch bei so einem Team, zeigt die Dispo das oben unter „Passt nicht zu den Merkmalen“.',
+    'Passt eine Familie zu keinem Team, weil alle Teams das Merkmal haben, bekommt sie das Team mit den wenigsten betroffenen Personen. Die Dispo nennt sie dann oben, damit du das klären kannst.',
+    {
+      text: 'In der Einteilung steht bei jedem Team, zu welchen Familien es wegen seiner Leute nicht passt („Nicht zu Familien mit: …“). Haben alle Teams eines Tages dasselbe Merkmal, warnt die Einteilung dich.',
+      href: '/leitendenbereich/nikolaus-helfende',
+    },
   ],
 };
 

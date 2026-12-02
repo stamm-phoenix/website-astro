@@ -18,6 +18,7 @@
     TeamRole,
   } from '../../lib/nikolausEinteilung';
   import { canTake, moveTile, rolesOn } from '../../lib/nikolausEinteilungKacheln';
+  import { tagsOfEveryTeam, teamTags } from '../../lib/nikolausTeamMerkmale';
   import type { Einsaetze, Parked, TileTarget } from '../../lib/nikolausEinteilungKacheln';
 
   interface Props {
@@ -70,6 +71,7 @@
       .map((a) => a.personId)
       .sort(byName)
   );
+  const everyTeam = $derived(tagsOfEveryTeam(assignments, persons, date, day.teams));
   const idle = $derived((result.idle[date] ?? []).toSorted(byName));
   // Also who sits in the box without being put aside there, so recalculating leaves them out
   const canPark = $derived(held !== null && !(parked[date] ?? []).includes(held));
@@ -208,6 +210,14 @@
     </div>
   {/if}
 
+  {#each everyTeam as tag (tag)}
+    <p class="border-l-4 border-danger py-1 pl-3 text-sm font-semibold text-danger">
+      <span aria-hidden="true">⚠</span>
+      Alle Teams haben „Nicht zu Familien mit {tag}“ – Familien mit „{tag}“ passen zu keinem Team.
+      Tausch eine Person, damit ein Team frei davon ist.
+    </p>
+  {/each}
+
   <section
     aria-labelledby="ohne-posten-{date}"
     class="rounded-sm border-2 border-dashed p-3 transition-colors {zoneClass(
@@ -249,6 +259,7 @@
 
   <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 {day.teams.length >= 3 ? 'xl:grid-cols-4' : ''}">
     {#each day.teams as team (team)}
+      {@const merkmale = teamTags(assignments, persons, date, team)}
       <section
         aria-labelledby="einteilung-{date}-{team}"
         class="border-t-4"
@@ -270,6 +281,11 @@
             />
           {/if}
         </p>
+        {#if merkmale.length > 0}
+          <p class="pt-1 text-sm text-neutral-800">
+            Nicht zu Familien mit: {merkmale.join(', ')}
+          </p>
+        {/if}
         <ul class="divide-y divide-neutral-200 text-sm">
           {#each TEAM_ROLES as role (role)}
             {@const current = assigned(team, role)}
