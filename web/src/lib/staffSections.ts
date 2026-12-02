@@ -48,6 +48,7 @@ export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffM
       'abrechnung',
       'beitraege',
       'kostenstellen',
+      'sphaeren',
       'sammelbestellungen',
       'inventur',
       'verleih'

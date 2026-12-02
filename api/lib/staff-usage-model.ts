@@ -24,6 +24,7 @@ export const STAFF_USAGE_MODULES = [
   '/leitendenbereich/inventur',
   '/leitendenbereich/verleih',
   '/leitendenbereich/kostenstellen',
+  '/leitendenbereich/sphaeren',
   '/leitendenbereich/gruppenstunden',
   '/leitendenbereich/gruppenstunden-hinweise',
   '/leitendenbereich/leitende',
