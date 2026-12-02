@@ -53,11 +53,12 @@ export interface DispoProblem {
    * `stops[i]`. `travel[from][to]`.
    */
   travel: number[][];
-  /** Team assignments that must be kept (booking ID → team). */
+  /** Team assignments that must be kept (booking ID → team), unless the team is forbidden. */
   fixed?: Record<string, string>;
   /**
    * Teams a stop must not go to (booking ID → teams), e.g. because a helper in that team has a
-   * negative tag matching the family. Ignored for a stop if it would leave no team at all.
+   * negative tag matching the family. A hard rule: it beats a fixed team, and the search finds
+   * the best plan among the teams left. Ignored only if it would leave no team at all.
    */
   forbidden?: Record<string, string[]>;
   /**
@@ -352,19 +353,32 @@ function bestInsertion(
   return best;
 }
 
+/**
+ * Teams a stop must not go to because of a matching tag. Empty if that would be every team: the
+ * visit has to go somewhere, and the list and the map name the conflict.
+ */
+export function blockedTeams(problem: DispoProblem, id: string): string[] {
+  const forbidden = problem.forbidden?.[id] ?? [];
+  const blocked = problem.teams.filter((team) => forbidden.includes(team));
+  return blocked.length < problem.teams.length ? blocked : [];
+}
+
 const allowedCache = new WeakMap<DispoProblem, number[][]>();
 
-/** Teams a stop may be assigned to: its fixed team, or any team that is not forbidden. */
+/**
+ * Teams a stop may be assigned to: its fixed team, or any team that is not blocked. A blocked
+ * team is never allowed, also when the stop is fixed to it.
+ */
 function allowedTeams(problem: DispoProblem, index: number): number[] {
   let allowed = allowedCache.get(problem);
   if (!allowed) {
-    const all = problem.teams.map((_, i) => i);
     allowed = problem.stops.map((stop) => {
-      const fixedIndex = problem.teams.indexOf(problem.fixed?.[stop.id] ?? '');
-      if (fixedIndex >= 0) return [fixedIndex];
-      const forbidden = problem.forbidden?.[stop.id] ?? [];
-      const permitted = all.filter((i) => !forbidden.includes(problem.teams[i]));
-      return permitted.length > 0 ? permitted : all;
+      const blocked = blockedTeams(problem, stop.id);
+      const fixedTeam = problem.fixed?.[stop.id] ?? '';
+      if (problem.teams.includes(fixedTeam) && !blocked.includes(fixedTeam)) {
+        return [problem.teams.indexOf(fixedTeam)];
+      }
+      return problem.teams.flatMap((team, i) => (blocked.includes(team) ? [] : [i]));
     });
     allowedCache.set(problem, allowed);
   }

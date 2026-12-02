@@ -18,12 +18,23 @@
     nikolausSettingsStore,
   } from '../lib/nikolausSettingsStore.svelte';
   import { withBaked } from '../lib/storeView';
-  import { evaluateDispo, minutesToTime, moveStop, solveDispo } from '../lib/nikolausDispo';
+  import {
+    blockedTeams,
+    evaluateDispo,
+    minutesToTime,
+    moveStop,
+    solveDispo,
+  } from '../lib/nikolausDispo';
   import type { DispoAssignment } from '../lib/nikolausDispo';
   import { fetchNikolausDispo, nikolausDispoStore } from '../lib/nikolausDispoStore.svelte';
   import { formatShortDate } from '../lib/nikolausAdmin';
   import type { StaffNikolausDispoData, StaffNikolausDispoSaved } from '../lib/types/nikolausStaff';
-  import { toProblem, restoreDispoDraft, tagConflicts } from '../lib/nikolausDispoPlan';
+  import {
+    toProblem,
+    releaseBlockedPins,
+    restoreDispoDraft,
+    tagConflicts,
+  } from '../lib/nikolausDispoPlan';
 
   import NikolausDispoMap from './NikolausDispoMap.svelte';
   import type { DispoMapRoute } from './NikolausDispoMap.svelte';
@@ -257,9 +268,13 @@
   let edited = false;
 
   function recalculate(): void {
-    if (!problem) return;
+    if (!problem || !data) return;
     edited = true;
-    const target = { ...problem, fixed: $state.snapshot(fixed) };
+    // Tags beat a held team: such a family moves to a team it may go to
+    const released = releaseBlockedPins(data, problem, $state.snapshot(fixed));
+    fixed = released.fixed;
+    changes = [...changes, ...released.hints];
+    const target = { ...problem, fixed: released.fixed };
     calculating = true;
     // Let the browser show the busy state before the calculation blocks it for a moment
     setTimeout(() => {
@@ -372,7 +387,8 @@
       saving={editor.state.saving}
       info={[
         'Verteilt die Termine neu auf die Teams, mit möglichst wenig Fahrzeit und ohne Verspätungen.',
-        'Festgehaltene Termine bleiben bei ihrem Team.',
+        'Passt ein Merkmal der Familie nicht zu jemandem im Team, bekommt dieses Team den Termin nie – auch wenn die Route dadurch länger wird.',
+        'Festgehaltene Termine bleiben bei ihrem Team, außer ein Merkmal passt dort nicht.',
         'Abgehakte Besuche bleiben, wo sie sind. Die übrigen Termine eines Teams plant die Dispo ab dem letzten Abhaken.',
       ]}
       onrecalculate={recalculate}
@@ -514,6 +530,7 @@
               focus={mapFocus}
               onteam={changeTeam}
               onpin={toggleFixed}
+              blocked={(id) => (problem ? blockedTeams(problem, id) : [])}
               onlist={(id) => void showInList(id)}
             />
           {:else}
@@ -537,6 +554,7 @@
                   {date}
                   onteam={changeTeam}
                   onpin={toggleFixed}
+                  blocked={(id) => (problem ? blockedTeams(problem, id) : [])}
                   onmap={(id) => void showOnMap(id)}
                   km={teamKmLabel(
                     mapTeams.find((team) => team.name === route.team) ?? {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { restoreDispoDraft } from '../src/lib/nikolausDispoPlan';
+import { releaseBlockedPins, restoreDispoDraft, toProblem } from '../src/lib/nikolausDispoPlan';
 import type { StaffNikolausBooking } from '../src/lib/types/nikolaus';
 import type { StaffNikolausDispoData, StaffNikolausDispoRow } from '../src/lib/types/nikolausStaff';
 
@@ -96,5 +96,54 @@ describe('restoring a saved Dispo', () => {
     );
     assert.deepEqual(restored.assignment.A, ['1', '2']);
     assert.equal(restored.changes.length, 1);
+  });
+});
+
+describe('tags of the families', () => {
+  /** Team A has a Nikolaus who must not visit families tagged „Wölflinge Nord“. */
+  function tagged(rows: StaffNikolausDispoRow[]): StaffNikolausDispoData {
+    const family = { ...booking('2', '17:00'), internalTags: ['Wölflinge Nord'] };
+    return {
+      ...data(rows, [booking('1', '17:00'), family]),
+      teams: [
+        { name: 'A', color: '#000' },
+        { name: 'B', color: '#fff' },
+      ],
+      travel: [
+        [0, 5, 5],
+        [5, 0, 5],
+        [5, 5, 0],
+      ],
+      members: {
+        A: [
+          {
+            personId: 'n',
+            name: 'Nikolaus A',
+            role: 'Nikolaus',
+            negativeTags: ['wölflinge nord'],
+            positiveTags: [],
+          },
+        ],
+      },
+    };
+  }
+
+  test('names a family saved with a team its tags rule out', () => {
+    const restored = restoreDispoDraft(tagged([row('1', 1), row('2', 2)]));
+    assert.equal(restored.changes.length, 1);
+    assert.match(restored.changes[0], /Familie 2: passt wegen der Merkmale nicht zu Team A/);
+  });
+
+  test('puts a new family only into a team its tags allow', () => {
+    const restored = restoreDispoDraft(tagged([row('1', 1)]));
+    assert.deepEqual(restored.assignment.B, ['2']);
+  });
+
+  test('lets go of a held team that the tags rule out', () => {
+    const source = tagged([row('1', 1, { fixed: true }), row('2', 2, { fixed: true })]);
+    const released = releaseBlockedPins(source, toProblem(source), { '1': 'A', '2': 'A' });
+    assert.deepEqual(released.fixed, { '1': 'A' });
+    assert.equal(released.hints.length, 1);
+    assert.match(released.hints[0], /^Familie 2: war bei Team A festgehalten/);
   });
 });

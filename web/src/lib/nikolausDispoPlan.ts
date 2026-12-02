@@ -1,6 +1,7 @@
 import { NIKOLAUS_SLOT_MINUTES } from './nikolausConfig';
 import { conflictingTags } from './nikolausEinteilung';
 import {
+  blockedTeams,
   timeToMinutes,
   visitMinutes,
   moveStop,
@@ -60,7 +61,7 @@ export function toProblem(source: StaffNikolausDispoData): DispoProblem {
   };
 }
 
-/** Puts a stop into the team where it adds the least cost. */
+/** Puts a stop into the team where it adds the least cost, never into a blocked one. */
 export function insertCheapest(
   target: DispoProblem,
   current: DispoAssignment,
@@ -68,7 +69,9 @@ export function insertCheapest(
 ): DispoAssignment {
   let best = current;
   let bestCost = Infinity;
+  const blocked = blockedTeams(target, id);
   for (const team of target.teams) {
+    if (blocked.includes(team)) continue;
     const candidate = moveStop(target, current, id, team);
     const cost = evaluateDispo(target, candidate).cost;
     if (cost < bestCost) {
@@ -145,5 +148,41 @@ export function restoreDispoDraft(source: StaffNikolausDispoData): DispoDraft {
     }
   }
 
+  // Tags rule a team out for good, e.g. for a family still there after the Einteilung changed
+  for (const [team, ids] of Object.entries(assignment)) {
+    for (const id of ids) {
+      const booking = bookings.get(id);
+      if (booking && !done.has(id) && blockedTeams(target, id).includes(team)) {
+        hints.push(
+          `Familie ${booking.familyName}: passt wegen der Merkmale nicht zu Team ${team} – am besten neu berechnen.`
+        );
+      }
+    }
+  }
+
   return { assignment, fixed: nextFixed, changes: hints };
+}
+
+/**
+ * Lets go of the teams held for families that the team must not visit because of the tags, so
+ * recalculating moves them. Returns the remaining held teams and a hint per family.
+ */
+export function releaseBlockedPins(
+  source: StaffNikolausDispoData,
+  target: DispoProblem,
+  fixed: Record<string, string>
+): { fixed: Record<string, string>; hints: string[] } {
+  const names = new Map(source.stops.map((stop) => [stop.id, stop.familyName]));
+  const kept: Record<string, string> = {};
+  const hints: string[] = [];
+  for (const [id, team] of Object.entries(fixed)) {
+    if (blockedTeams(target, id).includes(team)) {
+      hints.push(
+        `Familie ${names.get(id) ?? id}: war bei Team ${team} festgehalten, passt dort aber wegen der Merkmale nicht – jetzt bei einem anderen Team.`
+      );
+    } else {
+      kept[id] = team;
+    }
+  }
+  return { fixed: kept, hints };
 }
