@@ -148,19 +148,27 @@ export function restoreDispoDraft(source: StaffNikolausDispoData): DispoDraft {
     }
   }
 
-  // Tags rule a team out for good, e.g. for a family still there after the Einteilung changed
-  for (const [team, ids] of Object.entries(assignment)) {
-    for (const id of ids) {
-      const booking = bookings.get(id);
-      if (booking && !done.has(id) && blockedTeams(target, id).includes(team)) {
-        hints.push(
-          `Familie ${booking.familyName}: passt wegen der Merkmale nicht zu Team ${team} – am besten neu berechnen.`
-        );
-      }
-    }
-  }
-
   return { assignment, fixed: nextFixed, changes: hints };
+}
+
+/**
+ * Families planned for a team their tags rule out, e.g. after the Einteilung changed. Checked-off
+ * visits are left out: they stay where they are.
+ */
+export function blockedHints(
+  source: StaffNikolausDispoData,
+  target: DispoProblem,
+  assignment: DispoAssignment
+): string[] {
+  const names = new Map(source.stops.map((stop) => [stop.id, stop.familyName]));
+  return Object.entries(assignment).flatMap(([team, ids]) =>
+    ids
+      .filter((id) => !target.done?.[id] && blockedTeams(target, id).includes(team))
+      .map(
+        (id) =>
+          `Familie ${names.get(id) ?? id}: passt wegen der Merkmale nicht zu Team ${team} – am besten neu berechnen.`
+      )
+  );
 }
 
 /**
@@ -176,7 +184,8 @@ export function releaseBlockedPins(
   const kept: Record<string, string> = {};
   const hints: string[] = [];
   for (const [id, team] of Object.entries(fixed)) {
-    if (blockedTeams(target, id).includes(team)) {
+    // A checked-off visit stays with its team anyway
+    if (!target.done?.[id] && blockedTeams(target, id).includes(team)) {
       hints.push(
         `Familie ${names.get(id) ?? id}: war bei Team ${team} festgehalten, passt dort aber wegen der Merkmale nicht – jetzt bei einem anderen Team.`
       );

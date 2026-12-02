@@ -31,6 +31,7 @@
   import type { StaffNikolausDispoData, StaffNikolausDispoSaved } from '../lib/types/nikolausStaff';
   import {
     toProblem,
+    blockedHints,
     releaseBlockedPins,
     restoreDispoDraft,
     tagConflicts,
@@ -89,6 +90,7 @@
 
   const problem = $derived(data ? toProblem(data) : null);
   const plan = $derived(problem ? evaluateDispo(problem, assignment) : null);
+  const blocked = $derived(data && problem ? blockedHints(data, problem, assignment) : []);
 
   const totals = $derived.by(() => {
     const stops = plan?.routes.flatMap((route) => route.stops) ?? [];
@@ -512,6 +514,22 @@
             <ul class="mt-1 list-disc space-y-1 pl-5">
               {#each changes as change, i (i)}
                 <li>{change}</li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+
+        {#if blocked.length > 0}
+          <section
+            aria-labelledby="dispo-blocked-heading"
+            class="border-l-4 border-danger py-1 pl-4 text-sm text-neutral-900"
+          >
+            <h2 id="dispo-blocked-heading" class="font-semibold text-danger">
+              Passt nicht zu den Merkmalen
+            </h2>
+            <ul class="mt-1 list-disc space-y-1 pl-5">
+              {#each blocked as hint, i (i)}
+                <li>{hint}</li>
               {/each}
             </ul>
           </section>
