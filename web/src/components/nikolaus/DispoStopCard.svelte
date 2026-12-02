@@ -18,6 +18,8 @@
     isFixed: boolean;
     visited?: StaffNikolausDispoRow;
     conflicts: { name: string; tags: string[] }[];
+    /** Teams this family must not go to because of the tags. */
+    blocked?: string[];
     onteam: (team: string) => void;
     onpin: () => void;
     onmap?: () => void;
@@ -32,6 +34,7 @@
     isFixed,
     visited,
     conflicts,
+    blocked = [],
     onteam,
     onpin,
     onmap,
@@ -134,7 +137,9 @@
             onchange={(event) => onteam(event.currentTarget.value)}
           >
             {#each teams as option (option.name)}
-              <option value={option.name}>Team {option.name}</option>
+              <option value={option.name} disabled={blocked.includes(option.name)}>
+                Team {option.name}{blocked.includes(option.name) ? ' – passt nicht (Merkmal)' : ''}
+              </option>
             {/each}
           </select>
           <PinToggle

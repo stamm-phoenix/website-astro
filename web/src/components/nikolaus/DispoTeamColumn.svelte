@@ -16,13 +16,28 @@
     date: string;
     onteam: (id: string, team: string) => void;
     onpin: (id: string, team: string) => void;
+    /** Teams a family must not go to because of the tags. */
+    blocked?: (id: string) => string[];
     /** Kilometres of the route, e.g. `ca. 23 km`. */
     km?: string | null;
     /** Shows the visit in the map view. */
     onmap?: (id: string) => void;
   }
-  let { route, ids, data, color, base, fixed, dirty, date, onteam, onpin, onmap, km }: Props =
-    $props();
+  let {
+    route,
+    ids,
+    data,
+    color,
+    base,
+    fixed,
+    dirty,
+    date,
+    onteam,
+    onpin,
+    blocked,
+    onmap,
+    km,
+  }: Props = $props();
   const stopsById = $derived(new Map(data.stops.map((stop) => [stop.id, stop])));
   const rowsById = $derived(new Map(data.rows.map((row) => [row.bookingId, row])));
   const childrenCount = $derived(
@@ -78,6 +93,7 @@
             isFixed={fixed[booking.id] === route.team}
             visited={visitedRow(booking.id)}
             conflicts={tagConflicts(data, booking, route.team)}
+            blocked={blocked?.(booking.id)}
             onteam={(team) => onteam(booking.id, team)}
             onpin={() => onpin(booking.id, route.team)}
             onmap={onmap && booking.location ? () => onmap(booking.id) : undefined}

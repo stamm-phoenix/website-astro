@@ -26,10 +26,12 @@
     focus?: string | null;
     onteam: (id: string, team: string) => void;
     onpin: (id: string, team: string) => void;
+    /** Teams a family must not go to because of the tags. */
+    blocked?: (id: string) => string[];
     /** Switches to the list and shows the visit there. */
     onlist: (id: string) => void;
   }
-  let { teams, options, base, focus = null, onteam, onpin, onlist }: Props = $props();
+  let { teams, options, base, focus = null, onteam, onpin, blocked, onlist }: Props = $props();
 
   const NOTABLE_LATE_IN_SLOT = 10;
 
@@ -581,7 +583,10 @@
               onchange={(event) => onteam(selected.id, event.currentTarget.value)}
             >
               {#each options as option (option.name)}
-                <option value={option.name}>Team {option.name}</option>
+                {@const isBlocked = blocked?.(selected.id).includes(option.name) ?? false}
+                <option value={option.name} disabled={isBlocked}>
+                  Team {option.name}{isBlocked ? ' – passt nicht (Merkmal)' : ''}
+                </option>
               {/each}
             </select>
             <PinToggle
