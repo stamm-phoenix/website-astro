@@ -258,7 +258,7 @@ route(['PATCH', 'DELETE'], '/api/intern/pflege/nikolaus-helfende/:id', (req) => 
       return error(
         409,
         'HELPER_ASSIGNED',
-        'Die Person ist schon eingeteilt und wurde nicht gelöscht. Wenn sie nicht kann, nimm ihr alle Haken raus und teil in der Einteilung jemand anderen ein.'
+        'Die Person ist schon in einem Team eingeteilt und wurde nicht gelöscht. Wenn sie nicht kann, nimm ihr alle Haken raus, teil in der Einteilung jemand anderen ein und speichere die Einteilung.'
       );
     return deleted === 'deleted' ? noContent() : notFound();
   }

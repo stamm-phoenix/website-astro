@@ -36,7 +36,7 @@
   }
 
   let form = $state<Form | null>(null);
-  /** A person with a post in the saved Einteilung loses their ticks instead of being deleted. */
+  /** A person with a team post in the saved Einteilung loses their ticks instead of being deleted. */
   const assigned = $derived(form?.id ? data.assigned.includes(form.id) : false);
   function tagRecovery(field: 'positiveTags' | 'negativeTags', label: string): RescueField {
     return rescueTags(
@@ -379,7 +379,8 @@
     </fieldset>
     {#if assigned}
       <p class="text-sm text-neutral-700">
-        Schon eingeteilt, daher nicht löschbar. Kann die Person gar nicht, nimm alle Haken raus.
+        In einem Team eingeteilt, daher nicht löschbar. Kann die Person gar nicht, nimm alle Haken
+        raus und ersetze sie in der Einteilung.
       </p>
     {/if}
 

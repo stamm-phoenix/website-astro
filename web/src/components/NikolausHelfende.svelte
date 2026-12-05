@@ -47,6 +47,8 @@
     ) {
       return;
     }
+    // A saved Einteilung changes who can be deleted
+    if (view === 'einteilung' && next === 'helfende') void fetchHelfende();
     view = next;
     const url = new URL(window.location.href);
     url.searchParams.set('ansicht', next);
