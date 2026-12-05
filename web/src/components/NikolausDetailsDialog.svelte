@@ -189,7 +189,9 @@
     <StaffDetailsFields
       bind:form
       bind:errors
-      emailNote={changesEmail ? 'Die bisherige Adresse bekommt einen Hinweis.' : undefined}
+      emailNote={changesEmail
+        ? 'Die neue Adresse bekommt einen neuen Link zum Termin, die bisherige einen Hinweis.'
+        : undefined}
     />
 
     {#if movesAddress}

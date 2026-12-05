@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import {
   detailsNotice,
   editedFields,
+  isVisitDayOver,
   mergeDetailsForm,
   staffDetailsForm,
 } from '../src/lib/nikolausStaffDetails';
@@ -99,6 +100,7 @@ describe('the result of a saved change', () => {
     assert.equal(notice.kind, 'warning');
     assert.match(notice.text, /Bitte informiere die Familie selbst/);
     assert.match(notice.text, /bisherige Adresse huber@example\.org/);
+    assert.match(notice.text, /Ihr bisheriger Link zum Termin funktioniert nicht mehr/);
   });
 
   test('a new address asks to check the map and the route', () => {
@@ -120,4 +122,11 @@ describe('the result of a saved change', () => {
     assert.equal(missing.kind, 'warning');
     assert.match(missing.text, /auf der Karte nicht gefunden/);
   });
+});
+
+test('the details can be changed until the end of the visit day', () => {
+  const now = new Date('2026-12-06T10:00:00+01:00');
+  assert.equal(isVisitDayOver('2026-12-05T20:30', now), true);
+  assert.equal(isVisitDayOver('2026-12-06T17:00', now), false);
+  assert.equal(isVisitDayOver('2026-12-06T08:00', now), false);
 });

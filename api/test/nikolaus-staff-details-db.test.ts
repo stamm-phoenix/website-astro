@@ -203,7 +203,7 @@ dbTest('the family and the team never overwrite each other’s changes', async (
 
 dbTest('the team cannot give a booking the address of another active booking', async (t) => {
   const sent = setup(t);
-  const { booking } = await insertBooking(SLOT.key, { email: 'own@example.test' });
+  const { booking, token } = await insertBooking(SLOT.key, { email: 'own@example.test' });
   await insertBooking(OTHER.key, { email: 'taken@example.test' });
   const response = await NikolausDetailsEndpoint(
     staff(booking.id, {
@@ -228,4 +228,9 @@ dbTest('the team cannot give a booking the address of another active booking', a
   );
   assert.equal(moved.status, 200);
   assert.deepEqual(sent.to, ['neu@example.test', 'own@example.test']);
+  // The link of the previous address stops working; the new one is only in the mail
+  assert.equal(await findBookingByToken(token), undefined);
+  const after = (await getBooking(booking.id))!;
+  assert.notEqual(after.tokenHash, booking.tokenHash);
+  assert.equal(after.email, 'neu@example.test');
 });

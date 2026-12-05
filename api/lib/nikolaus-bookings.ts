@@ -472,11 +472,16 @@ export class BookingEmailExistsError extends Error {
   }
 }
 
-/** Updates the details of a booking; the address is located again if it changed. */
+/**
+ * Updates the details of a booking; the address is located again if it changed.
+ * @param tokenHash Replaces the management token in the same write, so the previous link stops
+ *   working, e.g. when the team corrects the e-mail address.
+ */
 export async function updateBookingDetails(
   booking: NikolausBooking,
   details: NikolausBookingDetails,
-  now: Date = new Date()
+  now: Date = new Date(),
+  tokenHash?: string
 ): Promise<NikolausBooking> {
   const addressChanged =
     details.street !== booking.street ||
@@ -496,6 +501,7 @@ export async function updateBookingDetails(
     await updateBooking(trx, booking.id, booking.etag, {
       ...detailColumns(details),
       ...geo,
+      ...(tokenHash ? { token_hash: tokenHash, link_sent_at: ceilToMinute(now) } : {}),
       changed_at: now,
     });
     const updated = await loadBooking(trx, id);

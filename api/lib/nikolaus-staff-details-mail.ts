@@ -1,5 +1,9 @@
 import { escapeHtml } from './mail';
-import { mailLayout as layout, mailMessageBlock as messageBlock } from './mail-template';
+import {
+  mailButton,
+  mailLayout as layout,
+  mailMessageBlock as messageBlock,
+} from './mail-template';
 import type { NikolausSlotDefinition } from './nikolaus-config';
 import type { NikolausDetailChange } from './nikolaus-details-model';
 import {
@@ -18,8 +22,11 @@ export interface StaffDetailsMailData {
   slot: NikolausSlotDefinition | string;
   /** What the team changed, in the order of the booking form. */
   changes: NikolausDetailChange[];
-  /** The address the earlier mails went to, if the team changed it. */
-  previousEmail?: string;
+  /**
+   * The new management link, set when the team changed the e-mail address: the booking got a
+   * new token, so only this mail carries a working link.
+   */
+  manageUrl?: string;
   /** Optional explanation, already sanitized to plain formatting tags. */
   messageHtml?: string;
   /** First name of the staff member who made the change. */
@@ -47,12 +54,12 @@ function changeRows(changes: NikolausDetailChange[]): string {
 /**
  * Tells a family that the team changed the details of their booking: what changed, with the
  * previous value, and the complete current state. The booking keeps its token, so the link from
- * the earlier mails still works; the mail refers to it instead of sending a new one.
+ * the earlier mails still works; after a new e-mail address it has a new one, sent in this mail.
  */
 export async function sendStaffDetailsChangedMail(data: StaffDetailsMailData): Promise<void> {
   const slotText = typeof data.slot === 'string' ? formatSlotKey(data.slot) : formatSlot(data.slot);
-  const link = data.previousEmail
-    ? `Den Link zu Ihrem Termin finden Sie in unseren bisherigen E-Mails an ${escapeHtml(data.previousEmail)}, er gilt weiter.`
+  const link = data.manageUrl
+    ? 'Über den folgenden Link sehen Sie Ihren Termin. Links aus früheren E-Mails funktionieren nicht mehr.'
     : 'Der Link zu Ihrem Termin aus unseren bisherigen E-Mails gilt weiter.';
   const html = layout(`
     <h1 style="font-size:20px;color:#003056;">Ihre Angaben zum Nikolaus-Termin wurden geändert</h1>
@@ -63,6 +70,7 @@ export async function sendStaffDetailsChangedMail(data: StaffDetailsMailData): P
     <p>Hier ist der vollständige aktuelle Stand:</p>
     ${detailsSummary(data.details, slotText)}
     <p>Stimmt etwas nicht? Dann melden Sie sich bitte bei uns. ${link}</p>
+    ${data.manageUrl ? mailButton(data.manageUrl, 'Termin ansehen') : ''}
     ${staffSignature(data.senderName)}
   `);
   await sendNikolausMail(data.details.email, 'Nikolausdienst: Ihre Angaben wurden geändert', html);

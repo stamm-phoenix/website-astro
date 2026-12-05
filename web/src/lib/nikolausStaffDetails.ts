@@ -4,7 +4,8 @@ import type { NikolausBookingDetails } from './nikolausConfig';
 import type { NikolausDetailsForm } from './types/nikolaus';
 import type { NikolausDetailsResult } from './types/nikolausStaff';
 import type { Notice } from './status';
-import { addressChanged } from '../../../api/lib/nikolaus-details-model';
+import { addressChanged, emailChanged } from '../../../api/lib/nikolaus-details-model';
+import { dateToLocalParts } from './nikolausConfig';
 
 export {
   addressChanged,
@@ -122,6 +123,10 @@ export function detailsNotice(result: NikolausDetailsResult): Notice {
     parts.push(
       `Angaben von ${name} geändert – die E-Mail konnte aber nicht gesendet werden. Bitte informiere die Familie selbst.`
     );
+    // The new address has the only working link, and that mail is missing
+    if (emailChanged(result.previous, result.booking)) {
+      parts.push('Ihr bisheriger Link zum Termin funktioniert nicht mehr.');
+    }
   }
   if (result.noticeSent === false) {
     kind = 'warning';
@@ -138,4 +143,9 @@ export function detailsNotice(result: NikolausDetailsResult): Notice {
   }
   if (moved) parts.push('Prüfe die Route in der Dispo.');
   return { text: parts.join(' '), kind };
+}
+
+/** Whether the visit day is over; the API then refuses changes of the details. */
+export function isVisitDayOver(slotKey: string, now: Date = new Date()): boolean {
+  return slotKey.slice(0, 10) < dateToLocalParts(now).date;
 }

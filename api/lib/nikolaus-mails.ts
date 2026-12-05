@@ -47,7 +47,7 @@ const sendMail = sendNikolausMail;
 export const CONTACT_MAIL = 'kontakt@stamm-phoenix.de';
 
 /** Builds the Nikolaus management link from the site origin and booking token. */
-function getManageUrl(siteUrl: string, token: string): string {
+export function getManageUrl(siteUrl: string, token: string): string {
   const params = new URLSearchParams({ token });
   return `${siteUrl}/nikolaus/termin#${params.toString()}`;
 }
@@ -207,11 +207,17 @@ export async function sendEmailChangedNotice(
   const check = byTeam
     ? 'Falls das nicht mit Ihnen abgesprochen war'
     : 'Falls Sie diese Änderung nicht vorgenommen haben';
+  // The team often corrects a mistyped address: then this mailbox may not be the family's, so
+  // it learns neither the new address nor keeps a working link
+  const to = byTeam ? '' : ` auf <strong>${escapeHtml(newEmail)}</strong>`;
+  const linkGone = byTeam
+    ? ', der Link aus unseren bisherigen E-Mails funktioniert nicht mehr'
+    : '';
   const html = layout(`
     <h1 style="font-size:20px;color:#003056;">E-Mail-Adresse geändert</h1>
     <p>Hallo Familie ${escapeHtml(familyName)},</p>
-    <p>${changed} auf <strong>${escapeHtml(newEmail)}</strong> geändert.
-      Alle weiteren Nachrichten zu diesem Termin gehen an die neue Adresse.</p>
+    <p>${changed}${to} geändert.
+      Alle weiteren Nachrichten zu diesem Termin gehen an die neue Adresse${linkGone}.</p>
     <p>${check}, melden Sie sich bitte unter
       <a href="mailto:${CONTACT_MAIL}" style="color:#003056;">${CONTACT_MAIL}</a>.</p>
   `);

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { app, type HttpRequest, type InvocationContext } from '@azure/functions';
 import type { ClientPrincipal } from '../lib/staff-auth';
 import { getPrincipalFirstName } from '../lib/staff-auth';
@@ -16,7 +17,9 @@ import {
   emailChanged,
   toStaffDetailsErrors,
 } from '../lib/nikolaus-details-model';
-import { sendEmailChangedNotice } from '../lib/nikolaus-mails';
+import { getManageUrl, sendEmailChangedNotice } from '../lib/nikolaus-mails';
+import { hashToken } from '../lib/nikolaus-token';
+import { getSiteUrl } from '../lib/site-url';
 import { sendStaffDetailsChangedMail } from '../lib/nikolaus-staff-details-mail';
 import { ValidationError } from '../lib/validation/errors';
 import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
@@ -91,9 +94,19 @@ export const NikolausDetailsEndpoint = staffHandler(
       return errorResponse(400, 'UNCHANGED', 'Du hast nichts geändert.');
     }
 
+    // A new e-mail address gets a new link: whoever reads the old mailbox (often a mistyped
+    // address) must not keep access to the booking
+    const previousEmail = emailChanged(booking, details) ? booking.email : undefined;
+    const token = previousEmail ? randomBytes(32).toString('base64url') : undefined;
+
     let updated;
     try {
-      updated = await updateBookingDetails(booking, details);
+      updated = await updateBookingDetails(
+        booking,
+        details,
+        new Date(),
+        token ? hashToken(token) : undefined
+      );
     } catch (error: unknown) {
       // Another booking took the address between the form and the save
       if (error instanceof BookingEmailExistsError) {
@@ -110,7 +123,6 @@ export const NikolausDetailsEndpoint = staffHandler(
     );
 
     const config = await getNikolausSettings();
-    const previousEmail = emailChanged(booking, updated) ? booking.email : undefined;
     const senderName = getPrincipalFirstName(principal);
 
     let mailSent = true;
@@ -119,7 +131,7 @@ export const NikolausDetailsEndpoint = staffHandler(
         details: updated,
         slot: findNikolausSlot(updated.slotKey, config) ?? updated.slotKey,
         changes,
-        previousEmail,
+        manageUrl: token ? getManageUrl(getSiteUrl(request), token) : undefined,
         messageHtml: message.textLength > 0 ? message.html : undefined,
         senderName,
       });

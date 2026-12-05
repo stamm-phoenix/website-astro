@@ -32,7 +32,11 @@ import {
 } from './mock-data/nikolaus';
 import type { NikolausSettings } from '../src/lib/nikolausConfig';
 import { getNikolausSlots, validateNikolausDetails } from '../src/lib/nikolausConfig';
-import { describeDetailChanges, toStaffDetailsErrors } from '../src/lib/nikolausStaffDetails';
+import {
+  describeDetailChanges,
+  isVisitDayOver,
+  toStaffDetailsErrors,
+} from '../src/lib/nikolausStaffDetails';
 import { MOCK_NOW, newEtag } from './mock-data/util';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
 import type { MockRequest } from './mockCore';
@@ -180,6 +184,13 @@ route('POST', '/api/intern/nikolaus/bookings/:id/details', (req) => {
       400,
       'NOT_ACTIVE',
       'Nur bestätigte oder ausstehende Buchungen können geändert werden.'
+    );
+  // Like the API; the details hide the button then
+  if (isVisitDayOver(booking.slotKey))
+    return error(
+      400,
+      'VISIT_OVER',
+      'Der Besuchstag ist vorbei. Die Angaben lassen sich nicht mehr ändern.'
     );
   const email = details.email.toLowerCase();
   if (
