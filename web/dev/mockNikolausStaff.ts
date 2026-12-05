@@ -39,6 +39,7 @@ import {
 } from '../src/lib/nikolausStaffDetails';
 import { MOCK_NOW, newEtag } from './mock-data/util';
 import { dayLocks } from './mock-data/nikolaus-day-lock';
+import { teamNames } from './mock-data/nikolaus-team-names';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
 import type { MockRequest } from './mockCore';
 
@@ -298,6 +299,23 @@ route('PUT', '/api/intern/pflege/nikolaus-dispo', (req) => {
     return error(409, 'CONFLICT', 'Die Dispo wurde inzwischen geändert.');
   }
   return json(saveDispo(date, desired));
+});
+
+route('PUT', '/api/intern/pflege/nikolaus-teamname', (req) => {
+  const date = readDay(req);
+  if (!date) return notFound();
+  const team = str(req.json?.team);
+  const name = str(req.json?.name).trim();
+  if (name.length > 30) {
+    return error(400, 'INVALID', 'Der Name darf höchstens 30 Zeichen haben.', {
+      name: 'Der Name darf höchstens 30 Zeichen haben.',
+    });
+  }
+  const day = { ...(teamNames.get(date) ?? {}) };
+  if (name) day[team] = name;
+  else delete day[team];
+  teamNames.set(date, day);
+  return json({ names: day });
 });
 
 route('PUT', '/api/intern/pflege/nikolaus-dispo/sperre', (req) => {

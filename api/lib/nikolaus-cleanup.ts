@@ -10,6 +10,7 @@ import {
 import type { GeocodingCache } from './geocoding-cache';
 import { dateToLocalParts } from './nikolaus-config';
 import { deleteDayLocks } from './nikolaus-day-lock';
+import { deleteTeamNames } from './nikolaus-team-names';
 import { deleteNikolausState, mutateNikolausState } from './nikolaus-state';
 import { CAPACITY_LOCK, EINTEILUNG_LOCK, writeAuditLog } from './nikolaus-settings';
 
@@ -145,6 +146,7 @@ export async function deleteNikolausData(
         (await trx.deleteFrom('nikolaus.booking').executeTakeFirst()).numDeletedRows
       );
       deleted.dayLocks = await deleteDayLocks(trx);
+      deleted.teamNames = await deleteTeamNames(trx);
       deleted.geocodingCache = await clearGeocodingCache(trx);
     } else {
       await lockResource(trx, EINTEILUNG_LOCK);

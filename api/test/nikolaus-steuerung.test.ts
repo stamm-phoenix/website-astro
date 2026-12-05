@@ -266,6 +266,7 @@ dbTest('deleting needs the typed confirmation and removes exactly one area', asy
     dispoVisits: 1,
     bookings: 1,
     dayLocks: 0,
+    teamNames: 0,
     geocodingCache: 1,
   });
   const after = await getCleanupStatus();

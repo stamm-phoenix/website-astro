@@ -392,6 +392,7 @@
         assignments: result.assignments,
         name,
         teamColor: (team) => teamColor.get(team) ?? '#5f6b7a',
+        teamLabel: (date, team) => data.teamNames?.[date]?.[team],
         draft: dirty,
       });
       if (done) {
@@ -527,6 +528,15 @@
           {teamColor}
           onchange={setAssignments}
           ontogglefixed={toggleFixed}
+          labels={data.teamNames?.[day.date]}
+          onrename={(names) => {
+            // Only the names change; the Einteilung and a draft stay as they are
+            keepDraft = true;
+            einteilungStore.data = {
+              ...data,
+              teamNames: { ...(data.teamNames ?? {}), [day.date]: names },
+            };
+          }}
         />
       </section>
     {/each}

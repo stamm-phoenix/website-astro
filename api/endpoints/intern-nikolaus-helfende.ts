@@ -33,6 +33,7 @@ import { NOT_FOUND, CONFLICT, NO_CONTENT, ok, readEtag, readIfMatch } from '../l
 import { NO_STORE_HEADERS, errorResponse, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
 import { getLockedDays } from '../lib/nikolaus-day-lock';
+import { getTeamNames } from '../lib/nikolaus-team-names';
 
 function configuredDates(config: NikolausConfig): string[] {
   return [...config.days].map((day) => day.date).sort();
@@ -138,12 +139,13 @@ export async function GetInternNikolausEinteilungEndpoint(
       getEinteilungRows(),
       getAllDispoRows(),
       getLockedDays(),
+      getTeamNames(),
     ])
   );
   if (isNikolausStaffError(access)) return access;
   const {
     config,
-    data: [helpers, bookings, rows, dispoRows, locked],
+    data: [helpers, bookings, rows, dispoRows, locked, teamNames],
   } = access;
 
   return {
@@ -156,6 +158,8 @@ export async function GetInternNikolausEinteilungEndpoint(
       version: getEinteilungVersion(rows),
       // Days planned and locked: their posts stay as they are
       lockedDays: [...locked].sort(),
+      // Optional names of the teams per day, shown next to the letter
+      teamNames,
     },
   };
 }

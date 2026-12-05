@@ -20,6 +20,7 @@ import {
 } from './pdfBasis';
 import { pdfText } from './pdfText';
 import type { StaffNikolausDispoData } from './types/nikolausStaff';
+import { teamTitle } from './nikolausTeamName';
 
 /** Minutes after the start of the slot from which the PDF mentions the delay, as the page does. */
 const NOTABLE_LATE_IN_SLOT = 10;
@@ -44,6 +45,8 @@ export interface DispoPdfStop {
 
 export interface DispoPdfTeam {
   name: string;
+  /** The name the team got for the day, if any. */
+  label?: string;
   color: string;
   /** Lines below the team name: numbers, times and the helpers. */
   lines: string[];
@@ -121,7 +124,8 @@ export function dispoPdfTeams({ data, plan, baseName, km }: DispoPdfInput): Disp
         },
       ];
     });
-    return { name: route.team, color: colors.get(route.team) ?? '#003056', lines, stops };
+    const label = data.teams.find((team) => team.name === route.team)?.label;
+    return { name: route.team, label, color: colors.get(route.team) ?? '#003056', lines, stops };
   });
 }
 
@@ -145,7 +149,7 @@ export function drawDispoTeamPage(
 ): void {
   doc.setFillColor(...hexToRgb(team.color));
   doc.rect(0, 0, PAGE_WIDTH, 6, 'F');
-  const y = drawTitle(doc, `Team ${team.name}`, [heading, ...team.lines]);
+  const y = drawTitle(doc, teamTitle(team.name, team.label), [heading, ...team.lines]);
   if (team.stops.length === 0) {
     doc.setFontSize(10);
     doc.text('Keine Termine.', MARGIN, y + 4);

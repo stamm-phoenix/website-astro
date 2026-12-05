@@ -9,6 +9,7 @@ import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVisitVersion, setDispoVisited } from '../lib/nikolaus-dispo-list';
 import { confirmedOfDay, getTeamMembers, readDate, readDateParam } from '../lib/nikolaus-day';
 import { getTravelMatrix } from '../lib/travel-times';
+import { getTeamNames, withTeamNames } from '../lib/nikolaus-team-names';
 import { toLocation } from '../lib/nikolaus-api';
 import { validateDispoVisit } from '../lib/validation/nikolaus-dispo';
 import { NOT_FOUND, ok } from '../lib/pflege-api';
@@ -80,7 +81,12 @@ export async function GetInternNikolausFahrtEndpoint(
   const requested = readDateParam(request);
   const access = await readAsNikolausStaff(request, async () =>
     requested
-      ? Promise.all([getAllBookings(), getDispoRows(requested), getTeamMembers(requested)])
+      ? Promise.all([
+          getAllBookings(),
+          getDispoRows(requested),
+          getTeamMembers(requested),
+          getTeamNames(),
+        ])
       : null
   );
   if (isNikolausStaffError(access)) return access;
@@ -89,8 +95,8 @@ export async function GetInternNikolausFahrtEndpoint(
   const date = readDate(request, config);
   if (!date || !data) return NOT_FOUND;
 
-  const [bookings, rows, members] = data;
-  const teams = getNikolausTeams(date, config);
+  const [bookings, rows, members, teamNames] = data;
+  const teams = withTeamNames(getNikolausTeams(date, config), teamNames[date]);
   const confirmed = new Map(confirmedOfDay(bookings, date).map((b) => [b.id, b]));
 
   const routes: Record<string, FahrtStop[]> = Object.fromEntries(

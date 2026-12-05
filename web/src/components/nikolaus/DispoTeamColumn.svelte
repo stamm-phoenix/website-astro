@@ -1,5 +1,7 @@
 <script lang="ts">
   import DispoStopCard from './DispoStopCard.svelte';
+  import TeamNameEdit from './TeamNameEdit.svelte';
+  import { teamTitle } from '../../lib/nikolausTeamName';
   import { minutesToTime } from '../../lib/nikolausDispo';
   import type { DispoPlan } from '../../lib/nikolausDispo';
   import { tagConflicts } from '../../lib/nikolausDispoPlan';
@@ -24,6 +26,8 @@
     km?: string | null;
     /** Shows the visit in the map view. */
     onmap?: (id: string) => void;
+    /** The names of the teams of the day after one was changed. */
+    onrename: (names: Record<string, string>) => void;
   }
   let {
     route,
@@ -40,7 +44,9 @@
     blocked,
     onmap,
     km,
+    onrename,
   }: Props = $props();
+  const label = $derived(data.teams.find((team) => team.name === route.team)?.label);
   const stopsById = $derived(new Map(data.stops.map((stop) => [stop.id, stop])));
   const rowsById = $derived(new Map(data.rows.map((row) => [row.bookingId, row])));
   const childrenCount = $derived(
@@ -60,7 +66,7 @@
   <div class="border-b border-neutral-200 py-3">
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 id="dispo-team-{route.team}" class="font-serif text-xl font-semibold text-brand-900">
-        Team {route.team}
+        {teamTitle(route.team, label)}
       </h2>
       <!-- The route shows the saved Dispo, so it is offered once the plan is saved -->
       {#if data.rows.length > 0 && route.stops.length > 0}
@@ -78,6 +84,7 @@
         {/if}
       {/if}
     </div>
+    <TeamNameEdit {date} team={route.team} {label} onsaved={onrename} />
     <p class="text-sm text-neutral-700">
       {route.stops.length}
       {route.stops.length === 1 ? 'Termin' : 'Termine'} · {childrenCount} Kinder

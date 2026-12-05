@@ -15,6 +15,8 @@ export interface EinteilungExport {
   assignments: EinteilungAssignment[];
   name: (personId: string) => string;
   teamColor: (team: string) => string;
+  /** The name a team got for the day, if any. */
+  teamLabel?: (date: string, team: string) => string | undefined;
   /** Whether the draft is not saved yet; the subtitle says so. */
   draft: boolean;
 }
@@ -43,7 +45,8 @@ export async function exportEinteilungFile(
       shown.assignments,
       shown.name,
       shown.teamColor,
-      formatShortDate
+      formatShortDate,
+      shown.teamLabel
     ),
   };
   const fileName = `nikolaus-einteilung-${now.toLocaleDateString('sv-SE')}`;

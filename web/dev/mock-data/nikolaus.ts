@@ -4,6 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { dayLocks } from './nikolaus-day-lock';
+import { labelled, teamNames } from './nikolaus-team-names';
 import type {
   NikolausBookingInfo,
   NikolausSlot,
@@ -714,7 +715,7 @@ export function dispoData(date: string): StaffNikolausDispoData {
   const rows = dispoRows.get(date) ?? [];
   return {
     date,
-    teams: getNikolausTeams(date, CONFIG),
+    teams: labelled(date, getNikolausTeams(date, CONFIG)),
     minutesPerChild: 5,
     minVisitMinutes: 10,
     maxVisitMinutes: 45,
@@ -750,7 +751,7 @@ export function routePaths(
 }
 
 export function fahrtData(date: string): StaffNikolausFahrtData {
-  const teams = getNikolausTeams(date, CONFIG);
+  const teams = labelled(date, getNikolausTeams(date, CONFIG));
   const confirmed = new Map(confirmedOfDay(date).map((b) => [b.id, b]));
   const routes: Record<string, StaffNikolausFahrtStop[]> = Object.fromEntries(
     teams.map((t) => [t.name, []])
@@ -1019,6 +1020,7 @@ export function einteilungData(): StaffNikolausEinteilungData {
     rows: einteilungRows,
     version: einteilungVersion(einteilungRows),
     lockedDays: [...dayLocks.keys()].sort(),
+    teamNames: Object.fromEntries(teamNames),
   };
 }
 
@@ -1190,6 +1192,7 @@ export function deleteSteuerungData(scope: 'bookings' | 'helpers', actor: string
     bookings.splice(0);
     dispoRows.clear();
     dayLocks.clear();
+    teamNames.clear();
   } else {
     helpers.splice(0);
     einteilungRows = [];

@@ -1,5 +1,6 @@
 <script lang="ts">
   import PinToggle from './PinToggle.svelte';
+  import { teamTitle } from '../../lib/nikolausTeamName';
   import { minutesToTime } from '../../lib/nikolausDispo';
   import { slotLabel } from '../../lib/nikolausMaps';
   import type { DispoPlannedStop } from '../../lib/nikolausDispo';
@@ -141,7 +142,9 @@
           >
             {#each teams as option (option.name)}
               <option value={option.name} disabled={blocked.includes(option.name)}>
-                Team {option.name}{blocked.includes(option.name) ? ' – passt nicht (Merkmal)' : ''}
+                {teamTitle(option.name, option.label)}{blocked.includes(option.name)
+                  ? ' – passt nicht (Merkmal)'
+                  : ''}
               </option>
             {/each}
           </select>

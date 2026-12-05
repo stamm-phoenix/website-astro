@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { TileStyle } from '../../lib/leafletMap';
+  import { teamTitle } from '../../lib/nikolausTeamName';
 
   /** Tiles chosen for the large map; kept while switching between list and map. */
   let chosenStyle = $state<TileStyle | null>(null);
@@ -19,8 +20,8 @@
 
   interface Props {
     teams: DispoMapTeam[];
-    /** All teams of the day, for moving a visit. */
-    options: { name: string; color: string }[];
+    /** All teams of the day, for moving a visit, with their names. */
+    options: { name: string; color: string; label?: string }[];
     base: NikolausAreaConfig['base'];
     /** Visit to show first, e.g. when coming from the list. */
     focus?: string | null;
@@ -46,6 +47,8 @@
   }: Props = $props();
 
   const NOTABLE_LATE_IN_SLOT = 10;
+  const labelOf = (team: string): string | undefined =>
+    options.find((option) => option.name === team)?.label;
 
   /** Teams shown on the map; all of them at the start. */
   let hidden = $state<string[]>([]);
@@ -512,7 +515,7 @@
             onblur={() => (highlight = null)}
           >
             <span class="team-dot" style:background={team.color} aria-hidden="true"></span>
-            Team {team.name}
+            {teamTitle(team.name, labelOf(team.name))}
             <span class="tabular-nums text-neutral-700">
               ({team.stops.length + team.unlocated.length})
             </span>
@@ -597,7 +600,9 @@
               {#each options as option (option.name)}
                 {@const isBlocked = blocked?.(selected.id).includes(option.name) ?? false}
                 <option value={option.name} disabled={isBlocked}>
-                  Team {option.name}{isBlocked ? ' – passt nicht (Merkmal)' : ''}
+                  {teamTitle(option.name, option.label)}{isBlocked
+                    ? ' – passt nicht (Merkmal)'
+                    : ''}
                 </option>
               {/each}
             </select>
@@ -663,7 +668,7 @@
             id="dispo-map-team-{team.name}"
             class="font-serif text-lg font-semibold text-brand-900"
           >
-            Team {team.name}
+            {teamTitle(team.name, labelOf(team.name))}
           </h2>
           <span class="flex gap-x-3">
             <button

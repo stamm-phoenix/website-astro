@@ -16,6 +16,7 @@ import {
   loadPdf,
 } from './pdfBasis';
 import { pdfText } from './pdfText';
+import { teamTitle } from './nikolausTeamName';
 
 /** Room a day needs below its heading before it moves to the next page. */
 const MIN_DAY_SPACE = 70;
@@ -42,7 +43,7 @@ export async function downloadEinteilungPdf(pdf: EinteilungBild, fileName: strin
       autoTable(doc, {
         startY: y,
         margin: { left: MARGIN, right: MARGIN, bottom: FOOTER_SPACE },
-        head: [['', ...day.teams.map((team) => `Team ${team.name}`)]],
+        head: [['', ...day.teams.map((team) => teamTitle(team.name, team.label))]],
         body: roles.map((role, index) => [
           role,
           ...day.teams.map((team) => team.posts[index]?.name ?? OPEN),

@@ -34,6 +34,7 @@ import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
 import { getDayLock, setDayLock } from '../lib/nikolaus-day-lock';
+import { getTeamNames, withTeamNames } from '../lib/nikolaus-team-names';
 import { drivesFromTravel, writeDrives } from '../lib/nikolaus-dispo-drive-fill';
 import { assertDayLockable } from '../lib/nikolaus-day-lock-check';
 import { getPrincipalFirstName } from '../lib/staff-auth';
@@ -127,6 +128,7 @@ export async function GetInternNikolausDispoEndpoint(
       getTeamMembers(requested),
       travel,
       getDayLock(requested),
+      getTeamNames(),
     ]);
   });
   if (isNikolausStaffError(access)) return access;
@@ -136,7 +138,7 @@ export async function GetInternNikolausDispoEndpoint(
   if (!date || !data) return NOT_FOUND;
 
   const now = new Date();
-  const [bookings, rows, members, travel, lock] = data;
+  const [bookings, rows, members, travel, lock, teamNames] = data;
   const stops = confirmedOfDay(bookings, date);
   await fillMissingDrives(date, rows, stops, travel);
   const pending = bookings.filter(
@@ -148,7 +150,7 @@ export async function GetInternNikolausDispoEndpoint(
     headers: NO_STORE_HEADERS,
     jsonBody: {
       date,
-      teams: getNikolausTeams(date, config),
+      teams: withTeamNames(getNikolausTeams(date, config), teamNames[date]),
       minutesPerChild: DISPO_MINUTES_PER_CHILD,
       minVisitMinutes: DISPO_MIN_VISIT_MINUTES,
       maxVisitMinutes: DISPO_MAX_VISIT_MINUTES,
