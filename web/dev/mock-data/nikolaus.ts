@@ -1031,9 +1031,14 @@ export function upsertHelper(
   return existing ?? next;
 }
 
-/** Team posts on the offered days: they keep a helper from being deleted, as in the API. */
+/** Team posts in the offered teams of the offered days: they keep a helper from being deleted, as in the API. */
 function teamPostRows(): StaffNikolausEinteilungRow[] {
-  return einteilungRows.filter((r) => r.team !== 'Küche' && DAYS.includes(r.date));
+  return einteilungRows.filter(
+    (r) =>
+      r.team !== 'Küche' &&
+      DAYS.includes(r.date) &&
+      getNikolausTeams(r.date, CONFIG).some((team) => team.name === r.team)
+  );
 }
 
 /** Deletes a helper; who holds a post in the Einteilung is kept, as in the API. */
