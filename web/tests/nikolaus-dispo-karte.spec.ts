@@ -102,13 +102,28 @@ test('pointing at a drive highlights both visits and the team shows its kilometr
   ).toBeVisible();
   await map.scrollIntoViewIfNeeded();
   await waitUntilStill(map.locator('.leaflet-marker-icon').nth(1));
-  // Between the second and third visit of the first team, far enough apart on a phone
-  const [first, second] = await map.locator('.leaflet-marker-icon').evaluateAll((elements) =>
-    elements.slice(1, 3).map((element) => {
+  // The drive between the two consecutive visits of one team that lie furthest apart, so its
+  // middle is outside the tap areas of the markers whatever the Dispo calculates
+  const [first, second] = await map.locator('.leaflet-marker-icon').evaluateAll((elements) => {
+    const markers = elements.map((element) => {
+      const icon = element.querySelector<HTMLElement>('.dispo-marker')!;
       const box = element.getBoundingClientRect();
-      return [box.x + box.width / 2, box.y + box.height / 2];
-    })
-  );
+      return {
+        team: icon.style.background,
+        number: Number(icon.textContent),
+        at: [box.x + box.width / 2, box.y + box.height / 2],
+      };
+    });
+    let best: number[][] = [];
+    let longest = 0;
+    for (const from of markers) {
+      const to = markers.find((m) => m.team === from.team && m.number === from.number + 1);
+      if (!to) continue;
+      const length = Math.hypot(to.at[0] - from.at[0], to.at[1] - from.at[1]);
+      if (length > longest) [best, longest] = [[from.at, to.at], length];
+    }
+    return best;
+  });
   const middle = { x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2 };
   // On a phone the drive is tapped
   if (isMobile) await page.touchscreen.tap(middle.x, middle.y);

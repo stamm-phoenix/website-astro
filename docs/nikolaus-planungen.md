@@ -98,4 +98,5 @@ Ohne diesen Teil bekam ein Team leicht doppelt so viel Arbeit wie das andere, we
 Minuten Fahrt sparte (Dispo vom 5.12.2026: 215 gegen 101 Minuten). Weil nur die Arbeit über dem
 Anteil kostet, wiegen Fahrzeit und Pünktlichkeit für ein Team im Soll (und für ein einzelnes
 Team fast immer) wie vorher. Eine Minute Arbeit, die von 50 Minuten über dem Anteil zu einem
-Team darunter wandert, ist etwa eine halbe Minute Fahrt wert.
+Team darunter wandert, ist etwa eine halbe Minute Fahrt wert. Bei wenigen Terminen und mehreren
+Teams bleibt deshalb seltener ein Team zu Hause; das kostet insgesamt ein paar Minuten Fahrt mehr.
