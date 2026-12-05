@@ -501,7 +501,7 @@ export async function updateBookingDetails(
     await updateBooking(trx, booking.id, booking.etag, {
       ...detailColumns(details),
       ...geo,
-      ...(tokenHash ? { token_hash: tokenHash, link_sent_at: ceilToMinute(now) } : {}),
+      ...(tokenHash ? { token_hash: tokenHash } : {}),
       changed_at: now,
     });
     const updated = await loadBooking(trx, id);

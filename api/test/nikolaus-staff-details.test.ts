@@ -227,6 +227,52 @@ test('a failed mail keeps the saved change and tells the leader', async (t) => {
   assert.equal(json(response).noticeSent, false);
 });
 
+test('when the mail with the new link fails, the previous link works again', async (t) => {
+  const { mail, sent, booking } = setup(t);
+  mail.mock.mockImplementation(async (to: string, subject: string, html: string) => {
+    if (to === 'neu@example.test') throw new Error('Graph down');
+    sent.push({ to, subject, html });
+  });
+  const restore = t.mock.method(bookings, 'restorePreviousToken', async () => undefined);
+  const response = await call(t, booking.id, {
+    etag: booking.etag,
+    details: { ...FAMILY, email: 'neu@example.test' },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(json(response).mailSent, false);
+  assert.equal(json(response).linkRestored, true);
+  assert.equal(restore.mock.callCount(), 1);
+  const [previous, failedToken] = restore.mock.calls[0].arguments;
+  assert.equal(previous?.tokenHash, booking.tokenHash);
+  assert.equal(typeof failedToken, 'string');
+  // The notice to the previous address does not claim its link is gone
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, FAMILY.email);
+  assert.doesNotMatch(sent[0].html, /funktioniert nicht mehr/);
+});
+
+test('an unconfirmed booking with a new address is asked to confirm via the new link', async (t) => {
+  const reservedUntil = new Date(NOW.getTime() + 60 * 60_000);
+  const { sent, booking } = setup(t, stored({ status: 'Ausstehend', reservedUntil }));
+  const response = await call(t, booking.id, {
+    etag: booking.etag,
+    details: { ...FAMILY, email: 'neu@example.test' },
+  });
+  assert.equal(response.status, 200);
+  assert.match(sent[0].html, /Ihr Termin ist noch nicht bestätigt/);
+  assert.match(sent[0].html, /Termin bestätigen/);
+  assert.match(sent[0].html, /14:00 Uhr/);
+});
+
+test('without a new link an unconfirmed booking keeps its confirmation request', async (t) => {
+  const reservedUntil = new Date(NOW.getTime() + 60 * 60_000);
+  const { sent, booking } = setup(t, stored({ status: 'Ausstehend', reservedUntil }));
+  const response = await call(t, booking.id, { etag: booking.etag, details: MOVED });
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.doesNotMatch(sent[0].html, /noch nicht bestätigt|token=/);
+});
+
 test('invalid input, a stale view, an inactive booking or no change save nothing', async (t) => {
   const { update, sent, booking } = setup(t);
   const cases: [unknown, number, string | undefined][] = [

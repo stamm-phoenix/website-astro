@@ -220,6 +220,7 @@ route('POST', '/api/intern/nikolaus/bookings/:id/details', (req) => {
     booking: { ...booking },
     mailSent: true,
     noticeSent: email !== previousEmail.toLowerCase() ? true : null,
+    linkRestored: null,
   });
 });
 route('POST', '/api/intern/nikolaus/bookings/:id/cancel', (req) => {

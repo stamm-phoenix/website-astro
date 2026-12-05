@@ -5,6 +5,7 @@ import { getPrincipalFirstName } from '../lib/staff-auth';
 import {
   BookingEmailExistsError,
   getBooking,
+  restorePreviousToken,
   updateBookingDetails,
 } from '../lib/nikolaus-bookings';
 import { dateToLocalParts, findNikolausSlot } from '../lib/nikolaus-config';
@@ -132,6 +133,7 @@ export const NikolausDetailsEndpoint = staffHandler(
         slot: findNikolausSlot(updated.slotKey, config) ?? updated.slotKey,
         changes,
         manageUrl: token ? getManageUrl(getSiteUrl(request), token) : undefined,
+        reservedUntil: getPublicStatus(updated) === 'pending' ? updated.reservedUntil : undefined,
         messageHtml: message.textLength > 0 ? message.html : undefined,
         senderName,
       });
@@ -141,19 +143,45 @@ export const NikolausDetailsEndpoint = staffHandler(
       context.warn('Sending Nikolaus details changed mail failed', error);
     }
 
+    // The new link existed only in the mail that failed: the previous link works again, so the
+    // family is not left without any, and the cooldown of a link request is lifted
+    let linkRestored: boolean | null = null;
+    if (token && !mailSent) {
+      try {
+        await restorePreviousToken(booking, token);
+        linkRestored = (await getBooking(booking.id))?.tokenHash === booking.tokenHash;
+      } catch (error: unknown) {
+        linkRestored = false;
+        context.warn('Restoring the previous Nikolaus link failed', error);
+      }
+    }
+    const linkReplaced = token !== undefined && linkRestored !== true;
+
     // The previous address learns that the mails now go elsewhere
     let noticeSent: boolean | null = null;
     if (previousEmail) {
       noticeSent = true;
       try {
-        await sendEmailChangedNotice(previousEmail, updated.email, updated.familyName, true);
+        await sendEmailChangedNotice(
+          previousEmail,
+          updated.email,
+          updated.familyName,
+          true,
+          linkReplaced
+        );
       } catch (error: unknown) {
         noticeSent = false;
         context.warn('Sending Nikolaus email changed notice failed', error);
       }
     }
 
-    return ok({ booking: toStaffBooking(updated, new Date()), mailSent, noticeSent });
+    const saved = linkRestored ? ((await getBooking(booking.id)) ?? updated) : updated;
+    return ok({
+      booking: toStaffBooking(saved, new Date()),
+      mailSent,
+      noticeSent,
+      linkRestored,
+    });
   },
   { gate: nikolausGate }
 );

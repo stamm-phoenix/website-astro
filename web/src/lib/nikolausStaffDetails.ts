@@ -125,7 +125,11 @@ export function detailsNotice(result: NikolausDetailsResult): Notice {
     );
     // The new address has the only working link, and that mail is missing
     if (emailChanged(result.previous, result.booking)) {
-      parts.push('Ihr bisheriger Link zum Termin funktioniert nicht mehr.');
+      parts.push(
+        result.linkRestored
+          ? 'Ihr bisheriger Link zum Termin gilt weiter.'
+          : 'Ihr bisheriger Link zum Termin funktioniert nicht mehr.'
+      );
     }
   }
   if (result.noticeSent === false) {

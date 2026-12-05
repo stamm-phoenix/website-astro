@@ -234,3 +234,32 @@ dbTest('the team cannot give a booking the address of another active booking', a
   assert.notEqual(after.tokenHash, booking.tokenHash);
   assert.equal(after.email, 'neu@example.test');
 });
+
+dbTest('a failed mail with the new link brings the previous link back', async (t) => {
+  setup(t);
+  t.mock.method(graphMail, 'sendMail', async (to: string) => {
+    if (to === 'neu@example.test') throw new Error('Graph down');
+  });
+  const { booking, token } = await insertBooking(SLOT.key, { email: 'alt@example.test' });
+  const response = await NikolausDetailsEndpoint(
+    staff(booking.id, {
+      etag: booking.etag,
+      details: { ...detailsOf(booking), email: 'neu@example.test' },
+    }),
+    context(t)
+  );
+  assert.equal(response.status, 200);
+  const body = response.jsonBody as {
+    mailSent: boolean;
+    linkRestored: boolean;
+    booking: { etag: string };
+  };
+  assert.equal(body.mailSent, false);
+  assert.equal(body.linkRestored, true);
+  const after = (await getBooking(booking.id))!;
+  // The change of the address stays, the family's link works again
+  assert.equal(after.email, 'neu@example.test');
+  assert.equal((await findBookingByToken(token))?.id, booking.id);
+  // The answer carries the current version, so the next change is not refused as stale
+  assert.equal(body.booking.etag, after.etag);
+});

@@ -58,7 +58,7 @@ export function formatSlot(slot: NikolausSlotDefinition): string {
 }
 
 /** Formats a visit timestamp in the configured Nikolaus time zone. */
-function formatDateTime(date: Date): string {
+export function formatDateTime(date: Date): string {
   return new Intl.DateTimeFormat('de-DE', {
     weekday: 'long',
     day: 'numeric',
@@ -194,12 +194,14 @@ export async function sendBookingChangedMail(
 /**
  * Tells the previous address that booking mails now go to another address.
  * @param byTeam The Nikolaus team changed the address, not the family itself.
+ * @param linkReplaced The booking got a new link, so the one in the earlier mails is gone.
  */
 export async function sendEmailChangedNotice(
   previousEmail: string,
   newEmail: string,
   familyName: string,
-  byTeam = false
+  byTeam = false,
+  linkReplaced = false
 ): Promise<void> {
   const changed = byTeam
     ? 'unser Team hat bei Ihrem Nikolaus-Termin die E-Mail-Adresse'
@@ -208,9 +210,9 @@ export async function sendEmailChangedNotice(
     ? 'Falls das nicht mit Ihnen abgesprochen war'
     : 'Falls Sie diese Änderung nicht vorgenommen haben';
   // The team often corrects a mistyped address: then this mailbox may not be the family's, so
-  // it learns neither the new address nor keeps a working link
+  // it does not learn the new address
   const to = byTeam ? '' : ` auf <strong>${escapeHtml(newEmail)}</strong>`;
-  const linkGone = byTeam
+  const linkGone = linkReplaced
     ? ', der Link aus unseren bisherigen E-Mails funktioniert nicht mehr'
     : '';
   const html = layout(`
