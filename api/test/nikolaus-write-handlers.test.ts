@@ -13,6 +13,7 @@ import lookupHandler from '../endpoints/nikolaus-manage-lookup';
 import progressHandler from '../endpoints/nikolaus-manage-progress';
 import { NikolausCancelEndpoint } from '../endpoints/intern-nikolaus-cancel';
 import { NikolausRescheduleEndpoint } from '../endpoints/intern-nikolaus-reschedule';
+import { NikolausDetailsEndpoint } from '../endpoints/intern-nikolaus-details';
 import { NikolausMessageEndpoint } from '../endpoints/intern-nikolaus-message';
 import { NikolausDispoSave } from '../endpoints/intern-nikolaus-dispo';
 import { NikolausFahrtVisit } from '../endpoints/intern-nikolaus-fahrt';
@@ -60,6 +61,7 @@ const PUBLIC_WRITES: [string, Handler][] = [
 const STAFF_WRITES: [string, string, Handler][] = [
   ['cancel', 'POST', NikolausCancelEndpoint],
   ['reschedule', 'POST', NikolausRescheduleEndpoint],
+  ['details', 'POST', NikolausDetailsEndpoint],
   ['message', 'POST', NikolausMessageEndpoint],
   ['dispo', 'PUT', NikolausDispoSave],
   ['fahrt', 'POST', NikolausFahrtVisit],

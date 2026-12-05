@@ -160,7 +160,7 @@ test('the message dialog loads the editor when it opens', async ({ page }, testI
   test.skip(testInfo.project.name !== 'desktop', 'The booking list opens differently on phones.');
   await page.goto('/leitendenbereich/nikolaus?ansicht=liste');
   await page.getByRole('button', { name: 'Familie Huber', exact: true }).click();
-  await page.getByRole('button', { name: 'Nachricht schreiben' }).click();
+  await page.getByRole('button', { name: 'Nachricht senden' }).click();
   const dialog = page.getByRole('dialog', { name: /Nachricht/ });
   const text = dialog.getByRole('textbox', { name: 'Nachricht' });
   await expect(text).toBeVisible();

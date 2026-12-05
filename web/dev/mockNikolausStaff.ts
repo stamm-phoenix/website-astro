@@ -13,6 +13,7 @@ import {
   einteilungRows,
   einteilungVersion,
   fahrtData,
+  geocode,
   helfendeData,
   routePaths,
   saveDispo,
@@ -30,7 +31,8 @@ import {
   steuerungView,
 } from './mock-data/nikolaus';
 import type { NikolausSettings } from '../src/lib/nikolausConfig';
-import { getNikolausSlots } from '../src/lib/nikolausConfig';
+import { getNikolausSlots, validateNikolausDetails } from '../src/lib/nikolausConfig';
+import { describeDetailChanges, toStaffDetailsErrors } from '../src/lib/nikolausStaffDetails';
 import { MOCK_NOW, newEtag } from './mock-data/util';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
 import type { MockRequest } from './mockCore';
@@ -153,6 +155,62 @@ route('POST', '/api/intern/nikolaus/bookings/:id/reschedule', (req) => {
   return json({ id: booking.id, mailSent: true });
 });
 
+route('POST', '/api/intern/nikolaus/bookings/:id/details', (req) => {
+  const booking = bookingById(req.params.id);
+  if (!booking) return notFound();
+  const input = req.json?.details;
+  const { details, errors } = validateNikolausDetails(
+    input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+  );
+  if (!details)
+    return error(
+      400,
+      'INVALID',
+      'Die Eingaben sind unvollständig oder ungültig.',
+      toStaffDetailsErrors(errors) as Record<string, string>
+    );
+  if (!req.json?.etag || req.json.etag === '*' || req.json.etag !== booking.etag)
+    return error(
+      409,
+      'CONFLICT',
+      'Der Eintrag wurde inzwischen geändert. Bitte lade die Seite neu und versuche es noch einmal.'
+    );
+  if (booking.status !== 'pending' && booking.status !== 'confirmed')
+    return error(
+      400,
+      'NOT_ACTIVE',
+      'Nur bestätigte oder ausstehende Buchungen können geändert werden.'
+    );
+  const email = details.email.toLowerCase();
+  if (
+    email !== booking.email.toLowerCase() &&
+    bookings.some(
+      (b) =>
+        b.id !== booking.id &&
+        (b.status === 'pending' || b.status === 'confirmed') &&
+        b.email.toLowerCase() === email
+    )
+  )
+    return error(400, 'INVALID', 'Die Eingaben sind unvollständig oder ungültig.', {
+      email: 'Für diese E-Mail-Adresse gibt es schon einen anderen Termin.',
+    });
+  if (describeDetailChanges(booking, details).length === 0)
+    return error(400, 'UNCHANGED', 'Du hast nichts geändert.');
+  const moved =
+    details.street !== booking.street ||
+    details.postalCode !== booking.postalCode ||
+    details.city !== booking.city;
+  const previousEmail = booking.email;
+  Object.assign(booking, details);
+  if (moved) booking.location = geocode(details.street, details.postalCode, details.city);
+  booking.changedAt = new Date(MOCK_NOW).toISOString();
+  booking.etag = newEtag(`nik-${booking.id}`);
+  return json({
+    booking: { ...booking },
+    mailSent: true,
+    noticeSent: email !== previousEmail.toLowerCase() ? true : null,
+  });
+});
 route('POST', '/api/intern/nikolaus/bookings/:id/cancel', (req) => {
   const booking = bookingById(req.params.id);
   if (!booking) return notFound();

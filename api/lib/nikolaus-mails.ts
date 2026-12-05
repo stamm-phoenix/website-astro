@@ -27,7 +27,8 @@ export interface BookingMailData extends NikolausBookingDetails {
   slotRemoved?: boolean;
 }
 
-async function sendMail(
+/** Sends a Nikolaus mail within the mail quota; test addresses (`.invalid`) are skipped. */
+export async function sendNikolausMail(
   to: string,
   subject: string,
   html: string,
@@ -41,7 +42,9 @@ async function sendMail(
   await sendGraphMail(to, subject, html);
 }
 
-const CONTACT_MAIL = 'kontakt@stamm-phoenix.de';
+const sendMail = sendNikolausMail;
+
+export const CONTACT_MAIL = 'kontakt@stamm-phoenix.de';
 
 /** Builds the Nikolaus management link from the site origin and booking token. */
 function getManageUrl(siteUrl: string, token: string): string {
@@ -50,7 +53,7 @@ function getManageUrl(siteUrl: string, token: string): string {
 }
 
 /** Formats a configured visit date and its start and end times for a family email. */
-function formatSlot(slot: NikolausSlotDefinition): string {
+export function formatSlot(slot: NikolausSlotDefinition): string {
   return `${formatNikolausDate(slot.date)}, ${slot.time}–${slot.endTime} Uhr`;
 }
 
@@ -83,8 +86,13 @@ function multiline(value: string): string {
 
 /** Renders the escaped family, address and visit details shared by booking emails. */
 function summary(data: BookingMailData): string {
+  return detailsSummary(data, formatSlot(data.slot));
+}
+
+/** The details table of the booking emails, for a slot already formatted as text. */
+export function detailsSummary(data: NikolausBookingDetails, slotText: string): string {
   return `<table style="border-collapse:collapse;margin:16px 0;font-size:14px;vertical-align:top;">
-      ${row('Termin', `<strong>${escapeHtml(formatSlot(data.slot))}</strong>`)}
+      ${row('Termin', `<strong>${escapeHtml(slotText)}</strong>`)}
       ${row('Familie', escapeHtml(data.familyName))}
       ${row('Adresse', `${escapeHtml(data.street)}<br />${escapeHtml(`${data.postalCode} ${data.city}`)}`)}
       ${data.addressNotes ? row('Hinweise zur Adresse', multiline(data.addressNotes)) : ''}
@@ -183,18 +191,28 @@ export async function sendBookingChangedMail(
   await sendMail(data.email, 'Geändert: Ihr Termin mit dem Nikolaus', html);
 }
 
-/** Tells the previous address that booking mails now go to another address. */
+/**
+ * Tells the previous address that booking mails now go to another address.
+ * @param byTeam The Nikolaus team changed the address, not the family itself.
+ */
 export async function sendEmailChangedNotice(
   previousEmail: string,
   newEmail: string,
-  familyName: string
+  familyName: string,
+  byTeam = false
 ): Promise<void> {
+  const changed = byTeam
+    ? 'unser Team hat bei Ihrem Nikolaus-Termin die E-Mail-Adresse'
+    : 'bei Ihrem Nikolaus-Termin wurde die E-Mail-Adresse';
+  const check = byTeam
+    ? 'Falls das nicht mit Ihnen abgesprochen war'
+    : 'Falls Sie diese Änderung nicht vorgenommen haben';
   const html = layout(`
     <h1 style="font-size:20px;color:#003056;">E-Mail-Adresse geändert</h1>
     <p>Hallo Familie ${escapeHtml(familyName)},</p>
-    <p>bei Ihrem Nikolaus-Termin wurde die E-Mail-Adresse auf <strong>${escapeHtml(newEmail)}</strong> geändert.
+    <p>${changed} auf <strong>${escapeHtml(newEmail)}</strong> geändert.
       Alle weiteren Nachrichten zu diesem Termin gehen an die neue Adresse.</p>
-    <p>Falls Sie diese Änderung nicht vorgenommen haben, melden Sie sich bitte unter
+    <p>${check}, melden Sie sich bitte unter
       <a href="mailto:${CONTACT_MAIL}" style="color:#003056;">${CONTACT_MAIL}</a>.</p>
   `);
   await sendMail(previousEmail, 'Hinweis: E-Mail-Adresse Ihres Nikolaus-Termins geändert', html);
@@ -241,7 +259,7 @@ export interface StaffMessageMailData {
 }
 
 /** Signature of mails written by a staff member, plus the hint that replies reach the team. */
-function staffSignature(senderName: string): string {
+export function staffSignature(senderName: string): string {
   return `<p>Viele Grüße<br />${escapeHtml(senderName)} – für das Team vom Nikolausdienst</p>
     <p style="font-size:13px;color:#6b7280;">Sie können einfach auf diese E-Mail antworten, Ihre Antwort landet direkt bei unserem Team.</p>`;
 }
@@ -277,7 +295,7 @@ export interface StaffRescheduleMailData {
 }
 
 /** Formats a slot key like `2026-12-06T19:30` whose slot definition no longer exists. */
-function formatSlotKey(key: string): string {
+export function formatSlotKey(key: string): string {
   const [date, time] = key.split('T');
   return time ? `${formatNikolausDate(date)}, ${time} Uhr` : key;
 }
