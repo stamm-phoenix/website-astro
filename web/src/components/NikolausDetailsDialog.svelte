@@ -1,15 +1,14 @@
 <script lang="ts">
   import { ApiError, sendApi } from '../lib/api';
-  import { STATUS_LABEL, formatSlotKey, isActiveBooking } from '../lib/nikolausAdmin';
+  import { formatSlotKey } from '../lib/nikolausAdmin';
+  import { decideCatchUp } from '../lib/nikolausStaffDetailsCatchUp';
   import { fetchNikolausOverview, nikolausAdminStore } from '../lib/nikolausAdminStore.svelte';
   import { validateDetailsForm } from '../lib/nikolausForm';
   import {
-    FORM_FIELD_LABELS,
     addressChanged,
     describeDetailChanges,
     emailChanged,
     classifySaveError,
-    mergeDetailsForm,
     staffDetailsForm,
     toStaffDetailsErrors,
   } from '../lib/nikolausStaffDetails';
@@ -39,6 +38,8 @@
   let notice = $state<string | null>(null);
   /** A save got no answer (server error, connection): it may have been written or not. */
   let uncertain = $state(false);
+  /** Some save of the open dialog got no answer, so it may have been written later. */
+  let unclearAttempt = $state(false);
   /** Booking the form was prepared for, to reset it for another one. */
   let preparedFor = $state<StaffNikolausBooking | null>(null);
 
@@ -68,6 +69,7 @@
       error = null;
       notice = null;
       uncertain = false;
+      unclearAttempt = false;
     }
   });
 
@@ -103,28 +105,19 @@
       return;
     }
     const fresh = nikolausAdminStore.data?.bookings.find((b) => b.id === current.id);
-    if (!fresh) {
-      error = 'Diese Anmeldung gibt es nicht mehr. Deine Änderungen wurden nicht gespeichert.';
-      return;
-    }
-    if (!isActiveBooking(fresh)) {
-      error = `Der Termin ist inzwischen „${STATUS_LABEL[fresh.status]}“. Deine Änderungen wurden nicht gespeichert.`;
-      return;
-    }
-    if (uncertain && fresh.etag === current.etag) {
-      // Not written yet; a request past the time limit may still land on the server
-      uncertain = false;
-      error =
-        'Bisher ist nichts gespeichert. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“. Kam die Änderung inzwischen doch an, wird nichts doppelt gespeichert.';
-      return;
-    }
-    // Compared as the server stores them (trimmed), so a trailing space does not count
-    const sent = validation.details;
-    if (sent && describeDetailChanges(fresh, sent).length === 0) {
-      // The current state already holds exactly this input: an earlier save without an answer
-      // was written after all, and the mails may be missing. The dialog closes like after a save,
-      // and the list says what the leader still has to do.
-      uncertain = false;
+    const outcome = decideCatchUp({
+      current,
+      fresh,
+      form,
+      sent: validation.details,
+      noAnswerNow: uncertain,
+      noAnswerBefore: unclearAttempt,
+    });
+    uncertain = false;
+    if (outcome.kind === 'stop') {
+      error = outcome.error;
+    } else if (outcome.kind === 'savedAfterAll' && fresh) {
+      // Closes like after a save; the list says what the leader still has to do
       preparedFor = null;
       base = null;
       ondone({
@@ -134,25 +127,17 @@
         noticeSent: null,
         mailUnknown: true,
       });
-      return;
+    } else if (outcome.kind === 'alreadyAsEntered' && fresh) {
+      base = fresh;
+      form = staffDetailsForm(fresh);
+      notice = null;
+      error = outcome.error;
+    } else if (outcome.kind === 'merged' && fresh) {
+      form = outcome.form;
+      base = fresh;
+      error = outcome.error;
+      notice = outcome.notice;
     }
-    uncertain = false;
-    const merged = mergeDetailsForm(staffDetailsForm(current), form, staffDetailsForm(fresh));
-    form = merged.form;
-    base = fresh;
-    const names = (fields: (keyof NikolausDetailsForm)[]): string =>
-      fields.map((field) => FORM_FIELD_LABELS[field]).join(', ');
-    const text =
-      (merged.changedMeanwhile.length > 0
-        ? `Die Familie oder jemand aus dem Team hat inzwischen geändert: ${names(merged.changedMeanwhile)}. Das ist übernommen, deine Änderungen sind noch da.`
-        : 'Der Termin wurde inzwischen geändert. Deine Änderungen sind noch da.') +
-      (merged.overlapping.length > 0
-        ? ` Bei ${names(merged.overlapping)} steht deine Eingabe statt der neuen Angabe – prüfe das.`
-        : '') +
-      ' Speichere dann noch einmal.';
-    // A field both sides changed needs a look before saving; otherwise it is a plain result
-    error = merged.overlapping.length > 0 ? text : null;
-    notice = merged.overlapping.length > 0 ? null : text;
   }
 
   async function submit(): Promise<void> {
@@ -192,6 +177,7 @@
         // No answer: the change may be saved. The current state shows it; a second save is safe,
         // because it is refused (409) if the first one was written
         uncertain = true;
+        unclearAttempt = true;
         await catchUp(current);
       }
     } finally {
