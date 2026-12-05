@@ -17,11 +17,13 @@
     lock: DayLock | null;
     /** Version of the Dispo shown; locking refuses a Dispo changed meanwhile. */
     version: string;
+    /** Reservations of the day not confirmed yet; they cannot be confirmed once it is locked. */
+    pendingCount: number;
     /** Unsaved changes of the Dispo; locking drops them. */
     dirty: boolean;
     onchange: (lock: DayLock | null) => void;
   }
-  let { date, lock, version, dirty, onchange }: Props = $props();
+  let { date, lock, version, pendingCount, dirty, onchange }: Props = $props();
 
   let busy = $state(false);
   /** What the switch shows: the saved state, except while a change is asked for or sent. */
@@ -31,12 +33,13 @@
   const lockedAt = $derived.by(() => {
     if (!lock) return '';
     const at = new Date(lock.at);
-    const time = at.toLocaleTimeString('de-DE', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Europe/Berlin',
-    });
-    return `Gesperrt von ${lock.by} um ${time} Uhr.`;
+    const zone = { timeZone: 'Europe/Berlin' } as const;
+    const time = at.toLocaleTimeString('de-DE', { ...zone, hour: '2-digit', minute: '2-digit' });
+    const day = (d: Date) =>
+      d.toLocaleDateString('de-DE', { ...zone, day: 'numeric', month: 'numeric' });
+    // The day only when it was not today, so an older lock does not look like one of today
+    const when = day(at) === day(new Date()) ? `um ${time} Uhr` : `am ${day(at)} um ${time} Uhr`;
+    return `Gesperrt von ${lock.by} ${when}.`;
   });
 
   async function toggle(locked: boolean): Promise<void> {
@@ -51,6 +54,13 @@
             items: [
               'Keine neuen Termine, kein Verlegen oder Absagen',
               'Helfende, Einteilung und Dispo bleiben, wie sie sind',
+              ...(pendingCount > 0
+                ? [
+                    pendingCount === 1
+                      ? '1 unbestätigte Anmeldung kann dann nicht mehr bestätigt werden'
+                      : `${pendingCount} unbestätigte Anmeldungen können dann nicht mehr bestätigt werden`,
+                  ]
+                : []),
               ...(dirty ? ['Deine ungespeicherten Änderungen an der Dispo gehen verloren'] : []),
             ],
             confirmLabel: 'Tag sperren',
