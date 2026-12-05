@@ -147,7 +147,9 @@
             </p>
           {/if}
           <p>
-            Danach {weiter.driveMinutes !== null ? `ca. ${weiter.driveMinutes} Min Fahrt` : 'Fahrt'}
+            Danach {weiter.driveMinutes !== null
+              ? `ca. ${weiter.driveMinutes} Min Fahrt${weiter.estimated ? ' (grob geschätzt)' : ''}`
+              : 'Fahrt'}
             {weiter.family !== null ? `zu Familie ${weiter.family}` : `zurück (${weiter.base})`}
           </p>
         </div>

@@ -29,7 +29,7 @@ export interface DispoRow {
   visitedAt: string;
   /** Last accepted visit mutation, for retries of the offline queue. */
   visitOperationId?: string;
-  /** Driving minutes to the next visit of the route (or back to the base), as planned. */
+  /** Driving minutes to the next visit of the route as planned; none for the last visit. */
   driveToNext?: number | null;
 }
 
@@ -41,7 +41,7 @@ export interface DispoEntry {
   slotKey: string;
   plannedArrival: string;
   fixed: boolean;
-  /** Driving minutes to the next visit of the route (or back to the base), as planned. */
+  /** Driving minutes to the next visit of the route as planned; none for the last visit. */
   driveToNext?: number | null;
 }
 
@@ -101,8 +101,9 @@ export function getDispoVersion(rows: Omit<DispoRow, 'visited' | 'visitedAt'>[])
         row.slotKey,
         row.plannedArrival,
         row.fixed,
-        // Part of the plan, so saving it again fills in the drives of Dispos saved before them
-        row.driveToNext ?? null,
+        // Only when set: Dispos saved before keep their version, and filling the drives in
+        // counts as a change, so saving the plan again stores them
+        ...(row.driveToNext != null ? [row.driveToNext] : []),
       ])
     )
     .sort();

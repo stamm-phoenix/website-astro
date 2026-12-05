@@ -55,6 +55,8 @@ export interface StaffNikolausDispoRow {
   slotKey: string;
   plannedArrival: string;
   fixed: boolean;
+  /** Driving minutes to the next visit as saved; missing for Dispos saved before they were. */
+  driveToNext?: number | null;
   visited: boolean;
   visitedAt: string;
   /** Exact time of the check-off (ISO), only when the Dispo is loaded. */
@@ -125,6 +127,8 @@ export interface StaffNikolausFahrtStop {
   location: NikolausLocation | null;
   /** Driving minutes to the next visit of the route, after the last one back to the base. */
   driveToNextMinutes?: number | null;
+  /** The minutes are an air-line estimate, not the drive the Dispo planned with. */
+  driveEstimated?: boolean;
 }
 
 /** The routes of all teams of a day as saved in the Dispo. */
