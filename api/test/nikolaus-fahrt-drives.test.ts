@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { HttpRequest } from '@azure/functions';
 import * as travel from '../lib/travel-times';
 import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
+import { getDispoRows, getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
 import { dbTest } from './fixtures/database';
 import { insertBooking, insertDispo } from './fixtures/nikolaus-data';
 
@@ -48,12 +49,13 @@ dbTest('the Fahrt shows the drives the Dispo saved and only estimates missing on
     [first, second]
   );
   assert.equal(routes.A[0].driveToNextMinutes, 9);
-  // Not saved: estimated back to the base, a positive number of minutes
+  // The way back after the last visit is always estimated, also where a drive was saved
   assert.ok((routes.A[1].driveToNextMinutes ?? 0) > 0);
-  assert.equal(routes.B[0].driveToNextMinutes, 4);
-  // Only the route with a gap is estimated, never via the routing service
-  assert.equal(matrix.mock.callCount(), 1);
-  assert.equal(matrix.mock.calls[0].arguments[1]?.estimateOnly, true);
+  assert.ok((routes.B[0].driveToNextMinutes ?? 0) > 0);
+  assert.notEqual(routes.B[0].driveToNextMinutes, 4);
+  // Estimated per route, never via the routing service
+  assert.equal(matrix.mock.callCount(), 2);
+  for (const call of matrix.mock.calls) assert.equal(call.arguments[1]?.estimateOnly, true);
 });
 
 dbTest(
@@ -83,10 +85,49 @@ dbTest(
       routes.A.map((stop) => stop.bookingId),
       [first, last]
     );
-    // X → Y was 3 minutes; X → Z is estimated anew, the last one keeps its way back
+    // X → Y was 3 minutes; X → Z is estimated anew, the way back too
     assert.notEqual(routes.A[0].driveToNextMinutes, 3);
     assert.ok((routes.A[0].driveToNextMinutes ?? 0) > 0);
-    assert.equal(routes.A[1].driveToNextMinutes, 20);
+    assert.notEqual(routes.A[1].driveToNextMinutes, 20);
     assert.notEqual(routes.B[0].driveToNextMinutes, 4);
   }
 );
+
+dbTest('saving a Dispo keeps its drives, and other drives count as another plan', async () => {
+  const first = (await insertBooking(`${DATE}T17:00`)).booking.id;
+  const second = (await insertBooking(`${DATE}T17:00`)).booking.id;
+  const plan = (drive: number | null) => [
+    {
+      bookingId: first,
+      team: 'A',
+      order: 1,
+      slotKey: `${DATE}T17:00`,
+      plannedArrival: '17:00',
+      fixed: false,
+      driveToNext: drive,
+    },
+    {
+      bookingId: second,
+      team: 'A',
+      order: 2,
+      slotKey: `${DATE}T17:00`,
+      plannedArrival: '17:20',
+      fixed: false,
+      driveToNext: 7,
+    },
+  ];
+  await saveDispo(DATE, plan(null), getDispoVersion([]));
+  const before = await getDispoRows(DATE);
+  assert.deepEqual(
+    before.map((row) => row.driveToNext),
+    [null, 7]
+  );
+  // Saving the same plan with the drives filled in stores them, with a new version
+  await saveDispo(DATE, plan(11), getDispoVersion(before));
+  const after = await getDispoRows(DATE);
+  assert.deepEqual(
+    after.map((row) => row.driveToNext),
+    [11, 7]
+  );
+  assert.notEqual(getDispoVersion(after), getDispoVersion(before));
+});

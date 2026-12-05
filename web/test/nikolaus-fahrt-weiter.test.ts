@@ -20,7 +20,8 @@ function stop(
 test('names the next family, the drive and when to be done', () => {
   const stops = [stop('Huber', '17:00'), stop('Maier', '17:40')];
   assert.deepEqual(fahrtWeiter(stops, 0, 'Pfarrheim', '17:10'), {
-    to: 'Familie Maier',
+    family: 'Maier',
+    base: 'Pfarrheim',
     driveMinutes: 12,
     doneBy: '17:28',
     late: false,
@@ -33,7 +34,8 @@ test('names the next family, the drive and when to be done', () => {
 test('after the last visit it is the way back to the base, without a time', () => {
   const stops = [stop('Huber', '17:00', { driveToNextMinutes: 9 })];
   assert.deepEqual(fahrtWeiter(stops, 0, 'Pfarrheim', '18:00'), {
-    to: 'Pfarrheim',
+    family: null,
+    base: 'Pfarrheim',
     driveMinutes: 9,
     doneBy: null,
     late: false,
@@ -45,7 +47,8 @@ test('nothing when the next visit of the route is already checked off or the dri
   assert.equal(fahrtWeiter(stops, 0, 'Pfarrheim', null), null);
   const unknown = [stop('Huber', '17:00', { driveToNextMinutes: null }), stop('Maier', '17:40')];
   assert.deepEqual(fahrtWeiter(unknown, 0, 'Pfarrheim', null), {
-    to: 'Familie Maier',
+    family: 'Maier',
+    base: 'Pfarrheim',
     driveMinutes: null,
     doneBy: null,
     late: false,
