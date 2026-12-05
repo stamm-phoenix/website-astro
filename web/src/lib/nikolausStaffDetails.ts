@@ -4,6 +4,7 @@ import type { NikolausBookingDetails } from './nikolausConfig';
 import type { NikolausDetailsForm } from './types/nikolaus';
 import type { NikolausDetailsResult } from './types/nikolausStaff';
 import type { Notice } from './status';
+import { ApiError } from './apiError';
 import { addressChanged, emailChanged } from '../../../api/lib/nikolaus-details-model';
 import { dateToLocalParts } from './nikolausConfig';
 
@@ -165,4 +166,18 @@ export function detailsNotice(result: NikolausDetailsResult): Notice {
 /** Whether the visit day is over; the API then refuses changes of the details. */
 export function isVisitDayOver(slotKey: string, now: Date = new Date()): boolean {
   return slotKey.slice(0, 10) < dateToLocalParts(now).date;
+}
+
+/**
+ * What a failed save means: `conflict` someone saved meanwhile, `refused` the server answered
+ * before writing anything (input, login, closed booking, maintenance), `unknown` there was no
+ * clear answer (time limit, server error, connection) and the change may be written or not.
+ */
+export function classifySaveError(error: unknown): 'conflict' | 'refused' | 'unknown' {
+  if (!(error instanceof ApiError)) return 'unknown';
+  if (error.status === 409) return 'conflict';
+  if (error.status >= 400 && error.status < 500) return 'refused';
+  // The maintenance gate answers before the handler runs
+  if (error.code === 'MAINTENANCE') return 'refused';
+  return 'unknown';
 }

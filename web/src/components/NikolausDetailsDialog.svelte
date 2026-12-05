@@ -8,6 +8,7 @@
     addressChanged,
     describeDetailChanges,
     emailChanged,
+    classifySaveError,
     mergeDetailsForm,
     staffDetailsForm,
     toStaffDetailsErrors,
@@ -178,9 +179,10 @@
       base = null;
       ondone({ ...result, previous: current });
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 409) {
+      const outcome = classifySaveError(err);
+      if (outcome === 'conflict') {
         await catchUp(current);
-      } else if (err instanceof ApiError && err.status < 500) {
+      } else if (outcome === 'refused' && err instanceof ApiError) {
         if (err.fields) errors = { ...errors, ...err.fields };
         error = err.fields
           ? 'Bitte prüfe die markierten Felder. Es wurde nichts gespeichert.'

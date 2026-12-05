@@ -3,11 +3,13 @@ import { describe, test } from 'node:test';
 import {
   detailsNotice,
   editedFields,
+  classifySaveError,
   isVisitDayOver,
   mergeDetailsForm,
   staffDetailsForm,
 } from '../src/lib/nikolausStaffDetails';
 import type { StaffNikolausBooking } from '../src/lib/types/nikolaus';
+import { ApiError } from '../src/lib/apiError';
 
 const DETAILS = {
   familyName: 'Huber',
@@ -157,4 +159,16 @@ test('a save whose answer got lost asks the leader to inform the family', () => 
   assert.match(notice.text, /Ob die Familie die E-Mail bekommen hat, ist unklar/);
   assert.match(notice.text, /admin@stamm-phoenix\.de/);
   assert.doesNotMatch(notice.text, /konnte aber nicht gesendet werden/);
+});
+
+test('only a clear refusal counts as nothing saved', () => {
+  assert.equal(classifySaveError(new ApiError(409, 'Geändert', { code: 'CONFLICT' })), 'conflict');
+  assert.equal(classifySaveError(new ApiError(400, 'Ungültig', { code: 'INVALID' })), 'refused');
+  assert.equal(classifySaveError(new ApiError(401, 'Abgemeldet')), 'refused');
+  assert.equal(classifySaveError(new ApiError(503, 'Wartung', { code: 'MAINTENANCE' })), 'refused');
+  // A time limit, a crash or a lost connection may come after the write
+  assert.equal(classifySaveError(new ApiError(0, 'Zeit um', { code: 'TIMEOUT' })), 'unknown');
+  assert.equal(classifySaveError(new ApiError(500, 'Fehler', { unexplained: true })), 'unknown');
+  assert.equal(classifySaveError(new ApiError(502, 'Gateway')), 'unknown');
+  assert.equal(classifySaveError(new TypeError('Failed to fetch')), 'unknown');
 });
