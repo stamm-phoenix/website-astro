@@ -9,6 +9,7 @@ import type { DispoLoadedCheckOff } from './validation/nikolaus-dispo';
 import { assertTeamsConfigured, dispoLock as planLock } from './nikolaus-settings';
 import { dateToLocalParts } from './nikolaus-config';
 import { assertDayUnlocked } from './nikolaus-day-lock';
+import { writeDrives } from './nikolaus-dispo-drive-fill';
 
 /** One planned visit of the Dispo (one row per booking and day). */
 export interface DispoRow {
@@ -101,9 +102,6 @@ export function getDispoVersion(rows: Omit<DispoRow, 'visited' | 'visitedAt'>[])
         row.slotKey,
         row.plannedArrival,
         row.fixed,
-        // Only when set: Dispos saved before keep their version, and filling the drives in
-        // counts as a change, so saving the plan again stores them
-        ...(row.driveToNext != null ? [row.driveToNext] : []),
       ])
     )
     .sort();
@@ -227,7 +225,16 @@ export async function saveDispo(
           visitOperationId: old?.visitOperationId,
         };
       });
-      if (getDispoVersion(desired) === getDispoVersion(current)) return;
+      if (getDispoVersion(desired) === getDispoVersion(current)) {
+        // The same plan: only its drives may be new (`nikolaus-dispo-drive-fill.ts`)
+        const drives = new Map(
+          desired.flatMap((row) =>
+            row.driveToNext != null ? [[row.bookingId, row.driveToNext] as const] : []
+          )
+        );
+        await writeDrives(date, drives, false, trx);
+        return;
+      }
       await assertDayUnlocked(date, trx);
       // A plan built on older check-offs would put a visit done meanwhile behind open ones or
       // give it to another team

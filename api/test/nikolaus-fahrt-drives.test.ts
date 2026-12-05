@@ -3,15 +3,17 @@ import { HttpRequest } from '@azure/functions';
 import * as travel from '../lib/travel-times';
 import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
 import { getDispoRows, getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
+import { setDayLock } from '../lib/nikolaus-day-lock';
+import { GetInternNikolausDispoEndpoint } from '../endpoints/intern-nikolaus-dispo';
 import { dbTest } from './fixtures/database';
 import { insertBooking, insertDispo } from './fixtures/nikolaus-data';
 
 const DATE = '2026-12-05';
 
-function request(): HttpRequest {
+function request(page = 'fahrt'): HttpRequest {
   return new HttpRequest({
     method: 'GET',
-    url: `https://example.test/api/intern/nikolaus/fahrt?date=${DATE}`,
+    url: `https://example.test/api/intern/nikolaus/${page}?date=${DATE}`,
     headers: {
       'x-ms-client-principal': Buffer.from(
         JSON.stringify({
@@ -93,41 +95,76 @@ dbTest(
   }
 );
 
-dbTest('saving a Dispo keeps its drives, and other drives count as another plan', async () => {
+dbTest(
+  'saving a Dispo keeps its drives; the same plan with drives only fills them in',
+  async () => {
+    const first = (await insertBooking(`${DATE}T17:00`)).booking.id;
+    const second = (await insertBooking(`${DATE}T17:00`)).booking.id;
+    const plan = (drive: number | null) => [
+      {
+        bookingId: first,
+        team: 'A',
+        order: 1,
+        slotKey: `${DATE}T17:00`,
+        plannedArrival: '17:00',
+        fixed: false,
+        driveToNext: drive,
+      },
+      {
+        bookingId: second,
+        team: 'A',
+        order: 2,
+        slotKey: `${DATE}T17:00`,
+        plannedArrival: '17:20',
+        fixed: false,
+        driveToNext: 7,
+      },
+    ];
+    await saveDispo(DATE, plan(null), getDispoVersion([]));
+    const before = await getDispoRows(DATE);
+    assert.deepEqual(
+      before.map((row) => row.driveToNext),
+      [null, 7]
+    );
+    // Saving the same plan with the drives filled in stores them, also on a locked day, and keeps
+    // the version, so nobody with the page open gets a conflict
+    await setDayLock(DATE, true, 'Nico');
+    await saveDispo(DATE, plan(11), 'stale version of an open page');
+    const after = await getDispoRows(DATE);
+    assert.deepEqual(
+      after.map((row) => row.driveToNext),
+      [11, 7]
+    );
+    assert.equal(getDispoVersion(after), getDispoVersion(before));
+  }
+);
+
+dbTest('opening the Dispo fills in the drives of a Dispo saved without them', async (t) => {
   const first = (await insertBooking(`${DATE}T17:00`)).booking.id;
-  const second = (await insertBooking(`${DATE}T17:00`)).booking.id;
-  const plan = (drive: number | null) => [
-    {
-      bookingId: first,
-      team: 'A',
-      order: 1,
-      slotKey: `${DATE}T17:00`,
-      plannedArrival: '17:00',
-      fixed: false,
-      driveToNext: drive,
-    },
-    {
-      bookingId: second,
-      team: 'A',
-      order: 2,
-      slotKey: `${DATE}T17:00`,
-      plannedArrival: '17:20',
-      fixed: false,
-      driveToNext: 7,
-    },
-  ];
-  await saveDispo(DATE, plan(null), getDispoVersion([]));
-  const before = await getDispoRows(DATE);
+  const second = (await insertBooking(`${DATE}T17:30`, { latitude: 47.9 })).booking.id;
+  await insertDispo(first, DATE, { order: 1 });
+  await insertDispo(second, DATE, { order: 2, slotKey: `${DATE}T17:30` });
+  const before = getDispoVersion(await getDispoRows(DATE));
+  await setDayLock(DATE, true, 'Nico');
+  // Real driving times of the day: base, first, second
+  t.mock.method(travel, 'getTravelMatrix', async () => ({
+    minutes: [
+      [0, 5, 6],
+      [5, 0, 13.4],
+      [6, 13.4, 0],
+    ],
+    source: 'route' as const,
+  }));
+
+  const response = await GetInternNikolausDispoEndpoint(request('dispo'));
+
+  assert.equal(response.status, 200);
+  const rows = await getDispoRows(DATE);
+  // Only towards a next visit; the plan and its version stay
   assert.deepEqual(
-    before.map((row) => row.driveToNext),
-    [null, 7]
+    rows.map((row) => row.driveToNext),
+    [13, null]
   );
-  // Saving the same plan with the drives filled in stores them, with a new version
-  await saveDispo(DATE, plan(11), getDispoVersion(before));
-  const after = await getDispoRows(DATE);
-  assert.deepEqual(
-    after.map((row) => row.driveToNext),
-    [11, 7]
-  );
-  assert.notEqual(getDispoVersion(after), getDispoVersion(before));
+  assert.equal(getDispoVersion(rows), before);
+  assert.equal((response.jsonBody as { version: string }).version, before);
 });
