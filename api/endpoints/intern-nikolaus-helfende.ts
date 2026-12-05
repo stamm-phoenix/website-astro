@@ -28,6 +28,7 @@ import {
   getHelpers,
   updateHelper,
 } from '../lib/nikolaus-helfende-list';
+import type { OfferedDay } from '../lib/nikolaus-helfende-list';
 import { normalizeTag } from '../lib/nikolaus-einteilung';
 import { RecordNotFoundError } from '../lib/db';
 import { validateBookingTags, validateHelper } from '../lib/validation/nikolaus-helfende';
@@ -38,6 +39,14 @@ import { publicHandler, staffHandler } from '../lib/handler';
 
 function configuredDates(config: NikolausConfig): string[] {
   return [...config.days].map((day) => day.date).sort();
+}
+
+/** The offered days with their teams; posts elsewhere keep no helper from being deleted. */
+function offeredDays(config: NikolausConfig): OfferedDay[] {
+  return configuredDates(config).map((date) => ({
+    date,
+    teams: getNikolausTeams(date, config).map((team) => team.name),
+  }));
 }
 
 /** All tags in use (helpers and bookings), for the suggestions; first spelling wins. */
@@ -99,7 +108,7 @@ export async function GetInternNikolausHelfendeEndpoint(
     config,
     data: [helpers, bookingTags],
   } = access;
-  const assigned = await getAssignedHelperIds(configuredDates(config));
+  const assigned = await getAssignedHelperIds(offeredDays(config));
 
   return {
     status: 200,
@@ -167,7 +176,7 @@ export const NikolausHelfendeItem = staffHandler(
 
     if (request.method === 'DELETE') {
       try {
-        await deleteHelper(id, configuredDates(await getNikolausSettings()), readIfMatch(request));
+        await deleteHelper(id, offeredDays(await getNikolausSettings()), readIfMatch(request));
       } catch (error: unknown) {
         if (error instanceof HelperAssignedError) {
           return errorResponse(409, 'HELPER_ASSIGNED', error.message);

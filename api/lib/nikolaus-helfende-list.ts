@@ -186,51 +186,75 @@ export class HelperAssignedError extends Error {
   }
 }
 
-/**
- * Team posts of the saved Einteilung on the given days, the days the Steuerung offers. Kitchen
- * posts follow from the ticks, and posts of other days (last season) can no longer be changed,
- * so neither keeps a helper from being deleted.
- */
-function teamPosts(db: Db, dates: string[]) {
-  return db
-    .selectFrom('nikolaus.assignment')
-    .select('helper_id')
-    .where('team', '<>', KITCHEN)
-    .where('date', 'in', dates);
+/** A day the Steuerung offers, with its teams. */
+export interface OfferedDay {
+  date: string;
+  teams: string[];
 }
 
 /**
- * Deletes a helper with their availability and their kitchen and past posts. Who holds a team
- * post on one of `dates` is kept (`HelperAssignedError`): a person who cannot come loses their
+ * Helper IDs with a team post the Einteilung still shows: on an offered day, in a team still
+ * offered that day. Kitchen posts follow from the ticks, and posts of other days or removed
+ * teams are dropped by the Einteilung anyway, so none of them keeps a helper from being deleted.
+ */
+async function helpersOnTeamPosts(
+  db: Db,
+  offered: OfferedDay[],
+  helperId?: number
+): Promise<Set<string>> {
+  const teams = new Map(offered.map((day) => [day.date, day.teams]));
+  if (teams.size === 0) return new Set();
+  let query = db
+    .selectFrom('nikolaus.assignment')
+    .select(['helper_id', 'date', 'team'])
+    .where('team', '<>', KITCHEN)
+    .where('date', 'in', [...teams.keys()]);
+  if (helperId !== undefined) query = query.where('helper_id', '=', helperId);
+  const rows = await query.execute();
+  return new Set(
+    rows
+      .filter((row) => teams.get(toDateString(row.date))?.includes(row.team))
+      .map((row) => String(row.helper_id))
+  );
+}
+
+/**
+ * Deletes a helper with their availability and their other posts. Who holds a team post the
+ * Einteilung still shows is kept (`HelperAssignedError`): a person who cannot come loses their
  * ticks instead, so the Einteilung can show the posts that fell away.
  */
-export async function deleteHelper(id: string, dates: string[], etag?: string): Promise<void> {
+export async function deleteHelper(
+  id: string,
+  offered: OfferedDay[],
+  etag?: string
+): Promise<void> {
   const numericId = parseId(id);
   if (numericId === undefined) throw new RecordNotFoundError();
   const expected = etag === undefined ? undefined : requireRowversion(etag);
   await inTransaction(async (trx) => {
     // The lock of saving the Einteilung: no post is added while the helper is deleted
     await lockResource(trx, EINTEILUNG_LOCK);
-    const helper = await trx
+    const exists = await trx
       .selectFrom('nikolaus.helper')
-      .select('version')
+      .select('id')
       .where('id', '=', numericId)
       .executeTakeFirst();
-    if (!helper) throw new RecordNotFoundError();
-    if (expected && !helper.version.equals(expected)) throw new VersionConflictError();
-    if (dates.length > 0) {
-      const post = await teamPosts(trx, dates)
-        .where('helper_id', '=', numericId)
-        .executeTakeFirst();
-      if (post) throw new HelperAssignedError();
+    if (!exists) throw new RecordNotFoundError();
+    if ((await helpersOnTeamPosts(trx, offered, numericId)).size > 0) {
+      throw new HelperAssignedError();
     }
-    await trx.deleteFrom('nikolaus.helper').where('id', '=', numericId).execute();
+    // The version is checked by the delete itself, so a change saved meanwhile is not lost
+    let query = trx.deleteFrom('nikolaus.helper').where('id', '=', numericId);
+    if (expected) query = query.where('version', '=', expected);
+    const result = await query.executeTakeFirst();
+    if (Number(result.numDeletedRows) === 0) throw new VersionConflictError();
   });
 }
 
-/** IDs of the helpers who hold a team post on one of `dates`; they cannot be deleted. */
-export async function getAssignedHelperIds(dates: string[], db: Db = getDb()): Promise<string[]> {
-  if (dates.length === 0) return [];
-  const rows = await teamPosts(db, dates).distinct().execute();
-  return rows.map((row) => String(row.helper_id)).sort();
+/** IDs of the helpers who hold a team post the Einteilung still shows; they cannot be deleted. */
+export async function getAssignedHelperIds(
+  offered: OfferedDay[],
+  db: Db = getDb()
+): Promise<string[]> {
+  return [...(await helpersOnTeamPosts(db, offered))].sort();
 }
