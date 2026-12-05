@@ -14,7 +14,7 @@ import {
 } from './db';
 import type { Db } from './db';
 import type { HelperRole } from './nikolaus-einteilung';
-import { HELPER_ROLES } from './nikolaus-einteilung';
+import { HELPER_ROLES, KITCHEN } from './nikolaus-einteilung';
 import { EINTEILUNG_LOCK } from './nikolaus-settings';
 import type { HelperInput } from './validation/nikolaus-helfende';
 
@@ -180,18 +180,31 @@ export async function updateHelper(id: string, input: HelperInput, etag?: string
 export class HelperAssignedError extends Error {
   constructor() {
     super(
-      'Die Person ist schon eingeteilt und wurde nicht gelöscht. Wenn sie nicht kann, nimm ihr alle Haken raus und teil in der Einteilung jemand anderen ein.'
+      'Die Person ist schon in einem Team eingeteilt und wurde nicht gelöscht. Wenn sie nicht kann, nimm ihr alle Haken raus, teil in der Einteilung jemand anderen ein und speichere die Einteilung.'
     );
     this.name = 'HelperAssignedError';
   }
 }
 
 /**
- * Deletes a helper with their availability. Who holds a post in the saved Einteilung is kept
- * (`HelperAssignedError`): a person who cannot come loses their ticks instead, so the
- * Einteilung can show the posts that fell away.
+ * Team posts of the saved Einteilung on the given days, the days the Steuerung offers. Kitchen
+ * posts follow from the ticks, and posts of other days (last season) can no longer be changed,
+ * so neither keeps a helper from being deleted.
  */
-export async function deleteHelper(id: string, etag?: string): Promise<void> {
+function teamPosts(db: Db, dates: string[]) {
+  return db
+    .selectFrom('nikolaus.assignment')
+    .select('helper_id')
+    .where('team', '<>', KITCHEN)
+    .where('date', 'in', dates);
+}
+
+/**
+ * Deletes a helper with their availability and their kitchen and past posts. Who holds a team
+ * post on one of `dates` is kept (`HelperAssignedError`): a person who cannot come loses their
+ * ticks instead, so the Einteilung can show the posts that fell away.
+ */
+export async function deleteHelper(id: string, dates: string[], etag?: string): Promise<void> {
   const numericId = parseId(id);
   if (numericId === undefined) throw new RecordNotFoundError();
   const expected = etag === undefined ? undefined : requireRowversion(etag);
@@ -205,18 +218,19 @@ export async function deleteHelper(id: string, etag?: string): Promise<void> {
       .executeTakeFirst();
     if (!helper) throw new RecordNotFoundError();
     if (expected && !helper.version.equals(expected)) throw new VersionConflictError();
-    const post = await trx
-      .selectFrom('nikolaus.assignment')
-      .select('helper_id')
-      .where('helper_id', '=', numericId)
-      .executeTakeFirst();
-    if (post) throw new HelperAssignedError();
+    if (dates.length > 0) {
+      const post = await teamPosts(trx, dates)
+        .where('helper_id', '=', numericId)
+        .executeTakeFirst();
+      if (post) throw new HelperAssignedError();
+    }
     await trx.deleteFrom('nikolaus.helper').where('id', '=', numericId).execute();
   });
 }
 
-/** IDs of the helpers who hold a post in the saved Einteilung. */
-export async function getAssignedHelperIds(db: Db = getDb()): Promise<string[]> {
-  const rows = await db.selectFrom('nikolaus.assignment').select('helper_id').distinct().execute();
+/** IDs of the helpers who hold a team post on one of `dates`; they cannot be deleted. */
+export async function getAssignedHelperIds(dates: string[], db: Db = getDb()): Promise<string[]> {
+  if (dates.length === 0) return [];
+  const rows = await teamPosts(db, dates).distinct().execute();
   return rows.map((row) => String(row.helper_id)).sort();
 }

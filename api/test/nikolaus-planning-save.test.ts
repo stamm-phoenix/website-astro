@@ -211,9 +211,12 @@ dbTest('a helper with a post is kept; taking away the ticks keeps the post', asy
   const anna = await insertHelper({ name: 'Anna', availability: { [DATE]: ['Nikolaus'] } });
   const ben = await insertHelper({ name: 'Ben' });
   await saveEinteilung([assignment(anna)], getEinteilungVersion([]));
-  assert.deepEqual(await getAssignedHelperIds(), [anna]);
+  assert.deepEqual(await getAssignedHelperIds([DATE]), [anna]);
 
-  await assert.rejects(deleteHelper(anna, (await getHelper(anna))!.etag), HelperAssignedError);
+  await assert.rejects(
+    deleteHelper(anna, [DATE], (await getHelper(anna))!.etag),
+    HelperAssignedError
+  );
   assert.ok(await getHelper(anna));
   // Who cannot come loses the ticks; the post stays for the Einteilung to warn about
   const helper = (await getHelper(anna))!;
@@ -224,10 +227,25 @@ dbTest('a helper with a post is kept; taking away the ticks keeps the post', asy
   );
 
   // Without a post a helper can be deleted, and a stale version still conflicts
-  await assert.rejects(deleteHelper(ben, helper.etag), VersionConflictError);
-  await deleteHelper(ben, (await getHelper(ben))!.etag);
+  await assert.rejects(deleteHelper(ben, [DATE], helper.etag), VersionConflictError);
+  await deleteHelper(ben, [DATE], (await getHelper(ben))!.etag);
   assert.equal(await getHelper(ben), undefined);
-  await assert.rejects(deleteHelper(ben), RecordNotFoundError);
+  await assert.rejects(deleteHelper(ben, [DATE]), RecordNotFoundError);
+});
+
+dbTest('kitchen posts and posts of days no longer offered do not keep a helper', async () => {
+  const cook = await insertHelper({ name: 'Clara', availability: { [DATE]: ['Küche'] } });
+  const past = await insertHelper({ name: 'Dora' });
+  await saveEinteilung(
+    [{ personId: cook, date: DATE, team: 'Küche', role: 'Küche', fixed: false }, assignment(past)],
+    getEinteilungVersion([])
+  );
+  assert.deepEqual(await getAssignedHelperIds([DATE]), [past]);
+  await deleteHelper(cook, [DATE]);
+  // Once the Steuerung no longer offers the day, its posts keep nobody
+  assert.deepEqual(await getAssignedHelperIds(['2026-12-06']), []);
+  await deleteHelper(past, ['2026-12-06']);
+  assert.deepEqual(await getEinteilungRows(), []);
 });
 
 dbTest('concurrent initial Einteilung saves keep exactly one plan', async () => {
@@ -243,7 +261,7 @@ dbTest('concurrent initial Einteilung saves keep exactly one plan', async () => 
 
 dbTest('an Einteilung with a helper deleted meanwhile is a conflict', async () => {
   const anna = await insertHelper({ name: 'Anna' });
-  await deleteHelper(anna);
+  await deleteHelper(anna, [DATE]);
   await assert.rejects(
     saveEinteilung([assignment(anna)], getEinteilungVersion([])),
     NikolausStateConflictError

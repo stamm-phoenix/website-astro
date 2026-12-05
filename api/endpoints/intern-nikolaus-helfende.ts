@@ -92,13 +92,14 @@ export async function GetInternNikolausHelfendeEndpoint(
   request: HttpRequest
 ): Promise<HttpResponseInit> {
   const access = await readAsNikolausStaff(request, () =>
-    Promise.all([getHelpers(), getAllBookingTags(), getAssignedHelperIds()])
+    Promise.all([getHelpers(), getAllBookingTags()])
   );
   if (isNikolausStaffError(access)) return access;
   const {
     config,
-    data: [helpers, bookingTags, assigned],
+    data: [helpers, bookingTags],
   } = access;
+  const assigned = await getAssignedHelperIds(configuredDates(config));
 
   return {
     status: 200,
@@ -166,7 +167,7 @@ export const NikolausHelfendeItem = staffHandler(
 
     if (request.method === 'DELETE') {
       try {
-        await deleteHelper(id, readIfMatch(request));
+        await deleteHelper(id, configuredDates(await getNikolausSettings()), readIfMatch(request));
       } catch (error: unknown) {
         if (error instanceof HelperAssignedError) {
           return errorResponse(409, 'HELPER_ASSIGNED', error.message);
