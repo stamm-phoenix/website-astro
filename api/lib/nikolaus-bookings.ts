@@ -501,7 +501,8 @@ export async function updateBookingDetails(
     await updateBooking(trx, booking.id, booking.etag, {
       ...detailColumns(details),
       ...geo,
-      ...(tokenHash ? { token_hash: tokenHash } : {}),
+      // A new link after a new e-mail address: no cooldown, so the family can request one at once
+      ...(tokenHash ? { token_hash: tokenHash, link_sent_at: null } : {}),
       changed_at: now,
     });
     const updated = await loadBooking(trx, id);

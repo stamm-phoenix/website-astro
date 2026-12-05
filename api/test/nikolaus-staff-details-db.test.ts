@@ -9,6 +9,7 @@ import * as graphMail from '../lib/mail';
 import * as mailQuota from '../lib/nikolaus-mail-quota';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
 import {
+  canResendLink,
   findBookingByToken,
   getBooking,
   setBookingRejectedStufen,
@@ -240,7 +241,11 @@ dbTest('a failed mail with the new link keeps the change and the old link invali
   t.mock.method(graphMail, 'sendMail', async (to: string) => {
     if (to === 'neu@example.test') throw new Error('Graph down');
   });
-  const { booking, token } = await insertBooking(SLOT.key, { email: 'alt@example.test' });
+  const { booking, token } = await insertBooking(SLOT.key, {
+    email: 'alt@example.test',
+    // Booked a minute ago: the resend cooldown of the old link is still running
+    link_sent_at: new Date(NOW.getTime() - 60_000),
+  });
   const response = await NikolausDetailsEndpoint(
     staff(booking.id, {
       etag: booking.etag,
@@ -260,6 +265,7 @@ dbTest('a failed mail with the new link keeps the change and the old link invali
   assert.equal(after.email, 'neu@example.test');
   assert.equal(await findBookingByToken(token), undefined);
   // No cooldown: the family can request a link with its new address right away
-  assert.equal(after.linkSentAt?.getTime(), booking.linkSentAt?.getTime());
+  assert.equal(after.linkSentAt, undefined);
+  assert.equal(canResendLink(after, NOW), true);
   assert.equal(body.booking.etag, after.etag);
 });
