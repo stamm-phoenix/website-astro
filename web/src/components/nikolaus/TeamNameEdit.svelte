@@ -13,8 +13,8 @@
     date: string;
     team: string;
     label?: string;
-    /** The names of the day after saving. */
-    onsaved: (names: Record<string, string>) => void;
+    /** The names of the day after saving, with the day they were saved for. */
+    onsaved: (names: Record<string, string>, date: string) => void;
   }
   let { date, team, label, onsaved }: Props = $props();
 
@@ -35,13 +35,15 @@
     if (busy) return;
     busy = true;
     notice = null;
+    // The day as asked, also if the page shows another one when the answer comes
+    const day = date;
     try {
       const saved = await sendApi<{ names: Record<string, string> }>(
         'PUT',
-        `/intern/pflege/nikolaus-teamname?date=${encodeURIComponent(date)}`,
+        `/intern/pflege/nikolaus-teamname?date=${encodeURIComponent(day)}`,
         { team, name: value }
       );
-      onsaved(saved.names);
+      onsaved(saved.names, day);
       editing = false;
       notice = {
         text: saved.names[team] ? 'Name gespeichert.' : 'Name entfernt.',

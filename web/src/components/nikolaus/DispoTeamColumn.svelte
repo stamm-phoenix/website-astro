@@ -27,7 +27,7 @@
     /** Shows the visit in the map view. */
     onmap?: (id: string) => void;
     /** The names of the teams of the day after one was changed. */
-    onrename: (names: Record<string, string>) => void;
+    onrename: (names: Record<string, string>, date: string) => void;
   }
   let {
     route,
