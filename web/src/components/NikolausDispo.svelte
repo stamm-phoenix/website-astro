@@ -469,10 +469,13 @@
           {date}
           lock={data.lock ?? null}
           {dirty}
+          version={data.version}
           onchange={(lock) => {
-            // Locking drops a draft: the page shows the saved Dispo again
+            // Locking drops a draft: the page shows the saved Dispo again, as it is now
             dirty = false;
+            editor.state.notice = null;
             nikolausDispoStore.data = { ...data, lock };
+            void fetchNikolausDispo(date);
           }}
         />
       {/if}

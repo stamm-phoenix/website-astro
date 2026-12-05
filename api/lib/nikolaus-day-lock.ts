@@ -83,13 +83,15 @@ export async function assertLockedDaysUnchanged(
 /**
  * Locks or unlocks a day. Runs under the locks of the bookings, the Einteilung and the day's
  * Dispo (in the order of the Steuerung), so a change that started before cannot slip past it.
- * Locking an already locked day keeps who locked it.
+ * Locking an already locked day keeps who locked it. `check` runs under those locks before a
+ * day is locked and may refuse it.
  */
 export async function setDayLock(
   date: string,
   locked: boolean,
   by: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  check?: (trx: Transaction<Database>) => Promise<void>
 ): Promise<DayLock | null> {
   return inTransaction(async (trx: Transaction<Database>) => {
     await lockResource(trx, CAPACITY_LOCK);
@@ -99,6 +101,7 @@ export async function setDayLock(
       await trx.deleteFrom('nikolaus.state').where('state_key', '=', lockKey(date)).execute();
       return null;
     }
+    if (!(await getDayLock(date, trx))) await check?.(trx);
     const next = await mutateNikolausState<DayLock | null>(
       lockKey(date),
       parseLock,

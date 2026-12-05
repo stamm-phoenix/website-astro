@@ -24,13 +24,12 @@ import {
   setDayLock,
 } from '../lib/nikolaus-day-lock';
 import {
-  cancelBooking,
   createBooking,
-  setBookingTags,
   getBooking,
   getSlotAvailability,
   rescheduleBooking,
 } from '../lib/nikolaus-bookings';
+import { cancelBooking, setBookingTags } from '../lib/nikolaus-booking-changes';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import {
   getEinteilungRows,
@@ -39,7 +38,8 @@ import {
 } from '../lib/nikolaus-einteilung-list';
 import { deleteHelper, getHelper, updateHelper } from '../lib/nikolaus-helfende-list';
 import { dbTest } from './fixtures/database';
-import { FAMILY, insertBooking, insertHelper } from './fixtures/nikolaus-data';
+import { FAMILY, insertBooking, insertDispo, insertHelper } from './fixtures/nikolaus-data';
+import { assertDayLockable } from '../lib/nikolaus-day-lock-check';
 import { TEST_SETTINGS } from './fixtures/nikolaus-settings';
 
 const DATE = '2026-12-05';
@@ -252,7 +252,7 @@ dbTest('the Steuerung keeps the times and teams of a locked day', async () => {
   await saveNikolausSettings({ ...stored.settings, maintenance: true }, stored.etag, 'test', NOW);
 });
 
-dbTest('locking a day needs a yes or no', async (t) => {
+dbTest('locking a day needs a yes or no and the Dispo the leader saw', async (t) => {
   const request = (body: unknown) =>
     new HttpRequest({
       method: 'PUT',
@@ -269,9 +269,33 @@ dbTest('locking a day needs a yes or no', async (t) => {
       },
       body: { string: JSON.stringify(body) },
     });
+  const message = (response: { jsonBody?: unknown }) =>
+    String((response.jsonBody as { message: string }).message);
   assert.equal((await NikolausDispoLock(request({ locked: 'ja' }), context(t))).status, 400);
+  assert.equal((await NikolausDispoLock(request({ locked: true }), context(t))).status, 400);
+
+  const { booking } = await insertBooking(`${DATE}T17:00`);
+  await saveDispo(DATE, [entry(booking.id, 1)], EMPTY);
+  const saved = getDispoVersion(await getDispoRows(DATE));
+  // A Dispo changed since it was loaded is not frozen
+  const stale = await NikolausDispoLock(request({ locked: true, version: EMPTY }), context(t));
+  assert.equal(stale.status, 423);
+  assert.match(message(stale), /inzwischen geändert/);
   assert.equal(await getDayLock(DATE), null);
-  const locked = await NikolausDispoLock(request({ locked: true }), context(t));
+
+  const locked = await NikolausDispoLock(request({ locked: true, version: saved }), context(t));
   assert.equal(locked.status, 200);
   assert.equal((locked.jsonBody as { lock: { by: string } }).lock.by, 'Nico');
+});
+
+dbTest('a day whose plans use a removed team cannot be locked', async () => {
+  const { booking } = await insertBooking(`${DATE}T17:00`);
+  // Team C is not offered on DATE (two teams); left over e.g. after the Steuerung changed
+  await insertDispo(booking.id, DATE, { team: 'C' });
+  const version = getDispoVersion(await getDispoRows(DATE));
+  await assert.rejects(
+    setDayLock(DATE, true, 'Nico', new Date(), (trx) => assertDayLockable(trx, DATE, version)),
+    /Team C gibt es an diesem Tag nicht mehr/
+  );
+  assert.equal(await getDayLock(DATE), null);
 });

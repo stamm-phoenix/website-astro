@@ -23,7 +23,7 @@ import {
   slotKeyToDate,
 } from './nikolaus-config';
 import { CAPACITY_LOCK, loadNikolausDays } from './nikolaus-settings';
-import { assertDayUnlocked, getDayLock, getLockedDays } from './nikolaus-day-lock';
+import { getDayLock, getLockedDays } from './nikolaus-day-lock';
 import { EXPIRY_GRACE_MS } from './nikolaus-settings-conflicts';
 import { hashToken, sameTokenHash } from './nikolaus-token';
 import type { NikolausBookingDetails } from './nikolaus-validation';
@@ -460,32 +460,6 @@ export async function updateBooking(
   throw (await loadBooking(db, numericId)) ? new VersionConflictError() : new RecordNotFoundError();
 }
 
-/**
- * Writes a change of a booking only while its day is not locked. Under the lock of the bookings,
- * which locking a day takes too, so the day cannot be locked between the check and the write.
- */
-async function writeUnlocked(date: string, write: (db: Db) => Promise<void>): Promise<void> {
-  await inTransaction(async (trx) => {
-    await lockResource(trx, CAPACITY_LOCK);
-    await assertDayUnlocked(date, trx);
-    await write(trx);
-  });
-}
-
-/**
- * Replaces the internal tags of a booking. With the visit day, refused while the day is locked:
- * the tags decide which team may visit the family.
- */
-export async function setBookingTags(
-  id: string,
-  tags: string[],
-  etag: string,
-  date?: string
-): Promise<void> {
-  const write = (db: Db) => updateBooking(db, id, etag, { internal_tags: JSON.stringify(tags) });
-  await (date ? writeUnlocked(date, write) : write(getDb()));
-}
-
 /** Replaces the Stufen whose suggestion from the Stufen-Abgleich was rejected. */
 export async function setBookingRejectedStufen(
   id: string,
@@ -493,27 +467,6 @@ export async function setBookingRejectedStufen(
   etag: string
 ): Promise<void> {
   await updateBooking(getDb(), id, etag, { rejected_stufen: JSON.stringify(stufen) });
-}
-
-/** Cancels a booking and records when it was changed. */
-export async function cancelBooking(
-  booking: NikolausBooking,
-  now: Date = new Date()
-): Promise<void> {
-  await writeUnlocked(booking.slotKey.slice(0, 10), (db) =>
-    updateBooking(db, booking.id, booking.etag, { status: 'Storniert', changed_at: now })
-  );
-}
-
-/** Confirms only the reservation version that was loaded by the caller. */
-export async function confirmBooking(
-  booking: NikolausBooking,
-  now: Date = new Date()
-): Promise<NikolausBooking> {
-  await writeUnlocked(booking.slotKey.slice(0, 10), (db) =>
-    updateBooking(db, booking.id, booking.etag, { status: 'Bestaetigt', confirmed_at: now })
-  );
-  return (await getBooking(booking.id)) ?? { ...booking, status: 'Bestaetigt', confirmedAt: now };
 }
 
 /** Whether a new management link may be sent for this booking yet. */

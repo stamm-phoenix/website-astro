@@ -4,7 +4,8 @@ import {
   type HttpResponseInit,
   type InvocationContext,
 } from '@azure/functions';
-import { confirmBooking, setBookingStatus } from '../lib/nikolaus-bookings';
+import { setBookingStatus } from '../lib/nikolaus-bookings';
+import { confirmBooking } from '../lib/nikolaus-booking-changes';
 import { DayLockedError, getDayLock } from '../lib/nikolaus-day-lock';
 
 import { sendBookingConfirmedMail } from '../lib/nikolaus-mails';

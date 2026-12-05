@@ -9,8 +9,6 @@ import * as db from '../lib/db';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
 import {
   canResendLink,
-  cancelBooking,
-  confirmBooking,
   createBooking,
   deleteBooking,
   findBookingByToken,
@@ -20,8 +18,8 @@ import {
   rescheduleBooking,
   restorePreviousToken,
   rotateToken,
-  setBookingTags,
 } from '../lib/nikolaus-bookings';
+import { cancelBooking, confirmBooking, setBookingTags } from '../lib/nikolaus-booking-changes';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import { BookingEmailExistsError, updateBookingDetails } from '../lib/nikolaus-booking-details';
 import { hashToken } from '../lib/nikolaus-token';

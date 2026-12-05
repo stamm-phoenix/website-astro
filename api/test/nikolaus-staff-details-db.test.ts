@@ -13,8 +13,8 @@ import {
   findBookingByToken,
   getBooking,
   setBookingRejectedStufen,
-  setBookingTags,
 } from '../lib/nikolaus-bookings';
+import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { getDispoRows } from '../lib/nikolaus-dispo-list';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import { dbTest } from './fixtures/database';
