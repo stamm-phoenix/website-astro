@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import type { TestContext } from 'node:test';
 import { HttpRequest } from '@azure/functions';
 import * as travel from '../lib/travel-times';
 import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
 import { getDispoRows, getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
 import { setDayLock } from '../lib/nikolaus-day-lock';
 import { GetInternNikolausDispoEndpoint } from '../endpoints/intern-nikolaus-dispo';
+import * as driveFill from '../lib/nikolaus-dispo-drive-fill';
+import { updateNikolausSettings } from './fixtures/nikolaus-settings';
 import { dbTest } from './fixtures/database';
 import { insertBooking, insertDispo } from './fixtures/nikolaus-data';
 
@@ -187,6 +190,53 @@ dbTest('opening the Dispo keeps estimated driving times out of the saved drives'
   const response = await GetInternNikolausDispoEndpoint(request('dispo'));
 
   assert.equal(response.status, 200);
+  assert.deepEqual(
+    (await getDispoRows(DATE)).map((row) => row.driveToNext),
+    [null, null]
+  );
+});
+
+/** Two planned visits without drives and the routed driving times of the day. */
+async function legacyDispo(t: TestContext): Promise<void> {
+  const first = (await insertBooking(`${DATE}T17:00`)).booking.id;
+  const second = (await insertBooking(`${DATE}T17:30`, { latitude: 47.9 })).booking.id;
+  await insertDispo(first, DATE, { order: 1 });
+  await insertDispo(second, DATE, { order: 2, slotKey: `${DATE}T17:30` });
+  t.mock.method(travel, 'getTravelMatrix', async () => ({
+    minutes: [
+      [0, 5, 6],
+      [5, 0, 13.4],
+      [6, 13.4, 0],
+    ],
+    source: 'route' as const,
+  }));
+}
+
+dbTest('opening the Dispo writes no drives in maintenance mode', async (t) => {
+  await legacyDispo(t);
+  await updateNikolausSettings({ maintenance: true });
+
+  const response = await GetInternNikolausDispoEndpoint(request('dispo'));
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    (await getDispoRows(DATE)).map((row) => row.driveToNext),
+    [null, null]
+  );
+});
+
+dbTest('a failure while filling in the drives still opens the Dispo', async (t) => {
+  await legacyDispo(t);
+  const before = getDispoVersion(await getDispoRows(DATE));
+  t.mock.method(driveFill, 'writeDrives', async () => {
+    throw new Error('database gone');
+  });
+  t.mock.method(console, 'warn', () => undefined);
+
+  const response = await GetInternNikolausDispoEndpoint(request('dispo'));
+
+  assert.equal(response.status, 200);
+  assert.equal((response.jsonBody as { version: string }).version, before);
   assert.deepEqual(
     (await getDispoRows(DATE)).map((row) => row.driveToNext),
     [null, null]
