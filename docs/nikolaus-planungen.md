@@ -84,15 +84,18 @@ gespeicherte Einteilung das wegfallende Team noch brauchen; sie nennt dann die T
 Die Dispo rechnet pro Besuch 5 Minuten je Kind, mindestens 10 und höchstens 45 Minuten. Ab sechs
 Kindern weist das Formular Familien darauf hin, dass der Besuch nicht länger wird.
 
-
 ## Verteilung der Dispo
 
 `solveDispo` (`api/lib/nikolaus-dispo.ts`) sucht die günstigste Verteilung; die Kosten einer
 Route rechnet `api/lib/nikolaus-dispo-route.ts`: 1 je Minute Fahrt (inklusive Rückfahrt zum
 Pfarrheim), 3 je Minute nach Beginn und 25 je Minute nach Ende des gebuchten Termins und
-0,005 × (Arbeit in Minuten)² je Team. Arbeit sind Fahrt und Besuche, auch schon abgehakte, aber
-keine Wartezeit. Ohne diesen quadratischen Teil bekam ein Team leicht doppelt so viel Arbeit
-wie das andere, wenn das ein paar Minuten Fahrt sparte (Dispo vom 5.12.2026: 215 gegen
-101 Minuten). Mit ihm ist eine Minute Arbeit, die von einem Team mit 100 Minuten mehr Arbeit
-zum anderen wandert, etwa eine Minute Fahrt wert; bei kleinen Unterschieden zählen Fahrzeit und
-Pünktlichkeit fast allein.
+0,005 × (Minuten über dem fairen Anteil)² je Team. Gezählt wird die Arbeit eines Teams: Fahrt und
+Besuche, auch schon abgehakte, aber keine Wartezeit. Der faire Anteil ist die Dauer aller Besuche
+plus die kürzeste Anfahrt jedes Besuchs, geteilt durch die Zahl der Teams, plus die kürzeste
+Rückfahrt.
+
+Ohne diesen Teil bekam ein Team leicht doppelt so viel Arbeit wie das andere, wenn das ein paar
+Minuten Fahrt sparte (Dispo vom 5.12.2026: 215 gegen 101 Minuten). Weil nur die Arbeit über dem
+Anteil kostet, wiegen Fahrzeit und Pünktlichkeit für ein Team im Soll (und für ein einzelnes
+Team fast immer) wie vorher. Eine Minute Arbeit, die von 50 Minuten über dem Anteil zu einem
+Team darunter wandert, ist etwa eine halbe Minute Fahrt wert.
