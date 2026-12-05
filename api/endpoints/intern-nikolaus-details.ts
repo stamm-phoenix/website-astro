@@ -99,6 +99,12 @@ export const NikolausDetailsEndpoint = staffHandler(
     const previousEmail = emailChanged(booking, details) ? booking.email : undefined;
     const token = previousEmail ? randomBytes(32).toString('base64url') : undefined;
 
+    // Everything that can fail is read before the write: after it, only the mails may fail, and
+    // they are reported in the answer instead of an error that would hide the saved change
+    const config = await getNikolausSettings();
+    const senderName = getPrincipalFirstName(principal);
+    const manageUrl = token ? getManageUrl(getSiteUrl(request), token) : undefined;
+
     let updated;
     try {
       updated = await updateBookingDetails(
@@ -122,16 +128,13 @@ export const NikolausDetailsEndpoint = staffHandler(
         .join(', ')}`
     );
 
-    const config = await getNikolausSettings();
-    const senderName = getPrincipalFirstName(principal);
-
     let mailSent = true;
     try {
       await sendStaffDetailsChangedMail({
         details: updated,
         slot: findNikolausSlot(updated.slotKey, config) ?? updated.slotKey,
         changes,
-        manageUrl: token ? getManageUrl(getSiteUrl(request), token) : undefined,
+        manageUrl,
         reservedUntil: getPublicStatus(updated) === 'pending' ? updated.reservedUntil : undefined,
         messageHtml: message.textLength > 0 ? message.html : undefined,
         senderName,

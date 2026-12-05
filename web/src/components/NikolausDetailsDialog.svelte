@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ApiError, errorMessage, sendApi } from '../lib/api';
+  import { ApiError, sendApi } from '../lib/api';
   import { STATUS_LABEL, formatSlotKey, isActiveBooking } from '../lib/nikolausAdmin';
   import { fetchNikolausOverview, nikolausAdminStore } from '../lib/nikolausAdminStore.svelte';
   import { validateDetailsForm } from '../lib/nikolausForm';
@@ -8,7 +8,9 @@
     addressChanged,
     describeDetailChanges,
     emailChanged,
+    editedFields,
     mergeDetailsForm,
+    sameFormValue,
     staffDetailsForm,
     toStaffDetailsErrors,
   } from '../lib/nikolausStaffDetails';
@@ -36,6 +38,8 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
   let notice = $state<string | null>(null);
+  /** A save got no answer (server error, connection): it may have been written or not. */
+  let uncertain = $state(false);
   /** Booking the form was prepared for, to reset it for another one. */
   let preparedFor = $state<StaffNikolausBooking | null>(null);
 
@@ -64,6 +68,7 @@
       errors = {};
       error = null;
       notice = null;
+      uncertain = false;
     }
   });
 
@@ -93,7 +98,9 @@
   async function catchUp(current: StaffNikolausBooking): Promise<void> {
     await fetchNikolausOverview({ force: true });
     if (nikolausAdminStore.error) {
-      error = `Der aktuelle Stand konnte nicht geladen werden. Deine Eingaben sind noch da. ${nikolausAdminStore.error}`;
+      error = uncertain
+        ? 'Ob deine Änderungen gespeichert sind, ist unklar. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“, es wird nichts doppelt gespeichert.'
+        : `Der aktuelle Stand konnte nicht geladen werden. Deine Eingaben sind noch da. ${nikolausAdminStore.error}`;
       return;
     }
     const fresh = nikolausAdminStore.data?.bookings.find((b) => b.id === current.id);
@@ -105,6 +112,31 @@
       error = `Der Termin ist inzwischen „${STATUS_LABEL[fresh.status]}“. Deine Änderungen wurden nicht gespeichert.`;
       return;
     }
+    if (uncertain && fresh.etag === current.etag) {
+      // Nothing was written
+      uncertain = false;
+      error =
+        'Die Änderungen wurden nicht gespeichert. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“.';
+      return;
+    }
+    const own = editedFields(staffDetailsForm(current), form);
+    if (
+      uncertain &&
+      own.every((field) => sameFormValue(form[field], staffDetailsForm(fresh)[field]))
+    ) {
+      // The save without an answer was written after all; the mails may be missing
+      uncertain = false;
+      base = fresh;
+      form = staffDetailsForm(fresh);
+      notice = null;
+      error =
+        'Deine Änderungen sind gespeichert, aber die Antwort ist nicht angekommen. Ob die Familie die E-Mail bekommen hat, ist unklar. Bitte informiere sie selbst.' +
+        (own.includes('email')
+          ? ' Hat sie keine E-Mail mit dem neuen Link bekommen, wende dich an admin@stamm-phoenix.de.'
+          : '');
+      return;
+    }
+    uncertain = false;
     const merged = mergeDetailsForm(staffDetailsForm(current), form, staffDetailsForm(fresh));
     form = merged.form;
     base = fresh;
@@ -150,16 +182,16 @@
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 409) {
         await catchUp(current);
-      } else if (err instanceof ApiError) {
+      } else if (err instanceof ApiError && err.status < 500) {
         if (err.fields) errors = { ...errors, ...err.fields };
         error = err.fields
           ? 'Bitte prüfe die markierten Felder. Es wurde nichts gespeichert.'
           : `${err.message} Es wurde nichts gespeichert.`;
       } else {
-        error = errorMessage(
-          err,
-          'Die Änderungen wurden nicht gespeichert. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“.'
-        );
+        // No answer: the change may be saved. The current state shows it; a second save is safe,
+        // because it is refused (409) if the first one was written
+        uncertain = true;
+        await catchUp(current);
       }
     } finally {
       busy = false;
