@@ -64,13 +64,16 @@ export function staffDetailsForm(details: NikolausBookingDetails): NikolausDetai
 }
 
 /** Compares as the inputs show them: a number input may hold a number or its text. */
-function same(a: NikolausDetailsForm[FormField], b: NikolausDetailsForm[FormField]): boolean {
+export function sameFormValue(
+  a: NikolausDetailsForm[FormField],
+  b: NikolausDetailsForm[FormField]
+): boolean {
   return String(a ?? '') === String(b ?? '');
 }
 
 /** The fields whose value in `form` differs from `base`. */
 export function editedFields(base: NikolausDetailsForm, form: NikolausDetailsForm): FormField[] {
-  return FORM_FIELDS.filter((field) => !same(base[field], form[field]));
+  return FORM_FIELDS.filter((field) => !sameFormValue(base[field], form[field]));
 }
 
 export interface MergedDetailsForm {
@@ -102,7 +105,7 @@ export function mergeDetailsForm(
     form: merged,
     changedMeanwhile,
     overlapping: changedMeanwhile.filter(
-      (field) => edited.has(field) && !same(form[field], current[field])
+      (field) => edited.has(field) && !sameFormValue(form[field], current[field])
     ),
   };
 }
