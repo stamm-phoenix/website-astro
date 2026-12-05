@@ -403,11 +403,22 @@
           class="border-l-4 border-[var(--color-neutral-300)] py-1 pl-4 text-sm text-neutral-800"
         >
           <p>
-            <strong>Online-Änderungen sind nicht mehr möglich.</strong> Termine können nur bis
-            {booking.changeDeadlineHours} Stunden vor Beginn online geändert oder abgesagt werden, weil
-            unsere Teams ihre Touren dann bereits planen. Falls sich trotzdem etwas geändert hat, schreiben
-            Sie uns bitte über unser
-            <a class="underline" href="/kontakt?thema=nikolaus#kontaktformular">Kontaktformular</a>.
+            {#if booking.dayPlanned}
+              <strong>Online-Änderungen sind nicht mehr möglich.</strong> Die Touren für diesen Tag
+              sind fertig geplant. Falls sich trotzdem etwas geändert hat, schreiben Sie uns bitte
+              über unser
+              <a class="underline" href="/kontakt?thema=nikolaus#kontaktformular">
+                Kontaktformular
+              </a>.
+            {:else}
+              <strong>Online-Änderungen sind nicht mehr möglich.</strong> Termine können nur bis
+              {booking.changeDeadlineHours} Stunden vor Beginn online geändert oder abgesagt werden, weil
+              unsere Teams ihre Touren dann bereits planen. Falls sich trotzdem etwas geändert hat, schreiben
+              Sie uns bitte über unser
+              <a class="underline" href="/kontakt?thema=nikolaus#kontaktformular">
+                Kontaktformular
+              </a>.
+            {/if}
           </p>
         </div>
       {/if}

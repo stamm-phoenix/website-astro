@@ -55,6 +55,7 @@
     fetchEinteilung,
   } from '../lib/nikolausHelfendeStore.svelte';
   import StatusNotice from './pflege/StatusNotice.svelte';
+  import StatusLabel from './ui/StatusLabel.svelte';
   import { exportEinteilungFile, exportQuestion } from '../lib/nikolausEinteilungExport';
 
   interface Props {
@@ -238,10 +239,7 @@
     // A running save replaces the draft with the saved rows when it returns
     if (editor.state.saving || applying !== null) return;
     if (lockedDays.has(date)) {
-      editor.state.notice = {
-        text: `Der ${formatShortDate(date)} ist gesperrt, weil er fertig geplant ist. Entsperre ihn in der Dispo, wenn du doch noch etwas ändern musst.`,
-        kind: 'error',
-      };
+      refuseLocked(date);
       return;
     }
     const official = data.days.find((day) => day.date === date)?.teams.length ?? count;
@@ -311,8 +309,33 @@
     }
   }
 
+  /** Tells that a locked day stays as it is; the change is not taken. */
+  function refuseLocked(date: string): void {
+    editor.state.notice = {
+      text: `Der ${formatShortDate(date)} ist gesperrt, weil er fertig geplant ist. Nichts wurde geändert. Entsperre ihn in der Dispo, wenn du doch noch etwas ändern musst.`,
+      kind: 'error',
+    };
+  }
+
+  /** The posts of the locked days, to see whether a change touches them. */
+  function lockedPosts(list: EinteilungAssignment[]): string[] {
+    return list
+      .filter((a) => lockedDays.has(a.date))
+      .map((a) => JSON.stringify([a.date, a.team, a.role, a.personId, a.fixed]))
+      .sort();
+  }
+
   /** Takes the posts and the box „Ohne Posten“ after a tile was moved. */
   function setAssignments(next: EinteilungAssignment[], nextParked: Parked): void {
+    const before = lockedPosts(teamAssignments);
+    const after = lockedPosts(next);
+    if (before.join() !== after.join()) {
+      const changed = [...before, ...after].find(
+        (post) => !before.includes(post) || !after.includes(post)
+      );
+      refuseLocked(changed ? (JSON.parse(changed) as string[])[0] : [...lockedDays][0]);
+      return;
+    }
     teamAssignments = next;
     parked = nextParked;
     dirty = true;
@@ -320,6 +343,10 @@
   }
 
   function toggleFixed(assignment: EinteilungAssignment): void {
+    if (lockedDays.has(assignment.date)) {
+      refuseLocked(assignment.date);
+      return;
+    }
     teamAssignments = teamAssignments.map((a) =>
       a === assignment ? { ...a, fixed: !a.fixed } : a
     );
@@ -444,7 +471,11 @@
     </PlanToolbar>
   </div>
 
-  <StatusNotice message={editor.state.notice?.text ?? null} kind={editor.state.notice?.kind} />
+  <StatusNotice
+    message={editor.state.notice?.text ?? null}
+    kind={editor.state.notice?.kind}
+    popup
+  />
 
   <EinteilungWeggefallen rows={einteilungToTell.rows} {name} />
 
@@ -461,16 +492,19 @@
         <h2 id="einteilung-{day.date}" class="font-serif text-2xl font-semibold text-brand-900">
           {formatShortDate(day.date)}
         </h2>
-
-        <EinteilungTeamzahl
-          tried={day.teams.length}
-          {official}
-          {cap}
-          busy={applying !== null || editor.state.saving}
-          applying={applying === day.date}
-          ontry={(count) => tryTeams(day.date, count)}
-          onapply={() => applyTeams(day.date)}
-        />
+        {#if lockedDays.has(day.date)}
+          <StatusLabel label="Gesperrt – fertig geplant" />
+        {:else}
+          <EinteilungTeamzahl
+            tried={day.teams.length}
+            {official}
+            {cap}
+            busy={applying !== null || editor.state.saving}
+            applying={applying === day.date}
+            ontry={(count) => tryTeams(day.date, count)}
+            onapply={() => applyTeams(day.date)}
+          />
+        {/if}
 
         {#if day.familyTags === null}
           <p class="border-l-4 border-warning py-1 pl-3 text-sm text-warning">

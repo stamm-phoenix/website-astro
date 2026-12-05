@@ -38,6 +38,15 @@
   let form = $state<Form | null>(null);
   /** A person with a team post in the saved Einteilung loses their ticks instead of being deleted. */
   const assigned = $derived(form?.id ? data.assigned.includes(form.id) : false);
+  /** Days planned and locked: their ticks stay as they are. */
+  const lockedDays = $derived(new Set(data.lockedDays ?? []));
+  /** The saved person has ticks on a locked day and therefore stays. */
+  const onLockedDay = $derived.by(() => {
+    const saved = form?.id ? data.persons.find((p) => p.id === form?.id) : undefined;
+    return Object.entries(saved?.availability ?? {}).some(
+      ([date, roles]) => roles.length > 0 && lockedDays.has(date)
+    );
+  });
   function tagRecovery(field: 'positiveTags' | 'negativeTags', label: string): RescueField {
     return rescueTags(
       label,
@@ -321,7 +330,7 @@
   onreload={conflict ? reloadCurrent : undefined}
   onsubmit={save}
   onclose={() => (form = null)}
-  ondelete={form?.id && !assigned ? remove : undefined}
+  ondelete={form?.id && !assigned && !onLockedDay ? remove : undefined}
   deleteTitle={`${form?.name.trim() ?? ''} löschen?`}
   deleteQuestion={`${form?.name} wirklich löschen?`}
 >
@@ -359,12 +368,16 @@
               <tr>
                 <th scope="row" class="py-1 pr-2 text-left font-semibold">
                   {formatShortDate(day.date)}
+                  {#if lockedDays.has(day.date)}
+                    <span class="block text-xs font-normal text-neutral-700">gesperrt</span>
+                  {/if}
                 </th>
                 {#each HELPER_ROLES as role (role)}
                   <td class="px-2 py-1 text-center">
                     <input
                       type="checkbox"
                       class="size-5"
+                      disabled={lockedDays.has(day.date)}
                       aria-label="{role} am {formatShortDate(day.date)}"
                       checked={(form.availability[day.date] ?? []).includes(role)}
                       onchange={(event) => toggleRole(day.date, role, event.currentTarget.checked)}
@@ -377,6 +390,11 @@
         </table>
       </div>
     </fieldset>
+    {#if onLockedDay && !assigned}
+      <p class="text-sm text-neutral-700">
+        An einem gesperrten Tag eingeplant, daher nicht löschbar.
+      </p>
+    {/if}
     {#if assigned}
       <p class="text-sm text-neutral-700">
         In einem Team eingeteilt, daher nicht löschbar. Kann die Person gar nicht, nimm alle Haken

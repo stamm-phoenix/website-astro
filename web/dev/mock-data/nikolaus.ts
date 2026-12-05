@@ -577,7 +577,12 @@ export function bookingInfo(b: MockNikolausBooking): NikolausBookingInfo {
     reservedUntil: b.reservedUntil,
     changeDeadline: deadline?.toISOString() ?? null,
     changeDeadlineHours: CONFIG.changeDeadlineHours,
-    canChange: active && !!deadline && deadline.getTime() > MOCK_NOW,
+    canChange:
+      active &&
+      !!deadline &&
+      deadline.getTime() > MOCK_NOW &&
+      !dayLocks.has(b.slotKey.slice(0, 10)),
+    dayPlanned: dayLocks.has(b.slotKey.slice(0, 10)),
   };
 }
 
@@ -991,6 +996,7 @@ export function helfendeData(): StaffNikolausHelfendeData {
     assigned: [...new Set(teamPostRows().map((r) => r.personId))].sort(),
     tags: [...tags.values()].sort((a, b) => a.localeCompare(b, 'de')),
     days: DAYS.map((date) => ({ date, teams: getNikolausTeams(date, CONFIG).map((t) => t.name) })),
+    lockedDays: [...dayLocks.keys()].sort(),
   };
 }
 
@@ -1000,6 +1006,7 @@ export function einteilungData(): StaffNikolausEinteilungData {
     days: einteilungDays(),
     rows: einteilungRows,
     version: einteilungVersion(einteilungRows),
+    lockedDays: [...dayLocks.keys()].sort(),
   };
 }
 

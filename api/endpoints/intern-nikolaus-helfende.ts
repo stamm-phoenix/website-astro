@@ -102,12 +102,12 @@ export async function GetInternNikolausHelfendeEndpoint(
   request: HttpRequest
 ): Promise<HttpResponseInit> {
   const access = await readAsNikolausStaff(request, () =>
-    Promise.all([getHelpers(), getAllBookingTags()])
+    Promise.all([getHelpers(), getAllBookingTags(), getLockedDays()])
   );
   if (isNikolausStaffError(access)) return access;
   const {
     config,
-    data: [helpers, bookingTags],
+    data: [helpers, bookingTags, locked],
   } = access;
   const assigned = await getAssignedHelperIds(offeredDays(config));
 
@@ -125,6 +125,8 @@ export async function GetInternNikolausHelfendeEndpoint(
         date,
         teams: getNikolausTeams(date, config).map((team) => team.name),
       })),
+      // Days planned and locked: their ticks cannot change
+      lockedDays: [...locked].sort(),
     },
   };
 }
