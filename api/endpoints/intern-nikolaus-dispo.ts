@@ -2,6 +2,7 @@ import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { z } from 'zod';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
 import { getAllBookings, isBlocking } from '../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import { getNikolausTeams } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
 import {
@@ -31,6 +32,7 @@ import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
 import { getDayLock, setDayLock } from '../lib/nikolaus-day-lock';
+import { drivesFromTravel, writeDrives } from '../lib/nikolaus-dispo-drive-fill';
 import { assertDayLockable } from '../lib/nikolaus-day-lock-check';
 import { getPrincipalFirstName } from '../lib/staff-auth';
 
@@ -58,6 +60,34 @@ function toClientRow(row: DispoRow) {
     // Exact time, so the Dispo knows the order of check-offs within the same minute
     checkedOffAt: row.visitedAt,
   };
+}
+
+/**
+ * Fills in the drives of a Dispo saved before they were stored, from the driving times the page
+ * loads anyway, so the route can say when to be done. Leaves the plan as it is; a failure only
+ * costs the drives.
+ */
+async function fillMissingDrives(
+  date: string,
+  rows: DispoRow[],
+  stops: NikolausBooking[],
+  travel: number[][]
+): Promise<void> {
+  const missing = rows.filter((row) => row.driveToNext == null);
+  if (missing.length === 0) return;
+  const drives = drivesFromTravel(
+    rows,
+    stops.map((stop) => stop.id),
+    travel
+  );
+  for (const row of rows) if (row.driveToNext != null) drives.delete(row.bookingId);
+  if (drives.size === 0) return;
+  try {
+    await writeDrives(date, drives, true);
+    for (const row of missing) row.driveToNext = drives.get(row.bookingId) ?? null;
+  } catch (error: unknown) {
+    console.warn('[nikolaus] drives of the Dispo not filled in', error);
+  }
 }
 
 /**
@@ -96,6 +126,8 @@ export async function GetInternNikolausDispoEndpoint(
   const now = new Date();
   const [bookings, rows, members, travel, lock] = data;
   const stops = confirmedOfDay(bookings, date);
+  // Not in maintenance mode, which stops every write of the Nikolausdienst
+  if (!config.maintenance) await fillMissingDrives(date, rows, stops, travel.minutes);
   const pending = bookings.filter(
     (b) => b.status === 'Ausstehend' && b.slotKey.startsWith(`${date}T`) && isBlocking(b, now)
   ).length;
