@@ -5,7 +5,6 @@ import { getPrincipalFirstName } from '../lib/staff-auth';
 import {
   BookingEmailExistsError,
   getBooking,
-  restorePreviousToken,
   updateBookingDetails,
 } from '../lib/nikolaus-bookings';
 import { dateToLocalParts, findNikolausSlot } from '../lib/nikolaus-config';
@@ -143,19 +142,9 @@ export const NikolausDetailsEndpoint = staffHandler(
       context.warn('Sending Nikolaus details changed mail failed', error);
     }
 
-    // The new link existed only in the mail that failed: the previous link works again, so the
-    // family is not left without any, and the cooldown of a link request is lifted
-    let linkRestored: boolean | null = null;
-    if (token && !mailSent) {
-      try {
-        await restorePreviousToken(booking, token);
-        linkRestored = (await getBooking(booking.id))?.tokenHash === booking.tokenHash;
-      } catch (error: unknown) {
-        linkRestored = false;
-        context.warn('Restoring the previous Nikolaus link failed', error);
-      }
-    }
-    const linkReplaced = token !== undefined && linkRestored !== true;
+    // The new link existed only in the failed mail. The previous one stays invalid, because the
+    // old mailbox may be a stranger's; the family requests a link with its new address instead
+    const linkMissing = token !== undefined && !mailSent;
 
     // The previous address learns that the mails now go elsewhere
     let noticeSent: boolean | null = null;
@@ -167,7 +156,7 @@ export const NikolausDetailsEndpoint = staffHandler(
           updated.email,
           updated.familyName,
           true,
-          linkReplaced
+          token !== undefined
         );
       } catch (error: unknown) {
         noticeSent = false;
@@ -175,12 +164,13 @@ export const NikolausDetailsEndpoint = staffHandler(
       }
     }
 
-    const saved = linkRestored ? ((await getBooking(booking.id)) ?? updated) : updated;
     return ok({
-      booking: toStaffBooking(saved, new Date()),
+      booking: toStaffBooking(updated, new Date()),
       mailSent,
       noticeSent,
-      linkRestored,
+      linkMissing,
+      // Families request a new link on the Nikolaus page only while the online booking is open
+      linkRequestOpen: config.publicActive,
     });
   },
   { gate: nikolausGate }

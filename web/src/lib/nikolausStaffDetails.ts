@@ -4,7 +4,7 @@ import type { NikolausBookingDetails } from './nikolausConfig';
 import type { NikolausDetailsForm } from './types/nikolaus';
 import type { NikolausDetailsResult } from './types/nikolausStaff';
 import type { Notice } from './status';
-import { addressChanged, emailChanged } from '../../../api/lib/nikolaus-details-model';
+import { addressChanged } from '../../../api/lib/nikolaus-details-model';
 import { dateToLocalParts } from './nikolausConfig';
 
 export {
@@ -124,11 +124,11 @@ export function detailsNotice(result: NikolausDetailsResult): Notice {
       `Angaben von ${name} geändert – die E-Mail konnte aber nicht gesendet werden. Bitte informiere die Familie selbst.`
     );
     // The new address has the only working link, and that mail is missing
-    if (emailChanged(result.previous, result.booking)) {
+    if (result.linkMissing) {
       parts.push(
-        result.linkRestored
-          ? 'Ihr bisheriger Link zum Termin gilt weiter.'
-          : 'Ihr bisheriger Link zum Termin funktioniert nicht mehr.'
+        result.linkRequestOpen
+          ? 'Sie hat noch keinen Link zu ihrem Termin. Sie kann ihn auf der Nikolaus-Seite unter „Schon gebucht?“ mit ihrer neuen E-Mail-Adresse anfordern.'
+          : 'Sie hat noch keinen Link zu ihrem Termin. Melde dich bei admin@stamm-phoenix.de, damit sie einen bekommt.'
       );
     }
   }
