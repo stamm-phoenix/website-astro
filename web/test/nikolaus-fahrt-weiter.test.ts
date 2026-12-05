@@ -23,6 +23,7 @@ test('names the next family, the drive and when to be done', () => {
     family: 'Maier',
     base: 'Pfarrheim',
     driveMinutes: 12,
+    estimated: false,
     doneBy: '17:28',
     late: false,
   });
@@ -37,6 +38,7 @@ test('after the last visit it is the way back to the base, without a time', () =
     family: null,
     base: 'Pfarrheim',
     driveMinutes: 9,
+    estimated: false,
     doneBy: null,
     late: false,
   });
@@ -50,7 +52,16 @@ test('nothing when the next visit of the route is already checked off or the dri
     family: 'Maier',
     base: 'Pfarrheim',
     driveMinutes: null,
+    estimated: false,
     doneBy: null,
     late: false,
   });
+});
+
+test('an estimated drive gives no time to be done by', () => {
+  const stops = [stop('Huber', '17:00', { driveEstimated: true }), stop('Maier', '17:40')];
+  const weiter = fahrtWeiter(stops, 0, 'Pfarrheim', '18:00');
+  assert.equal(weiter?.estimated, true);
+  assert.equal(weiter?.doneBy, null);
+  assert.equal(weiter?.late, false);
 });

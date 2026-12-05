@@ -9,7 +9,12 @@ export interface FahrtWeiter {
   base: string;
   /** Driving minutes, `null` when unknown. */
   driveMinutes: number | null;
-  /** `HH:MM` to be done by to reach the next visit at its planned time; only to a family. */
+  /** Only an air-line estimate, not the drive the Dispo planned with. */
+  estimated: boolean;
+  /**
+   * `HH:MM` to be done by to reach the next visit at its planned time; only to a family and only
+   * with the planned drive, because an estimate could promise time the plan does not have.
+   */
   doneBy: string | null;
   /** `doneBy` has already passed (only on the visit day). */
   late: boolean;
@@ -30,19 +35,28 @@ export function fahrtWeiter(
   const stop = stops[index];
   if (!stop) return null;
   const drive = stop.driveToNextMinutes ?? null;
+  const estimated = stop.driveEstimated === true;
   const following = stops[index + 1];
   if (!following) {
-    return { family: null, base: baseName, driveMinutes: drive, doneBy: null, late: false };
+    return {
+      family: null,
+      base: baseName,
+      driveMinutes: drive,
+      estimated,
+      doneBy: null,
+      late: false,
+    };
   }
   if (following.visited) return null;
   const doneBy =
-    drive !== null && following.plannedArrival
+    drive !== null && !estimated && following.plannedArrival
       ? minutesToTime(timeToMinutes(following.plannedArrival) - drive)
       : null;
   return {
     family: following.familyName,
     base: baseName,
     driveMinutes: drive,
+    estimated,
     doneBy,
     late: doneBy !== null && now !== null && timeToMinutes(now) > timeToMinutes(doneBy),
   };

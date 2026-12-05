@@ -41,6 +41,8 @@ function toFahrtStop(row: DispoRow, booking: NikolausBooking) {
     location: toLocation(booking),
     /** Driving minutes to the following visit (or back to the base after the last one). */
     driveToNextMinutes: row.driveToNext ?? null,
+    /** The minutes are an air-line estimate, not the drive the Dispo planned with. */
+    driveEstimated: false,
   };
 }
 
@@ -61,7 +63,9 @@ async function estimateMissingDrives(
   });
   route.forEach((stop, i) => {
     // Index 0 is the base, index i + 1 this visit; after the last visit back to the base
-    stop.driveToNextMinutes ??= Math.round(minutes[i + 1][i + 1 < route.length ? i + 2 : 0]);
+    if (stop.driveToNextMinutes !== null) return;
+    stop.driveToNextMinutes = Math.round(minutes[i + 1][i + 1 < route.length ? i + 2 : 0]);
+    stop.driveEstimated = true;
   });
 }
 
