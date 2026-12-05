@@ -130,3 +130,15 @@ test('the details can be changed until the end of the visit day', () => {
   assert.equal(isVisitDayOver('2026-12-06T17:00', now), false);
   assert.equal(isVisitDayOver('2026-12-06T08:00', now), false);
 });
+
+test('a failed mail with a restored link says the family can keep using it', () => {
+  const notice = detailsNotice({
+    booking: booking({ email: 'neu@example.org' }),
+    previous: booking(),
+    mailSent: false,
+    noticeSent: true,
+    linkRestored: true,
+  });
+  assert.equal(notice.kind, 'warning');
+  assert.match(notice.text, /Ihr bisheriger Link zum Termin gilt weiter/);
+});

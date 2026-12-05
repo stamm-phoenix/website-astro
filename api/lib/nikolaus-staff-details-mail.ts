@@ -8,6 +8,7 @@ import type { NikolausSlotDefinition } from './nikolaus-config';
 import type { NikolausDetailChange } from './nikolaus-details-model';
 import {
   detailsSummary,
+  formatDateTime,
   formatSlot,
   formatSlotKey,
   sendNikolausMail,
@@ -27,6 +28,11 @@ export interface StaffDetailsMailData {
    * new token, so only this mail carries a working link.
    */
   manageUrl?: string;
+  /**
+   * End of the reservation of a booking not yet confirmed. With a new link the mail asks to
+   * confirm, because the family may never have received the confirmation request.
+   */
+  reservedUntil?: Date;
   /** Optional explanation, already sanitized to plain formatting tags. */
   messageHtml?: string;
   /** First name of the staff member who made the change. */
@@ -61,6 +67,12 @@ export async function sendStaffDetailsChangedMail(data: StaffDetailsMailData): P
   const link = data.manageUrl
     ? 'Über den folgenden Link sehen Sie Ihren Termin. Links aus früheren E-Mails funktionieren nicht mehr.'
     : 'Der Link zu Ihrem Termin aus unseren bisherigen E-Mails gilt weiter.';
+  // Only with the new link: otherwise the family already has its confirmation request
+  const reservedUntil = data.manageUrl ? data.reservedUntil : undefined;
+  const confirmHint = reservedUntil
+    ? `<p><strong>Ihr Termin ist noch nicht bestätigt.</strong> Bitte bestätigen Sie ihn über den Link bis
+        ${escapeHtml(formatDateTime(reservedUntil))} Uhr, sonst verfällt die Reservierung.</p>`
+    : '';
   const html = layout(`
     <h1 style="font-size:20px;color:#003056;">Ihre Angaben zum Nikolaus-Termin wurden geändert</h1>
     <p>Hallo Familie ${escapeHtml(data.details.familyName)},</p>
@@ -70,7 +82,8 @@ export async function sendStaffDetailsChangedMail(data: StaffDetailsMailData): P
     <p>Hier ist der vollständige aktuelle Stand:</p>
     ${detailsSummary(data.details, slotText)}
     <p>Stimmt etwas nicht? Dann melden Sie sich bitte bei uns. ${link}</p>
-    ${data.manageUrl ? mailButton(data.manageUrl, 'Termin ansehen') : ''}
+    ${confirmHint}
+    ${data.manageUrl ? mailButton(data.manageUrl, reservedUntil ? 'Termin bestätigen' : 'Termin ansehen') : ''}
     ${staffSignature(data.senderName)}
   `);
   await sendNikolausMail(data.details.email, 'Nikolausdienst: Ihre Angaben wurden geändert', html);

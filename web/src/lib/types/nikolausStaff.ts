@@ -37,6 +37,11 @@ export interface NikolausDetailsResult {
   mailSent: boolean;
   /** Whether the previous address got its notice; `null` if the address did not change. */
   noticeSent: boolean | null;
+  /**
+   * After a new e-mail address whose mail failed: whether the family's previous link works again;
+   * `null` otherwise.
+   */
+  linkRestored?: boolean | null;
 }
 
 /** A saved row of the Nikolaus-Dispo (one per planned booking). */
