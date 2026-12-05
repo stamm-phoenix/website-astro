@@ -252,7 +252,16 @@ route('POST', '/api/intern/pflege/nikolaus-helfende', (req) => {
 });
 
 route(['PATCH', 'DELETE'], '/api/intern/pflege/nikolaus-helfende/:id', (req) => {
-  if (req.method === 'DELETE') return deleteHelper(req.params.id) ? noContent() : notFound();
+  if (req.method === 'DELETE') {
+    const deleted = deleteHelper(req.params.id);
+    if (deleted === 'assigned')
+      return error(
+        409,
+        'HELPER_ASSIGNED',
+        'Die Person ist schon eingeteilt und wurde nicht gelöscht. Wenn sie nicht kann, nimm ihr alle Haken raus und teil in der Einteilung jemand anderen ein.'
+      );
+    return deleted === 'deleted' ? noContent() : notFound();
+  }
   upsertHelper(req.params.id, req.json ?? {});
   return noContent();
 });

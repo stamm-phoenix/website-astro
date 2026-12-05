@@ -36,6 +36,8 @@
   }
 
   let form = $state<Form | null>(null);
+  /** A person with a post in the saved Einteilung loses their ticks instead of being deleted. */
+  const assigned = $derived(form?.id ? data.assigned.includes(form.id) : false);
   function tagRecovery(field: 'positiveTags' | 'negativeTags', label: string): RescueField {
     return rescueTags(
       label,
@@ -150,11 +152,14 @@
       form = null;
       await onchanged();
     } catch (err: unknown) {
-      conflict = err instanceof ApiError && err.status === 409;
+      // Put into the Einteilung meanwhile: the list learns it, the button goes away
+      const nowAssigned = err instanceof ApiError && err.code === 'HELPER_ASSIGNED';
+      conflict = err instanceof ApiError && err.status === 409 && !nowAssigned;
       error = errorMessage(
         err,
         'Die Person wurde nicht gelöscht. Tippe noch einmal auf „Löschen“.'
       );
+      if (nowAssigned) void onchanged();
     } finally {
       busy = false;
     }
@@ -316,9 +321,9 @@
   onreload={conflict ? reloadCurrent : undefined}
   onsubmit={save}
   onclose={() => (form = null)}
-  ondelete={form?.id ? remove : undefined}
+  ondelete={form?.id && !assigned ? remove : undefined}
   deleteTitle={`${form?.name.trim() ?? ''} löschen?`}
-  deleteQuestion={`${form?.name} wirklich löschen? Die Einteilung dieser Person wird mitgelöscht.`}
+  deleteQuestion={`${form?.name} wirklich löschen?`}
 >
   {#if form}
     <FormField id="helper-name" label="Name" error={fieldErrors.name}>
@@ -372,6 +377,11 @@
         </table>
       </div>
     </fieldset>
+    {#if assigned}
+      <p class="text-sm text-neutral-700">
+        Schon eingeteilt, daher nicht löschbar. Kann die Person gar nicht, nimm alle Haken raus.
+      </p>
+    {/if}
 
     <FormField
       id="helper-positive-tags"

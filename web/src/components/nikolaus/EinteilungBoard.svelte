@@ -18,6 +18,7 @@
     TeamRole,
   } from '../../lib/nikolausEinteilung';
   import { canTake, moveTile, rolesOn } from '../../lib/nikolausEinteilungKacheln';
+  import { stillTicked } from '../../lib/nikolausEinteilungAbgemeldet';
   import { tagsOfEveryTeam, teamTags } from '../../lib/nikolausTeamMerkmale';
   import type { Einsaetze, Parked, TileTarget } from '../../lib/nikolausEinteilungKacheln';
 
@@ -91,8 +92,12 @@
     return assignments.find((a) => a.date === date && a.team === team && a.role === role);
   }
 
+  /** Required posts of the team that are open or held by someone who took away the tick. */
   function missing(team: string): string[] {
-    return REQUIRED_ROLES.filter((role) => !assigned(team, role));
+    return REQUIRED_ROLES.filter((role) => {
+      const current = assigned(team, role);
+      return !current || !stillTicked(persons.get(current.personId), current);
+    });
   }
 
   /** Whether the held person can go onto this post; a held post keeps its person. */

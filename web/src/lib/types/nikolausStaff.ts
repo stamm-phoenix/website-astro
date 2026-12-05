@@ -144,6 +144,8 @@ export interface StaffNikolausHelper {
 
 export interface StaffNikolausHelfendeData {
   persons: StaffNikolausHelper[];
+  /** IDs of the persons who hold a post in the saved Einteilung; they cannot be deleted. */
+  assigned: string[];
   /** All tags in use, for suggestions. */
   tags: string[];
   days: { date: string; teams: string[] }[];

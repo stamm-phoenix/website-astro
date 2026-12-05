@@ -25,12 +25,17 @@
     $props();
 
   const total = $derived(einsaetze?.total ?? 0);
+  /** The person holds a post they took away the tick for, e.g. after falling ill. */
+  const withdrawn = $derived(activeRole !== undefined && !roles.includes(activeRole));
+  const withdrawnText = $derived(
+    roles.length === 0 ? 'Kann an dem Tag nicht mehr' : `Haken für ${activeRole} entfernt`
+  );
   function roleText(role: HelperRole): string {
     const count = einsaetze?.byRole[role] ?? 0;
     return count > 0 ? `${role} ${count}x` : role;
   }
   const label = $derived(
-    `${name} (${roles.map(roleText).join(', ')}), insgesamt ${total}x im Einsatz`
+    `${name} (${roles.map(roleText).join(', ')}), insgesamt ${total}x im Einsatz${withdrawn ? `. ${withdrawnText}` : ''}`
   );
 
   const locked = $derived(pin?.fixed === true);
@@ -58,11 +63,20 @@
       </span>
     {/each}
   </span>
+  {#if withdrawn}
+    <span class="text-xs font-semibold text-danger" aria-hidden="true">
+      ⚠ {withdrawnText}
+    </span>
+  {/if}
 {/snippet}
 
 <div class="relative">
   {#if locked}
-    <div class="{tileClass} border-accent-500" role="group" aria-label={label}>
+    <div
+      class="{tileClass} {withdrawn ? 'border-danger' : 'border-accent-500'}"
+      role="group"
+      aria-label={label}
+    >
       {@render content()}
     </div>
   {:else}
@@ -72,7 +86,9 @@
       data-einteilung-tile
       class="{tileClass} cursor-grab active:cursor-grabbing {selected
         ? 'border-accent-500 ring-2 ring-accent-500'
-        : 'border-neutral-300 hover:border-brand-900'}"
+        : withdrawn
+          ? 'border-danger'
+          : 'border-neutral-300 hover:border-brand-900'}"
       aria-pressed={selected}
       aria-label={label}
       onclick={onpick}

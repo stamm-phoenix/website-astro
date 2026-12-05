@@ -5,6 +5,7 @@ import {
   VersionConflictError,
   getDb,
   inTransaction,
+  lockResource,
   parseId,
   parseStringList,
   toDateString,
@@ -14,6 +15,7 @@ import {
 import type { Db } from './db';
 import type { HelperRole } from './nikolaus-einteilung';
 import { HELPER_ROLES } from './nikolaus-einteilung';
+import { EINTEILUNG_LOCK } from './nikolaus-settings';
 import type { HelperInput } from './validation/nikolaus-helfende';
 
 /** A helper of the Nikolausdienst. */
@@ -174,19 +176,47 @@ export async function updateHelper(id: string, input: HelperInput, etag?: string
   });
 }
 
-/** Deletes a helper; availability and Einteilung go with them. */
+/** The helper holds a post in the saved Einteilung and is therefore kept. */
+export class HelperAssignedError extends Error {
+  constructor() {
+    super(
+      'Die Person ist schon eingeteilt und wurde nicht gelöscht. Wenn sie nicht kann, nimm ihr alle Haken raus und teil in der Einteilung jemand anderen ein.'
+    );
+    this.name = 'HelperAssignedError';
+  }
+}
+
+/**
+ * Deletes a helper with their availability. Who holds a post in the saved Einteilung is kept
+ * (`HelperAssignedError`): a person who cannot come loses their ticks instead, so the
+ * Einteilung can show the posts that fell away.
+ */
 export async function deleteHelper(id: string, etag?: string): Promise<void> {
   const numericId = parseId(id);
   if (numericId === undefined) throw new RecordNotFoundError();
-  const db = getDb();
-  let query = db.deleteFrom('nikolaus.helper').where('id', '=', numericId);
-  if (etag !== undefined) query = query.where('version', '=', requireRowversion(etag));
-  const result = await query.executeTakeFirst();
-  if (Number(result.numDeletedRows) > 0) return;
-  const exists = await db
-    .selectFrom('nikolaus.helper')
-    .select('id')
-    .where('id', '=', numericId)
-    .executeTakeFirst();
-  throw exists ? new VersionConflictError() : new RecordNotFoundError();
+  const expected = etag === undefined ? undefined : requireRowversion(etag);
+  await inTransaction(async (trx) => {
+    // The lock of saving the Einteilung: no post is added while the helper is deleted
+    await lockResource(trx, EINTEILUNG_LOCK);
+    const helper = await trx
+      .selectFrom('nikolaus.helper')
+      .select('version')
+      .where('id', '=', numericId)
+      .executeTakeFirst();
+    if (!helper) throw new RecordNotFoundError();
+    if (expected && !helper.version.equals(expected)) throw new VersionConflictError();
+    const post = await trx
+      .selectFrom('nikolaus.assignment')
+      .select('helper_id')
+      .where('helper_id', '=', numericId)
+      .executeTakeFirst();
+    if (post) throw new HelperAssignedError();
+    await trx.deleteFrom('nikolaus.helper').where('id', '=', numericId).execute();
+  });
+}
+
+/** IDs of the helpers who hold a post in the saved Einteilung. */
+export async function getAssignedHelperIds(db: Db = getDb()): Promise<string[]> {
+  const rows = await db.selectFrom('nikolaus.assignment').select('helper_id').distinct().execute();
+  return rows.map((row) => String(row.helper_id)).sort();
 }

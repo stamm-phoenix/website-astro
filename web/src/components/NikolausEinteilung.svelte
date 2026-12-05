@@ -3,7 +3,7 @@
   import EinteilungBoard from './nikolaus/EinteilungBoard.svelte';
   import { createPlanEditor } from '../lib/planEditor.svelte';
   import { untrack } from 'svelte';
-  import { errorMessage, saveFile, sendApi } from '../lib/api';
+  import { errorMessage, sendApi } from '../lib/api';
   import { confirmAction } from '../lib/confirm';
   import ActionButton from './ui/ActionButton.svelte';
 
@@ -30,6 +30,12 @@
   } from '../lib/types/nikolausStaff';
   import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
   import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
+  import EinteilungAbgemeldet from './nikolaus/EinteilungAbgemeldet.svelte';
+  import {
+    abgemeldeteKuechenPosten,
+    abgemeldeteTeamPosten,
+    gueltigePosten,
+  } from '../lib/nikolausEinteilungAbgemeldet';
   import { strandedAhead, strandedRows } from '../lib/nikolausEinteilungTeams';
   import { todayIso } from '../lib/format';
   import { teamsText } from '../lib/nikolausTeamzahl';
@@ -49,11 +55,7 @@
     fetchEinteilung,
   } from '../lib/nikolausHelfendeStore.svelte';
   import StatusNotice from './pflege/StatusNotice.svelte';
-  import {
-    buildEinteilungBild,
-    renderEinteilungBild,
-    shareOrSaveImage,
-  } from '../lib/nikolausEinteilungBild';
+  import { exportEinteilungFile } from '../lib/nikolausEinteilungExport';
 
   interface Props {
     data: StaffNikolausEinteilungData;
@@ -126,7 +128,18 @@
   );
   const personById = $derived(new Map(problem.persons.map((p) => [p.id, p])));
   const result = $derived(applyParked(completeEinteilung(problem, teamAssignments), parked));
-  const ready = $derived(readyTeams(problem.days, teamAssignments));
+  // A post whose person took away the tick does not count for setting off
+  const ready = $derived(readyTeams(problem.days, gueltigePosten(teamAssignments, personById)));
+
+  /** Posts whose person took away the tick: team posts stay until changed, the kitchen ones until saved. */
+  const abgemeldet = $derived([
+    ...abgemeldeteTeamPosten(teamAssignments, personById),
+    ...abgemeldeteKuechenPosten(
+      data.rows,
+      personById,
+      data.days.map((day) => day.date)
+    ),
+  ]);
 
   /** Posts per person over all days, the kitchen included. */
   const einsaetze = $derived(countEinsaetze(result.assignments));
@@ -175,11 +188,16 @@
         // Posts of removed teams are dropped; saving makes that the Einteilung. That counts for
         // days still shown (also past ones) and for those ahead; last season needs no save.
         const offered = new Set(current.days.map((day) => day.date));
-        dirty = strandedToTell.length > 0 || stranded.some((row) => offered.has(row.date));
+        const freed = strandedToTell.length > 0 || stranded.some((row) => offered.has(row.date));
+        // Who took away the tick for the kitchen is out of it; saving makes that the Einteilung
+        const outOfKitchen = abgemeldet.some((post) => post.team === KITCHEN);
+        dirty = freed || outOfKitchen;
         addToTell(strandedToTell);
         if (dirty) {
           editor.state.notice = {
-            text: 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.',
+            text: freed
+              ? 'Leute aus weggefallenen Teams sind wieder frei – noch nicht gespeichert.'
+              : 'Wer den Haken für die Küche entfernt hat, ist nicht mehr in der Küche – noch nicht gespeichert.',
             kind: 'warning',
           };
         }
@@ -339,34 +357,13 @@
     }
     exporting = kind;
     try {
-      const now = new Date();
-      const stand = now.toLocaleString('de-DE', {
-        day: 'numeric',
-        month: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
+      const done = await exportEinteilungFile(kind, {
+        days: plannedDays,
+        assignments: result.assignments,
+        name,
+        teamColor: (team) => teamColor.get(team) ?? '#5f6b7a',
+        draft: dirty,
       });
-      const bild = {
-        title: 'Nikolaus-Einteilung',
-        subtitle: `Stand ${stand} Uhr${dirty ? ' · Entwurf, nicht gespeichert' : ''}`,
-        days: buildEinteilungBild(
-          plannedDays,
-          result.assignments,
-          name,
-          (team) => teamColor.get(team) ?? '#5f6b7a',
-          formatShortDate
-        ),
-      };
-      const fileName = `nikolaus-einteilung-${now.toLocaleDateString('sv-SE')}`;
-      let done = true;
-      if (kind === 'pdf') {
-        const { downloadEinteilungPdf } = await import('../lib/nikolausEinteilungPdf');
-        await downloadEinteilungPdf(bild, `${fileName}.pdf`);
-      } else {
-        const blob = await renderEinteilungBild(bild);
-        done = await shareOrSaveImage(blob, `${fileName}.png`, saveFile);
-      }
       if (done) {
         editor.state.notice = dirty
           ? {
@@ -437,6 +434,8 @@
   <StatusNotice message={editor.state.notice?.text ?? null} kind={editor.state.notice?.kind} />
 
   <EinteilungWeggefallen rows={einteilungToTell.rows} {name} />
+
+  <EinteilungAbgemeldet posts={abgemeldet} {name} />
 
   {#if data.persons.length === 0}
     <p class="surface p-6 text-sm text-neutral-800">Noch keine Helfenden eingetragen.</p>
