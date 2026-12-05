@@ -10,8 +10,9 @@ import { deleteNikolausState, mutateNikolausState, readNikolausState } from './n
  * because a name may name people. Stored as one document in `nikolaus.state`.
  */
 
-/** Team names per day: date → team letter → name. */
-export type TeamNames = Record<string, Record<string, string>>;
+import type { TeamNames } from './nikolaus-team-names-model';
+
+export type { TeamNames };
 
 const KEY = 'team-names';
 

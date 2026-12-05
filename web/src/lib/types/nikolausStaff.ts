@@ -1,5 +1,6 @@
 /** Nikolausdienst in the Leitendenbereich: Dispo, Fahrt, helpers and Einteilung. */
 import type { DayLock } from '../../../../api/lib/nikolaus-day-lock-model';
+import type { TeamNames } from '../../../../api/lib/nikolaus-team-names-model';
 import type { EinteilungDay, HelperRole as NikolausHelperRole } from '../nikolausEinteilung';
 import type { NikolausLocation, StaffNikolausBooking, StaffNikolausSlot } from './nikolaus';
 
@@ -211,5 +212,5 @@ export interface StaffNikolausEinteilungData {
   /** Locked days: everything is planned, their posts cannot change. */
   lockedDays?: string[];
   /** Optional names of the teams: date → team letter → name. */
-  teamNames?: Record<string, Record<string, string>>;
+  teamNames?: TeamNames;
 }

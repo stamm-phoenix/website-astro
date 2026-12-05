@@ -4,9 +4,7 @@
  */
 import { z } from 'zod';
 import { lenientObject, parseWith } from './zod';
-
-/** Longest name; it has to fit next to the letter on a phone. */
-export const TEAM_NAME_MAX = 30;
+import { TEAM_NAME_MAX } from '../nikolaus-team-names-model';
 
 const TEAM_INVALID = 'Dieses Team gibt es an diesem Tag nicht. Bitte lade die Seite neu.';
 const NAME_TOO_LONG = `Der Name darf höchstens ${TEAM_NAME_MAX} Zeichen haben.`;

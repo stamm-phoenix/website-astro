@@ -57,6 +57,7 @@
   import StatusNotice from './pflege/StatusNotice.svelte';
   import StatusLabel from './ui/StatusLabel.svelte';
   import { changedLockedDay, postsToSave } from '../lib/nikolausEinteilungSperre';
+  import { officialNames } from '../lib/nikolausTeamName';
   import { exportEinteilungFile, exportQuestion } from '../lib/nikolausEinteilungExport';
 
   interface Props {
@@ -215,6 +216,11 @@
 
   function teamOnly(assignments: EinteilungAssignment[]): EinteilungAssignment[] {
     return assignments.filter((a) => a.team !== KITCHEN);
+  }
+
+  /** The teams the Steuerung offers on a day; only they show and get a name. */
+  function officialTeams(date: string): string[] {
+    return data.days.find((day) => day.date === date)?.teams ?? [];
   }
 
   /** Days that are planned and locked: their posts stay exactly as saved. */
@@ -392,7 +398,7 @@
         assignments: result.assignments,
         name,
         teamColor: (team) => teamColor.get(team) ?? '#5f6b7a',
-        teamLabel: (date, team) => data.teamNames?.[date]?.[team],
+        teamLabel: (date, team) => officialNames(data.teamNames?.[date], officialTeams(date))[team],
         draft: dirty,
       });
       if (done) {
@@ -528,8 +534,8 @@
           {teamColor}
           onchange={setAssignments}
           ontogglefixed={toggleFixed}
-          labels={data.teamNames?.[day.date]}
-          official={data.days.find((d) => d.date === day.date)?.teams ?? []}
+          labels={officialNames(data.teamNames?.[day.date], officialTeams(day.date))}
+          official={officialTeams(day.date)}
           onrename={(names) => {
             // Only the names change; the Einteilung and a draft stay as they are
             keepDraft = true;
