@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 const entry: ChangelogEntry = {
-  id: '2026-12-05-01-nikolaus-angaben',
+  id: '2026-12-05-02-nikolaus-angaben',
   date: '2026-12-05',
   title: 'Nikolausdienst: Angaben einer Familie ändern',
   changes: [
