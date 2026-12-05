@@ -31,7 +31,11 @@ import {
   steuerungView,
 } from './mock-data/nikolaus';
 import type { NikolausSettings } from '../src/lib/nikolausConfig';
-import { getNikolausSlots, validateNikolausDetails } from '../src/lib/nikolausConfig';
+import {
+  getNikolausSlots,
+  getNikolausTeams,
+  validateNikolausDetails,
+} from '../src/lib/nikolausConfig';
 import {
   describeDetailChanges,
   isVisitDayOver,
@@ -305,6 +309,10 @@ route('PUT', '/api/intern/pflege/nikolaus-teamname', (req) => {
   const date = readDay(req);
   if (!date) return notFound();
   const team = str(req.json?.team);
+  if (!getNikolausTeams(date, MOCK_NIKOLAUS_SETTINGS).some((t) => t.name === team)) {
+    const message = 'Dieses Team gibt es an diesem Tag nicht. Bitte lade die Seite neu.';
+    return error(400, 'INVALID', message, { team: message });
+  }
   const name = str(req.json?.name).trim();
   if (name.length > 30) {
     return error(400, 'INVALID', 'Der Name darf höchstens 30 Zeichen haben.', {
