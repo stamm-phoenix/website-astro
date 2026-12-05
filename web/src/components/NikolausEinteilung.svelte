@@ -171,7 +171,13 @@
       }
       editor.state.conflict = false;
       if (current.rows.length === 0 && current.persons.length > 0) {
-        teamAssignments = teamOnly(solveEinteilung(problem).assignments);
+        // Locked days are planned already; the server keeps their posts anyway
+        teamAssignments = teamOnly(
+          solveEinteilung({
+            ...problem,
+            plannedDates: problem.days.map((d) => d.date).filter((date) => !lockedDays.has(date)),
+          }).assignments
+        );
         parked = {};
         dirty = true;
         editor.state.notice = {

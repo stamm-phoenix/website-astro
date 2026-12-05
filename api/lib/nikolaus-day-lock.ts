@@ -84,17 +84,6 @@ export async function assertLockedDaysUnchanged(
   if (hit) throw new DayLockedError(hit);
 }
 
-/** Groups items by day and serializes each group in a stable order, for comparing days. */
-export function byDay<T>(items: T[], date: (item: T) => string, key: (item: T) => string) {
-  const days = new Map<string, string[]>();
-  for (const item of items) {
-    const list = days.get(date(item)) ?? [];
-    list.push(key(item));
-    days.set(date(item), list);
-  }
-  return new Map([...days].map(([day, keys]) => [day, keys.sort().join('|')]));
-}
-
 /**
  * Locks or unlocks a day. Runs under the locks of the bookings, the Einteilung and the day's
  * Dispo (in the order of the Steuerung), so a change that started before cannot slip past it.
