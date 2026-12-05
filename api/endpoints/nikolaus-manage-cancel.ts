@@ -1,6 +1,8 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { cancelBooking, getBooking, isBeforeChangeDeadline } from '../lib/nikolaus-bookings';
+import { DayLockedError, getDayLock } from '../lib/nikolaus-day-lock';
 import {
+  dayPlanned,
   deadlinePassed,
   bookingResponse,
   withBookingConflictHandling,
@@ -23,8 +25,16 @@ async function handleCancelNikolausBooking(request: HttpRequest): Promise<HttpRe
   if (!isBeforeChangeDeadline(booking, config)) {
     return deadlinePassed(config);
   }
+  // A locked day is planned: changes go through the team
+  if (await getDayLock(booking.slotKey.slice(0, 10))) return dayPlanned();
 
-  await cancelBooking(booking);
+  try {
+    await cancelBooking(booking);
+  } catch (error: unknown) {
+    // Locked in the meantime
+    if (error instanceof DayLockedError) return dayPlanned();
+    throw error;
+  }
   return bookingResponse(
     (await getBooking(booking.id)) ?? { ...booking, status: 'Storniert' },
     config

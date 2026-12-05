@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import type { TestContext } from 'node:test';
+import { HttpRequest, InvocationContext } from '@azure/functions';
+import { CancelNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-cancel';
+import { UpdateNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-update';
+import { setupSharedState } from './fixtures/shared-state';
 import {
   getDispoRows,
   getDispoVersion,
@@ -27,7 +32,7 @@ import {
 } from '../lib/nikolaus-einteilung-list';
 import { deleteHelper, getHelper, updateHelper } from '../lib/nikolaus-helfende-list';
 import { dbTest } from './fixtures/database';
-import { insertBooking, insertHelper } from './fixtures/nikolaus-data';
+import { FAMILY, insertBooking, insertHelper } from './fixtures/nikolaus-data';
 import { TEST_SETTINGS } from './fixtures/nikolaus-settings';
 
 const DATE = '2026-12-05';
@@ -139,4 +144,40 @@ dbTest('the locks of all days are deleted together', async () => {
   assert.equal(await deleteDayLocks(), 2);
   assert.equal(await getDayLock(DATE), null);
   assert.equal(await deleteDayLocks(), 0);
+});
+
+function manage(body: unknown): HttpRequest {
+  return new HttpRequest({
+    method: 'POST',
+    url: 'http://localhost/api/nikolaus/manage/test',
+    body: { string: JSON.stringify(body) },
+  });
+}
+
+function context(t: TestContext): InvocationContext {
+  const result = new InvocationContext();
+  t.mock.method(result, 'log', () => undefined);
+  t.mock.method(result, 'error', () => undefined);
+  return result;
+}
+
+dbTest('families cannot cancel or change a booking of a locked day online', async (t) => {
+  setupSharedState(t);
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  const [slot] = getNikolausSlots(TEST_SETTINGS);
+  const { booking, token } = await insertBooking(slot.key);
+  await setDayLock(DATE, true, 'Nico');
+
+  for (const [handler, body] of [
+    [CancelNikolausBookingEndpoint, { token, etag: booking.etag }],
+    [
+      UpdateNikolausBookingEndpoint,
+      { ...FAMILY, email: 'neu@example.test', token, etag: booking.etag },
+    ],
+  ] as const) {
+    const response = await handler(manage(body), context(t));
+    assert.equal(response.status, 403);
+    assert.match(String((response.jsonBody as { message: string }).message), /fertig geplant/);
+  }
+  assert.equal((await getBooking(booking.id))?.status, booking.status);
 });

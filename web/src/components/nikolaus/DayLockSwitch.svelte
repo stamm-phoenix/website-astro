@@ -22,6 +22,8 @@
   let { date, lock, dirty, onchange }: Props = $props();
 
   let busy = $state(false);
+  /** What the switch shows: the saved state, except while a change is asked for or sent. */
+  let checked = $derived(!!lock);
   let notice = $state<Notice | null>(null);
 
   const lockedAt = $derived.by(() => {
@@ -37,6 +39,7 @@
 
   async function toggle(locked: boolean): Promise<void> {
     if (busy || locked === !!lock) return;
+    checked = locked;
     const day = formatShortDate(date);
     const confirmed = await confirmAction(
       locked
@@ -58,7 +61,10 @@
             tone: 'neutral',
           }
     );
-    if (!confirmed) return;
+    if (!confirmed) {
+      checked = !!lock;
+      return;
+    }
     busy = true;
     notice = null;
     try {
@@ -67,9 +73,12 @@
         `/intern/pflege/nikolaus-dispo/sperre?date=${encodeURIComponent(date)}`,
         { locked }
       );
+      checked = !!saved.lock;
       onchange(saved.lock);
       notice = { text: saved.lock ? 'Tag gesperrt.' : 'Tag entsperrt.', kind: 'success' };
     } catch (error) {
+      // Shows the saved state again
+      checked = !!lock;
       notice = {
         text: errorMessage(
           error,
@@ -89,7 +98,7 @@
   <div class="flex flex-wrap items-center gap-x-3">
     <Schalter
       label="Tag gesperrt"
-      bind:checked={() => !!lock, (value) => void toggle(value)}
+      bind:checked={() => checked, (value) => void toggle(value)}
       disabled={busy}
     />
     <InfoHint

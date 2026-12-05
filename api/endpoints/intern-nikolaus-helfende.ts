@@ -36,7 +36,7 @@ import { validateEinteilungSave } from '../lib/validation/nikolaus-einteilung';
 import { NOT_FOUND, CONFLICT, NO_CONTENT, ok, readEtag, readIfMatch } from '../lib/pflege-api';
 import { NO_STORE_HEADERS, errorResponse, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
-import { assertDayUnlocked } from '../lib/nikolaus-day-lock';
+import { getLockedDays } from '../lib/nikolaus-day-lock';
 
 function configuredDates(config: NikolausConfig): string[] {
   return [...config.days].map((day) => day.date).sort();
@@ -134,12 +134,18 @@ export async function GetInternNikolausEinteilungEndpoint(
   request: HttpRequest
 ): Promise<HttpResponseInit> {
   const access = await readAsNikolausStaff(request, () =>
-    Promise.all([getHelpers(), getAllBookings(), getEinteilungRows(), getAllDispoRows()])
+    Promise.all([
+      getHelpers(),
+      getAllBookings(),
+      getEinteilungRows(),
+      getAllDispoRows(),
+      getLockedDays(),
+    ])
   );
   if (isNikolausStaffError(access)) return access;
   const {
     config,
-    data: [helpers, bookings, rows, dispoRows],
+    data: [helpers, bookings, rows, dispoRows, locked],
   } = access;
 
   return {
@@ -150,6 +156,8 @@ export async function GetInternNikolausEinteilungEndpoint(
       days: getEinteilungDays(bookings, dispoRows, config),
       rows: rows.map(toClientRow),
       version: getEinteilungVersion(rows),
+      // Days planned and locked: their posts stay as they are
+      lockedDays: [...locked].sort(),
     },
   };
 }
@@ -210,9 +218,7 @@ export const NikolausBookingTags = staffHandler(
     if (!etag || etag === '*' || etag !== booking.etag) {
       return CONFLICT;
     }
-    // The tags decide which team may visit the family
-    await assertDayUnlocked(booking.slotKey.slice(0, 10));
-    await setBookingTags(id, tags, etag);
+    await setBookingTags(id, tags, etag, booking.slotKey.slice(0, 10));
     const saved = await getBooking(id);
     if (!saved) return CONFLICT;
     return ok({ booking: toStaffBooking(saved, new Date()) });

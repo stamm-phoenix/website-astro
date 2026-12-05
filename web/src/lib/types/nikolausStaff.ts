@@ -200,4 +200,6 @@ export interface StaffNikolausEinteilungData {
   days: EinteilungDay[];
   rows: StaffNikolausEinteilungRow[];
   version: string;
+  /** Locked days: everything is planned, their posts cannot change. */
+  lockedDays?: string[];
 }

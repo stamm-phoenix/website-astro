@@ -160,7 +160,8 @@ export async function updateHelperStufen(
 
 export async function createHelper(input: HelperInput): Promise<string> {
   return inTransaction(async (trx) => {
-    // The helpers of a locked day are fixed
+    // The helpers of a locked day are fixed; locking a day takes this lock too
+    await lockResource(trx, EINTEILUNG_LOCK);
     await assertLockedDaysUnchanged(trx, new Map(), ticksByDay(input.availability));
     const { id } = await trx
       .insertInto('nikolaus.helper')
@@ -178,7 +179,8 @@ export async function updateHelper(id: string, input: HelperInput, etag?: string
   const numericId = parseId(id);
   if (numericId === undefined) throw new RecordNotFoundError();
   await inTransaction(async (trx) => {
-    // The ticks of a locked day stay as they are
+    // The ticks of a locked day stay as they are; locking a day takes this lock too
+    await lockResource(trx, EINTEILUNG_LOCK);
     const before = (await loadAvailability(trx, numericId)).get(numericId);
     await assertLockedDaysUnchanged(trx, ticksByDay(before), ticksByDay(input.availability));
     await updateRow(trx, numericId, etag, toColumns(input));

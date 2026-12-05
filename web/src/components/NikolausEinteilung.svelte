@@ -209,15 +209,22 @@
     return assignments.filter((a) => a.team !== KITCHEN);
   }
 
+  /** Days that are planned and locked: their posts stay exactly as saved. */
+  const lockedDays = $derived(new Set(data.lockedDays ?? []));
+
   function recalculate(): void {
+    const locked = teamAssignments.filter((a) => lockedDays.has(a.date));
     // A pin does not keep a post whose person took away the tick: it is filled again
     const fixed = gueltigePosten(
-      teamAssignments.filter((a) => a.fixed),
+      teamAssignments.filter((a) => a.fixed && !lockedDays.has(a.date)),
       personById
     );
-    teamAssignments = teamOnly(
-      solveEinteilung({ ...withoutParked(problem, parked), fixed }).assignments
-    );
+    const solved = solveEinteilung({
+      ...withoutParked(problem, parked),
+      fixed: [...fixed, ...locked],
+      plannedDates: problem.days.map((day) => day.date).filter((date) => !lockedDays.has(date)),
+    }).assignments;
+    teamAssignments = [...locked, ...teamOnly(solved).filter((a) => !lockedDays.has(a.date))];
     dirty = true;
     editor.state.notice = { text: 'Neu berechnet – noch nicht gespeichert.', kind: 'warning' };
   }
@@ -230,6 +237,13 @@
   function tryTeams(date: string, count: number): void {
     // A running save replaces the draft with the saved rows when it returns
     if (editor.state.saving || applying !== null) return;
+    if (lockedDays.has(date)) {
+      editor.state.notice = {
+        text: `Der ${formatShortDate(date)} ist gesperrt, weil er fertig geplant ist. Entsperre ihn in der Dispo, wenn du doch noch etwas ändern musst.`,
+        kind: 'error',
+      };
+      return;
+    }
     const official = data.days.find((day) => day.date === date)?.teams.length ?? count;
     const rest = withoutTrial(date);
     trial = count === official ? rest : { ...rest, [date]: count };

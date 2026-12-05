@@ -43,10 +43,11 @@ export async function updateBookingDetails(
   if (id === undefined) throw new RecordNotFoundError();
 
   return inTransaction(async (trx) => {
-    // The address and the number of children shape the route of the day
+    // The address and the number of children shape the route of the day. Under the lock of the
+    // bookings, which locking a day takes too
+    await lockResource(trx, CAPACITY_LOCK);
     await assertDayUnlocked(booking.slotKey.slice(0, 10), trx);
     if (normalizeEmail(details.email) !== normalizeEmail(booking.email)) {
-      await lockResource(trx, CAPACITY_LOCK);
       if (await activeByEmail(trx, details.email, now, { id })) {
         throw new BookingEmailExistsError();
       }
