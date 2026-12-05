@@ -369,3 +369,22 @@ test('the notice of the family’s own change keeps its wording', async (t) => {
   assert.match(sent[0].html, /bei Ihrem Nikolaus-Termin wurde die E-Mail-Adresse auf/);
   assert.match(sent[0].html, /Falls Sie diese Änderung nicht vorgenommen haben/);
 });
+
+test('the team can change the details within the families’ change deadline', async (t) => {
+  const { sent, update, booking } = setup(t);
+  // Three hours before the visit on 5 December, long after the 24-hour deadline for families
+  t.mock.timers.setTime(new Date('2026-12-05T14:00:00+01:00').getTime());
+  assert.equal(SLOT.key, '2026-12-05T17:00');
+  const response = await call(t, booking.id, { etag: booking.etag, details: MOVED });
+  assert.equal(response.status, 200);
+  assert.equal(update.mock.callCount(), 1);
+  assert.equal(sent.length, 1);
+  // The family still learns the new address on the visit day itself
+  const sameDay = new Date('2026-12-05T20:30:00+01:00').getTime();
+  t.mock.timers.setTime(sameDay);
+  const late = await call(t, booking.id, {
+    etag: booking.etag,
+    details: { ...MOVED, addressNotes: 'Hinterhaus' },
+  });
+  assert.equal(late.status, 200);
+});
