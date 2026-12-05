@@ -3,8 +3,9 @@
  * each team's route.
  *
  * Shared between the API and the web frontend (imported via `web/src/lib/nikolausDispo.ts`),
- * so it must stay free of Node/browser specific APIs and import only modules like that. The frontend uses it to
- * re-evaluate routes after manual changes and to recalculate without a round trip.
+ * so it must stay free of Node/browser specific APIs; it imports only its route module. The
+ * frontend uses it to re-evaluate routes after manual changes and to recalculate without a
+ * round trip.
  *
  * The families book a fixed slot, so the order of the visits is mostly given by time. What
  * is left to decide is which team takes which visit. Every route is simulated (drive, wait
@@ -141,6 +142,7 @@ export function minutesToTime(total: number): string {
 function indexStops(problem: DispoProblem): Map<string, number> {
   return new Map(problem.stops.map((stop, i) => [stop.id, i]));
 }
+
 /** Deterministic pseudo random numbers (mulberry32), so every run gives the same plan. */
 function createRandom(seed: number): () => number {
   let state = seed >>> 0;

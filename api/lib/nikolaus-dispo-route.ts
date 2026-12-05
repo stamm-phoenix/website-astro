@@ -12,16 +12,38 @@ const COST_LATE_AFTER_SLOT = 25;
 /** Cost per minute of driving (including the way back to the base). */
 const COST_DRIVING = 1;
 /**
- * Cost per squared minute of work of a team (driving and visiting, not waiting). Squaring makes
- * the same minute cost more in a busy team than in a quiet one, so the search spreads the
- * evening fairly when that costs little driving or delay: at a gap of 100 minutes between two
- * teams, moving one minute of work is worth about one minute of extra driving.
+ * Cost per squared minute a team works (drives and visits, not waits) beyond its fair share of
+ * the evening. Squaring makes a minute cost more the further a team is above its share, so the
+ * search spreads the evening when that costs little driving or delay: a minute of work moved
+ * from 50 minutes above the share to below it is worth about half a minute of driving (with
+ * COST_WORKLOAD = 0.005). A team at or below its share pays nothing, so for it driving and
+ * punctuality weigh as before.
  */
 const COST_WORKLOAD = 0.005;
 
-/** Cost of a team's total work in minutes. */
-function workloadCost(work: number): number {
-  return COST_WORKLOAD * work * work;
+/** Cost of a team's total work in minutes, beyond its fair share. */
+function workloadCost(work: number, fairShare: number): number {
+  const excess = work - fairShare;
+  return excess > 0 ? COST_WORKLOAD * excess * excess : 0;
+}
+
+/**
+ * Fair share of work per team: all visit durations plus, as an estimate of the driving, the
+ * shortest way to each stop and the shortest way back for every team, split evenly.
+ */
+function fairShare(problem: DispoProblem): number {
+  const { stops, travel, teams } = problem;
+  if (teams.length === 0 || stops.length === 0) return 0;
+  let total = 0;
+  stops.forEach((stop, i) => {
+    let nearest = Infinity;
+    for (let from = 0; from <= stops.length; from++) {
+      if (from !== i + 1) nearest = Math.min(nearest, travel[from][i + 1]);
+    }
+    total += stop.duration + nearest;
+  });
+  const back = Math.min(...stops.map((_, i) => travel[i + 1][0]));
+  return total / teams.length + back;
 }
 
 /** Order of two check-offs: by the exact time if both have it, else by the minute. */
@@ -46,6 +68,8 @@ export interface TeamStart {
   driveMinutes: number;
   /** Minutes of driving and visiting so far. */
   work: number;
+  /** Minutes of work the team would have with the evening split evenly. */
+  fairShare: number;
 }
 
 export interface Live {
@@ -67,6 +91,7 @@ export function live(problem: DispoProblem): Live {
   };
   const isDone = stops.map((_, index) => doneOf(index) !== undefined);
 
+  const share = fairShare(problem);
   const starts = problem.teams.map((team): TeamStart => {
     const done = stops
       .map((_, index) => index)
@@ -103,7 +128,7 @@ export function live(problem: DispoProblem): Live {
       time = start + stop.duration;
       position = index + 1;
     }
-    return { done, planned, position, time, departure, driveMinutes, work };
+    return { done, planned, position, time, departure, driveMinutes, work, fairShare: share };
   });
 
   const result = { starts, isDone };
@@ -164,7 +189,7 @@ export function simulate(
     driveTotal += back;
     cost += back * COST_DRIVING;
     returnTime = time + back;
-    cost += workloadCost(work + back);
+    cost += workloadCost(work + back, start.fairShare);
   }
 
   return {
@@ -219,7 +244,7 @@ export function routeCost(
   if (insert >= 0 && at >= reduced) visit(insert);
   if (visited > 0) {
     const back = travel[position][0];
-    cost += back * COST_DRIVING + workloadCost(work + back);
+    cost += back * COST_DRIVING + workloadCost(work + back, start.fairShare);
   }
   return cost;
 }

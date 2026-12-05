@@ -39,6 +39,7 @@ test('visits that cost the same driving in every team are spread evenly', () => 
   assert.equal(work(problem, result, 'A'), work(problem, result, 'B'));
 });
 
+// Guards the weight: it passes without the workload too, but fails if the weight gets too high
 test('the workload does not send a team across the area for a small gain', () => {
   // Visit 1 is far from all others: the team going there drives home instead of across
   const problem: DispoProblem = {
@@ -56,4 +57,32 @@ test('the workload does not send a team across the area for a small gain', () =>
   const result = solveDispo(problem);
   const far = Object.values(result).find((ids) => ids.includes('1'));
   assert.deepEqual(far, ['1']);
+});
+
+test('checked-off visits count as work of their team', () => {
+  // Team A has already done three long visits; the open one at 18:30 is a bit closer for A
+  const problem: DispoProblem = {
+    stops: [
+      { ...stop('1', 1020), duration: 40 },
+      { ...stop('2', 1065), duration: 40 },
+      { ...stop('3', 1110), duration: 40 },
+      stop('4', 1155),
+    ],
+    teams: ['A', 'B'],
+    travel: [
+      [0, 5, 5, 5, 4],
+      [5, 0, 1, 1, 2],
+      [5, 1, 0, 1, 2],
+      [5, 1, 1, 0, 1],
+      [4, 2, 2, 1, 0],
+    ],
+    done: {
+      '1': { team: 'A', leftAt: 1060 },
+      '2': { team: 'A', leftAt: 1105 },
+      '3': { team: 'A', leftAt: 1150 },
+    },
+  };
+  const result = solveDispo(problem);
+  assert.deepEqual(result.A, ['1', '2', '3']);
+  assert.deepEqual(result.B, ['4']);
 });
