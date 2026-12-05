@@ -5,7 +5,8 @@ import {
   type InvocationContext,
 } from '@azure/functions';
 import { confirmBooking, setBookingStatus } from '../lib/nikolaus-bookings';
-import { getDayLock } from '../lib/nikolaus-day-lock';
+import { DayLockedError, getDayLock } from '../lib/nikolaus-day-lock';
+
 import { sendBookingConfirmedMail } from '../lib/nikolaus-mails';
 import {
   bookingResponse,
@@ -17,6 +18,15 @@ import {
 import { errorResponse } from '../lib/response-utils';
 import { bookedSlot, dateToLocalParts } from '../lib/nikolaus-config';
 import { getSiteUrl } from '../lib/site-url';
+
+/** A locked day is planned and takes no more families. */
+function dayClosed(): HttpResponseInit {
+  return errorResponse(
+    409,
+    'BOOKING_CLOSED',
+    'Die Anmeldung für diesen Tag ist geschlossen. In dringenden Fällen schreiben Sie uns bitte an kontakt@stamm-phoenix.de.'
+  );
+}
 
 async function handleConfirmNikolausBooking(
   request: HttpRequest,
@@ -61,14 +71,15 @@ async function handleConfirmNikolausBooking(
   // family still confirms; the booking is then listed for the team to move after talking to it.
   const confirmedSlot = slot ?? bookedSlot(booking.slotKey, config);
   // A locked day is planned and takes no more families
-  if (await getDayLock(booking.slotKey.slice(0, 10))) {
-    return errorResponse(
-      409,
-      'BOOKING_CLOSED',
-      'Die Anmeldung für diesen Tag ist geschlossen. In dringenden Fällen schreiben Sie uns bitte an kontakt@stamm-phoenix.de.'
-    );
+  if (await getDayLock(booking.slotKey.slice(0, 10))) return dayClosed();
+  let confirmed;
+  try {
+    confirmed = await confirmBooking(booking);
+  } catch (error: unknown) {
+    // Locked in the meantime
+    if (error instanceof DayLockedError) return dayClosed();
+    throw error;
   }
-  const confirmed = await confirmBooking(booking);
 
   try {
     await sendBookingConfirmedMail({

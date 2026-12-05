@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
 import { CancelNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-cancel';
+import { ConfirmNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-confirm';
+import { NikolausDispoLock } from '../endpoints/intern-nikolaus-dispo';
+import * as geocoding from '../lib/geocoding';
+import { loadNikolausSettings, saveNikolausSettings } from '../lib/nikolaus-settings';
 import { UpdateNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-update';
 import { setupSharedState } from './fixtures/shared-state';
 import {
@@ -20,6 +24,8 @@ import {
 } from '../lib/nikolaus-day-lock';
 import {
   cancelBooking,
+  createBooking,
+  setBookingTags,
   getBooking,
   getSlotAvailability,
   rescheduleBooking,
@@ -121,9 +127,15 @@ dbTest('a locked day keeps its Einteilung and the ticks of its helpers', async (
   await setDayLock(DATE, true, 'Nico');
   const version = getEinteilungVersion(await getEinteilungRows());
 
-  await assert.rejects(saveEinteilung([post(anna), post(ben, DATE, 'B')], version), DayLockedError);
-  // Other days can still be planned
-  await saveEinteilung([post(anna), post(anna, OTHER_DATE)], version);
+  // The locked day keeps its saved posts, whatever the page sends; other days are planned
+  await saveEinteilung([post(ben, DATE, 'B'), post(anna, OTHER_DATE)], version);
+  assert.deepEqual(
+    (await getEinteilungRows()).map((row) => [row.date, row.personId, row.team]),
+    [
+      [DATE, anna, 'A'],
+      [OTHER_DATE, anna, 'A'],
+    ]
+  );
 
   const helper = (await getHelper(anna))!;
   await assert.rejects(
@@ -180,4 +192,72 @@ dbTest('families cannot cancel or change a booking of a locked day online', asyn
     assert.match(String((response.jsonBody as { message: string }).message), /fertig geplant/);
   }
   assert.equal((await getBooking(booking.id))?.status, booking.status);
+});
+
+dbTest('a locked day takes no new booking, confirmation or tags', async (t) => {
+  setupSharedState(t);
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  t.mock.method(geocoding, 'geocodeAddress', async () => ({ found: false }));
+  const [slot] = getNikolausSlots(TEST_SETTINGS);
+  const { booking: pending, token } = await insertBooking(slot.key, {
+    status: 'Ausstehend',
+    reserved_until: new Date('2026-12-01T14:00:00Z'),
+    confirmed_at: null,
+  });
+  await setDayLock(DATE, true, 'Nico');
+
+  assert.deepEqual(
+    await createBooking({ ...FAMILY, email: 'neu@example.test' }, slot, TEST_SETTINGS, NOW),
+    { ok: false, reason: 'DAY_LOCKED' }
+  );
+  const confirmed = await ConfirmNikolausBookingEndpoint(
+    manage({ token, etag: pending.etag }),
+    context(t)
+  );
+  assert.equal(confirmed.status, 409);
+  assert.equal((confirmed.jsonBody as { code: string }).code, 'BOOKING_CLOSED');
+  assert.equal((await getBooking(pending.id))?.status, 'Ausstehend');
+  await assert.rejects(setBookingTags(pending.id, ['Neu'], pending.etag, DATE), DayLockedError);
+});
+
+dbTest('the Steuerung keeps the times and teams of a locked day', async () => {
+  await setDayLock(DATE, true, 'Nico');
+  const stored = await loadNikolausSettings();
+  const days = stored.settings.days;
+  for (const changed of [
+    days.map((day) => (day.date === DATE ? { ...day, start: '18:00' } : day)),
+    days.map((day) => (day.date === DATE ? { ...day, teams: day.teams + 1 } : day)),
+    days.filter((day) => day.date !== DATE),
+  ]) {
+    await assert.rejects(
+      saveNikolausSettings({ ...stored.settings, days: changed }, stored.etag, 'test', NOW),
+      DayLockedError
+    );
+  }
+  // Other settings still change
+  await saveNikolausSettings({ ...stored.settings, maintenance: true }, stored.etag, 'test', NOW);
+});
+
+dbTest('locking a day needs a yes or no', async (t) => {
+  const request = (body: unknown) =>
+    new HttpRequest({
+      method: 'PUT',
+      url: `http://localhost/api/intern/pflege/nikolaus-dispo/sperre?date=${DATE}`,
+      headers: {
+        'x-ms-client-principal': Buffer.from(
+          JSON.stringify({
+            identityProvider: 'aad',
+            userId: 'staff-test',
+            userDetails: 'nico@example.test',
+            userRoles: ['authenticated', 'team_leitende'],
+          })
+        ).toString('base64'),
+      },
+      body: { string: JSON.stringify(body) },
+    });
+  assert.equal((await NikolausDispoLock(request({ locked: 'ja' }), context(t))).status, 400);
+  assert.equal(await getDayLock(DATE), null);
+  const locked = await NikolausDispoLock(request({ locked: true }), context(t));
+  assert.equal(locked.status, 200);
+  assert.equal((locked.jsonBody as { lock: { by: string } }).lock.by, 'Nico');
 });
