@@ -58,9 +58,26 @@
   style:border-top-color={color}
 >
   <div class="border-b border-neutral-200 py-3">
-    <h2 id="dispo-team-{route.team}" class="font-serif text-xl font-semibold text-brand-900">
-      Team {route.team}
-    </h2>
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h2 id="dispo-team-{route.team}" class="font-serif text-xl font-semibold text-brand-900">
+        Team {route.team}
+      </h2>
+      <!-- The route shows the saved Dispo, so it is offered once the plan is saved -->
+      {#if data.rows.length > 0 && route.stops.length > 0}
+        {#if dirty}
+          <span class="text-sm text-neutral-700">Route nach dem Speichern</span>
+        {:else}
+          <a
+            class="btn-secondary inline-flex min-h-11 items-center"
+            href="/leitendenbereich/nikolaus-fahrt?tag={encodeURIComponent(
+              date
+            )}&team={encodeURIComponent(route.team)}"
+          >
+            Route öffnen<span class="sr-only"> (Team {route.team})</span>
+          </a>
+        {/if}
+      {/if}
+    </div>
     <p class="text-sm text-neutral-700">
       {route.stops.length}
       {route.stops.length === 1 ? 'Termin' : 'Termine'} · {childrenCount} Kinder
@@ -118,16 +135,6 @@
             : ''}
         </a>
       {/each}
-      {#if !dirty && data.rows.length > 0}
-        <a
-          class="font-semibold text-link underline"
-          href="/leitendenbereich/nikolaus-fahrt?tag={encodeURIComponent(
-            date
-          )}&team={encodeURIComponent(route.team)}"
-        >
-          Ansicht für unterwegs
-        </a>
-      {/if}
     </p>
   {/if}
 </section>

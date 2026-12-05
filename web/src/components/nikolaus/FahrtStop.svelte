@@ -148,7 +148,7 @@
           {/if}
           <p>
             Danach {weiter.driveMinutes !== null ? `ca. ${weiter.driveMinutes} Min Fahrt` : 'Fahrt'}
-            {weiter.to.startsWith('Familie ') ? `zu ${weiter.to}` : `zurück zum ${weiter.to}`}
+            {weiter.family !== null ? `zu Familie ${weiter.family}` : `zurück (${weiter.base})`}
           </p>
         </div>
       {/if}

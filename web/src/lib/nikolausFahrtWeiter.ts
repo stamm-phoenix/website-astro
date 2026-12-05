@@ -3,8 +3,10 @@ import type { StaffNikolausFahrtStop } from './types/nikolausStaff';
 
 /** The way on from the current visit: where to, how long the drive and when to set off. */
 export interface FahrtWeiter {
-  /** „Familie Müller“ or the name of the base. */
-  to: string;
+  /** Name of the next family, `null` for the way back to the base. */
+  family: string | null;
+  /** Name of the base, for the way back. */
+  base: string;
   /** Driving minutes, `null` when unknown. */
   driveMinutes: number | null;
   /** `HH:MM` to be done by to reach the next visit at its planned time; only to a family. */
@@ -29,14 +31,17 @@ export function fahrtWeiter(
   if (!stop) return null;
   const drive = stop.driveToNextMinutes ?? null;
   const following = stops[index + 1];
-  if (!following) return { to: baseName, driveMinutes: drive, doneBy: null, late: false };
+  if (!following) {
+    return { family: null, base: baseName, driveMinutes: drive, doneBy: null, late: false };
+  }
   if (following.visited) return null;
   const doneBy =
     drive !== null && following.plannedArrival
       ? minutesToTime(timeToMinutes(following.plannedArrival) - drive)
       : null;
   return {
-    to: `Familie ${following.familyName}`,
+    family: following.familyName,
+    base: baseName,
     driveMinutes: drive,
     doneBy,
     late: doneBy !== null && now !== null && timeToMinutes(now) > timeToMinutes(doneBy),
