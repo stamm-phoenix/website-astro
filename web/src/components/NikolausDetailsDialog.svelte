@@ -112,17 +112,18 @@
       return;
     }
     if (uncertain && fresh.etag === current.etag) {
-      // Nothing was written
+      // Not written yet; a request past the time limit may still land on the server
       uncertain = false;
       error =
-        'Die Änderungen wurden nicht gespeichert. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“.';
+        'Bisher ist nichts gespeichert. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“. Kam die Änderung inzwischen doch an, wird nichts doppelt gespeichert.';
       return;
     }
     // Compared as the server stores them (trimmed), so a trailing space does not count
     const sent = validation.details;
-    if (uncertain && sent && describeDetailChanges(fresh, sent).length === 0) {
-      // The save without an answer was written after all; the mails may be missing. The dialog
-      // closes like after a save, and the list says what the leader still has to do.
+    if (sent && describeDetailChanges(fresh, sent).length === 0) {
+      // The current state already holds exactly this input: an earlier save without an answer
+      // was written after all, and the mails may be missing. The dialog closes like after a save,
+      // and the list says what the leader still has to do.
       uncertain = false;
       preparedFor = null;
       base = null;
