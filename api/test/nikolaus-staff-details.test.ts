@@ -358,7 +358,7 @@ test('the mail escapes the family’s input and names a removed slot by its key'
     senderName: 'Anna',
   });
   assert.equal(sent.length, 1);
-  assert.doesNotMatch(sent[0].html, /<script>|<b>Müller/);
+  assert.doesNotMatch(sent[0].html, /<script|<b>Müller/i);
   assert.match(sent[0].html, /&lt;b&gt;Müller&lt;\/b&gt;/);
   assert.match(sent[0].html, /Zeile 1<br \/>&lt;script&gt;/);
   assert.match(sent[0].html, /19:30 Uhr/);
