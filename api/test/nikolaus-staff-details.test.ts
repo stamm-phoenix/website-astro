@@ -19,6 +19,7 @@ import {
 import { sendEmailChangedNotice } from '../lib/nikolaus-mails';
 import { sendStaffDetailsChangedMail } from '../lib/nikolaus-staff-details-mail';
 import { validateNikolausDetails } from '../lib/nikolaus-validation';
+import { hashToken } from '../lib/nikolaus-token';
 import { setupSharedState } from './fixtures/shared-state';
 import { TEST_SETTINGS, mockNikolausSettings } from './fixtures/nikolaus-settings';
 import { FAMILY } from './fixtures/nikolaus-data';
@@ -102,9 +103,10 @@ function setup(t: TestContext, booking: NikolausBooking = stored()) {
   const update = t.mock.method(
     bookings,
     'updateBookingDetails',
-    async (current: NikolausBooking, details: typeof FAMILY) => ({
+    async (current: NikolausBooking, details: typeof FAMILY, _now?: Date, tokenHash?: string) => ({
       ...current,
       ...details,
+      tokenHash: tokenHash ?? current.tokenHash,
       etag: 'AAAAAAAAB9I=',
       changedAt: NOW,
     })
@@ -166,9 +168,11 @@ test('a change of the address is saved, located again and mailed to the family',
 
   // The whole validated details go to the update, with the version the leader saw
   assert.equal(update.mock.callCount(), 1);
-  const [current, details] = update.mock.calls[0].arguments;
+  const [current, details, , tokenHash] = update.mock.calls[0].arguments;
   assert.equal(current.etag, booking.etag);
   assert.deepEqual(details, MOVED);
+  // The family's link stays the same
+  assert.equal(tokenHash, undefined);
 
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, FAMILY.email);
@@ -182,8 +186,8 @@ test('a change of the address is saved, located again and mailed to the family',
   assert.doesNotMatch(sent[0].html, /Wölflinge/);
 });
 
-test('a new e-mail address gets the mail, the previous one a notice', async (t) => {
-  const { sent, booking } = setup(t);
+test('a new e-mail address gets the mail with a new link, the previous one a notice', async (t) => {
+  const { sent, update, booking } = setup(t);
   const response = await call(t, booking.id, {
     etag: booking.etag,
     details: { ...FAMILY, email: 'neu@example.test' },
@@ -194,9 +198,18 @@ test('a new e-mail address gets the mail, the previous one a notice', async (t) 
     sent.map((mail) => mail.to),
     ['neu@example.test', FAMILY.email]
   );
-  assert.match(sent[0].html, /bisherigen E-Mails an family@example\.test, er gilt weiter/);
+  // The old mailbox may be a stranger's: the booking gets a new link, sent only to the new address
+  const tokenHash = update.mock.calls[0].arguments[3];
+  assert.ok(tokenHash);
+  const link = /href="http:\/\/localhost\/nikolaus\/termin#token=([\w-]+)"/.exec(sent[0].html);
+  assert.ok(link, 'the mail carries the new link');
+  assert.equal(hashToken(link[1]), tokenHash);
+  assert.match(sent[0].html, /Links aus früheren E-Mails funktionieren nicht mehr/);
+  assert.doesNotMatch(sent[1].html, /token=/);
   assert.match(sent[1].html, /unser Team hat bei Ihrem Nikolaus-Termin die E-Mail-Adresse/);
-  assert.match(sent[1].html, /neu@example\.test/);
+  assert.match(sent[1].html, /der Link aus unseren bisherigen E-Mails funktioniert nicht mehr/);
+  // … and never learns the new address
+  assert.doesNotMatch(sent[1].html, /neu@example\.test/);
   assert.match(sent[1].html, /Falls das nicht mit Ihnen abgesprochen war/);
 });
 

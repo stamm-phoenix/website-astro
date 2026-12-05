@@ -21,6 +21,7 @@
   import TagInput from './pflege/TagInput.svelte';
   import { confirmAction } from '../lib/confirm';
   import { placeLink } from '../lib/nikolausMaps';
+  import { isVisitDayOver } from '../lib/nikolausStaffDetails';
   import { guardUnsavedChanges } from '../lib/unsavedChanges';
   import { fetchNikolausOverview, nikolausAdminStore } from '../lib/nikolausAdminStore.svelte';
 
@@ -214,7 +215,7 @@
         role="group"
         aria-label="Aktionen zu Familie {booking.familyName}"
       >
-        {#if onedit && isActiveBooking(booking)}
+        {#if onedit && isActiveBooking(booking) && !isVisitDayOver(booking.slotKey)}
           <ActionButton
             variant="secondary"
             type="button"
