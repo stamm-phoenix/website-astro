@@ -4,7 +4,7 @@ import type { NikolausBookingDetails } from './nikolausConfig';
 import type { NikolausDetailsForm } from './types/nikolaus';
 import type { NikolausDetailsResult } from './types/nikolausStaff';
 import type { Notice } from './status';
-import { addressChanged } from '../../../api/lib/nikolaus-details-model';
+import { addressChanged, emailChanged } from '../../../api/lib/nikolaus-details-model';
 import { dateToLocalParts } from './nikolausConfig';
 
 export {
@@ -119,7 +119,17 @@ export function detailsNotice(result: NikolausDetailsResult): Notice {
   const moved = addressChanged(result.previous, result.booking);
   const parts: string[] = [];
   let kind: Notice['kind'] = 'success';
-  if (result.mailSent) {
+  if (result.mailUnknown) {
+    kind = 'warning';
+    parts.push(
+      `Angaben von ${name} geändert. Ob die Familie die E-Mail bekommen hat, ist unklar, weil die Antwort nicht angekommen ist. Bitte informiere sie selbst.`
+    );
+    if (emailChanged(result.previous, result.booking)) {
+      parts.push(
+        'Hat sie keine E-Mail mit dem neuen Link bekommen, wende dich an admin@stamm-phoenix.de.'
+      );
+    }
+  } else if (result.mailSent) {
     parts.push(`Angaben von ${name} geändert, E-Mail gesendet.`);
   } else {
     kind = 'warning';
