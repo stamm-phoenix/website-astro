@@ -39,7 +39,8 @@ test('visits that cost the same driving in every team are spread evenly', () => 
   assert.equal(work(problem, result, 'A'), work(problem, result, 'B'));
 });
 
-// Guards the weight: it passes without the workload too, but fails if the weight gets too high
+// Guards the weight: it passes without the workload too, but fails from about four times the
+// current weight (0.02)
 test('the workload does not send a team across the area for a small gain', () => {
   // Visit 1 is far from all others: the team going there drives home instead of across
   const problem: DispoProblem = {
