@@ -2,6 +2,7 @@
   import StatusLabel from './ui/StatusLabel.svelte';
   import MessageText from './ui/MessageText.svelte';
   import ActionButton from './ui/ActionButton.svelte';
+  import Aktionsraster from './ui/Aktionsraster.svelte';
   import ModalDialog from './ui/ModalDialog.svelte';
   import InfoHint from './ui/InfoHint.svelte';
   import { untrack } from 'svelte';
@@ -32,6 +33,8 @@
     onmessage?: (booking: StaffNikolausBooking) => void;
     /** Opens the reschedule dialog for this booking. */
     onmove?: (booking: StaffNikolausBooking) => void;
+    /** Opens the dialog to change the details of this booking. */
+    onedit?: (booking: StaffNikolausBooking) => void;
     /** Opens the cancel dialog for this booking. */
     oncancel?: (booking: StaffNikolausBooking) => void;
     /** Tags in use, offered while typing. */
@@ -46,6 +49,7 @@
     onclose,
     onmessage,
     onmove,
+    onedit,
     oncancel,
     tagSuggestions = [],
     ontagssaved,
@@ -202,65 +206,55 @@
         </p>
       {/if}
 
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="mt-3">
         <StatusLabel label={STATUS_LABEL[booking.status]} tone={STATUS_TONE[booking.status]} dot />
-        <span class="flex flex-wrap gap-2">
-          {#if onmove && isActiveBooking(booking)}
-            <ActionButton
-              variant="secondary"
-              type="button"
-              disabled={tagsSaving || askingToDiscard}
-              onclick={() => leave(() => booking && onmove(booking))}
-            >
-              <svg
-                aria-hidden="true"
-                class="size-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M8 3v4M16 3v4M4 9h16M5 5h14v15H5zM10 15h6M13 12l3 3-3 3" />
-              </svg>
-              Termin verlegen
-            </ActionButton>
-          {/if}
-          {#if onmessage}
-            <ActionButton
-              variant="secondary"
-              type="button"
-              disabled={tagsSaving || askingToDiscard}
-              onclick={() => leave(() => booking && onmessage(booking))}
-            >
-              <svg
-                aria-hidden="true"
-                class="size-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
-              </svg>
-              Nachricht schreiben
-            </ActionButton>
-          {/if}
-          {#if oncancel && isActiveBooking(booking)}
-            <ActionButton
-              variant="danger"
-              type="button"
-              disabled={tagsSaving || askingToDiscard}
-              onclick={() => leave(() => booking && oncancel(booking))}
-            >
-              Termin absagen
-            </ActionButton>
-          {/if}
-        </span>
       </div>
+      <Aktionsraster
+        class="mt-3"
+        role="group"
+        aria-label="Aktionen zu Familie {booking.familyName}"
+      >
+        {#if onedit && isActiveBooking(booking)}
+          <ActionButton
+            variant="secondary"
+            type="button"
+            disabled={tagsSaving || askingToDiscard}
+            onclick={() => leave(() => booking && onedit(booking))}
+          >
+            Angaben ändern
+          </ActionButton>
+        {/if}
+        {#if onmove && isActiveBooking(booking)}
+          <ActionButton
+            variant="secondary"
+            type="button"
+            disabled={tagsSaving || askingToDiscard}
+            onclick={() => leave(() => booking && onmove(booking))}
+          >
+            Termin verlegen
+          </ActionButton>
+        {/if}
+        {#if onmessage}
+          <ActionButton
+            variant="secondary"
+            type="button"
+            disabled={tagsSaving || askingToDiscard}
+            onclick={() => leave(() => booking && onmessage(booking))}
+          >
+            Nachricht senden
+          </ActionButton>
+        {/if}
+        {#if oncancel && isActiveBooking(booking)}
+          <ActionButton
+            variant="danger"
+            type="button"
+            disabled={tagsSaving || askingToDiscard}
+            onclick={() => leave(() => booking && oncancel(booking))}
+          >
+            Termin absagen
+          </ActionButton>
+        {/if}
+      </Aktionsraster>
 
       <section
         aria-labelledby="booking-tags-heading"

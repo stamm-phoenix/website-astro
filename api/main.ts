@@ -84,6 +84,7 @@ import './endpoints/intern-pflege-downloads';
 import './endpoints/intern-pflege-blog';
 import './endpoints/intern-nikolaus-message';
 import './endpoints/intern-nikolaus-reschedule';
+import './endpoints/intern-nikolaus-details';
 import './endpoints/intern-nikolaus-cancel';
 import './endpoints/intern-nikolaus-dispo';
 import './endpoints/intern-nikolaus-fahrt';

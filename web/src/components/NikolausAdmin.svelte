@@ -30,6 +30,8 @@
   import NikolausMessageDialog from './NikolausMessageDialog.svelte';
   import NikolausRescheduleDialog from './NikolausRescheduleDialog.svelte';
   import NikolausCancelDialog from './NikolausCancelDialog.svelte';
+  import NikolausDetailsDialog from './NikolausDetailsDialog.svelte';
+  import { detailsNotice } from '../lib/nikolausStaffDetails';
   import StatusNotice from './pflege/StatusNotice.svelte';
 
   type View = 'liste' | 'matrix';
@@ -47,6 +49,13 @@
 
   let moveRequest = $state<NikolausMoveRequest | null>(null);
   let cancelBooking = $state<StaffNikolausBooking | null>(null);
+  /** Booking whose details are being changed. */
+  let editBooking = $state<StaffNikolausBooking | null>(null);
+
+  function openEdit(booking: StaffNikolausBooking): void {
+    selected = null;
+    editBooking = booking;
+  }
 
   function openCancel(booking: StaffNikolausBooking): void {
     selected = null;
@@ -262,11 +271,23 @@
   onclose={() => (selected = null)}
   onmessage={openMessage}
   onmove={(booking) => openMove(booking)}
+  onedit={openEdit}
   oncancel={openCancel}
   {tagSuggestions}
   ontagssaved={(booking) => {
     replaceNikolausBooking(booking);
     if (selected?.id === booking.id) selected = booking;
+  }}
+/>
+
+<NikolausDetailsDialog
+  booking={editBooking}
+  onclose={() => (editBooking = null)}
+  ondone={async (result) => {
+    editBooking = null;
+    replaceNikolausBooking(result.booking);
+    notice = detailsNotice(result);
+    await fetchNikolausOverview({ force: true });
   }}
 />
 

@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import {
+  detailsNotice,
+  editedFields,
+  mergeDetailsForm,
+  staffDetailsForm,
+} from '../src/lib/nikolausStaffDetails';
+import type { StaffNikolausBooking } from '../src/lib/types/nikolaus';
+
+const DETAILS = {
+  familyName: 'Huber',
+  email: 'huber@example.org',
+  phone: '0171 1234567',
+  street: 'Hauptstraße 1',
+  postalCode: '83620',
+  city: 'Feldkirchen',
+  addressNotes: '',
+  childrenCount: 2,
+  withKrampus: false,
+  hidingPlace: 'Vor der Tür',
+  notes: '',
+};
+
+function booking(extra: Partial<StaffNikolausBooking> = {}): StaffNikolausBooking {
+  return {
+    ...DETAILS,
+    id: '101',
+    etag: 'v1',
+    slotKey: '2026-12-05T17:00',
+    status: 'confirmed',
+    location: { lat: 47.9, lon: 11.8, approximate: false },
+    reservedUntil: null,
+    confirmedAt: null,
+    changedAt: null,
+    internalTags: [],
+    ...extra,
+  };
+}
+
+describe('merging the leader’s edits with a change saved meanwhile', () => {
+  const base = staffDetailsForm(DETAILS);
+
+  test('keeps the other change and puts the leader’s edits on top', () => {
+    const form = { ...base, street: 'Bergweg 12', childrenCount: 3 };
+    const current = { ...base, phone: '0171 9999999' };
+    const merged = mergeDetailsForm(base, form, current);
+    assert.deepEqual(merged.form, {
+      ...base,
+      street: 'Bergweg 12',
+      childrenCount: 3,
+      phone: '0171 9999999',
+    });
+    assert.deepEqual(merged.changedMeanwhile, ['phone']);
+    assert.deepEqual(merged.overlapping, []);
+  });
+
+  test('reports a field both sides changed differently and keeps the leader’s value', () => {
+    const form = { ...base, street: 'Bergweg 12' };
+    const current = { ...base, street: 'Talweg 3' };
+    const merged = mergeDetailsForm(base, form, current);
+    assert.equal(merged.form.street, 'Bergweg 12');
+    assert.deepEqual(merged.overlapping, ['street']);
+    // The same value on both sides is no conflict
+    assert.deepEqual(
+      mergeDetailsForm(base, form, { ...base, street: 'Bergweg 12' }).overlapping,
+      []
+    );
+  });
+
+  test('a number typed as text counts as unchanged', () => {
+    const typed = { ...base, childrenCount: '2' as unknown as number };
+    assert.deepEqual(editedFields(base, typed), []);
+    assert.deepEqual(editedFields(base, { ...base, withKrampus: 'ja' }), ['withKrampus']);
+  });
+});
+
+describe('the result of a saved change', () => {
+  test('confirms the mail to the family', () => {
+    const notice = detailsNotice({
+      booking: booking({ phone: '0171 9999999' }),
+      previous: booking(),
+      mailSent: true,
+      noticeSent: null,
+    });
+    assert.deepEqual(notice, {
+      kind: 'success',
+      text: 'Angaben von Familie Huber geändert, E-Mail gesendet.',
+    });
+  });
+
+  test('asks the leader to inform the family when a mail failed', () => {
+    const notice = detailsNotice({
+      booking: booking({ email: 'neu@example.org' }),
+      previous: booking(),
+      mailSent: false,
+      noticeSent: false,
+    });
+    assert.equal(notice.kind, 'warning');
+    assert.match(notice.text, /Bitte informiere die Familie selbst/);
+    assert.match(notice.text, /bisherige Adresse huber@example\.org/);
+  });
+
+  test('a new address asks to check the map and the route', () => {
+    const moved = { street: 'Bergweg 12', city: 'Bruckmühl' };
+    const found = detailsNotice({
+      booking: booking(moved),
+      previous: booking(),
+      mailSent: true,
+      noticeSent: null,
+    });
+    assert.equal(found.kind, 'success');
+    assert.match(found.text, /Prüfe die Route in der Dispo/);
+    const missing = detailsNotice({
+      booking: booking({ ...moved, location: null }),
+      previous: booking(),
+      mailSent: true,
+      noticeSent: null,
+    });
+    assert.equal(missing.kind, 'warning');
+    assert.match(missing.text, /auf der Karte nicht gefunden/);
+  });
+});

@@ -29,6 +29,16 @@ export interface NikolausMoveResult {
   mailSent: boolean;
 }
 
+/** Answer of a change of the details by staff, with the booking as it was before. */
+export interface NikolausDetailsResult {
+  booking: StaffNikolausBooking;
+  previous: StaffNikolausBooking;
+  /** Whether the mail about the change reached the family's (new) address. */
+  mailSent: boolean;
+  /** Whether the previous address got its notice; `null` if the address did not change. */
+  noticeSent: boolean | null;
+}
+
 /** A saved row of the Nikolaus-Dispo (one per planned booking). */
 export interface StaffNikolausDispoRow {
   bookingId: string;

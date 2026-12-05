@@ -51,6 +51,7 @@ const BROWSER_SAFE_API_MODULES = [
   'kostenstellen-model',
   'leitende-model',
   'nikolaus-config',
+  'nikolaus-details-model',
   'nikolaus-dispo',
   'nikolaus-einteilung',
   'nikolaus-validation',
