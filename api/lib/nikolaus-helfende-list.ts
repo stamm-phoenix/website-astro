@@ -15,7 +15,8 @@ import {
 import type { Db } from './db';
 import type { HelperRole } from './nikolaus-einteilung';
 import { HELPER_ROLES, KITCHEN } from './nikolaus-einteilung';
-import { EINTEILUNG_LOCK } from './nikolaus-settings';
+import { getNikolausTeams } from './nikolaus-config';
+import { EINTEILUNG_LOCK, loadNikolausDays } from './nikolaus-settings';
 import type { HelperInput } from './validation/nikolaus-helfende';
 
 /** A helper of the Nikolausdienst. */
@@ -192,6 +193,15 @@ export interface OfferedDay {
   teams: string[];
 }
 
+/** The days the Steuerung offers with their teams, as stored. */
+export async function loadOfferedDays(db: Db): Promise<OfferedDay[]> {
+  const days = await loadNikolausDays(db);
+  return days.map((day) => ({
+    date: day.date,
+    teams: getNikolausTeams(day.date, { days }).map((team) => team.name),
+  }));
+}
+
 /**
  * Helper IDs with a team post the Einteilung still shows: on an offered day, in a team still
  * offered that day. Kitchen posts follow from the ticks, and posts of other days or removed
@@ -225,8 +235,8 @@ async function helpersOnTeamPosts(
  */
 export async function deleteHelper(
   id: string,
-  offered: OfferedDay[],
-  etag?: string
+  etag?: string,
+  offered: (db: Db) => Promise<OfferedDay[]> = loadOfferedDays
 ): Promise<void> {
   const numericId = parseId(id);
   if (numericId === undefined) throw new RecordNotFoundError();
@@ -240,7 +250,8 @@ export async function deleteHelper(
       .where('id', '=', numericId)
       .executeTakeFirst();
     if (!exists) throw new RecordNotFoundError();
-    if ((await helpersOnTeamPosts(trx, offered, numericId)).size > 0) {
+    // Read after the lock, which saving the Steuerung takes too: its teams cannot change meanwhile
+    if ((await helpersOnTeamPosts(trx, await offered(trx), numericId)).size > 0) {
       throw new HelperAssignedError();
     }
     // The version is checked by the delete itself, so a change saved meanwhile is not lost

@@ -55,3 +55,31 @@ export async function exportEinteilungFile(
   const blob = await renderEinteilungBild(bild);
   return shareOrSaveImage(blob, `${fileName}.png`, saveFile);
 }
+
+/**
+ * The question before an export that may mislead: an unsaved draft, or persons on a team post
+ * who took away the tick for it. `null` when the export can run without asking.
+ */
+export function exportQuestion(
+  kind: EinteilungExportKind,
+  draft: boolean,
+  withdrawn: number
+): { title: string; message: string; confirmLabel: string; tone: 'neutral' } | null {
+  if (!draft && withdrawn === 0) return null;
+  const what = kind === 'bild' ? 'Das Bild' : 'Das PDF';
+  const one = withdrawn === 1;
+  const message = [
+    draft &&
+      `Die Einteilung ist noch nicht gespeichert. ${what} zeigt den Entwurf, wie er gerade hier steht.`,
+    withdrawn > 0 &&
+      `${one ? 'Eine Person ist' : `${withdrawn} Personen sind`} eingeteilt, ${one ? 'hat' : 'haben'} den Haken aber entfernt und ${one ? 'steht' : 'stehen'} trotzdem drauf.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return {
+    title: draft ? 'Ungespeicherten Stand exportieren?' : 'Trotzdem exportieren?',
+    message,
+    confirmLabel: 'Trotzdem exportieren',
+    tone: 'neutral',
+  };
+}

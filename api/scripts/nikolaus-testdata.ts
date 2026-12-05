@@ -507,7 +507,7 @@ async function deleteTestHelpers(dryRun: boolean): Promise<void> {
   if (dryRun) return;
   for (const helper of helpers) {
     // Availability and Einteilung are deleted with them: no day keeps a test helper
-    await deleteHelper(helper.id, [], helper.etag);
+    await deleteHelper(helper.id, helper.etag, async () => []);
     console.log(`  gelöscht: ${helper.name}`);
   }
 }

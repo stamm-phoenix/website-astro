@@ -55,7 +55,7 @@
     fetchEinteilung,
   } from '../lib/nikolausHelfendeStore.svelte';
   import StatusNotice from './pflege/StatusNotice.svelte';
-  import { exportEinteilungFile } from '../lib/nikolausEinteilungExport';
+  import { exportEinteilungFile, exportQuestion } from '../lib/nikolausEinteilungExport';
 
   interface Props {
     data: StaffNikolausEinteilungData;
@@ -210,7 +210,11 @@
   }
 
   function recalculate(): void {
-    const fixed = teamAssignments.filter((a) => a.fixed);
+    // A pin does not keep a post whose person took away the tick: it is filled again
+    const fixed = gueltigePosten(
+      teamAssignments.filter((a) => a.fixed),
+      personById
+    );
     teamAssignments = teamOnly(
       solveEinteilung({ ...withoutParked(problem, parked), fixed }).assignments
     );
@@ -232,8 +236,9 @@
     // Only this day is planned again; the other days count with their current posts only
     const kept = NIKOLAUS_TEAMS.slice(0, count).map((team) => team.name);
     const others = teamAssignments.filter((a) => a.date !== date);
-    const pinned = teamAssignments.filter(
-      (a) => a.date === date && a.fixed && kept.includes(a.team)
+    const pinned = gueltigePosten(
+      teamAssignments.filter((a) => a.date === date && a.fixed && kept.includes(a.team)),
+      personById
     );
     const solved = solveEinteilung({
       ...withoutParked(problem, parked),
@@ -344,15 +349,9 @@
    */
   async function exportEinteilung(kind: 'bild' | 'pdf'): Promise<void> {
     const message = kind === 'bild' ? 'Bild exportiert.' : 'PDF heruntergeladen.';
-    if (
-      dirty &&
-      !(await confirmAction({
-        title: 'Ungespeicherten Stand exportieren?',
-        message: `Die Einteilung ist noch nicht gespeichert. ${kind === 'bild' ? 'Das Bild' : 'Das PDF'} zeigt den Entwurf, wie er gerade hier steht.`,
-        confirmLabel: 'Trotzdem exportieren',
-        tone: 'neutral',
-      }))
-    ) {
+    const withdrawn = abgemeldet.filter((post) => post.team !== KITCHEN).length;
+    const question = exportQuestion(kind, dirty, withdrawn);
+    if (question && !(await confirmAction(question))) {
       return;
     }
     exporting = kind;
