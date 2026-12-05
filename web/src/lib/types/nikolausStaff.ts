@@ -168,6 +168,8 @@ export interface StaffNikolausHelfendeData {
   /** All tags in use, for suggestions. */
   tags: string[];
   days: { date: string; teams: string[] }[];
+  /** Locked days: everything is planned, their ticks cannot change. */
+  lockedDays?: string[];
 }
 
 /** A suggested Stufen tag from the Stufen-Abgleich (CampFlow member list, Leitende list). */

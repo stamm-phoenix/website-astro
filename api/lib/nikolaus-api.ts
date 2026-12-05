@@ -10,6 +10,7 @@ import {
   getChangeDeadline,
 } from './nikolaus-config';
 import { getNikolausSettings } from './nikolaus-settings';
+import { getDayLock } from './nikolaus-day-lock';
 import { publicHandler } from './handler';
 import {
   NO_STORE_HEADERS,
@@ -41,6 +42,8 @@ export interface PublicBookingInfo extends NikolausBookingDetails {
   changeDeadlineHours: number;
   /** Whether details, slot and cancellation can currently be changed online. */
   canChange: boolean;
+  /** The team has planned the day and locked it: changes only through the team. */
+  dayPlanned: boolean;
 }
 
 export function getPublicStatus(
@@ -84,7 +87,8 @@ export function toLocation(booking: NikolausBooking): PublicBookingInfo['locatio
 
 export function toPublicBookingInfo(
   booking: NikolausBooking,
-  config: NikolausConfig
+  config: NikolausConfig,
+  dayPlanned = false
 ): PublicBookingInfo {
   const slot = findNikolausSlot(booking.slotKey, config);
   // A slot the Steuerung removed from today on: the family still sees its time, and that the
@@ -118,7 +122,8 @@ export function toPublicBookingInfo(
     reservedUntil: booking.reservedUntil?.toISOString() ?? null,
     changeDeadline: slot ? getChangeDeadline(slot.key, config).toISOString() : null,
     changeDeadlineHours: config.changeDeadlineHours,
-    canChange: canChangeBooking(booking, config),
+    canChange: canChangeBooking(booking, config) && !dayPlanned,
+    dayPlanned,
   };
 }
 
@@ -160,11 +165,16 @@ export function toStaffBooking(booking: NikolausBooking, now: Date): StaffBookin
   };
 }
 
-export function bookingResponse(
+export async function bookingResponse(
   booking: NikolausBooking,
   config: NikolausConfig
-): HttpResponseInit {
-  return { status: 200, headers: NO_STORE_HEADERS, jsonBody: toPublicBookingInfo(booking, config) };
+): Promise<HttpResponseInit> {
+  const dayPlanned = (await getDayLock(booking.slotKey.slice(0, 10))) !== null;
+  return {
+    status: 200,
+    headers: NO_STORE_HEADERS,
+    jsonBody: toPublicBookingInfo(booking, config, dayPlanned),
+  };
 }
 
 export function deadlinePassed(config: NikolausConfig): HttpResponseInit {

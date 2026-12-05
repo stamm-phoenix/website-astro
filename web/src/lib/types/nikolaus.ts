@@ -41,6 +41,8 @@ export interface NikolausBookingInfo extends NikolausBookingDetails {
   changeDeadlineHours: number;
   /** Whether details, slot and cancellation can currently be changed online. */
   canChange: boolean;
+  /** The team has planned the day and locked it: changes only through the team. */
+  dayPlanned?: boolean;
 }
 
 /** No progress to show: not confirmed, not the visit day, or not planned yet. */
