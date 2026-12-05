@@ -37,11 +37,10 @@ export interface NikolausDetailsResult {
   mailSent: boolean;
   /** Whether the previous address got its notice; `null` if the address did not change. */
   noticeSent: boolean | null;
-  /**
-   * After a new e-mail address whose mail failed: whether the family's previous link works again;
-   * `null` otherwise.
-   */
-  linkRestored?: boolean | null;
+  /** The e-mail address changed and the mail with the new link failed: the family has none. */
+  linkMissing?: boolean;
+  /** Whether families can request a new link on the Nikolaus page (online booking open). */
+  linkRequestOpen?: boolean;
 }
 
 /** A saved row of the Nikolaus-Dispo (one per planned booking). */

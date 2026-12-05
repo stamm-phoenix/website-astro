@@ -100,7 +100,6 @@ describe('the result of a saved change', () => {
     assert.equal(notice.kind, 'warning');
     assert.match(notice.text, /Bitte informiere die Familie selbst/);
     assert.match(notice.text, /bisherige Adresse huber@example\.org/);
-    assert.match(notice.text, /Ihr bisheriger Link zum Termin funktioniert nicht mehr/);
   });
 
   test('a new address asks to check the map and the route', () => {
@@ -131,14 +130,17 @@ test('the details can be changed until the end of the visit day', () => {
   assert.equal(isVisitDayOver('2026-12-06T08:00', now), false);
 });
 
-test('a failed mail with a restored link says the family can keep using it', () => {
-  const notice = detailsNotice({
+test('a failed mail with the new link tells how the family gets one', () => {
+  const failed = {
     booking: booking({ email: 'neu@example.org' }),
     previous: booking(),
     mailSent: false,
     noticeSent: true,
-    linkRestored: true,
-  });
-  assert.equal(notice.kind, 'warning');
-  assert.match(notice.text, /Ihr bisheriger Link zum Termin gilt weiter/);
+    linkMissing: true,
+  };
+  const open = detailsNotice({ ...failed, linkRequestOpen: true });
+  assert.equal(open.kind, 'warning');
+  assert.match(open.text, /unter „Schon gebucht\?“ mit ihrer neuen E-Mail-Adresse anfordern/);
+  const closed = detailsNotice({ ...failed, linkRequestOpen: false });
+  assert.match(closed.text, /admin@stamm-phoenix\.de/);
 });

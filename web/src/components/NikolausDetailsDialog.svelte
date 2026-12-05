@@ -168,7 +168,7 @@
 </script>
 
 <EditDialog
-  open={booking !== null}
+  open={booking !== null && preparedFor === booking && base !== null}
   title="Angaben ändern – Familie {base?.familyName ?? booking?.familyName ?? ''}"
   rescueKey={base ? `nikolaus-angaben:${base.id}` : undefined}
   rescueVersion={base?.etag}

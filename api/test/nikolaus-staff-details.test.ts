@@ -227,7 +227,7 @@ test('a failed mail keeps the saved change and tells the leader', async (t) => {
   assert.equal(json(response).noticeSent, false);
 });
 
-test('when the mail with the new link fails, the previous link works again', async (t) => {
+test('when the mail with the new link fails, the old link stays invalid', async (t) => {
   const { mail, sent, booking } = setup(t);
   mail.mock.mockImplementation(async (to: string, subject: string, html: string) => {
     if (to === 'neu@example.test') throw new Error('Graph down');
@@ -240,15 +240,14 @@ test('when the mail with the new link fails, the previous link works again', asy
   });
   assert.equal(response.status, 200);
   assert.equal(json(response).mailSent, false);
-  assert.equal(json(response).linkRestored, true);
-  assert.equal(restore.mock.callCount(), 1);
-  const [previous, failedToken] = restore.mock.calls[0].arguments;
-  assert.equal(previous?.tokenHash, booking.tokenHash);
-  assert.equal(typeof failedToken, 'string');
-  // The notice to the previous address does not claim its link is gone
+  assert.equal(json(response).linkMissing, true);
+  // The test settings have the online booking closed: no link request on the Nikolaus page
+  assert.equal(json(response).linkRequestOpen, false);
+  // The old mailbox may be a stranger's: it never gets its link back
+  assert.equal(restore.mock.callCount(), 0);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, FAMILY.email);
-  assert.doesNotMatch(sent[0].html, /funktioniert nicht mehr/);
+  assert.match(sent[0].html, /funktioniert nicht mehr/);
 });
 
 test('an unconfirmed booking with a new address is asked to confirm via the new link', async (t) => {

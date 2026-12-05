@@ -235,7 +235,7 @@ dbTest('the team cannot give a booking the address of another active booking', a
   assert.equal(after.email, 'neu@example.test');
 });
 
-dbTest('a failed mail with the new link brings the previous link back', async (t) => {
+dbTest('a failed mail with the new link keeps the change and the old link invalid', async (t) => {
   setup(t);
   t.mock.method(graphMail, 'sendMail', async (to: string) => {
     if (to === 'neu@example.test') throw new Error('Graph down');
@@ -251,15 +251,15 @@ dbTest('a failed mail with the new link brings the previous link back', async (t
   assert.equal(response.status, 200);
   const body = response.jsonBody as {
     mailSent: boolean;
-    linkRestored: boolean;
+    linkMissing: boolean;
     booking: { etag: string };
   };
   assert.equal(body.mailSent, false);
-  assert.equal(body.linkRestored, true);
+  assert.equal(body.linkMissing, true);
   const after = (await getBooking(booking.id))!;
-  // The change of the address stays, the family's link works again
   assert.equal(after.email, 'neu@example.test');
-  assert.equal((await findBookingByToken(token))?.id, booking.id);
-  // The answer carries the current version, so the next change is not refused as stale
+  assert.equal(await findBookingByToken(token), undefined);
+  // No cooldown: the family can request a link with its new address right away
+  assert.equal(after.linkSentAt?.getTime(), booking.linkSentAt?.getTime());
   assert.equal(body.booking.etag, after.etag);
 });
