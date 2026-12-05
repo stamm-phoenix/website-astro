@@ -789,6 +789,18 @@ export function fahrtData(date: string): StaffNikolausFahrtData {
     });
   }
   for (const route of Object.values(routes)) route.sort((a, b) => a.order - b.order);
+  // Driving minutes to the next visit, or back to the base after the last one
+  for (const route of Object.values(routes)) {
+    const minutes = travelMatrix([
+      { lat: BASE.lat, lon: BASE.lon },
+      ...route.map((stop) =>
+        stop.location ? { lat: stop.location.lat, lon: stop.location.lon } : null
+      ),
+    ]);
+    route.forEach((stop, i) => {
+      stop.driveToNextMinutes = Math.round(minutes[i + 1][i + 1 < route.length ? i + 2 : 0]);
+    });
+  }
   const members = teamMembers(date);
   return {
     date,

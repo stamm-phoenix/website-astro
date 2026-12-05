@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fahrtWeiter } from '../src/lib/nikolausFahrtWeiter';
+import type { StaffNikolausFahrtStop } from '../src/lib/types/nikolausStaff';
+
+function stop(
+  familyName: string,
+  plannedArrival: string,
+  extra: Partial<StaffNikolausFahrtStop> = {}
+): StaffNikolausFahrtStop {
+  return {
+    familyName,
+    plannedArrival,
+    visited: false,
+    driveToNextMinutes: 12,
+    ...extra,
+  } as StaffNikolausFahrtStop;
+}
+
+test('names the next family, the drive and when to be done', () => {
+  const stops = [stop('Huber', '17:00'), stop('Maier', '17:40')];
+  assert.deepEqual(fahrtWeiter(stops, 0, 'Pfarrheim', '17:10'), {
+    to: 'Familie Maier',
+    driveMinutes: 12,
+    doneBy: '17:28',
+    late: false,
+  });
+  assert.equal(fahrtWeiter(stops, 0, 'Pfarrheim', '17:30')?.late, true);
+  // Not on the visit day: never late
+  assert.equal(fahrtWeiter(stops, 0, 'Pfarrheim', null)?.late, false);
+});
+
+test('after the last visit it is the way back to the base, without a time', () => {
+  const stops = [stop('Huber', '17:00', { driveToNextMinutes: 9 })];
+  assert.deepEqual(fahrtWeiter(stops, 0, 'Pfarrheim', '18:00'), {
+    to: 'Pfarrheim',
+    driveMinutes: 9,
+    doneBy: null,
+    late: false,
+  });
+});
+
+test('nothing when the next visit of the route is already checked off or the drive is unknown', () => {
+  const stops = [stop('Huber', '17:00'), stop('Maier', '17:40', { visited: true })];
+  assert.equal(fahrtWeiter(stops, 0, 'Pfarrheim', null), null);
+  const unknown = [stop('Huber', '17:00', { driveToNextMinutes: null }), stop('Maier', '17:40')];
+  assert.deepEqual(fahrtWeiter(unknown, 0, 'Pfarrheim', null), {
+    to: 'Familie Maier',
+    driveMinutes: null,
+    doneBy: null,
+    late: false,
+  });
+});

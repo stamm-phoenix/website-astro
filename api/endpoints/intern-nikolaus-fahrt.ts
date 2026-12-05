@@ -7,7 +7,14 @@ import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { isNikolausStaffError, readAsNikolausStaff, nikolausGate } from '../lib/nikolaus-staff';
 import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVisitVersion, setDispoVisited } from '../lib/nikolaus-dispo-list';
-import { confirmedOfDay, getTeamMembers, readDate, readDateParam } from '../lib/nikolaus-day';
+import {
+  confirmedOfDay,
+  departureOf,
+  getTeamMembers,
+  readDate,
+  readDateParam,
+} from '../lib/nikolaus-day';
+import { getTravelMatrix } from '../lib/travel-times';
 import { toLocation } from '../lib/nikolaus-api';
 import { validateDispoVisit } from '../lib/validation/nikolaus-dispo';
 import { NOT_FOUND, ok } from '../lib/pflege-api';
@@ -38,7 +45,32 @@ function toFahrtStop(row: DispoRow, booking: NikolausBooking) {
     hidingPlace: booking.hidingPlace,
     notes: booking.notes,
     location: toLocation(booking),
+    /** Driving minutes to the following visit (or back to the base after the last one). */
+    driveToNextMinutes: null as number | null,
   };
+}
+
+type FahrtStop = ReturnType<typeof toFahrtStop>;
+
+/**
+ * Fills in the driving minutes from each visit to the following one and from the last one back
+ * to the base. Same points and departure as the Dispo, so the times come from the cache of
+ * `travel-times.ts` once the Dispo was loaded; without a service they are estimated.
+ */
+async function addDrives(
+  route: FahrtStop[],
+  base: { lat: number; lon: number },
+  departAt: string | undefined
+): Promise<void> {
+  if (route.length === 0) return;
+  const { minutes } = await getTravelMatrix([base, ...route.map((stop) => stop.location)], {
+    departAt,
+  });
+  route.forEach((stop, i) => {
+    // Index 0 is the base, index i + 1 this visit; after the last visit back to the base
+    const to = i + 1 < route.length ? i + 2 : 0;
+    stop.driveToNextMinutes = Math.round(minutes[i + 1][to]);
+  });
 }
 
 /**
@@ -65,7 +97,7 @@ export async function GetInternNikolausFahrtEndpoint(
   const teams = getNikolausTeams(date, config);
   const confirmed = new Map(confirmedOfDay(bookings, date).map((b) => [b.id, b]));
 
-  const routes: Record<string, ReturnType<typeof toFahrtStop>[]> = Object.fromEntries(
+  const routes: Record<string, FahrtStop[]> = Object.fromEntries(
     teams.map((team) => [team.name, []])
   );
   const planned = new Set<string>();
@@ -83,6 +115,8 @@ export async function GetInternNikolausFahrtEndpoint(
   for (const route of Object.values(routes)) route.sort((a, b) => a.order - b.order);
 
   const { base } = config.area;
+  const departAt = departureOf(config, date);
+  await Promise.all(Object.values(routes).map((route) => addDrives(route, base, departAt)));
   return {
     status: 200,
     headers: NO_STORE_HEADERS,
