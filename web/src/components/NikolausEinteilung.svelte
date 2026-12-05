@@ -370,7 +370,11 @@
         '/intern/pflege/nikolaus-einteilung',
         {
           version: data.version,
-          assignments: result.assignments.map((a) => ({
+          // Locked days go back as saved (kitchen included), so only real changes count there
+          assignments: [
+            ...result.assignments.filter((a) => !lockedDays.has(a.date)),
+            ...data.rows.filter((row) => lockedDays.has(row.date)),
+          ].map((a) => ({
             personId: a.personId,
             date: a.date,
             team: a.team,

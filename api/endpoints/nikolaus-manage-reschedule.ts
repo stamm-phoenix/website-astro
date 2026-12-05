@@ -5,9 +5,11 @@ import {
   type InvocationContext,
 } from '@azure/functions';
 import { findNikolausSlot, isBookingClosed } from '../lib/nikolaus-config';
+import { getDayLock } from '../lib/nikolaus-day-lock';
 import { isSlotInPast, rescheduleBooking } from '../lib/nikolaus-bookings';
 import { sendBookingChangedMail } from '../lib/nikolaus-mails';
 import {
+  dayPlanned,
   deadlinePassed,
   bookingResponse,
   withBookingConflictHandling,
@@ -29,6 +31,9 @@ async function handleRescheduleNikolausBooking(
   if (!currentSlot || !canChangeBooking(booking, config)) {
     return deadlinePassed(config);
   }
+  // The own day is planned and locked: changes go through the team
+  const ownDay = booking.slotKey.slice(0, 10);
+  if (await getDayLock(ownDay)) return dayPlanned();
 
   if (!config.publicActive) {
     return errorResponse(
@@ -56,6 +61,8 @@ async function handleRescheduleNikolausBooking(
 
   const moved = await rescheduleBooking(booking, target);
   if (!moved.ok && moved.reason === 'DAY_LOCKED') {
+    // Locked in the meantime: the own day, or the day chosen
+    if (await getDayLock(ownDay)) return dayPlanned();
     return errorResponse(
       409,
       'BOOKING_CLOSED',

@@ -30,6 +30,7 @@ import * as db from '../lib/db';
 import * as geocoding from '../lib/geocoding';
 import * as graphMail from '../lib/mail';
 import * as bookings from '../lib/nikolaus-bookings';
+import * as dayLock from '../lib/nikolaus-day-lock';
 import { hashToken } from '../lib/nikolaus-token';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import GetInternNikolausBookingsEndpoint from '../endpoints/intern-nikolaus-bookings';
@@ -240,6 +241,7 @@ test('read-only management and staff GET operations work while writes are stoppe
     linkSentAt: undefined,
   };
   t.mock.method(bookings, 'findBookingByToken', async () => booking);
+  t.mock.method(dayLock, 'getDayLock', async () => null);
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-02T12:00:00Z') });
   for (const handler of [lookupHandler, progressHandler]) {
     const response = await handler(request('POST', undefined, token), context(t));

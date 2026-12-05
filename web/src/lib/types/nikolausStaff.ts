@@ -1,5 +1,5 @@
 /** Nikolausdienst in the Leitendenbereich: Dispo, Fahrt, helpers and Einteilung. */
-import type { DayLock } from '../../../../api/lib/nikolaus-day-lock';
+import type { DayLock } from '../../../../api/lib/nikolaus-day-lock-model';
 import type { EinteilungDay, HelperRole as NikolausHelperRole } from '../nikolausEinteilung';
 import type { NikolausLocation, StaffNikolausBooking, StaffNikolausSlot } from './nikolaus';
 
