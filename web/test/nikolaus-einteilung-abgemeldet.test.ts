@@ -6,6 +6,7 @@ import {
   gueltigePosten,
 } from '../src/lib/nikolausEinteilungAbgemeldet';
 import { readyTeams } from '../src/lib/nikolausEinteilung';
+import { exportQuestion } from '../src/lib/nikolausEinteilungExport';
 import type { EinteilungAssignment, EinteilungPerson } from '../src/lib/nikolausEinteilung';
 
 const DAY = '2026-12-05';
@@ -74,5 +75,16 @@ describe('abgemeldeteKuechenPosten', () => {
       abgemeldeteKuechenPosten(rows, persons, [DAY, OTHER]).map((p) => [p.personId, p.wholeDay]),
       [['ben', true]]
     );
+  });
+});
+
+describe('exportQuestion', () => {
+  test('asks only for a draft or for persons without a tick', () => {
+    assert.equal(exportQuestion('pdf', false, 0), null);
+    assert.equal(exportQuestion('bild', false, 1)?.title, 'Trotzdem exportieren?');
+    assert.match(exportQuestion('bild', false, 2)?.message ?? '', /^2 Personen sind eingeteilt/);
+    const both = exportQuestion('pdf', true, 1);
+    assert.equal(both?.title, 'Ungespeicherten Stand exportieren?');
+    assert.match(both?.message ?? '', /Das PDF zeigt den Entwurf.*Eine Person ist eingeteilt/);
   });
 });

@@ -176,7 +176,7 @@ export const NikolausHelfendeItem = staffHandler(
 
     if (request.method === 'DELETE') {
       try {
-        await deleteHelper(id, offeredDays(await getNikolausSettings()), readIfMatch(request));
+        await deleteHelper(id, readIfMatch(request));
       } catch (error: unknown) {
         if (error instanceof HelperAssignedError) {
           return errorResponse(409, 'HELPER_ASSIGNED', error.message);
