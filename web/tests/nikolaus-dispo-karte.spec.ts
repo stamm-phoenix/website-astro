@@ -103,8 +103,9 @@ test('pointing at a drive highlights both visits and the team shows its kilometr
   await map.scrollIntoViewIfNeeded();
   await waitUntilStill(map.locator('.leaflet-marker-icon').nth(1));
   // A point on a drive between two visits of one team where the drive is on top: away from every
-  // marker and every drive from or to the base, whatever the Dispo calculates
-  const middle = await map.locator('.leaflet-marker-icon').evaluateAll((elements) => {
+  // marker and every drive from or to the base, whatever the Dispo calculates. The demo courses
+  // are straight lines between the visits, so a point between two markers lies on their drive
+  const { middle, bases } = await map.locator('.leaflet-marker-icon').evaluateAll((elements) => {
     type Point = [number, number];
     const centre = (element: Element): Point => {
       const box = element.getBoundingClientRect();
@@ -142,11 +143,14 @@ test('pointing at a drive highlights both visits and the team shows its kilometr
             (v) => Math.max(Math.abs(v.at[0] - point[0]), Math.abs(v.at[1] - point[1])) > 30
           ) && base.every((b) => visits.every((v) => toSegment(point, b, v.at) > 14));
         const hit = document.elementFromPoint(point[0], point[1]);
-        if (clear && hit?.matches('path.leaflet-interactive')) return { x: point[0], y: point[1] };
+        if (clear && hit?.matches('path.leaflet-interactive')) {
+          return { middle: { x: point[0], y: point[1] }, bases: base.length };
+        }
       }
     }
-    return null;
+    return { middle: null, bases: base.length };
   });
+  expect(bases, 'the base circle').toBe(1);
   expect(middle, 'a drive between two visits that can be pointed at').not.toBeNull();
   // On a phone the drive is tapped
   if (isMobile) await page.touchscreen.tap(middle!.x, middle!.y);
