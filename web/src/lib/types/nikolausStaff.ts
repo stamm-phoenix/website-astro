@@ -41,6 +41,8 @@ export interface NikolausDetailsResult {
   linkMissing?: boolean;
   /** Whether families can request a new link on the Nikolaus page (online booking open). */
   linkRequestOpen?: boolean;
+  /** The change was saved, but the answer got lost: whether the mails went out is unknown. */
+  mailUnknown?: boolean;
 }
 
 /** A saved row of the Nikolaus-Dispo (one per planned booking). */

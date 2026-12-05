@@ -8,9 +8,7 @@
     addressChanged,
     describeDetailChanges,
     emailChanged,
-    editedFields,
     mergeDetailsForm,
-    sameFormValue,
     staffDetailsForm,
     toStaffDetailsErrors,
   } from '../lib/nikolausStaffDetails';
@@ -119,21 +117,21 @@
         'Die Änderungen wurden nicht gespeichert. Deine Eingaben sind noch da. Prüfe deine Verbindung und tippe noch einmal auf „Speichern und benachrichtigen“.';
       return;
     }
-    const own = editedFields(staffDetailsForm(current), form);
-    if (
-      uncertain &&
-      own.every((field) => sameFormValue(form[field], staffDetailsForm(fresh)[field]))
-    ) {
-      // The save without an answer was written after all; the mails may be missing
+    // Compared as the server stores them (trimmed), so a trailing space does not count
+    const sent = validation.details;
+    if (uncertain && sent && describeDetailChanges(fresh, sent).length === 0) {
+      // The save without an answer was written after all; the mails may be missing. The dialog
+      // closes like after a save, and the list says what the leader still has to do.
       uncertain = false;
-      base = fresh;
-      form = staffDetailsForm(fresh);
-      notice = null;
-      error =
-        'Deine Änderungen sind gespeichert, aber die Antwort ist nicht angekommen. Ob die Familie die E-Mail bekommen hat, ist unklar. Bitte informiere sie selbst.' +
-        (own.includes('email')
-          ? ' Hat sie keine E-Mail mit dem neuen Link bekommen, wende dich an admin@stamm-phoenix.de.'
-          : '');
+      preparedFor = null;
+      base = null;
+      ondone({
+        booking: fresh,
+        previous: current,
+        mailSent: false,
+        noticeSent: null,
+        mailUnknown: true,
+      });
       return;
     }
     uncertain = false;

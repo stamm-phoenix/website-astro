@@ -144,3 +144,17 @@ test('a failed mail with the new link tells how the family gets one', () => {
   const closed = detailsNotice({ ...failed, linkRequestOpen: false });
   assert.match(closed.text, /admin@stamm-phoenix\.de/);
 });
+
+test('a save whose answer got lost asks the leader to inform the family', () => {
+  const notice = detailsNotice({
+    booking: booking({ email: 'neu@example.org' }),
+    previous: booking(),
+    mailSent: false,
+    noticeSent: null,
+    mailUnknown: true,
+  });
+  assert.equal(notice.kind, 'warning');
+  assert.match(notice.text, /Ob die Familie die E-Mail bekommen hat, ist unklar/);
+  assert.match(notice.text, /admin@stamm-phoenix\.de/);
+  assert.doesNotMatch(notice.text, /konnte aber nicht gesendet werden/);
+});
