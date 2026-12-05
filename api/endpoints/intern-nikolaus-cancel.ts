@@ -1,7 +1,8 @@
 import { app, type HttpRequest, type InvocationContext } from '@azure/functions';
 import type { ClientPrincipal } from '../lib/staff-auth';
 import { getPrincipalFirstName } from '../lib/staff-auth';
-import { cancelBooking, getBooking } from '../lib/nikolaus-bookings';
+import { getBooking } from '../lib/nikolaus-bookings';
+import { cancelBooking } from '../lib/nikolaus-booking-changes';
 import { findNikolausSlot } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { getPublicStatus } from '../lib/nikolaus-api';

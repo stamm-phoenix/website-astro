@@ -56,6 +56,7 @@
   } from '../lib/nikolausHelfendeStore.svelte';
   import StatusNotice from './pflege/StatusNotice.svelte';
   import StatusLabel from './ui/StatusLabel.svelte';
+  import { changedLockedDay, postsToSave } from '../lib/nikolausEinteilungSperre';
   import { exportEinteilungFile, exportQuestion } from '../lib/nikolausEinteilungExport';
 
   interface Props {
@@ -323,23 +324,11 @@
     };
   }
 
-  /** The posts of the locked days, to see whether a change touches them. */
-  function lockedPosts(list: EinteilungAssignment[]): string[] {
-    return list
-      .filter((a) => lockedDays.has(a.date))
-      .map((a) => JSON.stringify([a.date, a.team, a.role, a.personId, a.fixed]))
-      .sort();
-  }
-
   /** Takes the posts and the box „Ohne Posten“ after a tile was moved. */
   function setAssignments(next: EinteilungAssignment[], nextParked: Parked): void {
-    const before = lockedPosts(teamAssignments);
-    const after = lockedPosts(next);
-    if (before.join() !== after.join()) {
-      const changed = [...before, ...after].find(
-        (post) => !before.includes(post) || !after.includes(post)
-      );
-      refuseLocked(changed ? (JSON.parse(changed) as string[])[0] : [...lockedDays][0]);
+    const changed = changedLockedDay(teamAssignments, next, lockedDays);
+    if (changed) {
+      refuseLocked(changed);
       return;
     }
     teamAssignments = next;
@@ -371,16 +360,7 @@
         {
           version: data.version,
           // Locked days go back as saved (kitchen included), so only real changes count there
-          assignments: [
-            ...result.assignments.filter((a) => !lockedDays.has(a.date)),
-            ...data.rows.filter((row) => lockedDays.has(row.date)),
-          ].map((a) => ({
-            personId: a.personId,
-            date: a.date,
-            team: a.team,
-            role: a.role,
-            fixed: a.fixed,
-          })),
+          assignments: postsToSave(result.assignments, data.rows, lockedDays),
         }
       );
       einteilungStore.data = { ...data, rows: saved.rows, version: saved.version };

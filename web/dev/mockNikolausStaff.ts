@@ -304,6 +304,13 @@ route('PUT', '/api/intern/pflege/nikolaus-dispo/sperre', (req) => {
   const date = readDay(req);
   if (!date) return notFound();
   if (req.json?.locked === true) {
+    if (str(req.json?.version) !== dispoVersion(dispoRows.get(date) ?? [])) {
+      return error(
+        423,
+        'LOCKED',
+        'Die Dispo wurde inzwischen geändert. Der Tag wurde nicht gesperrt. Lade die Dispo neu, prüf sie und sperre den Tag dann.'
+      );
+    }
     if (!dayLocks.has(date)) dayLocks.set(date, { by: 'Demo', at: new Date().toISOString() });
   } else {
     dayLocks.delete(date);

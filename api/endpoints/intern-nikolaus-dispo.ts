@@ -26,6 +26,7 @@ import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
 import { getDayLock, setDayLock } from '../lib/nikolaus-day-lock';
+import { assertDayLockable } from '../lib/nikolaus-day-lock-check';
 import { getPrincipalFirstName } from '../lib/staff-auth';
 
 /** Upper limit of stops per request, far above a real evening. */
@@ -149,7 +150,10 @@ export const NikolausDispoSave = staffHandler(
   { gate: nikolausGate }
 );
 
-/** PUT: locks (`{ locked: true }`) or unlocks a whole visit day. Answers with the lock. */
+/**
+ * PUT: locks (`{ locked: true, version }` with the version of the Dispo shown) or unlocks a whole
+ * visit day. Answers with the lock.
+ */
 export const NikolausDispoLock = staffHandler(
   'nikolaus-dispo',
   async (request, _context, principal) => {
@@ -157,13 +161,24 @@ export const NikolausDispoLock = staffHandler(
     const date = readDate(request, config);
     if (!date) return NOT_FOUND;
     const body = await readJsonBody(request);
-    const locked = z
-      .object({ locked: z.boolean({ error: 'Bitte gib an, ob der Tag gesperrt sein soll.' }) })
+    // Locking names the Dispo the leader has seen, so a plan changed meanwhile is not frozen
+    const parsed = z
+      .object({
+        locked: z.boolean({ error: 'Bitte gib an, ob der Tag gesperrt sein soll.' }),
+        version: z.string({ error: 'Bitte lade die Dispo neu.' }).optional(),
+      })
       .safeParse(body);
-    if (!locked.success) {
+    if (!parsed.success || (parsed.data.locked && parsed.data.version === undefined)) {
       return errorResponse(400, 'INVALID', 'Bitte gib an, ob der Tag gesperrt sein soll.');
     }
-    const lock = await setDayLock(date, locked.data.locked, getPrincipalFirstName(principal));
+    const { locked, version = '' } = parsed.data;
+    const lock = await setDayLock(
+      date,
+      locked,
+      getPrincipalFirstName(principal),
+      new Date(),
+      (trx) => assertDayLockable(trx, date, version)
+    );
     return ok({ lock });
   },
   { gate: nikolausGate }

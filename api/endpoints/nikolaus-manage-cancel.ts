@@ -1,5 +1,6 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
-import { cancelBooking, getBooking, isBeforeChangeDeadline } from '../lib/nikolaus-bookings';
+import { getBooking, isBeforeChangeDeadline } from '../lib/nikolaus-bookings';
+import { cancelBooking } from '../lib/nikolaus-booking-changes';
 import { DayLockedError, getDayLock } from '../lib/nikolaus-day-lock';
 import {
   dayPlanned,

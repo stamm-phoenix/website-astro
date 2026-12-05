@@ -15,11 +15,13 @@
   interface Props {
     date: string;
     lock: DayLock | null;
+    /** Version of the Dispo shown; locking refuses a Dispo changed meanwhile. */
+    version: string;
     /** Unsaved changes of the Dispo; locking drops them. */
     dirty: boolean;
     onchange: (lock: DayLock | null) => void;
   }
-  let { date, lock, dirty, onchange }: Props = $props();
+  let { date, lock, version, dirty, onchange }: Props = $props();
 
   let busy = $state(false);
   /** What the switch shows: the saved state, except while a change is asked for or sent. */
@@ -71,7 +73,7 @@
       const saved = await sendApi<{ lock: DayLock | null }>(
         'PUT',
         `/intern/pflege/nikolaus-dispo/sperre?date=${encodeURIComponent(date)}`,
-        { locked }
+        locked ? { locked, version } : { locked }
       );
       checked = !!saved.lock;
       onchange(saved.lock);

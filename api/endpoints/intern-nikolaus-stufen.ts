@@ -6,8 +6,8 @@ import {
   getBooking,
   isBlocking,
   setBookingRejectedStufen,
-  setBookingTags,
 } from '../lib/nikolaus-bookings';
+import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { getHelper, getHelpers, updateHelperStufen } from '../lib/nikolaus-helfende-list';
 import { buildSuggestions, getStufenMembers, hasTag, withTag } from '../lib/nikolaus-stufen';
 import { ValidationError } from '../lib/validation/errors';

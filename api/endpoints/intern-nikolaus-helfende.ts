@@ -1,12 +1,8 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import type { EinteilungDay } from '../lib/nikolaus-einteilung';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
-import {
-  getAllBookingTags,
-  getAllBookings,
-  getBooking,
-  setBookingTags,
-} from '../lib/nikolaus-bookings';
+import { getAllBookingTags, getAllBookings, getBooking } from '../lib/nikolaus-bookings';
+import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { toStaffBooking } from '../lib/nikolaus-api';
 import type { NikolausConfig } from '../lib/nikolaus-config';
 import { getNikolausTeams } from '../lib/nikolaus-config';
