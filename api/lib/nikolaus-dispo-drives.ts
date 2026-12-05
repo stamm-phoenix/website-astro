@@ -7,15 +7,23 @@
 
 /** The parts of a planned route (`DispoRoute` in `nikolaus-dispo.ts`) the drives come from. */
 interface PlannedRoute {
-  stops: { driveMinutes: number }[];
+  stops: { id: string; driveMinutes: number }[];
 }
 
-/** Minutes per stop of the route, in its order; `null` for the last one or when unknown. */
-export function drivesToNext(route: PlannedRoute): (number | null)[] {
-  return route.stops.map((_, i) => {
-    const minutes = route.stops[i + 1]?.driveMinutes;
-    return minutes === undefined || !Number.isFinite(minutes)
-      ? null
-      : Math.min(600, Math.max(0, Math.round(minutes)));
+/**
+ * Minutes per stop of the route, in its order; `null` for the last one or when unknown.
+ * @param routed Whether the drive between two visits (booking IDs) is a real driving time. Only
+ *   those are saved: the Fahrt view tells the team when to be done from a saved drive, which an
+ *   air-line estimate must not do.
+ */
+export function drivesToNext(
+  route: PlannedRoute,
+  routed: (from: string, to: string) => boolean
+): (number | null)[] {
+  return route.stops.map((stop, i) => {
+    const following = route.stops[i + 1];
+    if (!following || !routed(stop.id, following.id)) return null;
+    const minutes = following.driveMinutes;
+    return Number.isFinite(minutes) ? Math.min(600, Math.max(0, Math.round(minutes))) : null;
   });
 }
