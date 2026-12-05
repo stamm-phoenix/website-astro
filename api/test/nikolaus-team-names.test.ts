@@ -7,6 +7,7 @@ import { GetInternNikolausEinteilungEndpoint } from '../endpoints/intern-nikolau
 import { NikolausTeamName } from '../endpoints/intern-nikolaus-teamname';
 import { setDayLock } from '../lib/nikolaus-day-lock';
 import { getTeamNames, setTeamName, withTeamNames } from '../lib/nikolaus-team-names';
+import { deleteNikolausData } from '../lib/nikolaus-cleanup';
 import { dbTest } from './fixtures/database';
 
 const DATE = '2026-12-05';
@@ -108,4 +109,11 @@ dbTest('the Dispo shows the names; naming works on a locked day, only for its te
   assert.deepEqual((einteilung.jsonBody as { teamNames: unknown }).teamNames, {
     [DATE]: { A: 'Rentiere' },
   });
+});
+
+dbTest('deleting the bookings removes stored team names', async () => {
+  await setTeamName(DATE, 'A', 'Rentiere');
+  const result = await deleteNikolausData('bookings', 'staff@example.test');
+  assert.equal(result.deleted.teamNames, 1);
+  assert.deepEqual(await getTeamNames(), {});
 });

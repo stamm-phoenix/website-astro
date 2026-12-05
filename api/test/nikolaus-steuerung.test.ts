@@ -28,6 +28,7 @@ import { getEinteilungVersion, saveEinteilung } from '../lib/nikolaus-einteilung
 import { dbTest } from './fixtures/database';
 import { FAMILY, insertBooking, insertDispo, insertHelper } from './fixtures/nikolaus-data';
 import { TEST_SETTINGS } from './fixtures/nikolaus-settings';
+import { getTeamNames, setTeamName } from '../lib/nikolaus-team-names';
 import {
   NOW,
   body,
@@ -280,12 +281,16 @@ dbTest('deleting needs the typed confirmation and removes exactly one area', asy
   assert.deepEqual(geocoding.entries, []);
   assert.equal(await readNikolausState('geocoding:nominatim'), undefined);
 
+  // A team named after the bookings were deleted goes with the helpers
+  await setTeamName('2026-12-05', 'A', 'Rentiere');
   const helpers = await NikolausSteuerungDelete(
     request('POST', { scope: 'helpers', confirmation: 'HELFENDE LÖSCHEN' }),
     context(t)
   );
   assert.equal(helpers.status, 200);
   assert.equal((await getCleanupStatus()).helpers, 0);
+  assert.equal((body(helpers).deleted as { teamNames: number }).teamNames, 1);
+  assert.deepEqual(await getTeamNames(), {});
 
   const log = body(await NikolausSteuerung(request('GET'), context(t))).log as { action: string }[];
   assert.deepEqual(

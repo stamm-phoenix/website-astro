@@ -159,6 +159,8 @@ export async function deleteNikolausData(
       deleted.helpers = Number(
         (await trx.deleteFrom('nikolaus.helper').executeTakeFirst()).numDeletedRows
       );
+      // Names may name people, and a team can be named without any booking
+      deleted.teamNames = await deleteTeamNames(trx);
     }
     await writeAuditLog(trx, actor, `delete-${scope}`, { deleted });
     return { scope, deleted };
