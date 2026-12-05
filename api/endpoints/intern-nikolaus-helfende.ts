@@ -22,7 +22,9 @@ import {
 import type { EinteilungRow } from '../lib/nikolaus-einteilung-list';
 import {
   createHelper,
+  HelperAssignedError,
   deleteHelper,
+  getAssignedHelperIds,
   getHelpers,
   updateHelper,
 } from '../lib/nikolaus-helfende-list';
@@ -31,7 +33,7 @@ import { RecordNotFoundError } from '../lib/db';
 import { validateBookingTags, validateHelper } from '../lib/validation/nikolaus-helfende';
 import { validateEinteilungSave } from '../lib/validation/nikolaus-einteilung';
 import { NOT_FOUND, CONFLICT, NO_CONTENT, ok, readEtag, readIfMatch } from '../lib/pflege-api';
-import { NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
+import { NO_STORE_HEADERS, errorResponse, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
 
 function configuredDates(config: NikolausConfig): string[] {
@@ -90,12 +92,12 @@ export async function GetInternNikolausHelfendeEndpoint(
   request: HttpRequest
 ): Promise<HttpResponseInit> {
   const access = await readAsNikolausStaff(request, () =>
-    Promise.all([getHelpers(), getAllBookingTags()])
+    Promise.all([getHelpers(), getAllBookingTags(), getAssignedHelperIds()])
   );
   if (isNikolausStaffError(access)) return access;
   const {
     config,
-    data: [helpers, bookingTags],
+    data: [helpers, bookingTags, assigned],
   } = access;
 
   return {
@@ -103,6 +105,7 @@ export async function GetInternNikolausHelfendeEndpoint(
     headers: NO_STORE_HEADERS,
     jsonBody: {
       persons: helpers,
+      assigned,
       tags: collectTags([
         ...helpers.flatMap((h) => [h.positiveTags, h.negativeTags]),
         ...bookingTags,
@@ -154,7 +157,7 @@ export const NikolausHelfendeCollection = staffHandler(
   { gate: nikolausGate }
 );
 
-/** PATCH: updates a helper (etag); DELETE: removes a helper and their Einteilung. */
+/** PATCH: updates a helper (etag); DELETE: removes a helper who holds no post. */
 export const NikolausHelfendeItem = staffHandler(
   'nikolaus-helfende',
   async (request: HttpRequest) => {
@@ -162,10 +165,12 @@ export const NikolausHelfendeItem = staffHandler(
     if (!/^\d+$/.test(id)) return NOT_FOUND;
 
     if (request.method === 'DELETE') {
-      // Availability and Einteilung of the person are deleted with them
       try {
         await deleteHelper(id, readIfMatch(request));
       } catch (error: unknown) {
+        if (error instanceof HelperAssignedError) {
+          return errorResponse(409, 'HELPER_ASSIGNED', error.message);
+        }
         // Already deleted, e.g. a retry after a lost response
         if (!(error instanceof RecordNotFoundError)) throw error;
       }

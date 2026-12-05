@@ -986,6 +986,7 @@ export function helfendeData(): StaffNikolausHelfendeData {
   }
   return {
     persons: helpers,
+    assigned: [...new Set(einteilungRows.map((r) => r.personId))].sort(),
     tags: [...tags.values()].sort((a, b) => a.localeCompare(b, 'de')),
     days: DAYS.map((date) => ({ date, teams: getNikolausTeams(date, CONFIG).map((t) => t.name) })),
   };
@@ -1030,12 +1031,13 @@ export function upsertHelper(
   return existing ?? next;
 }
 
-export function deleteHelper(id: string): boolean {
+/** Deletes a helper; who holds a post in the Einteilung is kept, as in the API. */
+export function deleteHelper(id: string): 'deleted' | 'assigned' | 'missing' {
   const index = helpers.findIndex((h) => h.id === id);
-  if (index < 0) return false;
+  if (index < 0) return 'missing';
+  if (einteilungRows.some((r) => r.personId === id)) return 'assigned';
   helpers.splice(index, 1);
-  einteilungRows = einteilungRows.filter((r) => r.personId !== id);
-  return true;
+  return 'deleted';
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -13,7 +13,15 @@ import {
   getEinteilungVersion,
   saveEinteilung,
 } from '../lib/nikolaus-einteilung-list';
-import { deleteHelper, getHelper, getHelpers, updateHelper } from '../lib/nikolaus-helfende-list';
+import {
+  HelperAssignedError,
+  deleteHelper,
+  getAssignedHelperIds,
+  getHelper,
+  getHelpers,
+  updateHelper,
+} from '../lib/nikolaus-helfende-list';
+import { RecordNotFoundError, VersionConflictError } from '../lib/db';
 import { deleteBooking } from '../lib/nikolaus-bookings';
 import { NikolausStateConflictError } from '../lib/nikolaus-state';
 import { ValidationError } from '../lib/validation/errors';
@@ -193,15 +201,33 @@ dbTest('the Einteilung is saved whole with a version and follows its helpers', a
   );
   await assert.rejects(saveEinteilung([assignment(anna)], empty), NikolausStateConflictError);
 
-  // Renaming needs no update of the Einteilung; deleting removes the person's assignments
+  // Renaming needs no update of the Einteilung
   const helper = (await getHelper(anna))!;
   await updateHelper(anna, { ...helper, name: 'Anna B.' }, helper.etag);
   assert.equal((await getEinteilungRows())[0].name, 'Anna B.');
-  await deleteHelper(ben, (await getHelper(ben))!.etag);
+});
+
+dbTest('a helper with a post is kept; taking away the ticks keeps the post', async () => {
+  const anna = await insertHelper({ name: 'Anna', availability: { [DATE]: ['Nikolaus'] } });
+  const ben = await insertHelper({ name: 'Ben' });
+  await saveEinteilung([assignment(anna)], getEinteilungVersion([]));
+  assert.deepEqual(await getAssignedHelperIds(), [anna]);
+
+  await assert.rejects(deleteHelper(anna, (await getHelper(anna))!.etag), HelperAssignedError);
+  assert.ok(await getHelper(anna));
+  // Who cannot come loses the ticks; the post stays for the Einteilung to warn about
+  const helper = (await getHelper(anna))!;
+  await updateHelper(anna, { ...helper, availability: {} }, helper.etag);
   assert.deepEqual(
-    (await getEinteilungRows()).map((row) => row.personId),
-    [anna]
+    (await getEinteilungRows()).map((row) => [row.personId, row.role]),
+    [[anna, 'Nikolaus']]
   );
+
+  // Without a post a helper can be deleted, and a stale version still conflicts
+  await assert.rejects(deleteHelper(ben, helper.etag), VersionConflictError);
+  await deleteHelper(ben, (await getHelper(ben))!.etag);
+  assert.equal(await getHelper(ben), undefined);
+  await assert.rejects(deleteHelper(ben), RecordNotFoundError);
 });
 
 dbTest('concurrent initial Einteilung saves keep exactly one plan', async () => {

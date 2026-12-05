@@ -4,6 +4,7 @@ import { helfendePdfReport } from '../src/lib/nikolausHelfendePdf';
 import type { StaffNikolausHelfendeData } from '../src/lib/types/nikolausStaff';
 
 const data: StaffNikolausHelfendeData = {
+  assigned: [],
   persons: [
     {
       id: '2',
