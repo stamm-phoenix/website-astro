@@ -102,32 +102,55 @@ test('pointing at a drive highlights both visits and the team shows its kilometr
   ).toBeVisible();
   await map.scrollIntoViewIfNeeded();
   await waitUntilStill(map.locator('.leaflet-marker-icon').nth(1));
-  // The drive between the two consecutive visits of one team that lie furthest apart, so its
-  // middle is outside the tap areas of the markers whatever the Dispo calculates
-  const [first, second] = await map.locator('.leaflet-marker-icon').evaluateAll((elements) => {
-    const markers = elements.map((element) => {
-      const icon = element.querySelector<HTMLElement>('.dispo-marker')!;
+  // A point on a drive between two visits of one team where the drive is on top: away from every
+  // marker and every drive from or to the base, whatever the Dispo calculates
+  const middle = await map.locator('.leaflet-marker-icon').evaluateAll((elements) => {
+    type Point = [number, number];
+    const centre = (element: Element): Point => {
       const box = element.getBoundingClientRect();
-      return {
-        team: icon.style.background,
-        number: Number(icon.textContent),
-        at: [box.x + box.width / 2, box.y + box.height / 2],
-      };
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const visits = elements.flatMap((element) => {
+      const icon = element.querySelector<HTMLElement>('.dispo-marker');
+      if (!icon) return [];
+      return [
+        { team: icon.style.background, number: Number(icon.textContent), at: centre(element) },
+      ];
     });
-    let best: number[][] = [];
-    let longest = 0;
-    for (const from of markers) {
-      const to = markers.find((m) => m.team === from.team && m.number === from.number + 1);
+    // The base is a circle in the colour of the DPSG
+    const base = [
+      ...document.querySelectorAll('.dispo-map-main path.leaflet-interactive[fill="#003056"]'),
+    ].map(centre);
+    const toSegment = ([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number => {
+      const length = (bx - ax) ** 2 + (by - ay) ** 2;
+      const t =
+        length === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length));
+      return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
+    };
+    for (const from of visits) {
+      const to = visits.find((v) => v.team === from.team && v.number === from.number + 1);
       if (!to) continue;
-      const length = Math.hypot(to.at[0] - from.at[0], to.at[1] - from.at[1]);
-      if (length > longest) [best, longest] = [[from.at, to.at], length];
+      for (const t of [0.5, 0.35, 0.65, 0.25, 0.75]) {
+        const point: Point = [
+          from.at[0] + t * (to.at[0] - from.at[0]),
+          from.at[1] + t * (to.at[1] - from.at[1]),
+        ];
+        const clear =
+          visits.every(
+            (v) => Math.max(Math.abs(v.at[0] - point[0]), Math.abs(v.at[1] - point[1])) > 30
+          ) && base.every((b) => visits.every((v) => toSegment(point, b, v.at) > 14));
+        const hit = document.elementFromPoint(point[0], point[1]);
+        if (clear && hit?.matches('path.leaflet-interactive')) return { x: point[0], y: point[1] };
+      }
     }
-    return best;
+    return null;
   });
-  const middle = { x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2 };
+  expect(middle, 'a drive between two visits that can be pointed at').not.toBeNull();
   // On a phone the drive is tapped
-  if (isMobile) await page.touchscreen.tap(middle.x, middle.y);
-  else await page.mouse.move(middle.x, middle.y);
+  if (isMobile) await page.touchscreen.tap(middle!.x, middle!.y);
+  else await page.mouse.move(middle!.x, middle!.y);
   await expect(map.locator('.leaflet-tooltip').filter({ hasText: 'Fahrt' })).toContainText(' km');
   await expect(map.locator('.dispo-marker.is-leg-end')).toHaveCount(2);
   await expect(page.locator('.stop-item.is-leg-end')).toHaveCount(2);
