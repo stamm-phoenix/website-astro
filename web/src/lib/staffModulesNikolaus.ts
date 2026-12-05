@@ -31,7 +31,7 @@ export const NIKOLAUS_MODULES: StaffModule[] = [
     description: 'Termine eines Tages auf die Teams verteilen und die Routen planen.',
     heading: 'Nikolaus-Dispo',
     intro:
-      'Die Berechnung verteilt die bestätigten Termine mit möglichst wenig Fahrzeit. Termine lassen sich von Hand einem anderen Team zuweisen; festgehaltene bleiben beim Neuberechnen.',
+      'Die Berechnung verteilt die bestätigten Termine mit möglichst wenig Fahrzeit und ähnlich viel Arbeit für jedes Team. Termine lassen sich von Hand einem anderen Team zuweisen; festgehaltene bleiben beim Neuberechnen.',
     parent: '/leitendenbereich/nikolaus',
     keywords: ['nikolaus', 'teams', 'route', 'planen', 'verteilen'],
     icon: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',

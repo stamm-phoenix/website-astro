@@ -3,15 +3,19 @@
  * each team's route.
  *
  * Shared between the API and the web frontend (imported via `web/src/lib/nikolausDispo.ts`),
- * so it must stay free of imports and Node/browser specific APIs. The frontend uses it to
+ * so it must stay free of Node/browser specific APIs and import only modules like that. The frontend uses it to
  * re-evaluate routes after manual changes and to recalculate without a round trip.
  *
  * The families book a fixed slot, so the order of the visits is mostly given by time. What
  * is left to decide is which team takes which visit. Every route is simulated (drive, wait
- * for the slot, visit, drive on) and rated by driving time and delays; a local search with
- * several seeded restarts then looks for the cheapest distribution. With at most four teams
+ * for the slot, visit, drive on) and rated by driving time, delays and how evenly the work is
+ * spread over the teams (`nikolaus-dispo-route.ts`); a local search with several seeded
+ * restarts then looks for the cheapest distribution. With at most four teams
  * and a few dozen visits per day this takes only milliseconds.
  */
+
+import { live, routeCost, simulate } from './nikolaus-dispo-route';
+import type { TeamStart } from './nikolaus-dispo-route';
 
 /** Minutes a visit takes per child (the rule of thumb used so far). */
 export const DISPO_MINUTES_PER_CHILD = 5;
@@ -21,13 +25,6 @@ export const DISPO_MIN_VISIT_MINUTES = 10;
 
 /** Longest duration of a visit: a family with many children does not get a longer visit. */
 export const DISPO_MAX_VISIT_MINUTES = 45;
-
-/** Cost per minute a team arrives after the start of the booked slot. */
-const COST_LATE_IN_SLOT = 3;
-/** Cost per minute a team arrives after the end of the booked slot. */
-const COST_LATE_AFTER_SLOT = 25;
-/** Cost per minute of driving (including the way back to the base). */
-const COST_DRIVING = 1;
 
 const RESTARTS = 8;
 const PERTURBATIONS = 15;
@@ -82,14 +79,6 @@ export interface DispoDone {
   leftAt?: number;
   /** Exact time of the check-off (ms), for the order of check-offs within the same minute. */
   checkedOffAt?: number;
-}
-
-/** Order of two check-offs: by the exact time if both have it, else by the minute. */
-function compareDone(a: DispoDone | undefined, b: DispoDone | undefined): number {
-  if (a?.checkedOffAt !== undefined && b?.checkedOffAt !== undefined) {
-    return a.checkedOffAt - b.checkedOffAt;
-  }
-  return (a?.leftAt ?? -Infinity) - (b?.leftAt ?? -Infinity);
 }
 
 /** Ordered booking IDs per team. */
@@ -152,186 +141,6 @@ export function minutesToTime(total: number): string {
 function indexStops(problem: DispoProblem): Map<string, number> {
   return new Map(problem.stops.map((stop, i) => [stop.id, i]));
 }
-
-/** Where a team's route continues: after the visits it has already checked off. */
-interface TeamStart {
-  /** Checked-off stops in the order they were checked off. */
-  done: number[];
-  /** Their planned course, with each visit ending when it was checked off. */
-  planned: DispoPlannedStop[];
-  /** Index in the travel matrix where the team is (0 = base). */
-  position: number;
-  /** When the team left the last checked-off stop; `null` before the first one. */
-  time: number | null;
-  departure: number | null;
-  driveMinutes: number;
-}
-
-interface Live {
-  starts: TeamStart[];
-  /** Per stop: checked off, so not to be planned again. */
-  isDone: boolean[];
-}
-
-const liveCache = new WeakMap<DispoProblem, Live>();
-
-/** The checked-off visits of each team and where its route continues. */
-function live(problem: DispoProblem): Live {
-  const cached = liveCache.get(problem);
-  if (cached) return cached;
-  const { stops, travel } = problem;
-  const doneOf = (index: number): DispoDone | undefined => {
-    const done = problem.done?.[stops[index].id];
-    return done && problem.teams.includes(done.team) ? done : undefined;
-  };
-  const isDone = stops.map((_, index) => doneOf(index) !== undefined);
-
-  const starts = problem.teams.map((team): TeamStart => {
-    const done = stops
-      .map((_, index) => index)
-      .filter((index) => doneOf(index)?.team === team)
-      .sort((a, b) => compareDone(doneOf(a), doneOf(b)));
-    const planned: DispoPlannedStop[] = [];
-    let position = 0;
-    let time: number | null = null;
-    let departure: number | null = null;
-    let driveMinutes = 0;
-    for (const index of done) {
-      const stop = stops[index];
-      const drive = travel[position][index + 1];
-      const leftAt = doneOf(index)?.leftAt;
-      // A visit ends when it is checked off, so the families' expected arrival (planned arrival
-      // plus the team's delay at its last check-off) does not count the delay twice
-      const start: number =
-        leftAt !== undefined
-          ? leftAt - stop.duration
-          : Math.max(time === null ? stop.slotStart : time + drive, stop.slotStart);
-      if (departure === null) departure = start - drive;
-      planned.push({
-        id: stop.id,
-        arrival: start,
-        start,
-        end: start + stop.duration,
-        driveMinutes: drive,
-        lateInSlot: 0,
-        lateAfterSlot: 0,
-      });
-      driveMinutes += drive;
-      time = start + stop.duration;
-      position = index + 1;
-    }
-    return { done, planned, position, time, departure, driveMinutes };
-  });
-
-  const result = { starts, isDone };
-  liveCache.set(problem, result);
-  return result;
-}
-
-/** Simulates the open part of a route, after the visits the team has already checked off. */
-function simulate(
-  team: string,
-  order: number[],
-  problem: DispoProblem,
-  start: TeamStart
-): { route: DispoRoute; cost: number } {
-  const { stops, travel } = problem;
-  const planned: DispoPlannedStop[] = [...start.planned];
-  let cost = 0;
-  let driveTotal = start.driveMinutes;
-  let position = start.position;
-  let time = start.time ?? 0;
-  let departure: number | null = start.departure;
-
-  for (const index of order) {
-    const stop = stops[index];
-    const drive = travel[position][index + 1];
-    // The team leaves the base just in time for its first visit
-    if (departure === null) {
-      departure = stop.slotStart - drive;
-      time = departure;
-    }
-    const arrival = time + drive;
-    const start = Math.max(arrival, stop.slotStart);
-    const lateInSlot = Math.max(0, start - stop.slotStart);
-    const lateAfterSlot = Math.max(0, start - stop.slotEnd);
-    const end = start + stop.duration;
-
-    planned.push({
-      id: stop.id,
-      arrival,
-      start,
-      end,
-      driveMinutes: drive,
-      lateInSlot,
-      lateAfterSlot,
-    });
-    cost += drive * COST_DRIVING + lateInSlot * COST_LATE_IN_SLOT;
-    cost += lateAfterSlot * COST_LATE_AFTER_SLOT;
-    driveTotal += drive;
-    time = end;
-    position = index + 1;
-  }
-
-  let returnTime: number | null = null;
-  if (planned.length > 0) {
-    const back = travel[position][0];
-    driveTotal += back;
-    cost += back * COST_DRIVING;
-    returnTime = time + back;
-  }
-
-  return {
-    route: { team, stops: planned, departure, returnTime, driveMinutes: driveTotal, cost },
-    cost,
-  };
-}
-
-/**
- * Cost of the open part of a route, like `simulate` but without building the result. Evaluated
- * millions of times during the search, so it can leave out the stop at position `skip` and
- * insert the stop `insert` at position `at` (counted without the skipped one) without copying
- * arrays. The checked-off visits before `start` cost the same in every plan and are left out.
- */
-function routeCost(
-  order: number[],
-  problem: DispoProblem,
-  start: TeamStart,
-  skip = -1,
-  insert = -1,
-  at = -1
-): number {
-  const { stops, travel } = problem;
-  let cost = 0;
-  let position = start.position;
-  let time = start.time ?? 0;
-  let visited = start.done.length;
-  let reduced = 0;
-
-  const visit = (index: number): void => {
-    const stop = stops[index];
-    const drive = travel[position][index + 1];
-    if (visited === 0) time = stop.slotStart - drive;
-    const start = Math.max(time + drive, stop.slotStart);
-    cost += drive * COST_DRIVING;
-    if (start > stop.slotStart) cost += (start - stop.slotStart) * COST_LATE_IN_SLOT;
-    if (start > stop.slotEnd) cost += (start - stop.slotEnd) * COST_LATE_AFTER_SLOT;
-    time = start + stop.duration;
-    position = index + 1;
-    visited++;
-  };
-
-  for (let k = 0; k < order.length; k++) {
-    if (k === skip) continue;
-    if (reduced === at) visit(insert);
-    visit(order[k]);
-    reduced++;
-  }
-  if (insert >= 0 && at >= reduced) visit(insert);
-  if (visited > 0) cost += travel[position][0] * COST_DRIVING;
-  return cost;
-}
-
 /** Deterministic pseudo random numbers (mulberry32), so every run gives the same plan. */
 function createRandom(seed: number): () => number {
   let state = seed >>> 0;
@@ -578,7 +387,10 @@ function totalCost(routes: number[][], problem: DispoProblem): number {
   return routes.reduce((sum, order, t) => sum + routeCost(order, problem, starts[t]), 0);
 }
 
-/** Calculates a distribution of all stops to the teams with as little driving and delay as possible. */
+/**
+ * Calculates a distribution of all stops to the teams with as little driving and delay as
+ * possible, spreading the work evenly over the teams where that costs little.
+ */
 export function solveDispo(problem: DispoProblem): DispoAssignment {
   if (problem.teams.length === 0) return {};
   const random = createRandom(RANDOM_SEED);
