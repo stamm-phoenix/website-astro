@@ -168,16 +168,17 @@ test('the large map switches between light and dark tiles on its own', async ({ 
 });
 
 test('road courses that arrive late are fitted into the map', async ({ page }) => {
-  // The course of a team takes a detour far north of all visits
+  // The courses take a detour far north of all visits
   let release: (() => void) | undefined;
   await page.route('**/api/intern/nikolaus/dispo/routes**', async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as { paths: Record<string, [number, number][] | null> };
-    // Team B: all its visits are on the map, so the map follows its course
-    const team = 'B';
-    const path = body.paths[team];
-    const [lat, lon] = path![1];
-    body.paths[team] = [path![0], [lat + 0.3, lon], ...path!.slice(1)];
+    // Every course gets the detour: the map follows those of teams whose visits are all on it
+    for (const [team, path] of Object.entries(body.paths)) {
+      if (!path || path.length < 2) continue;
+      const [lat, lon] = path[1];
+      body.paths[team] = [path[0], [lat + 0.3, lon], ...path.slice(1)];
+    }
     await new Promise<void>((resolve) => (release = resolve));
     await route.fulfill({ response, json: body });
   });
