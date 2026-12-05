@@ -1,5 +1,6 @@
 import { KITCHEN, TEAM_ROLES } from './nikolausEinteilung';
 import type { EinteilungAssignment, EinteilungDay, TeamRole } from './nikolausEinteilung';
+import { teamTitle } from './nikolausTeamName';
 
 /**
  * Compact picture of the Einteilung, e.g. to post in a messenger group: one block per day with
@@ -14,6 +15,8 @@ export interface EinteilungBildPost {
 
 export interface EinteilungBildTeam {
   name: string;
+  /** The name the team got for the day, if any. */
+  label?: string;
   color: string;
   posts: EinteilungBildPost[];
 }
@@ -36,7 +39,8 @@ export function buildEinteilungBild(
   assignments: EinteilungAssignment[],
   name: (personId: string) => string,
   teamColor: (team: string) => string,
-  dayLabel: (date: string) => string
+  dayLabel: (date: string) => string,
+  teamLabel: (date: string, team: string) => string | undefined = () => undefined
 ): EinteilungBildDay[] {
   return days.map((day) => {
     const ofDay = assignments.filter((a) => a.date === day.date);
@@ -44,6 +48,7 @@ export function buildEinteilungBild(
       label: dayLabel(day.date),
       teams: day.teams.map((team) => ({
         name: team,
+        label: teamLabel(day.date, team),
         color: teamColor(team),
         posts: TEAM_ROLES.map((role) => {
           const post = ofDay.find((a) => a.team === team && a.role === role);
@@ -165,7 +170,7 @@ export async function renderEinteilungBild(bild: EinteilungBild): Promise<Blob> 
       ctx.fill();
 
       ctx.font = font(700, 15);
-      ctx.fillText(`Team ${team.name}`, x + 10, y + 19);
+      ctx.fillText(fit(ctx, teamTitle(team.name, team.label), COLUMN - 20), x + 10, y + 19);
 
       team.posts.forEach((post, row) => {
         const rowY = y + CARD_HEAD + row * ROW + ROW / 2;

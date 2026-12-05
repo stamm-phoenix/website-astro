@@ -6,6 +6,7 @@
   import { navigationLink } from '../lib/nikolausMaps';
   import FahrtStop from './nikolaus/FahrtStop.svelte';
   import { fahrtWeiter } from '../lib/nikolausFahrtWeiter';
+  import { teamTitle } from '../lib/nikolausTeamName';
   import FahrtOfflinePanel from './nikolaus/FahrtOfflinePanel.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
   import FilterTabs from './ui/FilterTabs.svelte';
@@ -317,7 +318,7 @@
             >
               <span class="size-3 rounded-full" style:background={option.color} aria-hidden="true"
               ></span>
-              Team {option.name}
+              {teamTitle(option.name, option.label)}
             </button>
           {/each}
         </div>
@@ -357,7 +358,7 @@
         >
           <div class="py-3">
             <h2 id="fahrt-route-heading" class="font-serif text-xl font-semibold text-brand-900">
-              Team {teamInfo.name} · {formatShortDate(date)}
+              {teamTitle(teamInfo.name, teamInfo.label)} · {formatShortDate(date)}
             </h2>
             {#if members.length > 0}
               <p class="mt-1 text-sm text-neutral-800">
@@ -402,7 +403,7 @@
 
             {#if stops.length === 0}
               <p class="py-2 text-neutral-800">
-                Team {teamInfo.name} hat an diesem Tag keine Termine.
+                {teamTitle(teamInfo.name, teamInfo.label)} hat an diesem Tag keine Termine.
               </p>
             {:else}
               {#if next && delay >= NIKOLAUS_NOTABLE_DELAY_MINUTES}

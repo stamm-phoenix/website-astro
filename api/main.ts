@@ -87,6 +87,7 @@ import './endpoints/intern-nikolaus-reschedule';
 import './endpoints/intern-nikolaus-details';
 import './endpoints/intern-nikolaus-cancel';
 import './endpoints/intern-nikolaus-dispo';
+import './endpoints/intern-nikolaus-teamname';
 import './endpoints/intern-nikolaus-fahrt';
 import './endpoints/intern-nikolaus-helfende';
 import './endpoints/intern-nikolaus-stufen';

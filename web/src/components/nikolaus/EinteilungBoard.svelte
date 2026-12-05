@@ -21,6 +21,8 @@
   import { stillTicked } from '../../lib/nikolausEinteilungAbgemeldet';
   import { tagsOfEveryTeam, teamTags } from '../../lib/nikolausTeamMerkmale';
   import type { Einsaetze, Parked, TileTarget } from '../../lib/nikolausEinteilungKacheln';
+  import TeamNameEdit from './TeamNameEdit.svelte';
+  import { teamTitle } from '../../lib/nikolausTeamName';
 
   interface Props {
     day: EinteilungDay;
@@ -37,6 +39,10 @@
     teamColor: Map<string, string>;
     onchange: (assignments: EinteilungAssignment[], parked: Parked) => void;
     ontogglefixed: (assignment: EinteilungAssignment) => void;
+    /** Names of the teams of the day, if they got one. */
+    labels?: Record<string, string>;
+    /** The names of the teams of the day after one was changed. */
+    onrename: (names: Record<string, string>) => void;
   }
 
   let {
@@ -50,6 +56,8 @@
     teamColor,
     onchange,
     ontogglefixed,
+    labels = {},
+    onrename,
   }: Props = $props();
 
   /** The person picked up by tap or drag, to be placed on a post, the kitchen or the box. */
@@ -274,8 +282,9 @@
           id="einteilung-{date}-{team}"
           class="border-b border-neutral-200 py-2 font-serif text-lg font-semibold text-brand-900"
         >
-          Team {team}
+          {teamTitle(team, labels[team])}
         </h3>
+        <TeamNameEdit {date} {team} label={labels[team]} onsaved={onrename} />
         <p class="pt-1">
           {#if ready.has(`${date}|${team}`)}
             <StatusLabel tone="success" label="Kann losfahren" />

@@ -54,6 +54,7 @@ export function fahrtPdfTeam(
   }
   return {
     name: team,
+    label: data.teams.find((t) => t.name === team)?.label,
     color: data.teams.find((t) => t.name === team)?.color ?? '#003056',
     lines,
     stops: stops.map(fahrtPdfStop),

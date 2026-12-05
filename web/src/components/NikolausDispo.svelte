@@ -609,6 +609,18 @@
                   {locked}
                   blocked={(id) => (problem ? blockedTeams(problem, id) : [])}
                   onmap={(id) => void showOnMap(id)}
+                  onrename={(names) => {
+                    // Only the labels change; the plan and a draft stay as they are
+                    if (nikolausDispoStore.data?.date === data.date) {
+                      nikolausDispoStore.data = {
+                        ...nikolausDispoStore.data,
+                        teams: nikolausDispoStore.data.teams.map((team) => ({
+                          ...team,
+                          label: names[team.name],
+                        })),
+                      };
+                    }
+                  }}
                   km={teamKmLabel(
                     mapTeams.find((team) => team.name === route.team) ?? {
                       km: null,

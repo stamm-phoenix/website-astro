@@ -66,7 +66,8 @@ export interface StaffNikolausDispoRow {
 /** Everything the Dispo page needs for one day. */
 export interface StaffNikolausDispoData {
   date: string;
-  teams: { name: string; color: string }[];
+  /** `label`: the name the team got for the day, if any. */
+  teams: { name: string; color: string; label?: string }[];
   minutesPerChild: number;
   minVisitMinutes: number;
   maxVisitMinutes: number;
@@ -132,7 +133,8 @@ export interface StaffNikolausFahrtStop {
 /** The routes of all teams of a day as saved in the Dispo. */
 export interface StaffNikolausFahrtData {
   date: string;
-  teams: { name: string; color: string }[];
+  /** `label`: the name the team got for the day, if any. */
+  teams: { name: string; color: string; label?: string }[];
   base: { name: string; lat: number; lon: number };
   /** Whether a Dispo was saved for the day at all. */
   dispoSaved: boolean;
@@ -208,4 +210,6 @@ export interface StaffNikolausEinteilungData {
   version: string;
   /** Locked days: everything is planned, their posts cannot change. */
   lockedDays?: string[];
+  /** Optional names of the teams: date → team letter → name. */
+  teamNames?: Record<string, Record<string, string>>;
 }
