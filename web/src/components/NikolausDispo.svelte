@@ -470,6 +470,7 @@
           lock={data.lock ?? null}
           {dirty}
           version={data.version}
+          pendingCount={data.pendingCount}
           onchange={(lock) => {
             // Locking drops a draft: the page shows the saved Dispo again, as it is now
             dirty = false;
