@@ -13,7 +13,8 @@ export interface FahrtWeiter {
   estimated: boolean;
   /**
    * `HH:MM` to be done by to reach the next visit at its planned time; only to a family and only
-   * with the planned drive, because an estimate could promise time the plan does not have.
+   * with the planned drive to a visit that was not moved, because an estimate or the old time of
+   * a moved visit could promise time the plan does not have.
    */
   doneBy: string | null;
   /** `doneBy` has already passed (only on the visit day). */
@@ -49,7 +50,8 @@ export function fahrtWeiter(
   }
   if (following.visited) return null;
   const doneBy =
-    drive !== null && !estimated && following.plannedArrival
+    // A moved family keeps the arrival of the old plan, so no time from it
+    drive !== null && !estimated && !following.moved && following.plannedArrival
       ? minutesToTime(timeToMinutes(following.plannedArrival) - drive)
       : null;
   return {

@@ -55,8 +55,6 @@ export interface StaffNikolausDispoRow {
   slotKey: string;
   plannedArrival: string;
   fixed: boolean;
-  /** Driving minutes to the next visit as saved; missing for Dispos saved before they were. */
-  driveToNext?: number | null;
   visited: boolean;
   visitedAt: string;
   /** Exact time of the check-off (ISO), only when the Dispo is loaded. */
