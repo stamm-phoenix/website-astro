@@ -199,12 +199,3 @@ export function releaseBlockedPins(
   }
   return { fixed: kept, hints };
 }
-
-/**
- * Whether the saved Dispo lacks the drives the route needs (saved before they were stored): a
- * visit with a next one in its team but no drive to it. Saving once fills them in.
- */
-export function missingDrives(rows: StaffNikolausDispoData['rows']): boolean {
-  const orders = new Set(rows.map((row) => `${row.team}|${row.order}`));
-  return rows.some((row) => row.driveToNext == null && orders.has(`${row.team}|${row.order + 1}`));
-}

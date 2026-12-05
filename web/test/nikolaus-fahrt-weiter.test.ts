@@ -65,3 +65,11 @@ test('an estimated drive gives no time to be done by', () => {
   assert.equal(weiter?.doneBy, null);
   assert.equal(weiter?.late, false);
 });
+
+test('a moved next visit gives no time to be done by', () => {
+  const stops = [stop('Huber', '17:00'), stop('Maier', '17:30', { moved: true })];
+  const weiter = fahrtWeiter(stops, 0, 'Pfarrheim', '17:25');
+  assert.equal(weiter?.doneBy, null);
+  assert.equal(weiter?.late, false);
+  assert.equal(weiter?.driveMinutes, 12);
+});

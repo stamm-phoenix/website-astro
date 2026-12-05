@@ -3,7 +3,6 @@ import { describe, test } from 'node:test';
 import {
   blockedHints,
   releaseBlockedPins,
-  missingDrives,
   restoreDispoDraft,
   toProblem,
 } from '../src/lib/nikolausDispoPlan';
@@ -195,13 +194,5 @@ describe('a family that fits no team', () => {
     assert.deepEqual(blockedHints(source, problem, { A: [], B: ['1'] }), [
       'Familie 1: passt wegen der Merkmale zu keinem Team und ist bei Team B. Ändere die Einteilung oder sprich mit dem Team.',
     ]);
-  });
-});
-
-describe('drives of a saved Dispo', () => {
-  test('are missing when a visit with a next one has none; the last one never needs one', () => {
-    assert.equal(missingDrives([row('1', 1, { driveToNext: 5 }), row('2', 2)]), false);
-    assert.equal(missingDrives([row('1', 1), row('2', 2, { driveToNext: 5 })]), true);
-    assert.equal(missingDrives([row('1', 1), row('2', 1, { team: 'B' })]), false);
   });
 });

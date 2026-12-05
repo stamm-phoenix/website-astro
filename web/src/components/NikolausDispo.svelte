@@ -34,7 +34,6 @@
     toProblem,
     blockedHints,
     releaseBlockedPins,
-    missingDrives,
     restoreDispoDraft,
     tagConflicts,
   } from '../lib/nikolausDispoPlan';
@@ -203,10 +202,6 @@
     assignment = restored.assignment;
     fixed = restored.fixed;
     changes = restored.changes;
-    // Dispos saved before the drives were stored: one save gives the route its drives
-    if (!source.lock && missingDrives(source.rows)) {
-      changes = [...changes, 'Die Fahrzeiten für die Route fehlen noch – bitte einmal speichern.'];
-    }
     // A locked day cannot be saved; its hints only say what changed
     dirty = changes.length > 0 && !source.lock;
   }
