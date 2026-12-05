@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { HttpRequest, InvocationContext } from '@azure/functions';
 import type { TestContext } from 'node:test';
 import { GetInternNikolausDispoEndpoint } from '../endpoints/intern-nikolaus-dispo';
+import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
+import { GetInternNikolausEinteilungEndpoint } from '../endpoints/intern-nikolaus-helfende';
 import { NikolausTeamName } from '../endpoints/intern-nikolaus-teamname';
 import { setDayLock } from '../lib/nikolaus-day-lock';
 import { getTeamNames, setTeamName, withTeamNames } from '../lib/nikolaus-team-names';
@@ -87,4 +89,23 @@ dbTest('the Dispo shows the names; naming works on a locked day, only for its te
       ['B', undefined],
     ]
   );
+
+  // The route and the Einteilung show them too
+  const fahrt = await GetInternNikolausFahrtEndpoint(request('GET', 'nikolaus/fahrt'));
+  assert.deepEqual(
+    (fahrt.jsonBody as { teams: { name: string; label?: string }[] }).teams.map((team) => [
+      team.name,
+      team.label,
+    ]),
+    [
+      ['A', 'Rentiere'],
+      ['B', undefined],
+    ]
+  );
+  const einteilung = await GetInternNikolausEinteilungEndpoint(
+    request('GET', 'nikolaus/einteilung')
+  );
+  assert.deepEqual((einteilung.jsonBody as { teamNames: unknown }).teamNames, {
+    [DATE]: { A: 'Rentiere' },
+  });
 });

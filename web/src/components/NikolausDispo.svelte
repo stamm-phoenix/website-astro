@@ -618,9 +618,10 @@
                   {locked}
                   blocked={(id) => (problem ? blockedTeams(problem, id) : [])}
                   onmap={(id) => void showOnMap(id)}
-                  onrename={(names) => {
-                    // Only the labels change; the plan and a draft stay as they are
-                    if (nikolausDispoStore.data?.date === data.date) {
+                  onrename={(names, day) => {
+                    // Only the labels change; the plan and a draft stay as they are. An answer
+                    // for a day no longer shown changes nothing here
+                    if (nikolausDispoStore.data?.date === day) {
                       keepDraft = true;
                       nikolausDispoStore.data = {
                         ...nikolausDispoStore.data,
