@@ -388,7 +388,7 @@
       saveDisabled={!data || !dirty || editor.state.saving || editor.state.conflict || calculating}
       saving={editor.state.saving}
       info={[
-        'Verteilt die Termine neu auf die Teams, mit möglichst wenig Fahrzeit und ohne Verspätungen.',
+        'Verteilt die Termine neu auf die Teams, mit möglichst wenig Fahrzeit, ohne Verspätungen und mit ähnlich viel Arbeit für jedes Team.',
         'Passt ein Merkmal der Familie nicht zu jemandem im Team, bekommt dieses Team den Termin nie – auch wenn die Route dadurch länger wird.',
         'Festgehaltene Termine bleiben bei ihrem Team, außer ein Merkmal passt dort nicht.',
         'Abgehakte Besuche bleiben, wo sie sind. Die übrigen Termine eines Teams plant die Dispo ab dem letzten Abhaken.',
