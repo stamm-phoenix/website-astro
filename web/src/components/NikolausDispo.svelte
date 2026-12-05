@@ -20,6 +20,7 @@
   import { withBaked } from '../lib/storeView';
   import {
     blockedTeams,
+    drivesToNext,
     evaluateDispo,
     minutesToTime,
     moveStop,
@@ -357,15 +358,18 @@
 
   async function save(): Promise<void> {
     if (!plan || !data) return;
-    const entries = plan.routes.flatMap((route) =>
-      route.stops.map((stop, i) => ({
+    const entries = plan.routes.flatMap((route) => {
+      // Saved for the Fahrt view, so it shows the drives of this very plan
+      const drives = drivesToNext(route);
+      return route.stops.map((stop, i) => ({
         bookingId: stop.id,
         team: route.team,
         order: i + 1,
         plannedArrival: minutesToTime(stop.start),
         fixed: fixed[stop.id] === route.team,
-      }))
-    );
+        driveToNext: drives[i],
+      }));
+    });
     await editor.save(async () => {
       const saved = await sendApi<StaffNikolausDispoSaved>(
         'PUT',

@@ -29,6 +29,8 @@ export interface DispoRow {
   visitedAt: string;
   /** Last accepted visit mutation, for retries of the offline queue. */
   visitOperationId?: string;
+  /** Driving minutes to the next visit of the route (or back to the base), as planned. */
+  driveToNext?: number | null;
 }
 
 /** What the Leitendenbereich saves per visit. */
@@ -39,6 +41,8 @@ export interface DispoEntry {
   slotKey: string;
   plannedArrival: string;
   fixed: boolean;
+  /** Driving minutes to the next visit of the route (or back to the base), as planned. */
+  driveToNext?: number | null;
 }
 
 /** SQL Server: the row references a booking that was deleted in the meantime. */
@@ -58,6 +62,7 @@ function mapRow(row: Selectable<DispoVisitTable>): DispoRow {
     visited: row.visited_at !== null,
     visitedAt: row.visited_at?.toISOString() ?? '',
     ...(row.visit_operation_id ? { visitOperationId: row.visit_operation_id } : {}),
+    driveToNext: row.drive_to_next ?? null,
   };
 }
 
@@ -96,6 +101,8 @@ export function getDispoVersion(rows: Omit<DispoRow, 'visited' | 'visitedAt'>[])
         row.slotKey,
         row.plannedArrival,
         row.fixed,
+        // Part of the plan, so saving it again fills in the drives of Dispos saved before them
+        row.driveToNext ?? null,
       ])
     )
     .sort();
@@ -179,6 +186,7 @@ export async function setDispoVisited(
         'inserted.fixed',
         'inserted.visited_at',
         'inserted.visit_operation_id',
+        'inserted.drive_to_next',
       ])
       .executeTakeFirstOrThrow();
     return mapRow(updated);
@@ -259,6 +267,7 @@ export async function saveDispo(
               fixed: row.fixed,
               visited_at: row.visitedAt ? new Date(row.visitedAt) : null,
               visit_operation_id: row.visitOperationId ?? null,
+              drive_to_next: row.driveToNext ?? null,
             }))
           )
           .execute();

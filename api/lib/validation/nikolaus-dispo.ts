@@ -22,6 +22,7 @@ export interface DispoSaveInput {
     slotKey: string;
     plannedArrival: string;
     fixed: boolean;
+    driveToNext: number | null;
   }[];
 }
 
@@ -38,6 +39,15 @@ const entrySchema = lenientObject({
     .unknown()
     .optional()
     .transform((value) => value === true),
+  // Only shown in the Fahrt view; a missing or odd value is left empty instead of refusing the plan
+  driveToNext: z
+    .unknown()
+    .optional()
+    .transform((value) =>
+      typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 600
+        ? value
+        : null
+    ),
 });
 
 const checkOffSchema = z.object({ bookingId: z.string(), checkedOffAt: z.string() });

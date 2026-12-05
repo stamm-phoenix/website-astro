@@ -319,6 +319,8 @@ export interface DispoVisitTable {
   fixed: boolean;
   visited_at: Date | null;
   visit_operation_id: string | null;
+  /** Driving minutes to the next visit of the route (or back to the base); empty before #0092. */
+  drive_to_next: number | null;
 }
 
 export interface StateTable {

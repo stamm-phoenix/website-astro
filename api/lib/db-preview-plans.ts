@@ -11,6 +11,7 @@ import {
 } from './nikolaus-dispo';
 import type { DispoProblem } from './nikolaus-dispo';
 import { getDispoRows, getDispoVersion, saveDispo } from './nikolaus-dispo-list';
+import { drivesToNext } from './nikolaus-dispo-drives';
 import { conflictingTags, solveEinteilung } from './nikolaus-einteilung';
 import {
   getEinteilungRows,
@@ -82,16 +83,18 @@ export async function seedPreviewPlans(): Promise<void> {
     };
     const slotKeys = new Map(stops.map((booking) => [booking.id, booking.slotKey]));
     const plan = evaluateDispo(problem, solveDispo(problem));
-    const entries = plan.routes.flatMap((route) =>
-      route.stops.map((stop, index) => ({
+    const entries = plan.routes.flatMap((route) => {
+      const drives = drivesToNext(route);
+      return route.stops.map((stop, index) => ({
         bookingId: stop.id,
         team: route.team,
         order: index + 1,
         slotKey: slotKeys.get(stop.id) ?? '',
         plannedArrival: minutesToTime(stop.start),
         fixed: false,
-      }))
-    );
+        driveToNext: drives[index],
+      }));
+    });
     await saveDispo(date, entries, getDispoVersion([]));
   }
 }
