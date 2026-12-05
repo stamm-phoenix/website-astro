@@ -358,9 +358,13 @@
 
   async function save(): Promise<void> {
     if (!plan || !data) return;
+    // Saved for the route view, so it shows the drives of this very plan; only real driving
+    // times between found addresses, an estimate stays empty there
+    const located = new Set(data.stops.filter((stop) => stop.location).map((stop) => stop.id));
+    const routed = (from: string, to: string): boolean =>
+      data.travelSource === 'route' && located.has(from) && located.has(to);
     const entries = plan.routes.flatMap((route) => {
-      // Saved for the Fahrt view, so it shows the drives of this very plan
-      const drives = drivesToNext(route);
+      const drives = drivesToNext(route, routed);
       return route.stops.map((stop, i) => ({
         bookingId: stop.id,
         team: route.team,
