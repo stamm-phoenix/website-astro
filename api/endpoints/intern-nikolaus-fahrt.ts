@@ -106,6 +106,21 @@ export async function GetInternNikolausFahrtEndpoint(
   }
   for (const route of Object.values(routes)) route.sort((a, b) => a.order - b.order);
 
+  // A saved drive leads to the visit that followed in the saved plan. When a visit dropped out
+  // (cancelled, moved to another day), its neighbour gets an estimate instead
+  const lastOrder = new Map<string, number>();
+  for (const row of rows)
+    lastOrder.set(row.team, Math.max(lastOrder.get(row.team) ?? 0, row.order));
+  for (const [team, route] of Object.entries(routes)) {
+    route.forEach((stop, i) => {
+      const following = route[i + 1];
+      const intact = following
+        ? following.order === stop.order + 1
+        : stop.order === lastOrder.get(team);
+      if (!intact) stop.driveToNextMinutes = null;
+    });
+  }
+
   const { base } = config.area;
   await Promise.all(Object.values(routes).map((route) => estimateMissingDrives(route, base)));
   return {

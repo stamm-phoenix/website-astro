@@ -55,3 +55,38 @@ dbTest('the Fahrt shows the drives the Dispo saved and only estimates missing on
   assert.equal(matrix.mock.callCount(), 1);
   assert.equal(matrix.mock.calls[0].arguments[1]?.estimateOnly, true);
 });
+
+dbTest(
+  'a visit that dropped out of the route does not leave its drive with the neighbour',
+  async () => {
+    const first = (await insertBooking(`${DATE}T17:00`)).booking.id;
+    const gone = (await insertBooking(`${DATE}T17:30`, { status: 'Storniert' })).booking.id;
+    const last = (await insertBooking(`${DATE}T18:00`, { latitude: 47.95 })).booking.id;
+    const lonely = (await insertBooking(`${DATE}T17:00`)).booking.id;
+    const goneLast = (await insertBooking(`${DATE}T17:30`, { status: 'Storniert' })).booking.id;
+    await insertDispo(first, DATE, { order: 1, driveToNext: 3 });
+    await insertDispo(gone, DATE, { order: 2, driveToNext: 15, slotKey: `${DATE}T17:30` });
+    await insertDispo(last, DATE, { order: 3, driveToNext: 20, slotKey: `${DATE}T18:00` });
+    // Team B: its last visit was cancelled, so the drive of the one before is not the way back
+    await insertDispo(lonely, DATE, { team: 'B', order: 1, driveToNext: 4 });
+    await insertDispo(goneLast, DATE, {
+      team: 'B',
+      order: 2,
+      driveToNext: 6,
+      slotKey: `${DATE}T17:30`,
+    });
+
+    const response = await GetInternNikolausFahrtEndpoint(request());
+    const routes = (response.jsonBody as { routes: Record<string, Stop[]> }).routes;
+
+    assert.deepEqual(
+      routes.A.map((stop) => stop.bookingId),
+      [first, last]
+    );
+    // X → Y was 3 minutes; X → Z is estimated anew, the last one keeps its way back
+    assert.notEqual(routes.A[0].driveToNextMinutes, 3);
+    assert.ok((routes.A[0].driveToNextMinutes ?? 0) > 0);
+    assert.equal(routes.A[1].driveToNextMinutes, 20);
+    assert.notEqual(routes.B[0].driveToNextMinutes, 4);
+  }
+);
