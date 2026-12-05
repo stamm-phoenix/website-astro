@@ -4,7 +4,7 @@ import type { DispoRow } from '../lib/nikolaus-dispo-list';
 import { getAllBookings, isBlocking } from '../lib/nikolaus-bookings';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import { getNikolausTeams } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
+import { dispoLock, getNikolausSettings } from '../lib/nikolaus-settings';
 import {
   isNikolausStaffError,
   readAsNikolausStaff,
@@ -20,6 +20,8 @@ import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
 import { toLocation, toStaffBooking } from '../lib/nikolaus-api';
 import { getRoutePath, getTravelMatrix } from '../lib/travel-times';
+import type { TravelMatrix } from '../lib/travel-times';
+import { inTransaction, lockResource } from '../lib/db';
 import {
   confirmedOfDay,
   departureOf,
@@ -64,27 +66,37 @@ function toClientRow(row: DispoRow) {
 
 /**
  * Fills in the drives of a Dispo saved before they were stored, from the driving times the page
- * loads anyway, so the route can say when to be done. Leaves the plan as it is; a failure only
- * costs the drives.
+ * loads anyway, so the route can say when to be done. Only real driving times between located
+ * visits: an estimate stays empty, and the route keeps calling it rough. Under the lock of the
+ * day's Dispo, only while the plan is the one read and the Nikolausdienst is not in maintenance;
+ * the plan itself stays as it is, and a failure only costs the drives.
  */
 async function fillMissingDrives(
   date: string,
   rows: DispoRow[],
   stops: NikolausBooking[],
-  travel: number[][]
+  travel: TravelMatrix
 ): Promise<void> {
-  const missing = rows.filter((row) => row.driveToNext == null);
-  if (missing.length === 0) return;
+  if (travel.source !== 'route' || rows.every((row) => row.driveToNext != null)) return;
+  const located = stops.filter((stop) => toLocation(stop) !== null).map((stop) => stop.id);
   const drives = drivesFromTravel(
     rows,
     stops.map((stop) => stop.id),
-    travel
+    travel.minutes,
+    new Set(located)
   );
   for (const row of rows) if (row.driveToNext != null) drives.delete(row.bookingId);
   if (drives.size === 0) return;
   try {
-    await writeDrives(date, drives, true);
-    for (const row of missing) row.driveToNext = drives.get(row.bookingId) ?? null;
+    const written = await inTransaction(async (trx) => {
+      await lockResource(trx, dispoLock(date));
+      if ((await getNikolausSettings(trx)).maintenance) return false;
+      // Another plan saved meanwhile has other neighbours
+      if (getDispoVersion(await getDispoRows(date, trx)) !== getDispoVersion(rows)) return false;
+      await writeDrives(date, drives, true, trx);
+      return true;
+    });
+    if (written) for (const row of rows) row.driveToNext ??= drives.get(row.bookingId) ?? null;
   } catch (error: unknown) {
     console.warn('[nikolaus] drives of the Dispo not filled in', error);
   }
@@ -126,8 +138,7 @@ export async function GetInternNikolausDispoEndpoint(
   const now = new Date();
   const [bookings, rows, members, travel, lock] = data;
   const stops = confirmedOfDay(bookings, date);
-  // Not in maintenance mode, which stops every write of the Nikolausdienst
-  if (!config.maintenance) await fillMissingDrives(date, rows, stops, travel.minutes);
+  await fillMissingDrives(date, rows, stops, travel);
   const pending = bookings.filter(
     (b) => b.status === 'Ausstehend' && b.slotKey.startsWith(`${date}T`) && isBlocking(b, now)
   ).length;

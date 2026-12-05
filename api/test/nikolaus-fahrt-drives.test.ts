@@ -168,3 +168,27 @@ dbTest('opening the Dispo fills in the drives of a Dispo saved without them', as
   assert.equal(getDispoVersion(rows), before);
   assert.equal((response.jsonBody as { version: string }).version, before);
 });
+
+dbTest('opening the Dispo keeps estimated driving times out of the saved drives', async (t) => {
+  const first = (await insertBooking(`${DATE}T17:00`)).booking.id;
+  const second = (await insertBooking(`${DATE}T17:30`, { latitude: 47.9 })).booking.id;
+  await insertDispo(first, DATE, { order: 1 });
+  await insertDispo(second, DATE, { order: 2, slotKey: `${DATE}T17:30` });
+  // E.g. Azure Maps timed out: the air-line estimate must not become a planned drive
+  t.mock.method(travel, 'getTravelMatrix', async () => ({
+    minutes: [
+      [0, 5, 6],
+      [5, 0, 13.4],
+      [6, 13.4, 0],
+    ],
+    source: 'estimate' as const,
+  }));
+
+  const response = await GetInternNikolausDispoEndpoint(request('dispo'));
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    (await getDispoRows(DATE)).map((row) => row.driveToNext),
+    [null, null]
+  );
+});

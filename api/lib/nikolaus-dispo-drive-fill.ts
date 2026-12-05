@@ -17,12 +17,14 @@ interface SavedRow {
 /**
  * The drive from each saved visit to the next one of its team (orders `n` and `n + 1`), taken
  * from the driving times of the day. `travel` is indexed like the Dispo page: 0 is the base,
- * `i + 1` is `stopIds[i]`. Visits whose next one is gone or unknown get none.
+ * `i + 1` is `stopIds[i]`. Visits whose next one is gone or unknown get none, and with `located`
+ * only drives between visits whose address was found.
  */
 export function drivesFromTravel(
   rows: SavedRow[],
   stopIds: string[],
-  travel: number[][]
+  travel: number[][],
+  located?: ReadonlySet<string>
 ): Map<string, number> {
   const index = new Map(stopIds.map((id, i) => [id, i + 1]));
   const byPlace = new Map(rows.map((row) => [`${row.team}|${row.order}`, row]));
@@ -30,6 +32,7 @@ export function drivesFromTravel(
   for (const row of rows) {
     const next = byPlace.get(`${row.team}|${row.order + 1}`);
     const from = index.get(row.bookingId);
+    if (located && !(located.has(row.bookingId) && next && located.has(next.bookingId))) continue;
     const to = next && index.get(next.bookingId);
     const minutes = from !== undefined && to !== undefined ? travel[from]?.[to] : undefined;
     if (minutes !== undefined && Number.isFinite(minutes)) {
