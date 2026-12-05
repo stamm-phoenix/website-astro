@@ -1,7 +1,7 @@
 import type { HttpRequest } from '@azure/functions';
 import type { NikolausBooking } from './nikolaus-bookings';
 import type { NikolausConfig } from './nikolaus-config';
-import { getNikolausTeams } from './nikolaus-config';
+import { getNikolausTeams, localDateTimeToDate } from './nikolaus-config';
 import { getDb, parseStringList } from './db';
 import type { HelperRole } from './nikolaus-einteilung';
 import { HELPER_ROLES, KITCHEN } from './nikolaus-einteilung';
@@ -70,4 +70,17 @@ export async function getTeamMembers(date: string): Promise<Record<string, TeamM
     console.warn('Einteilung could not be loaded', error);
     return {};
   }
+}
+
+/** The usual traffic when the teams set off; once the evening has begun, without traffic. */
+export function departureOf(
+  config: Pick<NikolausConfig, 'days'>,
+  date: string
+): string | undefined {
+  const start = config.days.find((day) => day.date === date)?.start;
+  return start
+    ? localDateTimeToDate(date, start)
+        .toISOString()
+        .replace(/\.\d{3}Z$/, 'Z')
+    : undefined;
 }

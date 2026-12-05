@@ -1,9 +1,8 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { z } from 'zod';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
-import type { NikolausSettings } from '../lib/nikolaus-config';
 import { getAllBookings, isBlocking } from '../lib/nikolaus-bookings';
-import { getNikolausTeams, localDateTimeToDate } from '../lib/nikolaus-config';
+import { getNikolausTeams } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
 import {
   isNikolausStaffError,
@@ -20,7 +19,13 @@ import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
 import { toLocation, toStaffBooking } from '../lib/nikolaus-api';
 import { getRoutePath, getTravelMatrix } from '../lib/travel-times';
-import { confirmedOfDay, getTeamMembers, readDate, readDateParam } from '../lib/nikolaus-day';
+import {
+  confirmedOfDay,
+  departureOf,
+  getTeamMembers,
+  readDate,
+  readDateParam,
+} from '../lib/nikolaus-day';
 import { validateDispoSave } from '../lib/validation/nikolaus-dispo';
 import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
@@ -53,16 +58,6 @@ function toClientRow(row: DispoRow) {
     // Exact time, so the Dispo knows the order of check-offs within the same minute
     checkedOffAt: row.visitedAt,
   };
-}
-
-/** The usual traffic when the teams set off; once the evening has begun, without traffic. */
-function departureOf(config: NikolausSettings, date: string): string | undefined {
-  const start = config.days.find((day) => day.date === date)?.start;
-  return start
-    ? localDateTimeToDate(date, start)
-        .toISOString()
-        .replace(/\.\d{3}Z$/, 'Z')
-    : undefined;
 }
 
 /**

@@ -123,6 +123,8 @@ export interface StaffNikolausFahrtStop {
   hidingPlace: string;
   notes: string;
   location: NikolausLocation | null;
+  /** Driving minutes to the next visit of the route, after the last one back to the base. */
+  driveToNextMinutes?: number | null;
 }
 
 /** The routes of all teams of a day as saved in the Dispo. */

@@ -2,6 +2,7 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import { navigationLink, mapsPoint, slotLabel } from '../../lib/nikolausMaps';
   import type { StaffNikolausFahrtStop } from '../../lib/types/nikolausStaff';
+  import type { FahrtWeiter } from '../../lib/nikolausFahrtWeiter';
   interface Props {
     stop: StaffNikolausFahrtStop;
     index: number;
@@ -10,8 +11,22 @@
     busy: boolean;
     queued: boolean;
     onvisited: (visited: boolean) => void;
+    /** The way on after this visit, shown with the next visit. */
+    weiter?: FahrtWeiter | null;
+    /** In the list: the visit shown on top as the next one, marked with an arrow. */
+    current?: boolean;
   }
-  let { stop, index, color, isNext, busy, queued, onvisited }: Props = $props();
+  let {
+    stop,
+    index,
+    color,
+    isNext,
+    busy,
+    queued,
+    onvisited,
+    weiter = null,
+    current = false,
+  }: Props = $props();
 </script>
 
 {#snippet details(stop: StaffNikolausFahrtStop)}
@@ -120,6 +135,23 @@
         {stop.street}, {stop.postalCode}
         {stop.city}
       </p>
+      {#if weiter}
+        <div
+          class="mt-3 border-l-4 py-1 pl-3 text-base {weiter.late
+            ? 'border-danger text-danger'
+            : 'border-[var(--color-brand-300)] text-neutral-900'}"
+        >
+          {#if weiter.doneBy}
+            <p class="font-semibold tabular-nums">
+              Fertig sein bis ca. {weiter.doneBy} Uhr{weiter.late ? ' – schon vorbei' : ''}
+            </p>
+          {/if}
+          <p>
+            Danach {weiter.driveMinutes !== null ? `ca. ${weiter.driveMinutes} Min Fahrt` : 'Fahrt'}
+            {weiter.to.startsWith('Familie ') ? `zu ${weiter.to}` : `zurück zum ${weiter.to}`}
+          </p>
+        </div>
+      {/if}
       {@render actions(stop, true)}
       <div class="mt-2 text-base">{@render details(stop)}</div>
     </article>
@@ -131,9 +163,14 @@
           style:background={color}
           aria-hidden="true"
         >
-          {index + 1}
+          {current ? '➜' : index + 1}
         </span>
         <span class="min-w-0 flex-1">
+          {#if current}
+            <span class="block text-xs font-semibold" style:color>
+              Als Nächstes · {index + 1}. Besuch
+            </span>
+          {/if}
           <span class="font-semibold tabular-nums text-brand-900">ca. {stop.plannedArrival}</span>
           ·
           <span class="font-semibold text-neutral-900">Familie {stop.familyName}</span>

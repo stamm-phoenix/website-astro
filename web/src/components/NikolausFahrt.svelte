@@ -5,6 +5,7 @@
   import { mergeStops, formatTime, readStoredTeam, storeTeam } from '../lib/nikolausFahrtView';
   import { navigationLink } from '../lib/nikolausMaps';
   import FahrtStop from './nikolaus/FahrtStop.svelte';
+  import { fahrtWeiter } from '../lib/nikolausFahrtWeiter';
   import FahrtOfflinePanel from './nikolaus/FahrtOfflinePanel.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
   import FilterTabs from './ui/FilterTabs.svelte';
@@ -76,6 +77,18 @@
   const next = $derived(stops.find((stop) => !stop.visited) ?? null);
   const visitedCount = $derived(stops.filter((stop) => stop.visited).length);
   const members = $derived(team ? (data?.members[team] ?? []) : []);
+
+  /** Where the team goes after the next visit, how long the drive is and when to be done. */
+  const weiter = $derived.by(() => {
+    if (!next || !data) return null;
+    const local = dateToLocalParts(now);
+    return fahrtWeiter(
+      stops,
+      stops.findIndex((stop) => stop.bookingId === next.bookingId),
+      data.base.name,
+      local.date === date ? local.time : null
+    );
+  });
 
   /** Minutes the team is behind the planned arrival at the next visit, only on the day itself. */
   const delay = $derived.by(() => {
@@ -317,6 +330,7 @@
             index={stops.findIndex((stop) => stop.bookingId === next.bookingId)}
             color={teamInfo.color}
             isNext={true}
+            {weiter}
             busy={next.bookingId in pending || queuedBookings.has(next.bookingId)}
             queued={pendingQueuedBookings.has(next.bookingId)}
             onvisited={(visited) => void setVisited(next!, visited)}
@@ -404,17 +418,17 @@
 
               <ol class="divide-y divide-neutral-200 border-y border-neutral-200">
                 {#each stops as stop, index (stop.bookingId)}
-                  {#if stop.bookingId !== next?.bookingId}
-                    <FahrtStop
-                      {stop}
-                      {index}
-                      color={teamInfo.color}
-                      isNext={stop.bookingId === next?.bookingId}
-                      busy={stop.bookingId in pending || queuedBookings.has(stop.bookingId)}
-                      queued={pendingQueuedBookings.has(stop.bookingId)}
-                      onvisited={(visited) => void setVisited(stop, visited)}
-                    />
-                  {/if}
+                  <!-- The next visit stays in the list too, marked, so the order is complete -->
+                  <FahrtStop
+                    {stop}
+                    {index}
+                    color={teamInfo.color}
+                    isNext={false}
+                    current={stop.bookingId === next?.bookingId}
+                    busy={stop.bookingId in pending || queuedBookings.has(stop.bookingId)}
+                    queued={pendingQueuedBookings.has(stop.bookingId)}
+                    onvisited={(visited) => void setVisited(stop, visited)}
+                  />
                 {/each}
               </ol>
 
