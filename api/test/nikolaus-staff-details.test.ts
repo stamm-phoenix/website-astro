@@ -8,6 +8,7 @@ import * as graphMail from '../lib/mail';
 import * as mailQuota from '../lib/nikolaus-mail-quota';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
 import * as bookings from '../lib/nikolaus-bookings';
+import * as bookingDetails from '../lib/nikolaus-booking-details';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import {
@@ -101,7 +102,7 @@ function setup(t: TestContext, booking: NikolausBooking = stored()) {
     id === booking.id ? booking : undefined
   );
   const update = t.mock.method(
-    bookings,
+    bookingDetails,
     'updateBookingDetails',
     async (current: NikolausBooking, details: typeof FAMILY, _now?: Date, tokenHash?: string) => ({
       ...current,
@@ -329,7 +330,7 @@ test('cancelled, expired and past bookings cannot be changed', async (t) => {
 test('an address taken meanwhile and a lost race answer without a mail', async (t) => {
   const { update, sent, booking } = setup(t);
   update.mock.mockImplementation(async () => {
-    throw new bookings.BookingEmailExistsError();
+    throw new bookingDetails.BookingEmailExistsError();
   });
   const taken = await call(t, booking.id, {
     etag: booking.etag,

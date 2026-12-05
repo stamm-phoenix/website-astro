@@ -5,11 +5,8 @@ import {
   type InvocationContext,
 } from '@azure/functions';
 import { validateNikolausDetails } from '../lib/nikolaus-validation';
-import {
-  BookingEmailExistsError,
-  findActiveBookingByEmail,
-  updateBookingDetails,
-} from '../lib/nikolaus-bookings';
+import { findActiveBookingByEmail } from '../lib/nikolaus-bookings';
+import { BookingEmailExistsError, updateBookingDetails } from '../lib/nikolaus-booking-details';
 import { sendBookingChangedMail, sendEmailChangedNotice } from '../lib/nikolaus-mails';
 import {
   deadlinePassed,

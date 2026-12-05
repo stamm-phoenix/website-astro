@@ -2,11 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { app, type HttpRequest, type InvocationContext } from '@azure/functions';
 import type { ClientPrincipal } from '../lib/staff-auth';
 import { getPrincipalFirstName } from '../lib/staff-auth';
-import {
-  BookingEmailExistsError,
-  getBooking,
-  updateBookingDetails,
-} from '../lib/nikolaus-bookings';
+import { getBooking } from '../lib/nikolaus-bookings';
+import { BookingEmailExistsError, updateBookingDetails } from '../lib/nikolaus-booking-details';
 import { dateToLocalParts, findNikolausSlot } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { getPublicStatus, toStaffBooking } from '../lib/nikolaus-api';

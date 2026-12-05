@@ -8,7 +8,6 @@ import * as mailQuota from '../lib/nikolaus-mail-quota';
 import * as db from '../lib/db';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
 import {
-  BookingEmailExistsError,
   canResendLink,
   cancelBooking,
   confirmBooking,
@@ -22,9 +21,9 @@ import {
   restorePreviousToken,
   rotateToken,
   setBookingTags,
-  updateBookingDetails,
 } from '../lib/nikolaus-bookings';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import { BookingEmailExistsError, updateBookingDetails } from '../lib/nikolaus-booking-details';
 import { hashToken } from '../lib/nikolaus-token';
 import { getDispoRows } from '../lib/nikolaus-dispo-list';
 import { canChangeBooking, getPublicStatus } from '../lib/nikolaus-api';

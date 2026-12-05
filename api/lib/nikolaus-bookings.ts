@@ -106,7 +106,8 @@ export function geoColumns(result: GeocodeResult): GeoColumns {
   };
 }
 
-async function locate(details: NikolausBookingDetails): Promise<GeoColumns> {
+/** Locates the address of the details; for `nikolaus-booking-details.ts`. */
+export async function locate(details: NikolausBookingDetails): Promise<GeoColumns> {
   return geoColumns(await geocodeAddress(details.street, details.postalCode, details.city));
 }
 
@@ -281,11 +282,11 @@ export function isBeforeChangeDeadline(
   return getChangeDeadline(booking.slotKey, config).getTime() > now.getTime();
 }
 
-function normalizeEmail(email: string): string {
+export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-async function activeByEmail(
+export async function activeByEmail(
   db: Db,
   email: string,
   now: Date,
@@ -432,7 +433,7 @@ export async function rescheduleBooking(
 }
 
 /** Writes `values` only if the row still has the version the caller loaded. */
-async function updateBooking(
+export async function updateBooking(
   db: Db,
   id: string,
   etag: string,
@@ -462,53 +463,6 @@ export async function setBookingRejectedStufen(
   etag: string
 ): Promise<void> {
   await updateBooking(getDb(), id, etag, { rejected_stufen: JSON.stringify(stufen) });
-}
-
-/** Another active booking already uses the new e-mail address. */
-export class BookingEmailExistsError extends Error {
-  constructor() {
-    super('Für diese E-Mail-Adresse gibt es bereits einen anderen Termin.');
-    this.name = 'BookingEmailExistsError';
-  }
-}
-
-/**
- * Updates the details of a booking; the address is located again if it changed.
- * @param tokenHash Replaces the management token in the same write, so the previous link stops
- *   working, e.g. when the team corrects the e-mail address.
- */
-export async function updateBookingDetails(
-  booking: NikolausBooking,
-  details: NikolausBookingDetails,
-  now: Date = new Date(),
-  tokenHash?: string
-): Promise<NikolausBooking> {
-  const addressChanged =
-    details.street !== booking.street ||
-    details.postalCode !== booking.postalCode ||
-    details.city !== booking.city;
-  const geo = addressChanged ? await locate(details) : {};
-  const id = parseId(booking.id);
-  if (id === undefined) throw new RecordNotFoundError();
-
-  return inTransaction(async (trx) => {
-    if (normalizeEmail(details.email) !== normalizeEmail(booking.email)) {
-      await lockResource(trx, CAPACITY_LOCK);
-      if (await activeByEmail(trx, details.email, now, { id })) {
-        throw new BookingEmailExistsError();
-      }
-    }
-    await updateBooking(trx, booking.id, booking.etag, {
-      ...detailColumns(details),
-      ...geo,
-      // A new link after a new e-mail address: no cooldown, so the family can request one at once
-      ...(tokenHash ? { token_hash: tokenHash, link_sent_at: null } : {}),
-      changed_at: now,
-    });
-    const updated = await loadBooking(trx, id);
-    if (!updated) throw new RecordNotFoundError();
-    return updated;
-  });
 }
 
 /** Cancels a booking and records when it was changed. */
@@ -585,7 +539,7 @@ export async function restorePreviousToken(
   }
 }
 
-async function loadBooking(db: Db, id: number): Promise<NikolausBooking | undefined> {
+export async function loadBooking(db: Db, id: number): Promise<NikolausBooking | undefined> {
   const row = await db
     .selectFrom('nikolaus.booking')
     .selectAll()
