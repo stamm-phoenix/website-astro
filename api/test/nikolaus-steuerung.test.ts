@@ -262,7 +262,12 @@ dbTest('deleting needs the typed confirmation and removes exactly one area', asy
     context(t)
   );
   assert.equal(deleted.status, 200);
-  assert.deepEqual(body(deleted).deleted, { dispoVisits: 1, bookings: 1, geocodingCache: 1 });
+  assert.deepEqual(body(deleted).deleted, {
+    dispoVisits: 1,
+    bookings: 1,
+    dayLocks: 0,
+    geocodingCache: 1,
+  });
   const after = await getCleanupStatus();
   assert.equal(after.bookings, 0);
   assert.equal(after.dispoVisits, 0);

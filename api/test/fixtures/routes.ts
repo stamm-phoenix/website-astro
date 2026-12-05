@@ -802,6 +802,12 @@ export const ROUTES: RegisteredRoute[] = [
     route: 'intern/pflege/nikolaus-dispo',
   },
   {
+    name: 'internPflegeNikolausDispoLock',
+    methods: ['PUT'],
+    authLevel: 'anonymous',
+    route: 'intern/pflege/nikolaus-dispo/sperre',
+  },
+  {
     name: 'internNikolausFahrt',
     methods: ['GET'],
     authLevel: 'anonymous',

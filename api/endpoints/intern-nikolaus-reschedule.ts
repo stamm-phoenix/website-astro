@@ -66,6 +66,13 @@ export const NikolausRescheduleEndpoint = staffHandler(
     }
 
     const moved = await rescheduleBooking(booking, target);
+    if (!moved.ok && moved.reason === 'DAY_LOCKED') {
+      return errorResponse(
+        409,
+        'DAY_LOCKED',
+        'Der bisherige oder der neue Tag ist gesperrt, weil er fertig geplant ist. Die Buchung bleibt auf ihrem bisherigen Termin. Entsperre den Tag in der Dispo, wenn du sie doch verlegen musst.'
+      );
+    }
     if (!moved.ok) {
       return moved.reason === 'SLOT_FULL'
         ? errorResponse(

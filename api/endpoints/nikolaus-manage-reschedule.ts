@@ -55,6 +55,13 @@ async function handleRescheduleNikolausBooking(
   }
 
   const moved = await rescheduleBooking(booking, target);
+  if (!moved.ok && moved.reason === 'DAY_LOCKED') {
+    return errorResponse(
+      409,
+      'BOOKING_CLOSED',
+      'Die Anmeldung für diesen Tag ist geschlossen. In dringenden Fällen schreiben Sie uns bitte an kontakt@stamm-phoenix.de.'
+    );
+  }
   if (!moved.ok) {
     return moved.reason === 'SLOT_FULL'
       ? errorResponse(

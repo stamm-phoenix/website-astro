@@ -23,6 +23,7 @@ import {
   slotKeyToDate,
 } from './nikolaus-config';
 import { CAPACITY_LOCK, loadNikolausDays } from './nikolaus-settings';
+import { assertDayUnlocked, getDayLock, getLockedDays } from './nikolaus-day-lock';
 import { EXPIRY_GRACE_MS } from './nikolaus-settings-conflicts';
 import { hashToken, sameTokenHash } from './nikolaus-token';
 import type { NikolausBookingDetails } from './nikolaus-validation';
@@ -63,7 +64,7 @@ export interface NikolausSlotAvailability {
   endTime: string;
   capacity: number;
   available: number;
-  /** The online booking for this day is closed (from midnight of the day on). */
+  /** The online booking for this day is closed (from midnight of the day on, or the day is locked). */
   closed: boolean;
 }
 
@@ -251,9 +252,11 @@ export async function getSlotAvailability(
     .groupBy('slot_key')
     .execute();
   const taken = new Map(rows.map((row) => [row.slot_key, Number(row.count)]));
+  // A locked day is planned and takes no more bookings
+  const locked = await getLockedDays();
 
   return getNikolausSlots(config).map((slot) => {
-    const closed = isBookingClosed(slot.date, now);
+    const closed = isBookingClosed(slot.date, now) || locked.has(slot.date);
     return {
       key: slot.key,
       date: slot.date,
@@ -346,7 +349,7 @@ export async function findBookingByToken(
 
 export type CreateBookingResult =
   | { ok: true; id: string; etag: string; token: string; reservedUntil: Date }
-  | { ok: false; reason: 'SLOT_FULL' | 'EMAIL_EXISTS' };
+  | { ok: false; reason: 'SLOT_FULL' | 'EMAIL_EXISTS' | 'DAY_LOCKED' };
 
 /**
  * Reserves a slot for a new, unconfirmed booking. Each e-mail address may only have one active
@@ -372,6 +375,7 @@ export async function createBooking(
     if (await activeByEmail(trx, details.email, now)) {
       return { ok: false, reason: 'EMAIL_EXISTS' } as const;
     }
+    if (await getDayLock(slot.date, trx)) return { ok: false, reason: 'DAY_LOCKED' } as const;
     const capacity = (await currentSlot(trx, slot.key))?.capacity ?? 0;
     if ((await countBlocking(trx, slot.key, now)) >= capacity) {
       return { ok: false, reason: 'SLOT_FULL' } as const;
@@ -400,7 +404,8 @@ export async function createBooking(
 }
 
 export type RescheduleResult =
-  { ok: true; booking: NikolausBooking } | { ok: false; reason: 'SLOT_FULL' | 'ALREADY_CHANGED' };
+  | { ok: true; booking: NikolausBooking }
+  | { ok: false; reason: 'SLOT_FULL' | 'ALREADY_CHANGED' | 'DAY_LOCKED' };
 
 /** Moves a booking to another slot if it still has the loaded version and the slot is free. */
 export async function rescheduleBooking(
@@ -413,6 +418,10 @@ export async function rescheduleBooking(
   if (id === undefined) return { ok: false, reason: 'ALREADY_CHANGED' };
   return inTransaction(async (trx) => {
     await lockResource(trx, CAPACITY_LOCK);
+    // Neither the day it leaves nor the day it goes to may be locked
+    for (const date of new Set([booking.slotKey.slice(0, 10), slot.date])) {
+      if (await getDayLock(date, trx)) return { ok: false, reason: 'DAY_LOCKED' } as const;
+    }
     const capacity = (await currentSlot(trx, slot.key))?.capacity ?? 0;
     if ((await countBlocking(trx, slot.key, now, id)) >= capacity) {
       return { ok: false, reason: 'SLOT_FULL' } as const;
@@ -470,6 +479,7 @@ export async function cancelBooking(
   booking: NikolausBooking,
   now: Date = new Date()
 ): Promise<void> {
+  await assertDayUnlocked(booking.slotKey.slice(0, 10));
   await setBookingStatus(booking, 'Storniert', { changed_at: now });
 }
 
@@ -478,6 +488,7 @@ export async function confirmBooking(
   booking: NikolausBooking,
   now: Date = new Date()
 ): Promise<NikolausBooking> {
+  await assertDayUnlocked(booking.slotKey.slice(0, 10));
   await setBookingStatus(booking, 'Bestaetigt', { confirmed_at: now });
   return (await getBooking(booking.id)) ?? { ...booking, status: 'Bestaetigt', confirmedAt: now };
 }

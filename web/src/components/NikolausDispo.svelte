@@ -45,6 +45,7 @@
   import StatusNotice from './pflege/StatusNotice.svelte';
   import InfoHint from './ui/InfoHint.svelte';
   import ActionButton from './ui/ActionButton.svelte';
+  import DayLockSwitch from './nikolaus/DayLockSwitch.svelte';
 
   interface Props {
     /** Settings baked into the page; refreshed from the API. */
@@ -85,6 +86,8 @@
   });
 
   const data = $derived(nikolausDispoStore.data?.date === date ? nikolausDispoStore.data : null);
+  /** The day is planned: the Dispo is shown, but only checking off changes it. */
+  const locked = $derived(!!data?.lock);
   const stopsById = $derived(new Map((data?.stops ?? []).map((stop) => [stop.id, stop])));
   const teamColor = $derived(new Map((data?.teams ?? []).map((t) => [t.name, t.color])));
 
@@ -187,11 +190,10 @@
     if (source.rows.length === 0) {
       fixed = {};
       assignment = solveDispo(target);
-      dirty = source.stops.length > 0;
-      editor.state.notice =
-        source.stops.length > 0
-          ? { text: 'Vorschlag berechnet – noch nicht gespeichert.', kind: 'warning' }
-          : null;
+      dirty = source.stops.length > 0 && !source.lock;
+      editor.state.notice = dirty
+        ? { text: 'Vorschlag berechnet – noch nicht gespeichert.', kind: 'warning' }
+        : null;
       return;
     }
 
@@ -199,7 +201,8 @@
     assignment = restored.assignment;
     fixed = restored.fixed;
     changes = restored.changes;
-    dirty = changes.length > 0;
+    // A locked day cannot be saved; its hints only say what changed
+    dirty = changes.length > 0 && !source.lock;
   }
 
   $effect(() => {
@@ -270,7 +273,7 @@
   let edited = false;
 
   function recalculate(): void {
-    if (!problem || !data) return;
+    if (!problem || !data || locked) return;
     edited = true;
     // Tags beat a held team: such a family moves to a team it may go to
     const released = releaseBlockedPins(data, problem, $state.snapshot(fixed));
@@ -288,7 +291,7 @@
   }
 
   function changeTeam(id: string, team: string): void {
-    if (!problem) return;
+    if (!problem || locked) return;
     edited = true;
     assignment = moveStop(problem, $state.snapshot(assignment), id, team);
     fixed = { ...fixed, [id]: team };
@@ -297,6 +300,7 @@
   }
 
   function toggleFixed(id: string, team: string): void {
+    if (locked) return;
     edited = true;
     const next = { ...fixed };
     if (next[id]) delete next[id];
@@ -385,7 +389,12 @@
     <PlanToolbar
       loadedAt={nikolausDispoStore.loadedAt}
       loading={nikolausDispoStore.loading}
-      saveDisabled={!data || !dirty || editor.state.saving || editor.state.conflict || calculating}
+      saveDisabled={!data ||
+        !dirty ||
+        locked ||
+        editor.state.saving ||
+        editor.state.conflict ||
+        calculating}
       saving={editor.state.saving}
       info={[
         'Verteilt die Termine neu auf die Teams, mit möglichst wenig Fahrzeit, ohne Verspätungen und mit ähnlich viel Arbeit für jedes Team.',
@@ -396,7 +405,7 @@
       onrecalculate={recalculate}
       onreload={reload}
       onsave={save}
-      recalculateDisabled={!data || calculating}
+      recalculateDisabled={!data || calculating || locked}
       {calculating}
       class="items-center"
     >
@@ -455,6 +464,18 @@
       </div>
     {/snippet}
     {#snippet children(data)}
+      {#if data.rows.length > 0 || data.lock}
+        <DayLockSwitch
+          {date}
+          lock={data.lock ?? null}
+          {dirty}
+          onchange={(lock) => {
+            // Locking drops a draft: the page shows the saved Dispo again
+            dirty = false;
+            nikolausDispoStore.data = { ...data, lock };
+          }}
+        />
+      {/if}
       {#if plan}
         <section aria-labelledby="dispo-summary-heading" class="text-sm text-neutral-800">
           <h2 id="dispo-summary-heading" class="sr-only">Überblick</h2>
@@ -548,6 +569,7 @@
               focus={mapFocus}
               onteam={changeTeam}
               onpin={toggleFixed}
+              {locked}
               blocked={(id) => (problem ? blockedTeams(problem, id) : [])}
               onlist={(id) => void showInList(id)}
             />
@@ -572,6 +594,7 @@
                   {date}
                   onteam={changeTeam}
                   onpin={toggleFixed}
+                  {locked}
                   blocked={(id) => (problem ? blockedTeams(problem, id) : [])}
                   onmap={(id) => void showOnMap(id)}
                   km={teamKmLabel(

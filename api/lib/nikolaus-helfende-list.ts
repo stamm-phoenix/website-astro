@@ -17,6 +17,7 @@ import type { HelperRole } from './nikolaus-einteilung';
 import { HELPER_ROLES, KITCHEN } from './nikolaus-einteilung';
 import { getNikolausTeams } from './nikolaus-config';
 import { EINTEILUNG_LOCK, loadNikolausDays } from './nikolaus-settings';
+import { assertLockedDaysUnchanged } from './nikolaus-day-lock';
 import type { HelperInput } from './validation/nikolaus-helfende';
 
 /** A helper of the Nikolausdienst. */
@@ -66,6 +67,15 @@ async function loadAvailability(
           .map((date) => [date, HELPER_ROLES.filter((role) => dates[date].has(role))])
       ),
     ])
+  );
+}
+
+/** The ticks per day as text, to compare the days of two versions of a helper. */
+function ticksByDay(availability: Record<string, HelperRole[]> = {}): Map<string, string> {
+  return new Map(
+    Object.entries(availability)
+      .filter(([, roles]) => roles.length > 0)
+      .map(([date, roles]) => [date, [...roles].sort().join('|')])
   );
 }
 
@@ -150,6 +160,8 @@ export async function updateHelperStufen(
 
 export async function createHelper(input: HelperInput): Promise<string> {
   return inTransaction(async (trx) => {
+    // The helpers of a locked day are fixed
+    await assertLockedDaysUnchanged(trx, new Map(), ticksByDay(input.availability));
     const { id } = await trx
       .insertInto('nikolaus.helper')
       .values(toColumns(input))
@@ -166,6 +178,9 @@ export async function updateHelper(id: string, input: HelperInput, etag?: string
   const numericId = parseId(id);
   if (numericId === undefined) throw new RecordNotFoundError();
   await inTransaction(async (trx) => {
+    // The ticks of a locked day stay as they are
+    const before = (await loadAvailability(trx, numericId)).get(numericId);
+    await assertLockedDaysUnchanged(trx, ticksByDay(before), ticksByDay(input.availability));
     await updateRow(trx, numericId, etag, toColumns(input));
     await trx
       .deleteFrom('nikolaus.helper_availability')
@@ -250,6 +265,15 @@ export async function deleteHelper(
       .where('id', '=', numericId)
       .executeTakeFirst();
     if (!exists) throw new RecordNotFoundError();
+    // Nobody with ticks or a post on a locked day is deleted
+    const ticks = ticksByDay((await loadAvailability(trx, numericId)).get(numericId));
+    const posts = await trx
+      .selectFrom('nikolaus.assignment')
+      .select('date')
+      .where('helper_id', '=', numericId)
+      .execute();
+    for (const post of posts) ticks.set(toDateString(post.date), 'post');
+    await assertLockedDaysUnchanged(trx, ticks, new Map());
     // Read after the lock, which saving the Steuerung takes too: its teams cannot change meanwhile
     if ((await helpersOnTeamPosts(trx, await offered(trx), numericId)).size > 0) {
       throw new HelperAssignedError();

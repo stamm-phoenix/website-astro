@@ -9,6 +9,7 @@ import {
   updateBooking,
 } from './nikolaus-bookings';
 import { CAPACITY_LOCK } from './nikolaus-settings';
+import { assertDayUnlocked } from './nikolaus-day-lock';
 import type { NikolausBookingDetails } from './nikolaus-validation';
 
 // Changes of the details of a booking, by the family on its management page or by the team in
@@ -42,6 +43,8 @@ export async function updateBookingDetails(
   if (id === undefined) throw new RecordNotFoundError();
 
   return inTransaction(async (trx) => {
+    // The address and the number of children shape the route of the day
+    await assertDayUnlocked(booking.slotKey.slice(0, 10), trx);
     if (normalizeEmail(details.email) !== normalizeEmail(booking.email)) {
       await lockResource(trx, CAPACITY_LOCK);
       if (await activeByEmail(trx, details.email, now, { id })) {

@@ -1,4 +1,5 @@
 /** Nikolausdienst in the Leitendenbereich: Dispo, Fahrt, helpers and Einteilung. */
+import type { DayLock } from '../../../../api/lib/nikolaus-day-lock';
 import type { EinteilungDay, HelperRole as NikolausHelperRole } from '../nikolausEinteilung';
 import type { NikolausLocation, StaffNikolausBooking, StaffNikolausSlot } from './nikolaus';
 
@@ -82,6 +83,8 @@ export interface StaffNikolausDispoData {
   pendingCount: number;
   /** Helpers per team from the saved Einteilung. */
   members: Record<string, StaffNikolausTeamMember[]>;
+  /** The day is locked: everything is planned, only checking off still works. */
+  lock?: DayLock | null;
 }
 
 export interface StaffNikolausTeamMember {

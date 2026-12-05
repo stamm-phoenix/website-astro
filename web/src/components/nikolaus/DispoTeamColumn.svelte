@@ -16,6 +16,8 @@
     date: string;
     onteam: (id: string, team: string) => void;
     onpin: (id: string, team: string) => void;
+    /** The day is locked: no team choice or pin. */
+    locked?: boolean;
     /** Teams a family must not go to because of the tags. */
     blocked?: (id: string) => string[];
     /** Kilometres of the route, e.g. `ca. 23 km`. */
@@ -34,6 +36,7 @@
     date,
     onteam,
     onpin,
+    locked = false,
     blocked,
     onmap,
     km,
@@ -96,6 +99,7 @@
             blocked={blocked?.(booking.id)}
             onteam={(team) => onteam(booking.id, team)}
             onpin={() => onpin(booking.id, route.team)}
+            {locked}
             onmap={onmap && booking.location ? () => onmap(booking.id) : undefined}
           />
         {/if}

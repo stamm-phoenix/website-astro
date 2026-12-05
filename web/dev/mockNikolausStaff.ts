@@ -38,6 +38,7 @@ import {
   toStaffDetailsErrors,
 } from '../src/lib/nikolausStaffDetails';
 import { MOCK_NOW, newEtag } from './mock-data/util';
+import { dayLocks } from './mock-data/nikolaus-day-lock';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
 import type { MockRequest } from './mockCore';
 
@@ -279,6 +280,13 @@ route('PUT', '/api/intern/pflege/nikolaus-dispo', (req) => {
     'visited' | 'visitedAt'
   >[];
   const current = dispoRows.get(date) ?? [];
+  if (dayLocks.has(date)) {
+    return error(
+      423,
+      'LOCKED',
+      'Der Tag ist gesperrt, weil er fertig geplant ist. Nichts wurde gespeichert. Entsperre den Tag in der Dispo, wenn du doch noch etwas ändern musst.'
+    );
+  }
   const slots = new Map(dispoData(date).stops.map((booking) => [booking.id, booking.slotKey]));
   const desired = entries.map((entry) => ({ ...entry, slotKey: slots.get(entry.bookingId) ?? '' }));
   if (str(body.version) !== dispoVersion(current)) {
@@ -290,6 +298,17 @@ route('PUT', '/api/intern/pflege/nikolaus-dispo', (req) => {
     return error(409, 'CONFLICT', 'Die Dispo wurde inzwischen geändert.');
   }
   return json(saveDispo(date, desired));
+});
+
+route('PUT', '/api/intern/pflege/nikolaus-dispo/sperre', (req) => {
+  const date = readDay(req);
+  if (!date) return notFound();
+  if (req.json?.locked === true) {
+    if (!dayLocks.has(date)) dayLocks.set(date, { by: 'Demo', at: new Date().toISOString() });
+  } else {
+    dayLocks.delete(date);
+  }
+  return json({ lock: dayLocks.get(date) ?? null });
 });
 
 route('GET', '/api/intern/nikolaus/fahrt', (req) => {

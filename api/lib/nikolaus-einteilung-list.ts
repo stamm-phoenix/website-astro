@@ -7,6 +7,7 @@ import type { HelperRole } from './nikolaus-einteilung';
 import type { EinteilungSaveInput } from './validation/nikolaus-einteilung';
 import { NikolausStateConflictError } from './nikolaus-state';
 import { EINTEILUNG_LOCK as PLAN_LOCK, assertTeamsConfigured } from './nikolaus-settings';
+import { assertLockedDaysUnchanged, byDay } from './nikolaus-day-lock';
 
 /** One assignment of the Einteilung: a person on one day. */
 export interface EinteilungRow {
@@ -77,7 +78,8 @@ async function replaceAll(trx: Transaction<Database>, entries: EinteilungEntry[]
 
 /**
  * Replaces the whole Einteilung in one transaction, if nobody saved another one since the
- * caller loaded `expectedVersion`. Saving the same plan again changes nothing.
+ * caller loaded `expectedVersion`. Saving the same plan again changes nothing; a plan that
+ * changes a locked day is refused.
  */
 export async function saveEinteilung(
   entries: EinteilungEntry[],
@@ -94,6 +96,13 @@ export async function saveEinteilung(
       const current = await getEinteilungRows(trx);
       if (getEinteilungVersion(desired) === getEinteilungVersion(current)) return;
       if (getEinteilungVersion(current) !== expectedVersion) throw new NikolausStateConflictError();
+      const posts = (rows: Omit<EinteilungRow, 'id' | 'name'>[]) =>
+        byDay(
+          rows,
+          (row) => row.date,
+          (row) => JSON.stringify([row.personId, row.team, row.role, row.fixed])
+        );
+      await assertLockedDaysUnchanged(trx, posts(current), posts(entries));
       await replaceAll(trx, entries);
     });
   } catch (error: unknown) {

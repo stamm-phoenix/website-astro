@@ -22,6 +22,8 @@
     blocked?: string[];
     onteam: (team: string) => void;
     onpin: () => void;
+    /** The day is locked: no team choice or pin. */
+    locked?: boolean;
     onmap?: () => void;
   }
   let {
@@ -37,6 +39,7 @@
     blocked = [],
     onteam,
     onpin,
+    locked = false,
     onmap,
   }: Props = $props();
   const selectId = $derived(`dispo-team-${booking.id}`);
@@ -128,7 +131,7 @@
       {/if}
 
       <div class="mt-2 flex flex-wrap items-center gap-2">
-        {#if !visited}
+        {#if !visited && !locked}
           <label class="sr-only" for={selectId}>Team für Familie {booking.familyName}</label>
           <select
             id={selectId}

@@ -16,6 +16,7 @@ import { NOT_FOUND, NO_CONTENT } from '../lib/pflege-api';
 import { isNikolausStaffError, requireNikolausStaff, nikolausGate } from '../lib/nikolaus-staff';
 import { NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
+import { assertDayUnlocked } from '../lib/nikolaus-day-lock';
 
 /** GET: open suggestions of the Stufen-Abgleich (CampFlow member list and Leitende list). */
 export async function GetInternNikolausStufenEndpoint(
@@ -62,6 +63,7 @@ export const NikolausStufenDecision = staffHandler(
       const booking = await getBooking(targetId);
       if (!booking) return NOT_FOUND;
       if (decision === 'accept') {
+        await assertDayUnlocked(booking.slotKey.slice(0, 10));
         await setBookingTags(targetId, withTag(booking.internalTags, stufe), booking.etag);
       } else {
         await setBookingRejectedStufen(

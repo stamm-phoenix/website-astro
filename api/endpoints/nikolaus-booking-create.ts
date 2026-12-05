@@ -109,6 +109,13 @@ export async function CreateNikolausBookingEndpoint(
       'Für diese E-Mail-Adresse gibt es bereits einen Termin. Sie können sich einen neuen Link zur Terminverwaltung schicken lassen.'
     );
   }
+  if (!result.ok && result.reason === 'DAY_LOCKED') {
+    return errorResponse(
+      409,
+      'BOOKING_CLOSED',
+      'Die Anmeldung für diesen Tag ist geschlossen. In dringenden Fällen schreiben Sie uns bitte an kontakt@stamm-phoenix.de.'
+    );
+  }
   if (!result.ok) {
     return errorResponse(
       409,

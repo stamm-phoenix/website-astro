@@ -26,12 +26,24 @@
     focus?: string | null;
     onteam: (id: string, team: string) => void;
     onpin: (id: string, team: string) => void;
+    /** The day is locked: no team choice or pin. */
+    locked?: boolean;
     /** Teams a family must not go to because of the tags. */
     blocked?: (id: string) => string[];
     /** Switches to the list and shows the visit there. */
     onlist: (id: string) => void;
   }
-  let { teams, options, base, focus = null, onteam, onpin, blocked, onlist }: Props = $props();
+  let {
+    teams,
+    options,
+    base,
+    focus = null,
+    onteam,
+    onpin,
+    locked = false,
+    blocked,
+    onlist,
+  }: Props = $props();
 
   const NOTABLE_LATE_IN_SLOT = 10;
 
@@ -571,7 +583,7 @@
           <p class="mt-1 font-semibold text-success">✓ Besucht</p>
         {/if}
         <!-- A visit already checked off stays with its team, as in the list -->
-        {#if !selected.visited}
+        {#if !selected.visited && !locked}
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <label class="sr-only" for="dispo-map-team-select">
               Team für Familie {booking.familyName}
