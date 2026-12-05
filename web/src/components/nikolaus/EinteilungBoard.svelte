@@ -41,6 +41,8 @@
     ontogglefixed: (assignment: EinteilungAssignment) => void;
     /** Names of the teams of the day, if they got one. */
     labels?: Record<string, string>;
+    /** Teams the Steuerung offers on the day; only they can be named, not teams being tried. */
+    official?: string[];
     /** The names of the teams of the day after one was changed. */
     onrename: (names: Record<string, string>) => void;
   }
@@ -57,6 +59,7 @@
     onchange,
     ontogglefixed,
     labels = {},
+    official = [],
     onrename,
   }: Props = $props();
 
@@ -284,7 +287,9 @@
         >
           {teamTitle(team, labels[team])}
         </h3>
-        <TeamNameEdit {date} {team} label={labels[team]} onsaved={onrename} />
+        {#if official.includes(team)}
+          <TeamNameEdit {date} {team} label={labels[team]} onsaved={onrename} />
+        {/if}
         <p class="pt-1">
           {#if ready.has(`${date}|${team}`)}
             <StatusLabel tone="success" label="Kann losfahren" />

@@ -206,10 +206,19 @@
     dirty = changes.length > 0 && !source.lock;
   }
 
+  /** Set when only the team names of the loaded data changed: the draft stays as it is. */
+  let keepDraft = false;
+
   $effect(() => {
     if (data) {
       const current = data;
-      untrack(() => initFrom(current));
+      untrack(() => {
+        if (keepDraft) {
+          keepDraft = false;
+          return;
+        }
+        initFrom(current);
+      });
     }
   });
 
@@ -612,6 +621,7 @@
                   onrename={(names) => {
                     // Only the labels change; the plan and a draft stay as they are
                     if (nikolausDispoStore.data?.date === data.date) {
+                      keepDraft = true;
                       nikolausDispoStore.data = {
                         ...nikolausDispoStore.data,
                         teams: nikolausDispoStore.data.teams.map((team) => ({

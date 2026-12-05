@@ -529,6 +529,7 @@
           onchange={setAssignments}
           ontogglefixed={toggleFixed}
           labels={data.teamNames?.[day.date]}
+          official={data.days.find((d) => d.date === day.date)?.teams ?? []}
           onrename={(names) => {
             // Only the names change; the Einteilung and a draft stay as they are
             keepDraft = true;
