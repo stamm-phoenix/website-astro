@@ -175,6 +175,15 @@ export function deadlinePassed(config: NikolausConfig): HttpResponseInit {
   );
 }
 
+/** The day is planned and locked by the team; same code as a passed deadline for the page. */
+export function dayPlanned(): HttpResponseInit {
+  return errorResponse(
+    403,
+    'DEADLINE_PASSED',
+    'Die Touren für diesen Tag sind fertig geplant. Ihr Termin kann deshalb nicht mehr online geändert oder abgesagt werden. Bitte wenden Sie sich an kontakt@stamm-phoenix.de.'
+  );
+}
+
 /** The online booking is switched off in the Steuerung. */
 export const BOOKING_INACTIVE = errorResponse(
   404,

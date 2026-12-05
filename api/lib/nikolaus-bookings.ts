@@ -460,9 +460,30 @@ export async function updateBooking(
   throw (await loadBooking(db, numericId)) ? new VersionConflictError() : new RecordNotFoundError();
 }
 
-/** Replaces the internal tags of a booking. */
-export async function setBookingTags(id: string, tags: string[], etag: string): Promise<void> {
-  await updateBooking(getDb(), id, etag, { internal_tags: JSON.stringify(tags) });
+/**
+ * Writes a change of a booking only while its day is not locked. Under the lock of the bookings,
+ * which locking a day takes too, so the day cannot be locked between the check and the write.
+ */
+async function writeUnlocked(date: string, write: (db: Db) => Promise<void>): Promise<void> {
+  await inTransaction(async (trx) => {
+    await lockResource(trx, CAPACITY_LOCK);
+    await assertDayUnlocked(date, trx);
+    await write(trx);
+  });
+}
+
+/**
+ * Replaces the internal tags of a booking. With the visit day, refused while the day is locked:
+ * the tags decide which team may visit the family.
+ */
+export async function setBookingTags(
+  id: string,
+  tags: string[],
+  etag: string,
+  date?: string
+): Promise<void> {
+  const write = (db: Db) => updateBooking(db, id, etag, { internal_tags: JSON.stringify(tags) });
+  await (date ? writeUnlocked(date, write) : write(getDb()));
 }
 
 /** Replaces the Stufen whose suggestion from the Stufen-Abgleich was rejected. */
@@ -479,8 +500,9 @@ export async function cancelBooking(
   booking: NikolausBooking,
   now: Date = new Date()
 ): Promise<void> {
-  await assertDayUnlocked(booking.slotKey.slice(0, 10));
-  await setBookingStatus(booking, 'Storniert', { changed_at: now });
+  await writeUnlocked(booking.slotKey.slice(0, 10), (db) =>
+    updateBooking(db, booking.id, booking.etag, { status: 'Storniert', changed_at: now })
+  );
 }
 
 /** Confirms only the reservation version that was loaded by the caller. */
@@ -488,8 +510,9 @@ export async function confirmBooking(
   booking: NikolausBooking,
   now: Date = new Date()
 ): Promise<NikolausBooking> {
-  await assertDayUnlocked(booking.slotKey.slice(0, 10));
-  await setBookingStatus(booking, 'Bestaetigt', { confirmed_at: now });
+  await writeUnlocked(booking.slotKey.slice(0, 10), (db) =>
+    updateBooking(db, booking.id, booking.etag, { status: 'Bestaetigt', confirmed_at: now })
+  );
   return (await getBooking(booking.id)) ?? { ...booking, status: 'Bestaetigt', confirmedAt: now };
 }
 

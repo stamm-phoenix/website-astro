@@ -9,6 +9,7 @@ import { findActiveBookingByEmail } from '../lib/nikolaus-bookings';
 import { BookingEmailExistsError, updateBookingDetails } from '../lib/nikolaus-booking-details';
 import { sendBookingChangedMail, sendEmailChangedNotice } from '../lib/nikolaus-mails';
 import {
+  dayPlanned,
   deadlinePassed,
   bookingResponse,
   withBookingConflictHandling,
@@ -18,6 +19,7 @@ import {
 } from '../lib/nikolaus-api';
 import { errorResponse } from '../lib/response-utils';
 import { getSiteUrl } from '../lib/site-url';
+import { DayLockedError, getDayLock } from '../lib/nikolaus-day-lock';
 
 async function handleUpdateNikolausBooking(
   request: HttpRequest,
@@ -30,6 +32,8 @@ async function handleUpdateNikolausBooking(
   if (!slot || !canChangeBooking(booking, config)) {
     return deadlinePassed(config);
   }
+  // A locked day is planned: changes go through the team
+  if (await getDayLock(booking.slotKey.slice(0, 10))) return dayPlanned();
 
   const { details, errors } = validateNikolausDetails(body);
   if (!details) {
@@ -56,6 +60,8 @@ async function handleUpdateNikolausBooking(
   } catch (error: unknown) {
     // Another booking took the address between the check above and the update
     if (error instanceof BookingEmailExistsError) return emailExists;
+    // Locked in the meantime
+    if (error instanceof DayLockedError) return dayPlanned();
     throw error;
   }
 
