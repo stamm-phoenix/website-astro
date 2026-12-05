@@ -155,6 +155,9 @@ dbTest(
     await insertDispo(booking.id, DATE);
     mockRouting(t);
     const travel = t.mock.method(travelModule, 'getTravelMatrix');
+    // Requests that may reach the routing service; the Fahrt view only estimates
+    const routedCalls = (): number =>
+      travel.mock.calls.filter((call) => call.arguments[1]?.estimateOnly !== true).length;
 
     for (const [page, endpoint, path, reads] of PAGES) {
       for (const staffActive of [false, true]) {
@@ -164,7 +167,7 @@ dbTest(
           const spy = t.mock.method(module as Record<string, () => Promise<unknown>>, name);
           return { name, spy };
         });
-        const routed = travel.mock.callCount();
+        const travelBefore = travel.mock.callCount();
 
         const response = endpoint(request(path));
         // Give every read that does not wait for the settings the chance to start
@@ -182,13 +185,13 @@ dbTest(
           // Let the dropped reads finish: no family address goes to the routing service
           await Promise.allSettled(spies.map(({ spy }) => spy.mock.calls[0].result));
           await new Promise((resolve) => setImmediate(resolve));
-          assert.equal(travel.mock.callCount(), routed, page);
+          assert.equal(travel.mock.callCount(), travelBefore, page);
         }
         gate.mock.restore();
         for (const { spy } of spies) spy.mock.restore();
       }
     }
-    assert.equal(travel.mock.callCount(), 1, 'the Dispo asks for the driving times');
+    assert.equal(routedCalls(), 1, 'only the Dispo asks for the driving times');
   }
 );
 

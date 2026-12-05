@@ -18,3 +18,4 @@ export type {
   DispoRoute,
   DispoStop,
 } from '../../../api/lib/nikolaus-dispo';
+export { drivesToNext } from '../../../api/lib/nikolaus-dispo-drives';

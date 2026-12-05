@@ -35,13 +35,19 @@ const dispo = (entries: unknown[], extra: Record<string, unknown> = {}) => ({
 const save = (body: unknown) => validateDispoSave(body, TEAMS, SLOTS);
 
 test('a Dispo is read with the slot of the booking and the loaded check-offs', () => {
-  const body = dispo([entry(), entry({ bookingId: '2', team: 'B', order: 2, fixed: 'yes' })], {
-    done: [
-      { bookingId: '1', checkedOffAt: '2026-12-05T17:10:00Z', extra: 1 },
-      { bookingId: 1, checkedOffAt: 'x' },
-      null,
+  const body = dispo(
+    [
+      entry({ driveToNext: 12 }),
+      entry({ bookingId: '2', team: 'B', order: 2, fixed: 'yes', driveToNext: 12.5 }),
     ],
-  });
+    {
+      done: [
+        { bookingId: '1', checkedOffAt: '2026-12-05T17:10:00Z', extra: 1 },
+        { bookingId: 1, checkedOffAt: 'x' },
+        null,
+      ],
+    }
+  );
   assert.deepEqual(save(body), {
     version: 'v1',
     entries: [
@@ -52,6 +58,7 @@ test('a Dispo is read with the slot of the booking and the loaded check-offs', (
         slotKey: '2026-12-05T17:00',
         plannedArrival: '17:00',
         fixed: true,
+        driveToNext: 12,
       },
       {
         bookingId: '2',
@@ -60,6 +67,8 @@ test('a Dispo is read with the slot of the booking and the loaded check-offs', (
         slotKey: '2026-12-05T17:15',
         plannedArrival: '17:00',
         fixed: false,
+        // Not whole minutes: left empty instead of refusing the plan
+        driveToNext: null,
       },
     ],
     done: [{ bookingId: '1', checkedOffAt: '2026-12-05T17:10:00Z' }],

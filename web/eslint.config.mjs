@@ -53,6 +53,7 @@ const BROWSER_SAFE_API_MODULES = [
   'nikolaus-config',
   'nikolaus-details-model',
   'nikolaus-dispo',
+  'nikolaus-dispo-drives',
   'nikolaus-einteilung',
   'nikolaus-validation',
   'personen-model',

@@ -63,7 +63,13 @@ export async function insertBooking(
 export async function insertDispo(
   bookingId: string,
   date: string,
-  values: { team?: string; order?: number; slotKey?: string; visitedAt?: Date } = {}
+  values: {
+    team?: string;
+    order?: number;
+    slotKey?: string;
+    visitedAt?: Date;
+    driveToNext?: number | null;
+  } = {}
 ): Promise<void> {
   await getDb()
     .insertInto('nikolaus.dispo_visit')
@@ -76,6 +82,7 @@ export async function insertDispo(
       planned_arrival: (values.slotKey ?? `${date}T17:00`).slice(11, 16),
       fixed: false,
       visited_at: values.visitedAt ?? null,
+      drive_to_next: values.driveToNext ?? null,
     })
     .execute();
 }

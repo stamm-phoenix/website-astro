@@ -7,13 +7,7 @@ import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { isNikolausStaffError, readAsNikolausStaff, nikolausGate } from '../lib/nikolaus-staff';
 import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVisitVersion, setDispoVisited } from '../lib/nikolaus-dispo-list';
-import {
-  confirmedOfDay,
-  departureOf,
-  getTeamMembers,
-  readDate,
-  readDateParam,
-} from '../lib/nikolaus-day';
+import { confirmedOfDay, getTeamMembers, readDate, readDateParam } from '../lib/nikolaus-day';
 import { getTravelMatrix } from '../lib/travel-times';
 import { toLocation } from '../lib/nikolaus-api';
 import { validateDispoVisit } from '../lib/validation/nikolaus-dispo';
@@ -46,30 +40,28 @@ function toFahrtStop(row: DispoRow, booking: NikolausBooking) {
     notes: booking.notes,
     location: toLocation(booking),
     /** Driving minutes to the following visit (or back to the base after the last one). */
-    driveToNextMinutes: null as number | null,
+    driveToNextMinutes: row.driveToNext ?? null,
   };
 }
 
 type FahrtStop = ReturnType<typeof toFahrtStop>;
 
 /**
- * Fills in the driving minutes from each visit to the following one and from the last one back
- * to the base. Same points and departure as the Dispo, so the times come from the cache of
- * `travel-times.ts` once the Dispo was loaded; without a service they are estimated.
+ * Fills in the driving minutes the Dispo did not save (Dispos saved before they were stored):
+ * estimated from the air-line distance, never via Azure Maps, because the teams reload the route
+ * every minute.
  */
-async function addDrives(
+async function estimateMissingDrives(
   route: FahrtStop[],
-  base: { lat: number; lon: number },
-  departAt: string | undefined
+  base: { lat: number; lon: number }
 ): Promise<void> {
-  if (route.length === 0) return;
+  if (route.every((stop) => stop.driveToNextMinutes !== null)) return;
   const { minutes } = await getTravelMatrix([base, ...route.map((stop) => stop.location)], {
-    departAt,
+    estimateOnly: true,
   });
   route.forEach((stop, i) => {
     // Index 0 is the base, index i + 1 this visit; after the last visit back to the base
-    const to = i + 1 < route.length ? i + 2 : 0;
-    stop.driveToNextMinutes = Math.round(minutes[i + 1][to]);
+    stop.driveToNextMinutes ??= Math.round(minutes[i + 1][i + 1 < route.length ? i + 2 : 0]);
   });
 }
 
@@ -115,8 +107,7 @@ export async function GetInternNikolausFahrtEndpoint(
   for (const route of Object.values(routes)) route.sort((a, b) => a.order - b.order);
 
   const { base } = config.area;
-  const departAt = departureOf(config, date);
-  await Promise.all(Object.values(routes).map((route) => addDrives(route, base, departAt)));
+  await Promise.all(Object.values(routes).map((route) => estimateMissingDrives(route, base)));
   return {
     status: 200,
     headers: NO_STORE_HEADERS,
