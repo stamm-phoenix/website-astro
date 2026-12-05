@@ -44,6 +44,7 @@ import {
 import { MOCK_NOW, newEtag } from './mock-data/util';
 import { dayLocks } from './mock-data/nikolaus-day-lock';
 import { teamNames } from './mock-data/nikolaus-team-names';
+import { TEAM_NAME_MAX } from '../src/lib/nikolausTeamName';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
 import type { MockRequest } from './mockCore';
 
@@ -314,10 +315,9 @@ route('PUT', '/api/intern/pflege/nikolaus-teamname', (req) => {
     return error(400, 'INVALID', message, { team: message });
   }
   const name = str(req.json?.name).trim();
-  if (name.length > 30) {
-    return error(400, 'INVALID', 'Der Name darf höchstens 30 Zeichen haben.', {
-      name: 'Der Name darf höchstens 30 Zeichen haben.',
-    });
+  if (name.length > TEAM_NAME_MAX) {
+    const message = `Der Name darf höchstens ${TEAM_NAME_MAX} Zeichen haben.`;
+    return error(400, 'INVALID', message, { name: message });
   }
   const day = { ...(teamNames.get(date) ?? {}) };
   if (name) day[team] = name;

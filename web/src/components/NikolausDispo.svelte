@@ -47,6 +47,7 @@
   import InfoHint from './ui/InfoHint.svelte';
   import ActionButton from './ui/ActionButton.svelte';
   import DayLockSwitch from './nikolaus/DayLockSwitch.svelte';
+  import { relabel } from '../lib/nikolausTeamName';
 
   interface Props {
     /** Settings baked into the page; refreshed from the API. */
@@ -623,13 +624,8 @@
                     // for a day no longer shown changes nothing here
                     if (date === day && nikolausDispoStore.data?.date === day) {
                       keepDraft = true;
-                      nikolausDispoStore.data = {
-                        ...nikolausDispoStore.data,
-                        teams: nikolausDispoStore.data.teams.map((team) => ({
-                          ...team,
-                          label: names[team.name],
-                        })),
-                      };
+                      const shown = nikolausDispoStore.data;
+                      nikolausDispoStore.data = { ...shown, teams: relabel(shown.teams, names) };
                     }
                   }}
                   km={teamKmLabel(
