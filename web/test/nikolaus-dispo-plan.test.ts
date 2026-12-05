@@ -62,7 +62,7 @@ function data(
 }
 
 describe('restoring a saved Dispo', () => {
-  test('puts visits checked off out of order first and asks to save', () => {
+  test('puts visits checked off out of order first without asking to save', () => {
     const restored = restoreDispoDraft(
       data([
         row('1', 1),
@@ -75,7 +75,7 @@ describe('restoring a saved Dispo', () => {
       ])
     );
     assert.deepEqual(restored.assignment.A, ['3', '1', '2']);
-    assert.equal(restored.changes.length, 1);
+    assert.deepEqual(restored.changes, []);
   });
 
   test('keeps a saved order that already starts with the checked-off visits', () => {
@@ -90,7 +90,7 @@ describe('restoring a saved Dispo', () => {
     assert.deepEqual(restored.changes, []);
   });
 
-  test('asks to save times calculated anew from a late check-off', () => {
+  test('calculates the times anew from a late check-off without asking to save', () => {
     const restored = restoreDispoDraft(
       data(
         [
@@ -101,7 +101,7 @@ describe('restoring a saved Dispo', () => {
       )
     );
     assert.deepEqual(restored.assignment.A, ['1', '2']);
-    assert.equal(restored.changes.length, 1);
+    assert.deepEqual(restored.changes, []);
   });
 });
 

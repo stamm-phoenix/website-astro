@@ -108,6 +108,10 @@ export function toErrorResponse(error: unknown): HttpResponseInit {
   }
   const status = getErrorStatus(error);
   if (status === 404) return NOT_FOUND;
+  // A lock someone set on purpose (e.g. a finished Nikolaus day); the message says what to do
+  if (status === 423 && error instanceof Error) {
+    return { status: 423, jsonBody: { error: 'LOCKED', code: 'LOCKED', message: error.message } };
+  }
   if (status === 409 || status === 412) return CONFLICT;
   throw error;
 }

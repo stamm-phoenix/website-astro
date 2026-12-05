@@ -25,6 +25,8 @@ import { validateDispoSave } from '../lib/validation/nikolaus-dispo';
 import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
+import { getDayLock, setDayLock } from '../lib/nikolaus-day-lock';
+import { getPrincipalFirstName } from '../lib/staff-auth';
 
 /** Upper limit of stops per request, far above a real evening. */
 const MAX_ROUTE_STOPS = 200;
@@ -81,7 +83,13 @@ export async function GetInternNikolausDispoEndpoint(
         departAt: departureOf(config, requested),
       });
     });
-    return Promise.all([bookings, getDispoRows(requested), getTeamMembers(requested), travel]);
+    return Promise.all([
+      bookings,
+      getDispoRows(requested),
+      getTeamMembers(requested),
+      travel,
+      getDayLock(requested),
+    ]);
   });
   if (isNikolausStaffError(access)) return access;
   const { config, data } = access;
@@ -90,7 +98,7 @@ export async function GetInternNikolausDispoEndpoint(
   if (!date || !data) return NOT_FOUND;
 
   const now = new Date();
-  const [bookings, rows, members, travel] = data;
+  const [bookings, rows, members, travel, lock] = data;
   const stops = confirmedOfDay(bookings, date);
   const pending = bookings.filter(
     (b) => b.status === 'Ausstehend' && b.slotKey.startsWith(`${date}T`) && isBlocking(b, now)
@@ -116,6 +124,7 @@ export async function GetInternNikolausDispoEndpoint(
       version: getDispoVersion(rows),
       pendingCount: pending,
       members,
+      lock,
     },
   };
 }
@@ -136,6 +145,26 @@ export const NikolausDispoSave = staffHandler(
     await saveDispo(date, input.entries, input.version, input.done);
     const rows = await getDispoRows(date);
     return ok({ rows: rows.map(toClientRow), version: getDispoVersion(rows) });
+  },
+  { gate: nikolausGate }
+);
+
+/** PUT: locks (`{ locked: true }`) or unlocks a whole visit day. Answers with the lock. */
+export const NikolausDispoLock = staffHandler(
+  'nikolaus-dispo',
+  async (request, _context, principal) => {
+    const config = await getNikolausSettings();
+    const date = readDate(request, config);
+    if (!date) return NOT_FOUND;
+    const body = await readJsonBody(request);
+    const locked = z
+      .object({ locked: z.boolean({ error: 'Bitte gib an, ob der Tag gesperrt sein soll.' }) })
+      .safeParse(body);
+    if (!locked.success) {
+      return errorResponse(400, 'INVALID', 'Bitte gib an, ob der Tag gesperrt sein soll.');
+    }
+    const lock = await setDayLock(date, locked.data.locked, getPrincipalFirstName(principal));
+    return ok({ lock });
   },
   { gate: nikolausGate }
 );
@@ -209,4 +238,11 @@ app.http('internPflegeNikolausDispo', {
   authLevel: 'anonymous',
   route: 'intern/pflege/nikolaus-dispo',
   handler: NikolausDispoSave,
+});
+
+app.http('internPflegeNikolausDispoLock', {
+  methods: ['PUT'],
+  authLevel: 'anonymous',
+  route: 'intern/pflege/nikolaus-dispo/sperre',
+  handler: NikolausDispoLock,
 });

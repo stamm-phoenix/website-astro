@@ -8,6 +8,7 @@ import { ValidationError } from './validation/errors';
 import type { DispoLoadedCheckOff } from './validation/nikolaus-dispo';
 import { assertTeamsConfigured, dispoLock as planLock } from './nikolaus-settings';
 import { dateToLocalParts } from './nikolaus-config';
+import { assertDayUnlocked } from './nikolaus-day-lock';
 
 /** One planned visit of the Dispo (one row per booking and day). */
 export interface DispoRow {
@@ -189,7 +190,7 @@ export async function setDispoVisited(
  * caller loaded `expectedVersion`. Visits already checked off keep their state and their team.
  * `done` names the visits checked off when the caller loaded the Dispo, with their time: a plan
  * built on other check-offs is rejected, because checking off does not change the version. Saving the same
- * plan again changes nothing.
+ * plan again changes nothing; any other change is refused while the day is locked.
  */
 export async function saveDispo(
   date: string,
@@ -218,6 +219,7 @@ export async function saveDispo(
         };
       });
       if (getDispoVersion(desired) === getDispoVersion(current)) return;
+      await assertDayUnlocked(date, trx);
       // A plan built on older check-offs would put a visit done meanwhile behind open ones or
       // give it to another team
       // Checked off again later counts as another check-off, since it moves the team's position

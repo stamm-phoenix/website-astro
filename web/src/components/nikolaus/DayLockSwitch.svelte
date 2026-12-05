@@ -1,0 +1,104 @@
+<script lang="ts">
+  /**
+   * Locks a finished visit day: then nobody changes its bookings, helpers, Einteilung or Dispo
+   * until someone unlocks it; checking visits off keeps working. Asks before both.
+   */
+  import Schalter from '../ui/Schalter.svelte';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
+  import { errorMessage, sendApi } from '../../lib/api';
+  import { confirmAction } from '../../lib/confirm';
+  import { formatShortDate } from '../../lib/nikolausAdmin';
+  import type { Notice } from '../../lib/status';
+  import type { DayLock } from '../../../../api/lib/nikolaus-day-lock';
+
+  interface Props {
+    date: string;
+    lock: DayLock | null;
+    /** Unsaved changes of the Dispo; locking drops them. */
+    dirty: boolean;
+    onchange: (lock: DayLock | null) => void;
+  }
+  let { date, lock, dirty, onchange }: Props = $props();
+
+  let busy = $state(false);
+  let notice = $state<Notice | null>(null);
+
+  const lockedAt = $derived.by(() => {
+    if (!lock) return '';
+    const at = new Date(lock.at);
+    const time = at.toLocaleTimeString('de-DE', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Europe/Berlin',
+    });
+    return `Gesperrt von ${lock.by} um ${time} Uhr.`;
+  });
+
+  async function toggle(locked: boolean): Promise<void> {
+    if (busy || locked === !!lock) return;
+    const day = formatShortDate(date);
+    const confirmed = await confirmAction(
+      locked
+        ? {
+            title: `${day} sperren?`,
+            message: 'Danach kann niemand mehr etwas an diesem Tag ändern. Abhaken geht weiter.',
+            items: [
+              'Keine neuen Termine, kein Verlegen oder Absagen',
+              'Helfende, Einteilung und Dispo bleiben, wie sie sind',
+              ...(dirty ? ['Deine ungespeicherten Änderungen an der Dispo gehen verloren'] : []),
+            ],
+            confirmLabel: 'Tag sperren',
+            tone: dirty ? 'danger' : 'neutral',
+          }
+        : {
+            title: `${day} entsperren?`,
+            message: 'Danach kann man den Tag wieder ändern. Sperre ihn danach wieder.',
+            confirmLabel: 'Tag entsperren',
+            tone: 'neutral',
+          }
+    );
+    if (!confirmed) return;
+    busy = true;
+    notice = null;
+    try {
+      const saved = await sendApi<{ lock: DayLock | null }>(
+        'PUT',
+        `/intern/pflege/nikolaus-dispo/sperre?date=${encodeURIComponent(date)}`,
+        { locked }
+      );
+      onchange(saved.lock);
+      notice = { text: saved.lock ? 'Tag gesperrt.' : 'Tag entsperrt.', kind: 'success' };
+    } catch (error) {
+      notice = {
+        text: errorMessage(
+          error,
+          locked
+            ? 'Der Tag wurde nicht gesperrt. Bitte noch einmal versuchen.'
+            : 'Der Tag wurde nicht entsperrt. Bitte noch einmal versuchen.'
+        ),
+        kind: 'error',
+      };
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<div class="text-sm">
+  <div class="flex flex-wrap items-center gap-x-3">
+    <Schalter
+      label="Tag gesperrt"
+      bind:checked={() => !!lock, (value) => void toggle(value)}
+      disabled={busy}
+    />
+    <InfoHint
+      label="Was das Sperren bewirkt"
+      text="Wenn der Tag fertig geplant ist: Termine, Helfende, Einteilung und Dispo bleiben dann, wie sie sind. Abhaken geht weiter. Zum Ändern erst entsperren."
+    />
+    {#if lock}
+      <span class="text-neutral-800">{lockedAt}</span>
+    {/if}
+  </div>
+  <StatusNotice message={notice?.text ?? null} kind={notice?.kind} />
+</div>

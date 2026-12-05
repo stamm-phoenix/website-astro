@@ -17,6 +17,7 @@ import { dropRemovedRoutes, findNewConflicts } from './nikolaus-settings-conflic
 import type { ClearUp } from './nikolaus-config';
 import { invalidateNikolausSettingsCache } from './nikolaus-settings-cache';
 import { NikolausStateConflictError } from './nikolaus-state';
+import { assertLockedDaysUnchanged } from './nikolaus-day-lock';
 
 /**
  * The settings of the Nikolausdienst (module „Steuerung“ in the Leitendenbereich): days and
@@ -218,6 +219,10 @@ async function saveInTransaction(
     await lockResource(trx, EINTEILUNG_LOCK);
     const dates = new Set([...current.settings.days, ...next.days].map((day) => day.date));
     for (const date of [...dates].sort()) await lockResource(trx, dispoLock(date));
+    // The time, slots and teams of a locked day stay as they are
+    const dayConfigs = (days: NikolausDayConfig[]) =>
+      new Map(days.map((day) => [day.date, JSON.stringify([day.teams, day.start, day.end])]));
+    await assertLockedDaysUnchanged(trx, dayConfigs(current.settings.days), dayConfigs(next.days));
 
     const conflicts = await findNewConflicts(trx, current.settings, next, now);
     if (conflicts.blocking.length) {

@@ -7,7 +7,6 @@ import {
   visitMinutes,
   moveStop,
   evaluateDispo,
-  minutesToTime,
 } from './nikolausDispo';
 import type { DispoProblem, DispoAssignment, DispoDone } from './nikolausDispo';
 import type { StaffNikolausBooking } from './types/nikolaus';
@@ -135,23 +134,12 @@ export function restoreDispoDraft(source: StaffNikolausDispoData): DispoDraft {
     }
   }
 
-  // Checked-off visits come first in the order of their check-offs; list, map and the saved
-  // order must all follow that. From the check-offs on, the times are calculated anew.
+  // Checked-off visits come first in the order of their check-offs; list and map follow that,
+  // and from the check-offs on the times are calculated anew. That is the result of checking
+  // off, not a change of the plan, so it needs no saving (and a locked day could not save it).
   const assignment: DispoAssignment = {};
-  const saved = new Map(source.rows.map((row) => [row.bookingId, row.plannedArrival]));
-  const done = new Set(Object.keys(target.done ?? {}));
   for (const route of evaluateDispo(target, merged).routes) {
     assignment[route.team] = route.stops.map((stop) => stop.id);
-    if (assignment[route.team].join() !== (merged[route.team] ?? []).join()) {
-      hints.push(
-        `Team ${route.team}: Die abgehakten Besuche stehen jetzt vorn, in der Reihenfolge des Abhakens.`
-      );
-    } else if (
-      route.stops.some((stop) => done.has(stop.id)) &&
-      route.stops.some((stop) => saved.get(stop.id) !== minutesToTime(stop.start))
-    ) {
-      hints.push(`Team ${route.team}: Die Zeiten sind ab dem letzten Abhaken neu gerechnet.`);
-    }
   }
 
   return { assignment, fixed: nextFixed, changes: hints };

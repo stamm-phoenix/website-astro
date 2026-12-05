@@ -15,7 +15,7 @@ import { NikolausCancelEndpoint } from '../endpoints/intern-nikolaus-cancel';
 import { NikolausRescheduleEndpoint } from '../endpoints/intern-nikolaus-reschedule';
 import { NikolausDetailsEndpoint } from '../endpoints/intern-nikolaus-details';
 import { NikolausMessageEndpoint } from '../endpoints/intern-nikolaus-message';
-import { NikolausDispoSave } from '../endpoints/intern-nikolaus-dispo';
+import { NikolausDispoLock, NikolausDispoSave } from '../endpoints/intern-nikolaus-dispo';
 import { NikolausFahrtVisit } from '../endpoints/intern-nikolaus-fahrt';
 import { NikolausStufenDecision } from '../endpoints/intern-nikolaus-stufen';
 import {
@@ -64,6 +64,7 @@ const STAFF_WRITES: [string, string, Handler][] = [
   ['details', 'POST', NikolausDetailsEndpoint],
   ['message', 'POST', NikolausMessageEndpoint],
   ['dispo', 'PUT', NikolausDispoSave],
+  ['dispo-lock', 'PUT', NikolausDispoLock],
   ['fahrt', 'POST', NikolausFahrtVisit],
   ['stufen', 'POST', NikolausStufenDecision],
   ['helper-create', 'POST', NikolausHelfendeCollection],

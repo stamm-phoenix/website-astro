@@ -36,6 +36,7 @@ import { validateEinteilungSave } from '../lib/validation/nikolaus-einteilung';
 import { NOT_FOUND, CONFLICT, NO_CONTENT, ok, readEtag, readIfMatch } from '../lib/pflege-api';
 import { NO_STORE_HEADERS, errorResponse, readJsonBody } from '../lib/response-utils';
 import { publicHandler, staffHandler } from '../lib/handler';
+import { assertDayUnlocked } from '../lib/nikolaus-day-lock';
 
 function configuredDates(config: NikolausConfig): string[] {
   return [...config.days].map((day) => day.date).sort();
@@ -209,6 +210,8 @@ export const NikolausBookingTags = staffHandler(
     if (!etag || etag === '*' || etag !== booking.etag) {
       return CONFLICT;
     }
+    // The tags decide which team may visit the family
+    await assertDayUnlocked(booking.slotKey.slice(0, 10));
     await setBookingTags(id, tags, etag);
     const saved = await getBooking(id);
     if (!saved) return CONFLICT;

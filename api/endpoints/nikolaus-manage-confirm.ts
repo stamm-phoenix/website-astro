@@ -5,6 +5,7 @@ import {
   type InvocationContext,
 } from '@azure/functions';
 import { confirmBooking, setBookingStatus } from '../lib/nikolaus-bookings';
+import { getDayLock } from '../lib/nikolaus-day-lock';
 import { sendBookingConfirmedMail } from '../lib/nikolaus-mails';
 import {
   bookingResponse,
@@ -59,6 +60,14 @@ async function handleConfirmNikolausBooking(
   // The Steuerung may have removed the slot after the reservation (conflict accepted). The
   // family still confirms; the booking is then listed for the team to move after talking to it.
   const confirmedSlot = slot ?? bookedSlot(booking.slotKey, config);
+  // A locked day is planned and takes no more families
+  if (await getDayLock(booking.slotKey.slice(0, 10))) {
+    return errorResponse(
+      409,
+      'BOOKING_CLOSED',
+      'Die Anmeldung für diesen Tag ist geschlossen. In dringenden Fällen schreiben Sie uns bitte an kontakt@stamm-phoenix.de.'
+    );
+  }
   const confirmed = await confirmBooking(booking);
 
   try {

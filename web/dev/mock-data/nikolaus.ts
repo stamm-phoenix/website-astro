@@ -3,6 +3,7 @@
  * day (calculated with the real Dispo algorithm), helpers and their Einteilung.
  */
 import { createHash } from 'node:crypto';
+import { dayLocks } from './nikolaus-day-lock';
 import type {
   NikolausBookingInfo,
   NikolausSlot,
@@ -721,6 +722,7 @@ export function dispoData(date: string): StaffNikolausDispoData {
       (b) => b.status === 'pending' && b.slotKey.startsWith(`${date}T`) && isBlocking(b)
     ).length,
     members: teamMembers(date),
+    lock: dayLocks.get(date) ?? null,
   };
 }
 
@@ -1168,6 +1170,7 @@ export function deleteSteuerungData(scope: 'bookings' | 'helpers', actor: string
   if (scope === 'bookings') {
     bookings.splice(0);
     dispoRows.clear();
+    dayLocks.clear();
   } else {
     helpers.splice(0);
     einteilungRows = [];
