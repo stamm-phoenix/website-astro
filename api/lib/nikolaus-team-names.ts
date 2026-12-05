@@ -15,9 +15,6 @@ export type TeamNames = Record<string, Record<string, string>>;
 
 const KEY = 'team-names';
 
-/** Longest name; it has to fit next to the letter on a phone. */
-export const TEAM_NAME_MAX = 30;
-
 function parse(value: unknown): TeamNames {
   if (typeof value !== 'object' || value === null) return {};
   const names: TeamNames = {};
@@ -40,7 +37,7 @@ export async function setTeamName(
   team: string,
   name: string
 ): Promise<Record<string, string>> {
-  const trimmed = name.trim().slice(0, TEAM_NAME_MAX);
+  const trimmed = name.trim();
   const next = await mutateNikolausState(KEY, parse, (current) => {
     const day = { ...(current[date] ?? {}) };
     if (trimmed) day[team] = trimmed;
