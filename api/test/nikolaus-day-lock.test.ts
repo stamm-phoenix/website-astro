@@ -7,6 +7,7 @@ import { NikolausDispoLock } from '../endpoints/intern-nikolaus-dispo';
 import * as geocoding from '../lib/geocoding';
 import { loadNikolausSettings, saveNikolausSettings } from '../lib/nikolaus-settings';
 import { UpdateNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-update';
+import { RescheduleNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-reschedule';
 import { setupSharedState } from './fixtures/shared-state';
 import {
   getDispoRows,
@@ -127,8 +128,13 @@ dbTest('a locked day keeps its Einteilung and the ticks of its helpers', async (
   await setDayLock(DATE, true, 'Nico');
   const version = getEinteilungVersion(await getEinteilungRows());
 
-  // The locked day keeps its saved posts, whatever the page sends; other days are planned
-  await saveEinteilung([post(ben, DATE, 'B'), post(anna, OTHER_DATE)], version);
+  // A change of the locked day is refused, as a whole
+  await assert.rejects(
+    saveEinteilung([post(ben, DATE, 'B'), post(anna, OTHER_DATE)], version),
+    DayLockedError
+  );
+  // Sending the locked day as saved plans the other days
+  await saveEinteilung([post(anna), post(anna, OTHER_DATE)], version);
   assert.deepEqual(
     (await getEinteilungRows()).map((row) => [row.date, row.personId, row.team]),
     [
@@ -185,6 +191,14 @@ dbTest('families cannot cancel or change a booking of a locked day online', asyn
     [
       UpdateNikolausBookingEndpoint,
       { ...FAMILY, email: 'neu@example.test', token, etag: booking.etag },
+    ],
+    [
+      RescheduleNikolausBookingEndpoint,
+      {
+        token,
+        etag: booking.etag,
+        slot: getNikolausSlots(TEST_SETTINGS).find((s) => s.date === OTHER_DATE)!.key,
+      },
     ],
   ] as const) {
     const response = await handler(manage(body), context(t));

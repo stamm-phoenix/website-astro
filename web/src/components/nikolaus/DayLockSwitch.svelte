@@ -10,7 +10,7 @@
   import { confirmAction } from '../../lib/confirm';
   import { formatShortDate } from '../../lib/nikolausAdmin';
   import type { Notice } from '../../lib/status';
-  import type { DayLock } from '../../../../api/lib/nikolaus-day-lock';
+  import type { DayLock } from '../../../../api/lib/nikolaus-day-lock-model';
 
   interface Props {
     date: string;

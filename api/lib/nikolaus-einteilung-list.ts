@@ -7,7 +7,7 @@ import type { HelperRole } from './nikolaus-einteilung';
 import type { EinteilungSaveInput } from './validation/nikolaus-einteilung';
 import { NikolausStateConflictError } from './nikolaus-state';
 import { EINTEILUNG_LOCK as PLAN_LOCK, assertTeamsConfigured } from './nikolaus-settings';
-import { getLockedDays } from './nikolaus-day-lock';
+import { assertLockedDaysUnchanged } from './nikolaus-day-lock';
 
 /** One assignment of the Einteilung: a person on one day. */
 export interface EinteilungRow {
@@ -78,8 +78,8 @@ async function replaceAll(trx: Transaction<Database>, entries: EinteilungEntry[]
 
 /**
  * Replaces the whole Einteilung in one transaction, if nobody saved another one since the
- * caller loaded `expectedVersion`. Saving the same plan again changes nothing. Locked days
- * keep their saved posts.
+ * caller loaded `expectedVersion`. Saving the same plan again changes nothing; a plan that
+ * changes a locked day is refused.
  */
 export async function saveEinteilung(
   entries: EinteilungEntry[],
@@ -88,27 +88,27 @@ export async function saveEinteilung(
   try {
     await inTransaction(async (trx) => {
       await lockResource(trx, PLAN_LOCK);
+      await assertTeamsConfigured(trx, entries);
       const current = await getEinteilungRows(trx);
-      // Locked days keep their saved posts, whatever the page derived for them (e.g. a proposal
-      // or kitchen posts from changed ticks); only the other days are replaced
-      const locked = await getLockedDays(trx);
-      const kept: EinteilungEntry[] = [
-        ...entries.filter((entry) => !locked.has(entry.date)),
-        ...current
-          .filter((row) => locked.has(row.date))
-          .map(({ personId, date, team, role, fixed }) => ({ personId, date, team, role, fixed })),
-      ];
-      await assertTeamsConfigured(
-        trx,
-        kept.filter((entry) => !locked.has(entry.date))
-      );
-      const desired = kept.map((entry) => ({
+      const desired = entries.map((entry) => ({
         ...entry,
         id: `einteilung:${entry.date}:${entry.personId}`,
       }));
       if (getEinteilungVersion(desired) === getEinteilungVersion(current)) return;
       if (getEinteilungVersion(current) !== expectedVersion) throw new NikolausStateConflictError();
-      await replaceAll(trx, kept);
+      // The page sends the saved posts of the days it knows as locked; a difference there is a
+      // change made before the day was locked, and is refused with a message
+      const posts = (rows: EinteilungEntry[]) => {
+        const days = new Map<string, string[]>();
+        for (const row of rows) {
+          const list = days.get(row.date) ?? [];
+          list.push(JSON.stringify([row.personId, row.team, row.role, row.fixed]));
+          days.set(row.date, list);
+        }
+        return new Map([...days].map(([day, list]) => [day, list.sort().join('|')]));
+      };
+      await assertLockedDaysUnchanged(trx, posts(current), posts(entries));
+      await replaceAll(trx, entries);
     });
   } catch (error: unknown) {
     // A helper of the plan was deleted while saving
