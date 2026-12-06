@@ -37,7 +37,13 @@ function pageHint(data: StaffBookingMailData): string {
   const changes =
     deadline.getTime() > (data.now ?? new Date()).getTime()
       ? `Dort können Sie Ihre Angaben bis <strong>${escapeHtml(formatDateTime(deadline))} Uhr</strong>
-        ändern, auf einen anderen freien Termin umbuchen oder absagen.`
+        ändern${
+          // Rebooking online is refused while the online booking is switched off
+          data.config.publicActive
+            ? ', auf einen anderen freien Termin umbuchen oder absagen.'
+            : ` oder absagen. Für einen anderen Termin schreiben Sie uns bitte an
+        <a href="mailto:${CONTACT_MAIL}" style="color:#003056;">${CONTACT_MAIL}</a>.`
+        }`
       : `Änderungen oder eine Absage sind so kurz vor dem Besuch nur noch per E-Mail an
         <a href="mailto:${CONTACT_MAIL}" style="color:#003056;">${CONTACT_MAIL}</a> möglich.`;
   return `<p>Über den folgenden Link kommen Sie zu Ihrer Terminseite. ${changes}
