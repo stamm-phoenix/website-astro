@@ -1,5 +1,6 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
+  import FahrtKarte from './FahrtKarte.svelte';
   import { navigationLink, mapsPoint, slotLabel } from '../../lib/nikolausMaps';
   import type { StaffNikolausFahrtStop } from '../../lib/types/nikolausStaff';
   import type { FahrtWeiter } from '../../lib/nikolausFahrtWeiter';
@@ -27,6 +28,9 @@
     weiter = null,
     current = false,
   }: Props = $props();
+
+  let karteOffen = $state(false);
+  const karteId = $derived(`fahrt-karte-${stop.bookingId}`);
 </script>
 
 {#snippet details(stop: StaffNikolausFahrtStop)}
@@ -69,6 +73,19 @@
     >
       Navigation<span class="sr-only"> zu Familie {stop.familyName}</span>
     </a>
+    {#if stop.location}
+      <button
+        type="button"
+        class="btn-secondary min-h-12"
+        aria-expanded={karteOffen}
+        aria-controls={karteId}
+        onclick={() => (karteOffen = !karteOffen)}
+      >
+        {karteOffen ? 'Karte zu' : 'Karte'}<span class="sr-only">
+          für Familie {stop.familyName}
+        </span>
+      </button>
+    {/if}
     {#if stop.phone}
       <a class="btn-secondary min-h-12 inline-flex min-h-11 items-center" href="tel:{stop.phone}">
         Anrufen<span class="sr-only"> bei Familie {stop.familyName}</span>
@@ -85,6 +102,13 @@
       </span>
     </button>
   </div>
+  {#if stop.location}
+    <div id={karteId}>
+      {#if karteOffen}
+        <FahrtKarte location={stop.location} familyName={stop.familyName} />
+      {/if}
+    </div>
+  {/if}
 {/snippet}
 
 <li>
