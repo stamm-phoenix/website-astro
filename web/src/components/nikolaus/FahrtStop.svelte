@@ -31,10 +31,11 @@
   }: Props = $props();
 
   let karteOffen = $state(false);
-  // The card on top shows the next visit; a new family starts with the map closed
+  // The card on top shows the next visit; a new family starts with the map closed. A visit
+  // ticked off closes its map, so „Rückgängig“ does not bring it back hidden with the location on.
   let karteFuer = untrack(() => stop.bookingId);
   $effect.pre(() => {
-    if (stop.bookingId !== karteFuer) {
+    if (stop.bookingId !== karteFuer || stop.visited) {
       karteFuer = stop.bookingId;
       karteOffen = false;
     }
