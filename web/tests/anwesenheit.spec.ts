@@ -172,6 +172,8 @@ test('a child is either present or excused, never both, and the choice survives 
   await expect(page.getByTestId('anwesenheit-counts')).toContainText(
     '1 anwesend, 0 entschuldigt, 3 abwesend'
   );
+  // The choice shows at once; reload only after it was saved
+  await expect(page.getByTestId('anwesenheit-counts')).toContainText('Gespeichert');
   await page.reload();
   await expect(choice(page, 'Anna Test').anwesend).toHaveAttribute('aria-pressed', 'true');
   await expect(choice(page, 'Anna Test').entschuldigt).toHaveAttribute('aria-pressed', 'false');
