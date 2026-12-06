@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import FahrtKarte from './FahrtKarte.svelte';
   import { navigationLink, mapsPoint, slotLabel } from '../../lib/nikolausMaps';
@@ -30,6 +31,14 @@
   }: Props = $props();
 
   let karteOffen = $state(false);
+  // The card on top shows the next visit; a new family starts with the map closed
+  let karteFuer = untrack(() => stop.bookingId);
+  $effect.pre(() => {
+    if (stop.bookingId !== karteFuer) {
+      karteFuer = stop.bookingId;
+      karteOffen = false;
+    }
+  });
   const uid = $props.id();
   const karteId = `fahrt-karte-${uid}`;
 </script>
@@ -183,7 +192,13 @@
       <div class="mt-2 text-base">{@render details(stop)}</div>
     </article>
   {:else}
-    <details class="group">
+    <details
+      class="group"
+      ontoggle={(event) => {
+        // A collapsed entry must not keep the location running
+        if (!event.currentTarget.open) karteOffen = false;
+      }}
+    >
       <summary class="flex min-h-12 cursor-pointer items-start gap-3 py-3">
         <span
           class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
