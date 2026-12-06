@@ -30,7 +30,8 @@
   }: Props = $props();
 
   let karteOffen = $state(false);
-  const karteId = $derived(`fahrt-karte-${stop.bookingId}`);
+  const uid = $props.id();
+  const karteId = `fahrt-karte-${uid}`;
 </script>
 
 {#snippet details(stop: StaffNikolausFahrtStop)}

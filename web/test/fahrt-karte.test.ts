@@ -21,3 +21,11 @@ test('each failure of the position says what to do', () => {
   assert.match(standortFehlerText(2), /Ortung am Handy/);
   assert.match(standortFehlerText(3), /ins Freie/);
 });
+
+test('a town-only location never says the house is reached', () => {
+  assert.equal(entfernungText(12, true), 'Du bist im Ort – das genaue Haus ist nicht bekannt');
+  assert.equal(
+    entfernungText(4600, true),
+    'Noch ca. 5 km bis zum Ort – das genaue Haus ist nicht bekannt'
+  );
+});

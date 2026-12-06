@@ -1,7 +1,14 @@
 /** Texts of the map of one visit in the Route, kept free of Leaflet so they can be tested. */
 
-/** Distance as the crow flies, rounded so it reads well while walking or driving. */
-export function entfernungText(meters: number): string {
+/**
+ * Distance as the crow flies, rounded so it reads well while walking or driving. When only the
+ * town of the address is known, the distance leads to the town and never says „Du bist da“.
+ */
+export function entfernungText(meters: number, approximate = false): string {
+  if (approximate) {
+    if (meters < 1000) return 'Du bist im Ort – das genaue Haus ist nicht bekannt';
+    return `Noch ca. ${Math.round(meters / 1000).toLocaleString('de-DE')} km bis zum Ort – das genaue Haus ist nicht bekannt`;
+  }
   if (meters < 20) return 'Du bist da';
   if (meters < 995) return `Noch ca. ${Math.round(meters / 10) * 10} m Luftlinie`;
   const km = Math.round(meters / 100) / 10;
