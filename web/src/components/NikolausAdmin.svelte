@@ -31,6 +31,7 @@
   import NikolausRescheduleDialog from './NikolausRescheduleDialog.svelte';
   import NikolausCancelDialog from './NikolausCancelDialog.svelte';
   import NikolausDetailsDialog from './NikolausDetailsDialog.svelte';
+  import BookingAddDialog from './nikolaus/BookingAddDialog.svelte';
   import { detailsNotice } from '../lib/nikolausStaffDetails';
   import StatusNotice from './pflege/StatusNotice.svelte';
 
@@ -46,6 +47,8 @@
   /** Booking whose family is being written to. */
   let messageTo = $state<StaffNikolausBooking | null>(null);
   let notice = $state<Notice | null>(null);
+  /** The dialog for entering a booking by hand is open. */
+  let adding = $state(false);
 
   let moveRequest = $state<NikolausMoveRequest | null>(null);
   let cancelBooking = $state<StaffNikolausBooking | null>(null);
@@ -175,6 +178,10 @@
   {#snippet children(data)}
     <div class="space-y-6">
       <AdminDayOverview slots={data.slots} bookings={data.bookings} {dates} />
+
+      <ActionButton variant="primary" type="button" onclick={() => (adding = true)}>
+        Termin eintragen
+      </ActionButton>
 
       <StatusNotice message={notice?.text ?? null} kind={notice?.kind} popup />
 
@@ -325,6 +332,26 @@
         }
       : {
           text: `Familie ${result.booking.familyName} auf ${formatSlotKey(result.target)} verlegt – die E-Mail konnte aber nicht gesendet werden. Bitte informiere die Familie selbst.`,
+          kind: 'warning',
+        };
+    await fetchNikolausOverview({ force: true });
+  }}
+/>
+
+<BookingAddDialog
+  open={adding}
+  slots={data?.slots ?? []}
+  bookings={data?.bookings ?? []}
+  lockedDays={data?.lockedDays ?? []}
+  onclose={() => (adding = false)}
+  onstale={() => fetchNikolausOverview({ force: true })}
+  ondone={async (result) => {
+    adding = false;
+    const what = `Termin für Familie ${result.booking.familyName} (${formatSlotKey(result.booking.slotKey)}) eingetragen`;
+    notice = result.mailSent
+      ? { text: `${what}, E-Mail an die Familie gesendet.`, kind: 'success' }
+      : {
+          text: `${what} – die E-Mail konnte aber nicht gesendet werden. Bitte informiere die Familie selbst.`,
           kind: 'warning',
         };
     await fetchNikolausOverview({ force: true });

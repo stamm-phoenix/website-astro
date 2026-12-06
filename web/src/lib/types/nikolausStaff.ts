@@ -15,6 +15,14 @@ export interface StaffNikolausStatus {
 export interface StaffNikolausOverview {
   slots: StaffNikolausSlot[];
   bookings: StaffNikolausBooking[];
+  /** Days locked in the Dispo; they take no new bookings until unlocked. */
+  lockedDays: string[];
+}
+
+export interface NikolausAddResult {
+  booking: StaffNikolausBooking;
+  /** Whether the confirmation mail to the family could be sent. */
+  mailSent: boolean;
 }
 
 /** A booking to be moved by staff, optionally with a preselected target slot. */

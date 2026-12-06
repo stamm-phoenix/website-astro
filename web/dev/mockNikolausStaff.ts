@@ -5,6 +5,7 @@ import type {
 } from '../src/lib/types/nikolausStaff';
 import {
   bookings,
+  createBooking,
   deleteHelper,
   dispoData,
   dispoVersion,
@@ -22,6 +23,7 @@ import {
   slotExists,
   staffOverview,
   stufenSuggestions,
+  toStaff,
   upsertHelper,
   DAYS,
   MOCK_NIKOLAUS_SETTINGS,
@@ -140,6 +142,47 @@ route('POST', '/api/intern/pflege/nikolaus-steuerung/loeschen', (req) => {
   }
   deleteSteuerungData(scope, 'mock@stamm-phoenix.de');
   return json({ scope, deleted: {}, view: steuerungView() });
+});
+
+route('POST', '/api/intern/nikolaus/bookings/new', (req) => {
+  const input = req.json?.details;
+  const { details, errors } = validateNikolausDetails(
+    input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+  );
+  const slotKey = str(req.json?.slotKey);
+  const fields: Record<string, string> = { ...toStaffDetailsErrors(errors) } as Record<
+    string,
+    string
+  >;
+  if (!slotExists(slotKey) || Date.parse(`${slotKey}:00`) <= MOCK_NOW)
+    fields.slotKey = 'Bitte einen kommenden Termin auswählen.';
+  if (!details || fields.slotKey)
+    return error(400, 'INVALID', 'Die Eingaben sind unvollständig oder ungültig.', fields);
+  // Like the API
+  if (dayLocks.has(slotKey.slice(0, 10)))
+    return error(
+      409,
+      'DAY_LOCKED',
+      'Der Tag ist gesperrt, weil er fertig geplant ist. Der Termin wurde nicht eingetragen. Entsperre den Tag in der Dispo, trag den Termin ein und sperre ihn danach wieder.'
+    );
+  const active = (b: (typeof bookings)[number]) =>
+    b.status === 'confirmed' || b.status === 'pending';
+  if (bookings.some((b) => active(b) && b.email.toLowerCase() === details.email.toLowerCase()))
+    return error(400, 'INVALID', 'Die Eingaben sind unvollständig oder ungültig.', {
+      email: 'Für diese E-Mail-Adresse gibt es schon einen Termin.',
+    });
+  const slot = staffOverview().slots.find((s) => s.key === slotKey);
+  if (slot && slot.taken >= slot.capacity)
+    return error(
+      409,
+      'SLOT_FULL',
+      'Zu dieser Uhrzeit ist kein Team mehr frei. Der Termin wurde nicht eingetragen. Wähl eine andere Uhrzeit.'
+    );
+  const booking = createBooking({ ...details, slot: slotKey });
+  booking.status = 'confirmed';
+  booking.reservedUntil = null;
+  booking.confirmedAt = new Date(MOCK_NOW).toISOString();
+  return json({ booking: toStaff(booking), mailSent: true });
 });
 
 route('POST', '/api/intern/nikolaus/bookings/:id/message', (req) =>
