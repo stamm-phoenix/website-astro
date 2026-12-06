@@ -42,8 +42,13 @@
   );
   const ungenau = $derived(own ? genauigkeitText(own.accuracy) : null);
 
+  /** Zoom of the house alone: close for an address, wider when only the town is known. */
+  function zielZoom(target: NikolausLocation): number {
+    return target.approximate ? 14 : 17;
+  }
+
   function zeigeHaus(): void {
-    map?.setView([location.lat, location.lon], location.approximate ? 14 : 18);
+    map?.setView([location.lat, location.lon], zielZoom(location));
   }
 
   function zeigeBeide(): void {
@@ -158,7 +163,7 @@
         .addTo(map);
     }
     if (own) zeigeBeide();
-    else map.setView(point, target.approximate ? 14 : 17);
+    else map.setView(point, zielZoom(target));
   }
 
   // A string, so a reload with the same address does not redraw and reset the zoom
@@ -211,10 +216,12 @@
       <p class="text-neutral-700">Dein Standort wird gesucht …</p>
     {/if}
   </div>
-  {#if !kartenFehler}
+  {#if bereit && !kartenFehler}
     <!-- On phones the map moves only with two fingers; these bring the points into view -->
     <div class="mt-2 grid max-w-xl grid-cols-2 gap-2">
-      <button type="button" class="btn-secondary min-h-11" onclick={zeigeHaus}>Haus zeigen</button>
+      <button type="button" class="btn-secondary min-h-11" onclick={zeigeHaus}>
+        {location.approximate ? 'Ort zeigen' : 'Haus zeigen'}
+      </button>
       {#if own}
         <button type="button" class="btn-secondary min-h-11" onclick={zeigeBeide}>
           Beide zeigen
