@@ -48,6 +48,8 @@
   }
 
   function zeigeHaus(): void {
+    // An explicit choice is not undone by the first position
+    fitted = true;
     map?.setView([location.lat, location.lon], zielZoom(location));
   }
 
