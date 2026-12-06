@@ -42,7 +42,7 @@ export const NIKOLAUS_MODULES: StaffModule[] = [
     description: 'Unterwegs: die Route des eigenen Teams abfahren und Besuche abhaken.',
     heading: 'Route',
     intro: 'Jeder abgehakte Besuch ist sofort in der Dispo zu sehen.',
-    parent: '/leitendenbereich/nikolaus',
+    parent: '/leitendenbereich/nikolaus-dispo',
     keywords: ['nikolaus', 'unterwegs', 'besuche', 'navigation'],
     icon: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
   },
