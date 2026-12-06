@@ -181,8 +181,20 @@ test('the mail tells the family that the team entered the booking and links its 
   assert.doesNotMatch(late, /umbuchen/);
 
   // Days before: changes on the booking page until the deadline
-  await mails.sendStaffBookingMail({ ...data, now: new Date('2026-12-01T12:00:00Z') });
-  const early = sent.mock.calls[1].arguments[2] as string;
-  assert.match(early, /umbuchen oder absagen/);
-  assert.doesNotMatch(early, /nur noch per E-Mail/);
+  const early = new Date('2026-12-01T12:00:00Z');
+  await mails.sendStaffBookingMail({
+    ...data,
+    config: { ...TEST_SETTINGS, publicActive: true },
+    now: early,
+  });
+  const open = sent.mock.calls[1].arguments[2] as string;
+  assert.match(open, /umbuchen oder absagen/);
+  assert.doesNotMatch(open, /nur noch per E-Mail/);
+
+  // The online booking is off: rebooking on the page is refused, so the mail does not offer it
+  await mails.sendStaffBookingMail({ ...data, now: early });
+  const closed = sent.mock.calls[2].arguments[2] as string;
+  assert.match(closed, /ändern oder absagen/);
+  assert.match(closed, /anderen Termin schreiben Sie uns/);
+  assert.doesNotMatch(closed, /umbuchen/);
 });
