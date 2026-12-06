@@ -1,5 +1,6 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { getAllBookings, isBlocking } from '../lib/nikolaus-bookings';
+import { getLockedDays } from '../lib/nikolaus-day-lock';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import { toStaffBooking } from '../lib/nikolaus-api';
 import { isNikolausStaffError, readAsNikolausStaff } from '../lib/nikolaus-staff';
@@ -21,9 +22,14 @@ export async function GetInternNikolausBookingsEndpoint(
   request: HttpRequest
 ): Promise<HttpResponseInit> {
   const now = new Date();
-  const access = await readAsNikolausStaff(request, () => getAllBookings());
+  const access = await readAsNikolausStaff(request, () =>
+    Promise.all([getAllBookings(), getLockedDays()])
+  );
   if (isNikolausStaffError(access)) return access;
-  const { config, data: bookings } = access;
+  const {
+    config,
+    data: [bookings, locked],
+  } = access;
 
   const taken = new Map<string, number>();
   for (const booking of bookings.filter((b) => isBlocking(b, now))) {
@@ -45,6 +51,8 @@ export async function GetInternNikolausBookingsEndpoint(
     jsonBody: {
       slots,
       bookings: bookings.map((booking) => toStaffBooking(booking, now)),
+      // Planned days take no new bookings until they are unlocked in the Dispo
+      lockedDays: [...locked].sort(),
     },
   };
 }

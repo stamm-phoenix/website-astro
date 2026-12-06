@@ -766,6 +766,12 @@ export const ROUTES: RegisteredRoute[] = [
     route: 'intern/nikolaus/bookings/{id}/message',
   },
   {
+    name: 'internNikolausBookingAdd',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'intern/nikolaus/bookings/new',
+  },
+  {
     name: 'internNikolausReschedule',
     methods: ['POST'],
     authLevel: 'anonymous',

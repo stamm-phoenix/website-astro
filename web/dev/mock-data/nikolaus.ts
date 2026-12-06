@@ -461,6 +461,7 @@ export function staffOverview(): StaffNikolausOverview {
       taken: taken.get(s.key) ?? 0,
     })),
     bookings: bookings.map(toStaff),
+    lockedDays: [...dayLocks.keys()].sort(),
   };
 }
 

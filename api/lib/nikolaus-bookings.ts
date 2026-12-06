@@ -181,7 +181,7 @@ function mapBooking(row: BookingRow): NikolausBooking {
 }
 
 /** Rounds up to the next full minute, so a stored reservation is never shorter than promised. */
-function ceilToMinute(date: Date): Date {
+export function ceilToMinute(date: Date): Date {
   return new Date(Math.ceil(date.getTime() / 60_000) * 60_000);
 }
 
@@ -206,7 +206,10 @@ function blockingAt(now: Date) {
  * The slot as configured right now, read inside the transaction after the capacity lock: the
  * Steuerung may have changed days or teams since the request loaded the settings.
  */
-async function currentSlot(db: Db, key: string): Promise<NikolausSlotDefinition | undefined> {
+export async function currentSlot(
+  db: Db,
+  key: string
+): Promise<NikolausSlotDefinition | undefined> {
   return findNikolausSlot(key, { days: await loadNikolausDays(db) });
 }
 
@@ -225,7 +228,7 @@ export async function getAllBookingTags(db: Db = getDb()): Promise<string[][]> {
   return rows.map((row) => parseStringList(row.internal_tags));
 }
 
-async function countBlocking(
+export async function countBlocking(
   db: Db,
   slotKey: string,
   now: Date,

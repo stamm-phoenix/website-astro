@@ -35,6 +35,7 @@ import * as dayLock from '../lib/nikolaus-day-lock';
 import { hashToken } from '../lib/nikolaus-token';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import GetInternNikolausBookingsEndpoint from '../endpoints/intern-nikolaus-bookings';
+import { NikolausBookingAddEndpoint } from '../endpoints/intern-nikolaus-booking-add';
 import { setupSharedState } from './fixtures/shared-state';
 import { TEST_SETTINGS, mockNikolausSettings } from './fixtures/nikolaus-settings';
 import { FAMILY } from './fixtures/nikolaus-data';
@@ -61,6 +62,7 @@ const PUBLIC_WRITES: [string, Handler][] = [
   ['reschedule', rescheduleHandler],
 ];
 const STAFF_WRITES: [string, string, Handler][] = [
+  ['add', 'POST', NikolausBookingAddEndpoint],
   ['cancel', 'POST', NikolausCancelEndpoint],
   ['reschedule', 'POST', NikolausRescheduleEndpoint],
   ['details', 'POST', NikolausDetailsEndpoint],
