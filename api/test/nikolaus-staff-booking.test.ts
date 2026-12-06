@@ -21,12 +21,14 @@ import { FAMILY, insertBooking } from './fixtures/nikolaus-data';
 const NOW = new Date('2026-12-05T10:00:00Z');
 const SLOT = '2026-12-05T17:00';
 
-function setup(t: TestContext): StaffBookingMailData[] {
+/** Mocks the mail once per test: a second mock of the same method would outlive the test. */
+function setup(t: TestContext, mailFails = false): StaffBookingMailData[] {
   setupSharedState(t);
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
   t.mock.method(geocoding, 'geocodeAddress', async () => ({ found: false }));
   const sent: StaffBookingMailData[] = [];
   t.mock.method(mails, 'sendStaffBookingMail', async (data: StaffBookingMailData) => {
+    if (mailFails) throw new Error('Graph is down');
     sent.push(data);
   });
   return sent;
@@ -86,10 +88,7 @@ dbTest(
 );
 
 dbTest('a failed mail lets the family request its link at once', async (t) => {
-  setup(t);
-  t.mock.method(mails, 'sendStaffBookingMail', async () => {
-    throw new Error('Graph is down');
-  });
+  setup(t, true);
   const response = await NikolausBookingAddEndpoint(
     add({ slotKey: SLOT, details: FAMILY }),
     context(t)
