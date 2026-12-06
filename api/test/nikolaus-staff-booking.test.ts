@@ -85,6 +85,25 @@ dbTest(
   }
 );
 
+dbTest('a failed mail lets the family request its link at once', async (t) => {
+  setup(t);
+  t.mock.method(mails, 'sendStaffBookingMail', async () => {
+    throw new Error('Graph is down');
+  });
+  const response = await NikolausBookingAddEndpoint(
+    add({ slotKey: SLOT, details: FAMILY }),
+    context(t)
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    { ...(response.jsonBody as object), booking: undefined },
+    { booking: undefined, mailSent: false, linkRequestOpen: false }
+  );
+  const [stored] = await getAllBookings();
+  assert.equal(stored.status, 'Bestaetigt');
+  assert.equal(stored.linkSentAt, undefined);
+});
+
 dbTest('a locked day takes no booking until it is unlocked', async (t) => {
   setup(t);
   await setDayLock('2026-12-05', true, 'Nico');

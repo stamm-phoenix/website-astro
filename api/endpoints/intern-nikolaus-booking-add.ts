@@ -1,7 +1,8 @@
 import { app, type HttpRequest, type InvocationContext } from '@azure/functions';
 import type { ClientPrincipal } from '../lib/staff-auth';
 import { getPrincipalFirstName } from '../lib/staff-auth';
-import { isSlotInPast } from '../lib/nikolaus-bookings';
+import { isSlotInPast, updateBooking } from '../lib/nikolaus-bookings';
+import { getDb } from '../lib/db';
 import { createStaffBooking } from '../lib/nikolaus-staff-booking';
 import { findNikolausSlot } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
@@ -93,9 +94,20 @@ export const NikolausBookingAddEndpoint = staffHandler(
       // The booking is entered anyway; the team has to inform the family themselves
       mailSent = false;
       context.warn('Sending Nikolaus staff booking mail failed', error);
+      // No link reached the family: it may request one right away instead of after the cooldown
+      try {
+        await updateBooking(getDb(), booking.id, booking.etag, { link_sent_at: null });
+      } catch (resetError: unknown) {
+        context.warn('Resetting the link cooldown of a Nikolaus booking failed', resetError);
+      }
     }
 
-    return ok({ booking: toStaffBooking(booking, new Date()), mailSent });
+    return ok({
+      booking: toStaffBooking(booking, new Date()),
+      mailSent,
+      // Families request a link on the Nikolaus page only while the online booking is open
+      linkRequestOpen: config.publicActive,
+    });
   },
   { gate: nikolausGate }
 );

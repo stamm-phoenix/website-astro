@@ -182,7 +182,11 @@ route('POST', '/api/intern/nikolaus/bookings/new', (req) => {
   booking.status = 'confirmed';
   booking.reservedUntil = null;
   booking.confirmedAt = new Date(MOCK_NOW).toISOString();
-  return json({ booking: toStaff(booking), mailSent: true });
+  return json({
+    booking: toStaff(booking),
+    mailSent: true,
+    linkRequestOpen: MOCK_NIKOLAUS_SETTINGS.publicActive,
+  });
 });
 
 route('POST', '/api/intern/nikolaus/bookings/:id/message', (req) =>

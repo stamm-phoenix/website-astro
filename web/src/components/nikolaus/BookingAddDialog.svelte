@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ApiError, sendApi } from '../../lib/api';
+  import { TECHNIK_HELP } from '../../lib/helpContacts';
   import { formatShortDate, getFreeSlots } from '../../lib/nikolausAdmin';
   import { validateDetailsForm } from '../../lib/nikolausForm';
   import { toStaffDetailsErrors } from '../../lib/nikolausStaffDetails';
@@ -105,13 +106,18 @@
       });
       ondone(result);
     } catch (err: unknown) {
-      if (err instanceof ApiError) {
+      // No answer, a timeout or a server error: the booking may have been written
+      const unclear =
+        !(err instanceof ApiError) ||
+        err.status === 0 ||
+        (err.status >= 500 && err.code !== 'MAINTENANCE');
+      if (err instanceof ApiError && !unclear) {
         if (err.fields) errors = { ...errors, ...err.fields };
         error = err.fields ? null : err.message;
         if (err.status === 409) onstale();
       } else {
         // It may have been saved: the reloaded list shows it, a second try is refused for the address
-        error = `Ob der Termin eingetragen ist, ist unklar. Schau in der Liste nach, ob Familie ${validation.details.familyName} dort steht. Wenn nicht, prüfe deine Verbindung und tippe noch einmal auf „Termin eintragen“. Deine Eingaben sind noch da.`;
+        error = `Ob der Termin eingetragen ist, ist unklar. Schau in der Liste nach, ob Familie ${validation.details.familyName} dort steht. Wenn nicht, prüfe deine Verbindung und tippe noch einmal auf „Termin eintragen“. Deine Eingaben sind noch da. ${TECHNIK_HELP}`;
         onstale();
       }
     } finally {
