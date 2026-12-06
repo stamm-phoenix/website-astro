@@ -21,8 +21,10 @@ export interface StaffNikolausOverview {
 
 export interface NikolausAddResult {
   booking: StaffNikolausBooking;
-  /** Whether the confirmation mail to the family could be sent. */
+  /** Whether the mail with the link to the family could be sent. */
   mailSent: boolean;
+  /** Families can request a link on the Nikolaus page (the online booking is open). */
+  linkRequestOpen: boolean;
 }
 
 /** A booking to be moved by staff, optionally with a preselected target slot. */

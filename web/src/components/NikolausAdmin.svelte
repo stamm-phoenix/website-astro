@@ -351,7 +351,11 @@
     notice = result.mailSent
       ? { text: `${what}, E-Mail an die Familie gesendet.`, kind: 'success' }
       : {
-          text: `${what} – die E-Mail konnte aber nicht gesendet werden. Bitte informiere die Familie selbst.`,
+          text: `${what} – die E-Mail konnte aber nicht gesendet werden. Bitte informiere die Familie selbst. ${
+            result.linkRequestOpen
+              ? 'Den Link zu ihrem Termin kann sie auf der Nikolaus-Seite unter „Schon gebucht?“ mit ihrer E-Mail-Adresse anfordern.'
+              : 'Sie hat noch keinen Link zu ihrem Termin. Melde dich bei admin@stamm-phoenix.de, damit sie einen bekommt.'
+          }`,
           kind: 'warning',
         };
     await fetchNikolausOverview({ force: true });
