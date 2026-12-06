@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import type * as Leaflet from 'leaflet';
   import { createMap, loadLeaflet } from '../../lib/leafletMap';
   import { distanceKm } from '../../lib/nikolausConfig';
@@ -32,10 +32,14 @@
   let ownMarker: Leaflet.CircleMarker | null = null;
   let ownCircle: Leaflet.Circle | null = null;
   let watchId: number | null = null;
+  let ziel: Leaflet.Layer | null = null;
   let fitted = false;
+  let bereit = $state(false);
   let destroyed = false;
 
-  const entfernung = $derived(own ? entfernungText(distanceKm(own, location) * 1000) : null);
+  const entfernung = $derived(
+    own ? entfernungText(distanceKm(own, location) * 1000, location.approximate) : null
+  );
   const ungenau = $derived(own ? genauigkeitText(own.accuracy) : null);
 
   function zeigeBeide(): void {
@@ -45,7 +49,7 @@
         [own.lat, own.lon],
         [location.lat, location.lon],
       ]),
-      { padding: [40, 40], maxZoom: 18 }
+      { padding: [40, 40], maxZoom: location.approximate ? 14 : 18 }
     );
   }
 
@@ -113,39 +117,52 @@
         if (destroyed || !container) return;
         L = leaflet;
         map = createMap(leaflet, container);
-        const target = leaflet.latLng(location.lat, location.lon);
-        if (location.approximate) {
-          leaflet
-            .circle(target, {
-              radius: 400,
-              color: ZIEL_FARBE,
-              fillColor: ZIEL_FARBE,
-              fillOpacity: 0.15,
-              weight: 1,
-              dashArray: '4 4',
-            })
-            .bindTooltip(`Ungefähre Lage von Familie ${familyName}`)
-            .addTo(map);
-          map.setView(target, 14);
-        } else {
-          leaflet
-            .circleMarker(target, {
-              radius: 10,
-              color: '#ffffff',
-              fillColor: ZIEL_FARBE,
-              fillOpacity: 1,
-              weight: 3,
-            })
-            .bindTooltip(`Familie ${familyName}`)
-            .addTo(map);
-          map.setView(target, 17);
-        }
+        bereit = true;
         if (own) zeigeEigene(own);
         map.invalidateSize();
       } catch {
         kartenFehler = true;
       }
     })();
+  });
+
+  /** Draws the house, again when a reload of the route brings a corrected address. */
+  function zeichneZiel(target: NikolausLocation): void {
+    if (!L || !map) return;
+    ziel?.remove();
+    const point = L.latLng(target.lat, target.lon);
+    if (target.approximate) {
+      ziel = L.circle(point, {
+        radius: 400,
+        color: ZIEL_FARBE,
+        fillColor: ZIEL_FARBE,
+        fillOpacity: 0.15,
+        weight: 1,
+        dashArray: '4 4',
+      })
+        .bindTooltip(`Ungefähre Lage von Familie ${familyName}`)
+        .addTo(map);
+    } else {
+      ziel = L.circleMarker(point, {
+        radius: 10,
+        color: '#ffffff',
+        fillColor: ZIEL_FARBE,
+        fillOpacity: 1,
+        weight: 3,
+      })
+        .bindTooltip(`Familie ${familyName}`)
+        .addTo(map);
+    }
+    if (own) zeigeBeide();
+    else map.setView(point, target.approximate ? 14 : 17);
+  }
+
+  // A string, so a reload with the same address does not redraw and reset the zoom
+  const zielKey = $derived(`${location.lat},${location.lon},${location.approximate}`);
+  $effect(() => {
+    if (!bereit) return;
+    void zielKey;
+    untrack(() => zeichneZiel(location));
   });
 
   onDestroy(() => {
