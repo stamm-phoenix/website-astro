@@ -42,6 +42,10 @@
   );
   const ungenau = $derived(own ? genauigkeitText(own.accuracy) : null);
 
+  function zeigeHaus(): void {
+    map?.setView([location.lat, location.lon], location.approximate ? 14 : 18);
+  }
+
   function zeigeBeide(): void {
     if (!L || !map || !own) return;
     map.fitBounds(
@@ -207,10 +211,16 @@
       <p class="text-neutral-700">Dein Standort wird gesucht …</p>
     {/if}
   </div>
-  {#if own && !kartenFehler}
-    <button type="button" class="btn-secondary mt-2 min-h-11" onclick={zeigeBeide}>
-      Beide zeigen
-    </button>
+  {#if !kartenFehler}
+    <!-- On phones the map moves only with two fingers; these bring the points into view -->
+    <div class="mt-2 grid max-w-xl grid-cols-2 gap-2">
+      <button type="button" class="btn-secondary min-h-11" onclick={zeigeHaus}>Haus zeigen</button>
+      {#if own}
+        <button type="button" class="btn-secondary min-h-11" onclick={zeigeBeide}>
+          Beide zeigen
+        </button>
+      {/if}
+    </div>
   {/if}
 </div>
 
