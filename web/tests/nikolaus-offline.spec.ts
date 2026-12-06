@@ -384,3 +384,21 @@ test('the route downloads as a PDF online and says why it cannot offline', async
   await expect(page.getByText(/Das PDF geht nur mit Internetverbindung/).first()).toBeVisible();
   await expect(page.getByRole('article', { name: /Als Nächstes/ })).toBeVisible();
 });
+
+test('a visit opens a map with the own position and the distance to the house', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 47.857, longitude: 11.95, accuracy: 25 });
+  await page.goto(URL);
+  const next = page.getByRole('article', { name: /Als Nächstes/ });
+  const toggle = next.getByRole('button', { name: /^Karte/ });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(next.locator('.fahrt-karte.leaflet-container')).toBeVisible();
+  await expect(next.getByText(/Luftlinie|Du bist da/)).toBeVisible();
+  await expect(next.locator('path.leaflet-interactive')).toHaveCount(2);
+  await toggle.click();
+  await expect(next.locator('.fahrt-karte')).toHaveCount(0);
+});
