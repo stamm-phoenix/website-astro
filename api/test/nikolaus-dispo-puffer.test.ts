@@ -56,3 +56,48 @@ test('the first visit of a team needs no slack: the team leaves the base in time
   const route = evaluateDispo(problem, { A: ['1'] }).routes[0];
   assert.equal(route.cost, 20 + 0.005 * Math.max(0, 35 - (25 + 10)) ** 2);
 });
+
+test('three minutes of slack cost the two that are missing', () => {
+  const problem: DispoProblem = {
+    stops: [
+      { id: '1', slotStart: 1020, slotEnd: 1050, duration: 20 },
+      { id: '2', slotStart: 1050, slotEnd: 1080, duration: 10 },
+    ],
+    teams: ['A'],
+    travel: [
+      [0, 5, 5],
+      [5, 0, 7],
+      [5, 7, 0],
+    ],
+  };
+  const route = evaluateDispo(problem, { A: ['1', '2'] }).routes[0];
+  // Visit 1 ends at 17:20, the drive takes 7 minutes: arrival 17:27, three minutes early
+  assert.equal(route.stops[1].arrival, 1047);
+  // Fair share: 30 minutes of visits and 10 to reach them, plus 5 back = 45; work 17 + 30
+  assert.equal(route.cost, 17 + 2 + 0.005 * (47 - 45) ** 2);
+});
+
+test('after a checked-off visit the next one needs slack too', () => {
+  const problem: DispoProblem = {
+    stops: [
+      { id: '1', slotStart: 1020, slotEnd: 1050, duration: 20 },
+      { id: '2', slotStart: 1050, slotEnd: 1080, duration: 10 },
+    ],
+    teams: ['A'],
+    travel: [
+      [0, 5, 5],
+      [5, 0, 7],
+      [5, 7, 0],
+    ],
+    // The team left visit 1 at 17:25: with the 7-minute drive it arrives at 17:32
+    done: { '1': { team: 'A', leftAt: 1045 } },
+  };
+  const plan = evaluateDispo(problem, { A: ['1', '2'] });
+  const stop = plan.routes[0].stops[1];
+  assert.equal(stop.arrival, 1052);
+  assert.equal(stop.lateInSlot, 2);
+  // Late, so all 5 minutes of slack are missing; the checked-off visit itself costs nothing more.
+  // Fair share 45 as above, work 5 + 20 + 7 + 10 + 5 = 47
+  assert.equal(plan.cost, 7 + 5 + 2 * 3 + 5 + 0.005 * (47 - 45) ** 2);
+  assert.equal(solveDispo(problem).A.join(), '1,2');
+});
