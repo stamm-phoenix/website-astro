@@ -80,6 +80,8 @@ export interface StaffNikolausDispoData {
   /** `label`: the name the team got for the day, if any. */
   teams: { name: string; color: string; label?: string }[];
   baseVisitMinutes: number;
+  /** Minutes of slack the Dispo likes to keep before a visit. */
+  bufferMinutes: number;
   minutesPerChild: number;
   maxVisitMinutes: number;
   /** Confirmed bookings of the day, in chronological order. */

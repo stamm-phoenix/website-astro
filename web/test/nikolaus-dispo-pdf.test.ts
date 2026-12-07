@@ -34,6 +34,7 @@ const data: StaffNikolausDispoData = {
     { name: 'B', color: '#0f766e' },
   ],
   baseVisitMinutes: 12,
+  bufferMinutes: 5,
   minutesPerChild: 2,
   maxVisitMinutes: 35,
   stops: [
