@@ -90,8 +90,8 @@ Unterschied. Dieselbe Dauer nutzt die Terminseite der Familien für die erwartet
 (`api/lib/nikolaus-progress.ts`). Eine vor der Umstellung gespeicherte Dispo behält ihre geplanten
 Ankunftszeiten, bis sie neu gespeichert wird.
 
-Ab sechs Kindern weist das Formular Familien darauf hin, dass der Besuch nicht wesentlich länger
-wird: Jedes weitere Kind plant die Dispo nur mit 2 Minuten.
+Ab sechs Kindern weist das Formular Familien darauf hin, dass der Besuch nicht verlängert werden
+kann; die Dispo plant jedes weitere Kind nur mit 2 Minuten.
 
 ## Verteilung der Dispo
 
@@ -100,9 +100,9 @@ Route rechnet `api/lib/nikolaus-dispo-route.ts`: 1 je Minute Fahrt (inklusive R�
 Pfarrheim), 3 je Minute nach Beginn und 25 je Minute nach Ende des gebuchten Termins, 1 je Minute,
 die vor einem Besuch an 5 Minuten Luft fehlt (nicht vor dem ersten Besuch eines Teams, dafür
 fährt es früher los), und 0,005 × (Minuten über dem fairen Anteil)² je Team. Gezählt wird die
-Arbeit eines Teams: Fahrt und Besuche, auch schon abgehakte, aber keine Wartezeit. Der faire Anteil ist die Dauer aller Besuche
-plus die kürzeste Anfahrt jedes Besuchs, geteilt durch die Zahl der Teams, plus die kürzeste
-Rückfahrt.
+Arbeit eines Teams: Fahrt und Besuche, auch schon abgehakte, aber keine Wartezeit. Der faire
+Anteil ist die Dauer aller Besuche plus die kürzeste Anfahrt jedes Besuchs, geteilt durch die Zahl
+der Teams, plus die kürzeste Rückfahrt.
 
 Ohne diesen Teil bekam ein Team leicht doppelt so viel Arbeit wie das andere, wenn das ein paar
 Minuten Fahrt sparte (Dispo vom 5.12.2026: 215 gegen 101 Minuten). Weil nur die Arbeit über dem

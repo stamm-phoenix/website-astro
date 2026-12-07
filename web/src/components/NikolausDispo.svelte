@@ -529,7 +529,7 @@
             {#if dirty}· <span class="font-semibold text-warning">nicht gespeichert</span>{/if}
             <InfoHint
               label="Fahrzeit und Besuchsdauer"
-              text="Pro Besuch {data.baseVisitMinutes} Min plus {data.minutesPerChild} Min je Kind, höchstens {data.maxVisitMinutes} Min. Bleiben vor einem Besuch keine 5 Min Luft, bekommt ihn lieber ein Team, das Zeit hat."
+              text="Pro Besuch {data.baseVisitMinutes} Min plus {data.minutesPerChild} Min je Kind, höchstens {data.maxVisitMinutes} Min. Bleiben vor einem Besuch keine {data.bufferMinutes} Min Luft, bekommt ihn lieber ein Team, das Zeit hat."
               class="ml-1"
             />
           </p>

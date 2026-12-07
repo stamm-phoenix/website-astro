@@ -25,16 +25,17 @@ const COST_WORKLOAD = 0.005;
  * Minutes of slack a team should have before a visit: in 2026 a single visit often took 10 to
  * 15 minutes longer than planned, and without slack the delay carried on to every later visit.
  */
-const BUFFER_MINUTES = 5;
+export const DISPO_BUFFER_MINUTES = 5;
 /** Cost per minute of slack missing before a visit (a late arrival misses all of it). */
 const COST_MISSING_BUFFER = 1;
 
 /**
- * Cost of arriving with less than `BUFFER_MINUTES` before the slot starts. Not for the first
+ * Cost of arriving with less than `DISPO_BUFFER_MINUTES` before the slot starts. Not for the first
  * visit of a team: the team leaves the base just in time for it, and can leave earlier.
  */
 function bufferCost(arrival: number, slotStart: number): number {
-  const missing = BUFFER_MINUTES - Math.min(BUFFER_MINUTES, Math.max(0, slotStart - arrival));
+  const missing =
+    DISPO_BUFFER_MINUTES - Math.min(DISPO_BUFFER_MINUTES, Math.max(0, slotStart - arrival));
   return missing * COST_MISSING_BUFFER;
 }
 

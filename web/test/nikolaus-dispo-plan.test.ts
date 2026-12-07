@@ -44,6 +44,7 @@ function data(
     date: DATE,
     teams: [{ name: 'A', color: '#000' }],
     baseVisitMinutes: 12,
+    bufferMinutes: 5,
     minutesPerChild: 2,
     maxVisitMinutes: 35,
     stops,
