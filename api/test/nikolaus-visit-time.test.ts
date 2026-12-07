@@ -118,7 +118,8 @@ dbTest(
 );
 
 dbTest('dated same-day visits remain usable in the public route progress calculation', async () => {
-  const actual = new Date('2026-12-05T16:15:00.000Z');
+  // Checked off at 17:25, nine minutes after the planned 17:00 plus 16 minutes for two children
+  const actual = new Date('2026-12-05T16:25:00.000Z');
   const { booking, token } = await insertBooking(`${DATE}T17:00`);
   await insertDispo(booking.id, DATE, { visitedAt: actual });
   const { mock } = await import('node:test');
@@ -133,7 +134,7 @@ dbTest('dated same-day visits remain usable in the public route progress calcula
     );
     assert.equal(response.status, 200);
     assert.equal((response.jsonBody as { phase: string }).phase, 'today');
-    assert.equal((response.jsonBody as { delayMinutes: number }).delayMinutes, 5);
+    assert.equal((response.jsonBody as { delayMinutes: number }).delayMinutes, 9);
     assert.equal((response.jsonBody as { visited: boolean }).visited, true);
   } finally {
     mock.timers.reset();

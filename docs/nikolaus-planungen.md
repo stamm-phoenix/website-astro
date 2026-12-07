@@ -86,8 +86,12 @@ Abhak-Zeiten der Nikolausaktion 2026 abgeleitet (25 Besuche): Ein Besuch braucht
 fürs Klingeln, Begrüßen und Verabschieden, und jedes weitere Kind deutlich weniger als die bis
 dahin angenommenen 5 Minuten. Familien mit zwei oder drei Kindern brauchten 15 bis 21 Minuten,
 also mehr als die bisher geplanten 10 bis 15. Ob der Krampus mitkommt, machte keinen messbaren
-Unterschied. Ab sechs Kindern weist das Formular Familien darauf hin, dass der Besuch nicht
-länger wird.
+Unterschied. Dieselbe Dauer nutzt die Terminseite der Familien für die erwartete Ankunft
+(`api/lib/nikolaus-progress.ts`). Eine vor der Umstellung gespeicherte Dispo behält ihre geplanten
+Ankunftszeiten, bis sie neu gespeichert wird.
+
+Ab sechs Kindern weist das Formular Familien darauf hin, dass der Besuch nicht wesentlich länger
+wird: Jedes weitere Kind plant die Dispo nur mit 2 Minuten.
 
 ## Verteilung der Dispo
 
@@ -95,8 +99,8 @@ länger wird.
 Route rechnet `api/lib/nikolaus-dispo-route.ts`: 1 je Minute Fahrt (inklusive Rückfahrt zum
 Pfarrheim), 3 je Minute nach Beginn und 25 je Minute nach Ende des gebuchten Termins, 1 je Minute,
 die vor einem Besuch an 5 Minuten Luft fehlt (nicht vor dem ersten Besuch eines Teams, dafür
-fährt es früher los), und 0,005 × (Minuten über dem fairen Anteil)² je Team. Gezählt wird die Arbeit eines Teams: Fahrt und
-Besuche, auch schon abgehakte, aber keine Wartezeit. Der faire Anteil ist die Dauer aller Besuche
+fährt es früher los), und 0,005 × (Minuten über dem fairen Anteil)² je Team. Gezählt wird die
+Arbeit eines Teams: Fahrt und Besuche, auch schon abgehakte, aber keine Wartezeit. Der faire Anteil ist die Dauer aller Besuche
 plus die kürzeste Anfahrt jedes Besuchs, geteilt durch die Zahl der Teams, plus die kürzeste
 Rückfahrt.
 

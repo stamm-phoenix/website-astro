@@ -20,8 +20,10 @@ import type { TeamStart } from './nikolaus-dispo-route';
 
 /**
  * Minutes every visit takes whatever the number of children: ringing, greeting, saying goodbye.
- * Base and minutes per child are fitted to the check-offs of the Nikolausaktion 2026 (25 visits):
- * visits of two or three children took 15 to 21 minutes, eight children 34.
+ * Base and minutes per child are fitted to the check-offs of the Nikolausaktion 2026 (25 visits,
+ * mean error about zero): visits of two or three children took 15 to 21 minutes instead of the
+ * 10 to 15 planned until then. Few visits had six or more children, so large families are least
+ * certain. The same durations give the expected arrival that families see on their booking page.
  */
 export const DISPO_BASE_VISIT_MINUTES = 12;
 
