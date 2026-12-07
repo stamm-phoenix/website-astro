@@ -33,9 +33,9 @@ const data: StaffNikolausDispoData = {
     { name: 'A', color: '#6d28d9' },
     { name: 'B', color: '#0f766e' },
   ],
-  minutesPerChild: 5,
-  minVisitMinutes: 10,
-  maxVisitMinutes: 45,
+  baseVisitMinutes: 12,
+  minutesPerChild: 2,
+  maxVisitMinutes: 35,
   stops: [
     booking('1', { phone: '0170 123', hidingPlace: 'Garage', internalTags: ['Hund'] }),
     booking('2', { childrenCount: 1, withKrampus: true, location: null }),

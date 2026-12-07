@@ -717,9 +717,9 @@ export function dispoData(date: string): StaffNikolausDispoData {
   return {
     date,
     teams: labelled(date, getNikolausTeams(date, CONFIG)),
-    minutesPerChild: 5,
-    minVisitMinutes: 10,
-    maxVisitMinutes: 45,
+    baseVisitMinutes: 12,
+    minutesPerChild: 2,
+    maxVisitMinutes: 35,
     stops: stops.map(toStaff),
     travel: travelOfDay(stops),
     travelSource: 'route',

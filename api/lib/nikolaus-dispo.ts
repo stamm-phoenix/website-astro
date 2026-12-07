@@ -18,14 +18,18 @@
 import { live, routeCost, simulate } from './nikolaus-dispo-route';
 import type { TeamStart } from './nikolaus-dispo-route';
 
-/** Minutes a visit takes per child (the rule of thumb used so far). */
-export const DISPO_MINUTES_PER_CHILD = 5;
+/**
+ * Minutes every visit takes whatever the number of children: ringing, greeting, saying goodbye.
+ * Base and minutes per child are fitted to the check-offs of the Nikolausaktion 2026 (25 visits):
+ * visits of two or three children took 15 to 21 minutes, eight children 34.
+ */
+export const DISPO_BASE_VISIT_MINUTES = 12;
 
-/** Shortest duration of a visit, whatever the number of children. */
-export const DISPO_MIN_VISIT_MINUTES = 10;
+/** Minutes a visit takes per child on top of the base. */
+export const DISPO_MINUTES_PER_CHILD = 2;
 
 /** Longest duration of a visit: a family with many children does not get a longer visit. */
-export const DISPO_MAX_VISIT_MINUTES = 45;
+export const DISPO_MAX_VISIT_MINUTES = 35;
 
 const RESTARTS = 8;
 const PERTURBATIONS = 15;
@@ -120,7 +124,7 @@ export interface DispoPlan {
 export function visitMinutes(children: number): number {
   return Math.min(
     DISPO_MAX_VISIT_MINUTES,
-    Math.max(DISPO_MIN_VISIT_MINUTES, Math.round(children) * DISPO_MINUTES_PER_CHILD)
+    DISPO_BASE_VISIT_MINUTES + Math.max(0, Math.round(children)) * DISPO_MINUTES_PER_CHILD
   );
 }
 

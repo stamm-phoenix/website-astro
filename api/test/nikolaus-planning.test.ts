@@ -83,16 +83,19 @@ test('Dispo evaluates waiting, delay after a slot, driving home and empty routes
   assert.equal(route.stops[2].arrival, 1090);
   assert.equal(route.returnTime, 1155);
   assert.equal(route.driveMinutes, 30);
-  // Driving, delays and the 90 minutes of work above the fair share: 60 minutes of visits and
-  // 15 minutes to the stops split over two teams, plus 5 minutes back
-  assert.equal(plan.cost, 30 + 55 * 3 + 25 * 25 + 0.005 * (90 - (75 / 2 + 5)) ** 2);
+  // Driving, delays, no slack before the late visit 2 (5 minutes missing) and the 90 minutes of
+  // work above the fair share: 60 minutes of visits and 15 minutes to the stops split over two
+  // teams, plus 5 minutes back
+  assert.equal(plan.cost, 30 + 55 * 3 + 25 * 25 + 5 + 0.005 * (90 - (75 / 2 + 5)) ** 2);
   assert.equal(plan.routes[1].departure, null);
   assert.equal(plan.routes[1].returnTime, null);
   assert.equal(plan.routes[1].cost, 0);
-  assert.equal(visitMinutes(1), 10);
-  assert.equal(visitMinutes(3), 15);
-  assert.equal(visitMinutes(9), 45);
-  assert.equal(visitMinutes(20), 45);
+  assert.equal(visitMinutes(0), 12);
+  assert.equal(visitMinutes(1), 14);
+  assert.equal(visitMinutes(3), 18);
+  assert.equal(visitMinutes(11), 34);
+  assert.equal(visitMinutes(12), 35);
+  assert.equal(visitMinutes(20), 35);
 });
 
 test('checked-off visits stay first in their team and the rest starts at the last check-off', () => {

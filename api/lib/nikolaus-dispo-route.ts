@@ -21,6 +21,23 @@ const COST_DRIVING = 1;
  */
 const COST_WORKLOAD = 0.005;
 
+/**
+ * Minutes of slack a team should have before a visit: in 2026 a single visit often took 10 to
+ * 15 minutes longer than planned, and without slack the delay carried on to every later visit.
+ */
+const BUFFER_MINUTES = 5;
+/** Cost per minute of slack missing before a visit (a late arrival misses all of it). */
+const COST_MISSING_BUFFER = 1;
+
+/**
+ * Cost of arriving with less than `BUFFER_MINUTES` before the slot starts. Not for the first
+ * visit of a team: the team leaves the base just in time for it, and can leave earlier.
+ */
+function bufferCost(arrival: number, slotStart: number): number {
+  const missing = BUFFER_MINUTES - Math.min(BUFFER_MINUTES, Math.max(0, slotStart - arrival));
+  return missing * COST_MISSING_BUFFER;
+}
+
 /** Cost of a team's total work in minutes, beyond its fair share. */
 function workloadCost(work: number, fairShare: number): number {
   const excess = work - fairShare;
@@ -156,11 +173,13 @@ export function simulate(
     const stop = stops[index];
     const drive = travel[position][index + 1];
     // The team leaves the base just in time for its first visit
+    const leavesBase = departure === null;
     if (departure === null) {
       departure = stop.slotStart - drive;
       time = departure;
     }
     const arrival = time + drive;
+    if (!leavesBase) cost += bufferCost(arrival, stop.slotStart);
     const start = Math.max(arrival, stop.slotStart);
     const lateInSlot = Math.max(0, start - stop.slotStart);
     const lateAfterSlot = Math.max(0, start - stop.slotEnd);
@@ -225,6 +244,7 @@ export function routeCost(
     const stop = stops[index];
     const drive = travel[position][index + 1];
     if (visited === 0) time = stop.slotStart - drive;
+    else cost += bufferCost(time + drive, stop.slotStart);
     const start = Math.max(time + drive, stop.slotStart);
     cost += drive * COST_DRIVING;
     if (start > stop.slotStart) cost += (start - stop.slotStart) * COST_LATE_IN_SLOT;
