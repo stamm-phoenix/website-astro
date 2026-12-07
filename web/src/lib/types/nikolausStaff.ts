@@ -79,8 +79,8 @@ export interface StaffNikolausDispoData {
   date: string;
   /** `label`: the name the team got for the day, if any. */
   teams: { name: string; color: string; label?: string }[];
+  baseVisitMinutes: number;
   minutesPerChild: number;
-  minVisitMinutes: number;
   maxVisitMinutes: number;
   /** Confirmed bookings of the day, in chronological order. */
   stops: StaffNikolausBooking[];

@@ -12,9 +12,9 @@ import {
   nikolausGate,
 } from '../lib/nikolaus-staff';
 import {
+  DISPO_BASE_VISIT_MINUTES,
   DISPO_MAX_VISIT_MINUTES,
   DISPO_MINUTES_PER_CHILD,
-  DISPO_MIN_VISIT_MINUTES,
 } from '../lib/nikolaus-dispo';
 import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVersion, saveDispo } from '../lib/nikolaus-dispo-list';
@@ -151,8 +151,8 @@ export async function GetInternNikolausDispoEndpoint(
     jsonBody: {
       date,
       teams: withTeamNames(getNikolausTeams(date, config), teamNames[date]),
+      baseVisitMinutes: DISPO_BASE_VISIT_MINUTES,
       minutesPerChild: DISPO_MINUTES_PER_CHILD,
-      minVisitMinutes: DISPO_MIN_VISIT_MINUTES,
       maxVisitMinutes: DISPO_MAX_VISIT_MINUTES,
       stops: stops.map((b) => toStaffBooking(b, now)),
       travel: travel.minutes,

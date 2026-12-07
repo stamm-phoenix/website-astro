@@ -81,15 +81,21 @@ Browser; Familien buchen weiter mit der Zahl der Steuerung, bis sie mit „… T
 dem Übernehmen speichern. Weniger Teams lehnt die Steuerung ab, solange Anmeldungen, Dispo oder die
 gespeicherte Einteilung das wegfallende Team noch brauchen; sie nennt dann die Termine.
 
-Die Dispo rechnet pro Besuch 5 Minuten je Kind, mindestens 10 und höchstens 45 Minuten. Ab sechs
-Kindern weist das Formular Familien darauf hin, dass der Besuch nicht länger wird.
+Die Dispo rechnet pro Besuch 12 Minuten plus 2 je Kind, höchstens 35 Minuten. Das ist aus den
+Abhak-Zeiten der Nikolausaktion 2026 abgeleitet (25 Besuche): Ein Besuch braucht eine feste Zeit
+fürs Klingeln, Begrüßen und Verabschieden, und jedes weitere Kind deutlich weniger als die bis
+dahin angenommenen 5 Minuten. Familien mit zwei oder drei Kindern brauchten 15 bis 21 Minuten,
+also mehr als die bisher geplanten 10 bis 15. Ob der Krampus mitkommt, machte keinen messbaren
+Unterschied. Ab sechs Kindern weist das Formular Familien darauf hin, dass der Besuch nicht
+länger wird.
 
 ## Verteilung der Dispo
 
 `solveDispo` (`api/lib/nikolaus-dispo.ts`) sucht die günstigste Verteilung; die Kosten einer
 Route rechnet `api/lib/nikolaus-dispo-route.ts`: 1 je Minute Fahrt (inklusive Rückfahrt zum
-Pfarrheim), 3 je Minute nach Beginn und 25 je Minute nach Ende des gebuchten Termins und
-0,005 × (Minuten über dem fairen Anteil)² je Team. Gezählt wird die Arbeit eines Teams: Fahrt und
+Pfarrheim), 3 je Minute nach Beginn und 25 je Minute nach Ende des gebuchten Termins, 1 je Minute,
+die vor einem Besuch an 5 Minuten Luft fehlt (nicht vor dem ersten Besuch eines Teams, dafür
+fährt es früher los), und 0,005 × (Minuten über dem fairen Anteil)² je Team. Gezählt wird die Arbeit eines Teams: Fahrt und
 Besuche, auch schon abgehakte, aber keine Wartezeit. Der faire Anteil ist die Dauer aller Besuche
 plus die kürzeste Anfahrt jedes Besuchs, geteilt durch die Zahl der Teams, plus die kürzeste
 Rückfahrt.
@@ -100,3 +106,10 @@ Anteil kostet, wiegen Fahrzeit und Pünktlichkeit für ein Team im Soll (und fü
 Team fast immer) wie vorher. Eine Minute Arbeit, die von 50 Minuten über dem Anteil zu einem
 Team darunter wandert, ist etwa eine halbe Minute Fahrt wert. Bei wenigen Terminen und mehreren
 Teams bleibt deshalb seltener ein Team zu Hause; das kostet insgesamt ein paar Minuten Fahrt mehr.
+
+Die Luft vor einem Besuch kam nach der Nikolausaktion 2026 dazu: Einzelne Besuche dauerten 10 bis
+15 Minuten länger als geplant, und ein Team ohne Luft zwischen den Terminen holte die Verspätung
+den ganzen Abend nicht mehr auf (Team A am 6.12.: bis 19 Minuten nach Terminbeginn, während Team B
+fast überall zu früh war). Die Dispo gibt enge Übergänge deshalb lieber dem Team, das Zeit hat.
+Gegen einzelne sehr lange Besuche hilft das nur begrenzt; dafür gibt es das Neuberechnen nach dem
+Abhaken.
