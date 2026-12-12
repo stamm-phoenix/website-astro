@@ -258,6 +258,16 @@ export interface ReisePersonInput {
   rolle: ReiseRolle;
 }
 
+/** A file of the export: one photo or video on a post, in the order of the timeline. */
+export interface ReiseExportDatei {
+  fotoId: number;
+  beitragId: number;
+  typ: ReiseFotoTyp;
+  bytes: number;
+  /** Name of the file as uploaded, may be empty. */
+  originalName: string;
+}
+
 /** A place found by the search or for a position. */
 export interface ReiseOrt {
   name: string;

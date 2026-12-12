@@ -135,3 +135,15 @@ je Tag eine Folie, je Beitrag eine Textfolie (wenn er Titel oder Text hat) und j
 Folie, am Ende „Ende“. Pfeiltasten, Bild auf/ab, Leertaste und Wischen blättern; „Automatisch
 weiter“ wechselt nach einer Zeit, die von der Textlänge abhängt (`folienDauer`). Vollbild nutzt die
 Fullscreen-API, wo der Browser sie für Seiten anbietet (nicht auf dem iPhone).
+
+## Export
+
+Unter „Mehr“ baut der Browser ein ZIP (`web/src/lib/reiseExportZip.ts`, Inhalte aus
+`web/src/lib/reiseExport.ts`): `GET /api/intern/reisetagebuch/{id}/export` liefert die Dateien der
+Beiträge in der Reihenfolge des Zeitstrahls mit Typ und Größe, der Browser lädt die Originale
+(mit Kameradaten) und packt sie unkomprimiert nach `Dateien/`, benannt nach Nummer, Tag und
+Titel des Beitrags. Dazu kommen `beitraege.csv` (eine Zeile je Beitrag, `;` für Excel),
+`canva.csv` (eine Zeile je Datei, `,` für den Massenimport in Canva) und `reisetagebuch.json`
+(Beiträge, Dateien und Kommentare, ohne Logins). Alle mit Zugang dürfen exportieren, Gäste nicht.
+Wie im Modul „Fotos“ ist ein ZIP höchstens 1 GB groß, weil Handys es im Speicher halten; ist es
+mit Videos größer, bietet die Seite das ZIP ohne Videos an.

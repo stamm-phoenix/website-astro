@@ -16,6 +16,19 @@
   import { kartenPunkte, umfangText, zeitraumText } from '../../lib/reisetagebuch';
   import { errorMessage, sendApi } from '../../lib/api';
   import { staffResonanz } from '../../lib/reisetagebuchResonanz';
+  import {
+    ExportZuGross,
+    exportiereReisetagebuch,
+    planeReiseExport,
+  } from '../../lib/reiseExportZip';
+  import { MAX_ZIP_BYTES } from '../../lib/fotoZip';
+
+  /** „1,2 GB“, „340 MB“ */
+  function groesseText(bytes: number): string {
+    return bytes >= 1024 ** 3
+      ? `${(bytes / 1024 ** 3).toFixed(1).replace('.', ',')} GB`
+      : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
+  }
   import { confirmAction } from '../../lib/confirm';
   import {
     REISE_ROLLE_NAMEN,
@@ -79,8 +92,59 @@
     }
   }
 
+  /** The share of the export downloaded, while it runs. */
+  let exportAnteil = $state<number | null>(null);
+
+  async function exportieren(tagebuch: ReiseTagebuch): Promise<void> {
+    const abbruch = new AbortController();
+    exportAnteil = 0;
+    message = null;
+    try {
+      const plan = await planeReiseExport(tagebuch.id);
+      let mitVideos = true;
+      if (plan.bytes > MAX_ZIP_BYTES) {
+        mitVideos = await confirmAction({
+          title: 'Ohne Videos herunterladen?',
+          message: `Mit den Videos wäre das ZIP ${groesseText(plan.bytes)} groß, mehr als ein Gerät auf einmal packen kann. Ohne Videos sind es ${groesseText(plan.bytesOhneVideos)}.`,
+          confirmLabel: 'Ohne Videos',
+          tone: 'neutral',
+        }).then((ok) => {
+          if (!ok) throw new Error('abgebrochen');
+          return false;
+        });
+      }
+      await exportiereReisetagebuch(
+        tagebuch,
+        plan,
+        mitVideos,
+        (a) => (exportAnteil = a),
+        abbruch.signal
+      );
+      messageKind = 'success';
+      message = 'ZIP heruntergeladen.';
+    } catch (error) {
+      if (error instanceof Error && error.message === 'abgebrochen') return;
+      messageKind = 'error';
+      message =
+        error instanceof ExportZuGross
+          ? `Auch ohne Videos ist das ZIP ${groesseText(error.bytes)} groß. Lade die Fotos in Teilen in den Beiträgen herunter oder schreib an admin@stamm-phoenix.de.`
+          : errorMessage(
+              error,
+              'Das ZIP wurde nicht erstellt. Prüf deine Verbindung und versuche es noch einmal.'
+            );
+    } finally {
+      exportAnteil = null;
+    }
+  }
+
   function mehr(tagebuch: ReiseTagebuch): MehrAktion[] {
-    const aktionen: MehrAktion[] = [];
+    const aktionen: MehrAktion[] = [
+      {
+        label: 'Als ZIP herunterladen',
+        disabled: exportAnteil !== null,
+        onclick: () => void exportieren(tagebuch),
+      },
+    ];
     if (darfVerwalten(tagebuch.rolle)) {
       aktionen.push({ label: 'Titel und Beschreibung', onclick: () => (bearbeiten = true) });
     }
@@ -176,6 +240,11 @@
             >
               Neu laden
             </ReloadAction>
+            {#if exportAnteil !== null}
+              <p class="text-sm text-neutral-800" role="status">
+                ZIP wird erstellt … {Math.round(exportAnteil * 100)} %
+              </p>
+            {/if}
             {#if darfVerwalten(tagebuch.rolle) && anfragen > 0}
               <button
                 type="button"
