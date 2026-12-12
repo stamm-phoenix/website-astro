@@ -21,7 +21,7 @@ param environmentName string = 'website-astro-env'
 @description('Existing Container Registry shared with the Playwright API; not recreated by this deployment.')
 param registryName string = 'websiteastroacr'
 param appName string = 'stamm-phoenix-web'
-param vaultName string = 'stamm-phoenix-secrets'
+param vaultName string = 'stamm-phoenix-web-kv'
 param workspaceName string = 'stamm-phoenix-web-logs'
 param appInsightsName string = 'stamm-phoenix-web-insights'
 param bindCustomDomain bool = false
@@ -32,7 +32,7 @@ param keyVaultCertificateSecretUrl string = ''
 param environmentIdentityResourceId string = ''
 @description('Principal ID of the managed identity attached to the existing Container Apps environment.')
 param environmentIdentityPrincipalId string = ''
-param location string = resourceGroup().location
+param location string = 'germanywestcentral'
 
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' existing = { name: environmentName }
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = { name: registryName }
