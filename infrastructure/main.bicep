@@ -114,9 +114,9 @@ resource serverErrorAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (dep
     windowSize: 'PT5M'
     scopes: [app!.outputs.appId]
     criteria: {
-        'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
       allOf: [{
-        criterionType: 'Static'
+        criterionType: 'StaticThresholdCriterion'
         name: 'Http5xx'
         metricName: 'Requests'
         metricNamespace: 'Microsoft.App/containerApps'
