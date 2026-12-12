@@ -31,6 +31,13 @@ const GROSS = 2048;
 const KLEIN = 640;
 const MAX_INPUT_PIXELS = 12_000 * 12_000;
 
+const ISO_BOXEN = new Set(['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot']);
+
+/** Whether the first bytes fit the announced type, to refuse a wrong file at its first part. */
+export function passtZuVideoTyp(bytes: Uint8Array, typ: ReiseVideoTyp): boolean {
+  return erkenneVideoTyp(bytes) === (typ === 'webm' ? 'webm' : 'iso');
+}
+
 /** The ID of an upload: the folder of the video and its type, `f<digits>.<typ>`. */
 const UPLOAD = /^(f\d{10,25})\.(mp4|mov|webm)$/;
 
@@ -73,7 +80,10 @@ export async function speichereVideoTeil(
 
 /** The container of a video from its first bytes: ISO media (MP4, MOV) or WebM. */
 export function erkenneVideoTyp(bytes: Uint8Array): 'iso' | 'webm' | undefined {
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp') return 'iso';
+  // MP4 starts with ftyp; older QuickTime files also with moov, mdat, wide, free, skip or pnot
+  if (bytes.length >= 12 && ISO_BOXEN.has(String.fromCharCode(...bytes.subarray(4, 8)))) {
+    return 'iso';
+  }
   if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3)
     return 'webm';
   return undefined;

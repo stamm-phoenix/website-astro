@@ -44,14 +44,15 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
   Freigabe antwortet die Seite immer gleich, damit sie nicht verrät, ob eine Adresse Zugang hat.
   Wird die automatische Freigabe eingeschaltet, bekommt eine wartende Anfrage beim nächsten
   Versuch Zugang.
-- Gäste bekommen nur die verkleinerten Fotos ohne Kameradaten, nie die Originale, und auch in
-  den Daten der Seite keine Aufnahmezeit und Position der Fotos; ihre Karte zeigt die Orte der
-  Beiträge.
+- Gäste bekommen von Fotos nur die verkleinerten Fassungen ohne Kameradaten, nie die Originale,
+  und auch in den Daten der Seite keine Aufnahmezeit und Position der Fotos; ihre Karte zeigt die
+  Orte der Beiträge. Videos bekommen sie so, wie sie hochgeladen wurden, mit ihren Metadaten
+  (siehe „Videos“).
 - Ablehnen und Entfernen löschen die Zeile und was der Gast gesehen hat, beide Links gelten
   dann nicht mehr. Ein neuer
   Einladungslink macht den alten ungültig, bestehende Gäste behalten ihren Zugang.
 - Höchstens 300 Gäste und 50 offene Anfragen je Tagebuch (`MAX_GAESTE`, `MAX_OFFENE_ANFRAGEN`).
-- Gäste lesen nur. Sie sehen die Namen der Personen, Autor:innen und Gäste mit Zugang, keine
+- Gäste lesen, reagieren und kommentieren; Beiträge schreiben sie nicht. Sie sehen die Namen der Personen, Autor:innen und Gäste mit Zugang, keine
   Logins und keine Adressen. Was sie gesehen haben, steht wie bei Leitenden in `reise.gesehen` (Login `gast:<id>`).
 - Besitzer:innen sehen Adressen, den persönlichen Link (zum Weitergeben, wenn eine Mail nicht
   ankam) und wann ein Gast zuletzt da war (`zuletzt_da`, höchstens stündlich aktualisiert).

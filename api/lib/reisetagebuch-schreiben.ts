@@ -263,6 +263,16 @@ export interface NeuesFoto {
   dauerMs?: number | null;
 }
 
+/** Whether a photo or video is recorded with this folder. */
+export async function reiseFotoDateiVergeben(datei: string): Promise<boolean> {
+  const row = await getDb()
+    .selectFrom('reise.foto')
+    .select('id')
+    .where('datei', '=', datei)
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
 /** Records an uploaded photo or video whose files are stored; it has no post yet. */
 export async function speichereFotoZeile(
   tagebuchId: number,

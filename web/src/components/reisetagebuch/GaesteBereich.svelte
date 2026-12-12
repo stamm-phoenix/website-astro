@@ -132,7 +132,7 @@
     Gäste ohne Konto
     <InfoHint
       label="Gäste ohne Konto"
-      text="Wer den Einladungslink hat, fragt mit Name und E-Mail-Adresse an. Nach deiner Freigabe kommt ein persönlicher Link per E-Mail. Gäste lesen nur."
+      text="Wer den Einladungslink hat, fragt mit Name und E-Mail-Adresse an. Nach deiner Freigabe kommt ein persönlicher Link per E-Mail. Gäste lesen, reagieren und kommentieren; Beiträge schreiben sie nicht."
     />
   </h3>
 

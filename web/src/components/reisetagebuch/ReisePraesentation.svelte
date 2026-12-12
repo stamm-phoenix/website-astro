@@ -53,7 +53,8 @@
   function onkeydown(event: KeyboardEvent): void {
     const ziel = event.target instanceof HTMLElement ? event.target : null;
     // Fields keep all their keys; buttons, links and the switch keep Space and Enter
-    if (ziel?.closest('input, textarea, select')) return;
+    // A focused video keeps its keys too (Space pauses, arrows seek)
+    if (ziel?.closest('input, textarea, select, video')) return;
     if ((event.key === ' ' || event.key === 'Enter') && ziel?.closest('button, a, [role=switch]')) {
       return;
     }

@@ -5,7 +5,12 @@ import type { TestContext } from 'node:test';
 import sharp from 'sharp';
 import * as blobStorage from '../lib/blob-storage';
 import { dbTest } from './fixtures/database';
-import { erkenneVideoTyp, leseBereich, leseVideoUpload } from '../lib/reisetagebuch-videos';
+import {
+  erkenneVideoTyp,
+  leseBereich,
+  leseVideoUpload,
+  passtZuVideoTyp,
+} from '../lib/reisetagebuch-videos';
 import {
   validateReiseVideoFertig,
   validateReiseVideoStart,
@@ -38,6 +43,12 @@ test('videos are recognised by their first bytes, uploads by their ID', () => {
   assert.equal(erkenneVideoTyp(new Uint8Array([0, 0, 0, 24, ...Buffer.from('ftypisom')])), 'iso');
   assert.equal(erkenneVideoTyp(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0])), 'webm');
   assert.equal(erkenneVideoTyp(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), undefined);
+  // Older QuickTime files start with other boxes
+  assert.equal(
+    erkenneVideoTyp(new Uint8Array([0, 0, 0, 8, ...Buffer.from('wide'), 0, 0, 0, 0])),
+    'iso'
+  );
+  assert.equal(passtZuVideoTyp(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0]), 'mov'), false);
   assert.deepEqual(leseVideoUpload('f17970000000001234.mov'), {
     datei: 'f17970000000001234',
     typ: 'mov',
@@ -157,6 +168,16 @@ dbTest('a video goes up in parts, gets its still image and plays in parts', asyn
   assert.deepEqual([foto.breite, foto.hoehe], [1920, 1080]);
   assert.equal([...blobs.keys()].filter((name) => name.includes(upload.split('.')[0])).length, 3);
 
+  // Finishing into the folder of a recorded video touches nothing
+  const nochmal = await call(ReiseVideoFertig, {
+    login: ANNA,
+    method: 'POST',
+    params: { id: String(id), upload: upload.replace('.mp4', '.mov') },
+    body: { bytes: video.length },
+  });
+  assert.equal(nochmal.status, 409);
+  assert.equal([...blobs.keys()].filter((name) => name.includes(upload.split('.')[0])).length, 3);
+
   await beitrag(id, [foto.id]);
   assert.deepEqual((await tagebuch(id)).beitraege[0].fotos[0].video, { dauerMs: 12000 });
   const teil = await call(ReiseFotoItem, {
@@ -181,12 +202,14 @@ dbTest('missing parts and files that are no video are refused', async (t) => {
       body: { bytes },
     });
   assert.equal((await fertig('f17970000000000001.mp4', 10)).status, 409);
+  // A file that is no video is refused at its first part, before the rest goes up
   const keinVideo = new Uint8Array(Buffer.from('<html>kein Video</html>'));
-  await call(ReiseVideoTeil, {
+  const teil = await call(ReiseVideoTeil, {
     login: ANNA,
     method: 'PUT',
     params: { id: String(id), upload: 'f17970000000000002.mp4', index: '0' },
     body: keinVideo,
   });
-  assert.equal((await fertig('f17970000000000002.mp4', keinVideo.length)).status, 415);
+  assert.equal(teil.status, 415);
+  assert.equal((await fertig('f17970000000000002.mp4', keinVideo.length)).status, 409);
 });

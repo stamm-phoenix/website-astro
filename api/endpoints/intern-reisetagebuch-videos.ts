@@ -5,13 +5,18 @@ import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { darfSchreiben, REISE_VIDEO_TEIL_BYTES } from '../lib/reisetagebuch-model';
 import {
   istVideoTeil,
+  passtZuVideoTyp,
   leseVideoUpload,
   neuerVideoUpload,
   schliesseVideoAb,
   speichereVideoTeil,
 } from '../lib/reisetagebuch-videos';
 import { loescheReiseFoto } from '../lib/reisetagebuch-fotos';
-import { loescheLiegengebliebeneFotos, speichereFotoZeile } from '../lib/reisetagebuch-schreiben';
+import {
+  loescheLiegengebliebeneFotos,
+  reiseFotoDateiVergeben,
+  speichereFotoZeile,
+} from '../lib/reisetagebuch-schreiben';
 import {
   validateReiseVideoFertig,
   validateReiseVideoStart,
@@ -57,6 +62,13 @@ export const ReiseVideoTeil = staffHandler(
         'Ein Teil des Videos ist ungültig. Lade es noch einmal hoch.'
       );
     }
+    if (index === 0 && !passtZuVideoTyp(bytes, upload.typ)) {
+      return errorResponse(
+        415,
+        'INVALID',
+        'Die Datei ist kein Video im Format MP4, MOV oder WebM.'
+      );
+    }
     await speichereVideoTeil(z.tagebuchId, upload, index, bytes);
     return NO_CONTENT;
   },
@@ -71,6 +83,10 @@ export const ReiseVideoFertig = staffHandler(AREA, async (request, _context, pri
   const upload = leseVideoUpload(request.params.upload ?? '');
   if (!upload) return NOT_FOUND;
   const input = validateReiseVideoFertig(await readJsonBody(request));
+  // The folder belongs to a recorded video already; finishing again must not touch it
+  if (await reiseFotoDateiVergeben(upload.datei)) {
+    return errorResponse(409, 'INCOMPLETE', 'Dieses Video ist schon gespeichert.');
+  }
   await loescheLiegengebliebeneFotos(z.tagebuchId);
   const standbild = input.standbild
     ? new Uint8Array(Buffer.from(input.standbild, 'base64'))
