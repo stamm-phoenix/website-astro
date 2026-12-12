@@ -21,10 +21,13 @@ jobs:
         with:
           node-version: '24'
       - run: bash .github/scripts/test-container-app.sh
+      - run: bash .github/scripts/test-release.sh
+      - run: bash .github/scripts/test-release-state.sh
+      - run: bash .github/scripts/test-dev-deploy.sh
       - run: bun run install:all
       - run: bun run check && bun test && bun run format:check
         working-directory: app
-      - run: docker build --target mock -f app/Dockerfile -t website-mock .
+      - run: docker build --target mock --build-arg INCLUDE_DEV=true -f app/Dockerfile -t website-mock .
       - name: Check the demo login and both frontends
         run: |
           id=$(docker run -d -p 127.0.0.1:4321:3000 website-mock)

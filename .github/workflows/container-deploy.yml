@@ -22,24 +22,24 @@ jobs:
         with:
           name: ${{ inputs.artifact }}
           path: web/dist
-      - name: Package the exact Astro build already deployed to SWA
+      - name: Package the checked Astro artifact
         env:
           COMMIT: ${{ inputs.commit }}
         run: |
-          docker build --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
+          docker build --build-arg INCLUDE_DEV=${{ inputs.mode == 'dev' }} --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
           docker save website:build -o "$RUNNER_TEMP/website.tar"
       - uses: actions/upload-artifact@v7
         with:
-          name: container-${{ github.run_attempt }}
+          name: container-${{ inputs.mode }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/website.tar
           retention-days: 1
   publish:
     needs: image
     if: >-
       !cancelled() && (needs.image.result == 'success' || inputs.mode == 'close') &&
-      ((inputs.mode == 'main' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && inputs.mode != 'main'))
-    environment: ${{ inputs.mode == 'main' && 'aca-main' || 'aca-preview' }}
+      ((contains(fromJSON('["main","dev","content"]'), inputs.mode) && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (inputs.mode == 'preview' || inputs.mode == 'close')))
+    environment: ${{ github.event_name != 'pull_request' && 'aca-main' || 'aca-preview' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -65,7 +65,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           COMMIT: ${{ inputs.commit }}
         run: |
-          if [[ $MODE == main ]]; then
+          if [[ $MODE == content ]]; then
+            [[ $COMMIT =~ ^[0-9a-f]{40}$ ]]
+          elif [[ $MODE == main || $MODE == dev ]]; then
             sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
             [[ $sha == "$COMMIT" ]] || exit 0
           else
@@ -80,7 +82,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
         with:
-          name: container-${{ github.run_attempt }}
+          name: container-${{ inputs.mode }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
@@ -101,9 +103,24 @@ jobs:
           echo "Image: $repo@$digest" >> "$GITHUB_STEP_SUMMARY"
       - if: steps.current.outputs.deploy == 'true' && (inputs.mode != 'main' || vars.ACA_BOOTSTRAP_IMAGE_ONLY != 'true')
         env:
+          COMMIT: ${{ inputs.commit }}
           PLAYWRIGHT_URL: ${{ inputs.playwright }}
         run: |
+          if [[ $MODE == dev ]]; then
+            .github/scripts/dev-deploy.sh
+            exit 0
+          elif [[ $MODE == content ]]; then
+            .github/scripts/release-state.sh verify "$COMMIT"
+            MODE=main
+          fi
           .github/scripts/container-app.sh "$MODE" "$PR"
           if [[ $MODE == preview ]]; then
             echo "[Container-Preview](https://stamm-phoenix-web---pr-$PR.proudfield-37525178.germanywestcentral.azurecontainerapps.io/)" >> "$GITHUB_STEP_SUMMARY"
           fi
+      - uses: actions/upload-artifact@v7
+        if: steps.current.outputs.deploy == 'true' && inputs.mode == 'dev'
+        with:
+          name: candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate.json
+          if-no-files-found: error
+          retention-days: 90
