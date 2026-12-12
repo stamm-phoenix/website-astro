@@ -183,9 +183,10 @@ async function ladeTagebuch(
       id: foto.id,
       breite: foto.breite,
       hoehe: foto.hoehe,
-      aufgenommenAm: foto.aufgenommen_am,
-      lat: zahl(foto.lat),
-      lon: zahl(foto.lon),
+      // Guests get no camera data: the map shows them the places of the posts
+      aufgenommenAm: sicht === 'gast' ? null : foto.aufgenommen_am,
+      lat: sicht === 'gast' ? null : zahl(foto.lat),
+      lon: sicht === 'gast' ? null : zahl(foto.lon),
     });
     fotosJeBeitrag.set(foto.beitrag_id ?? 0, liste);
   }

@@ -78,7 +78,10 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
             lon: b.lon,
             autor: gast ? '' : b.autor,
             autorName: b.autorName,
-            fotos: fotos.filter((f) => f.beitragId === b.id).map(zuFoto),
+            fotos: fotos
+              .filter((f) => f.beitragId === b.id)
+              .map(zuFoto)
+              .map((f) => (gast ? { ...f, aufgenommenAm: null, lat: null, lon: null } : f)),
             ...(siehtGesehen(r)
               ? { gesehen: b.gesehen.map(({ name, am }) => ({ name, am })) }
               : {}),

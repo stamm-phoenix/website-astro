@@ -91,7 +91,7 @@ dbTest(
     useAltcha(t);
     const gesendet = mails(t);
     const id = await neuesTagebuch();
-    const foto = await hochladen(id);
+    const foto = await hochladen(id, ANNA, '?aufgenommen=2026-07-24T10:00:00&lat=59.3&lon=18.1');
     await beitrag(id, [foto.id]);
     const link = geheimnis(
       ((await linkAn(id, { link: 'neu' })).jsonBody as ReiseTagebuch).gastLink?.link
@@ -127,6 +127,11 @@ dbTest(
     assert.deepEqual(
       ansicht.tagebuch.personen.map((p) => p.login),
       ['']
+    );
+    // No camera data for guests
+    assert.deepEqual(
+      ansicht.tagebuch.beitraege[0].fotos.map((f) => [f.aufgenommenAm, f.lat, f.lon]),
+      [[null, null, null]]
     );
     // Logins are addresses: guests see only names
     assert.deepEqual(
