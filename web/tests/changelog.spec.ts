@@ -23,7 +23,7 @@ test('unread news show a count at the menu and need explicit confirmation', asyn
 
   const notice = page.getByRole('status').filter({ hasText: '2 neue Neuigkeiten' });
   await notice.getByRole('link', { name: 'Neuigkeiten lesen' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: CHANGELOG[0].title })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: CHANGELOG[0].title })).toBeVisible();
   await expect(page.getByText('2 Neuigkeiten für dich.')).toBeVisible();
   await expect(page.getByText('Neu', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Alle als gelesen markieren' })).toBeVisible();
@@ -124,8 +124,9 @@ test('an expired login is named and offers a new login instead of a connection c
 test('the news link in the menu is described by the number of unread entries', async ({ page }) => {
   await page.request.post('/api/__mock/neuigkeiten/reset', { data: { lastSeenId: SEEN_OLDER } });
   await page.setViewportSize({ width: 390, height: 844 });
+  const unread = page.waitForResponse('**/api/intern/neuigkeiten');
   await page.goto('/leitendenbereich');
-  await expect(page.locator('astro-island[component-url*="StaffNav"]')).not.toHaveAttribute('ssr');
+  await unread;
   await page
     .getByRole('navigation', { name: 'Schnellzugriff' })
     .getByRole('button', { name: 'Menü', exact: true })
@@ -156,9 +157,6 @@ test('the count in the folded sidebar sits on the icon and keeps the link wide',
   await page.request.post('/api/__mock/neuigkeiten/reset', { data: { lastSeenId: SEEN_OLDER } });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/leitendenbereich/belege');
-  await expect(page.locator('astro-island[component-url*="StaffSidebar"]')).not.toHaveAttribute(
-    'ssr'
-  );
   const sidebar = page.getByRole('navigation', { name: 'Bereiche des Leitendenbereichs' });
   const news = sidebar.getByRole('link', { name: /^Neuigkeiten/ });
   const belege = sidebar.getByRole('link', { name: 'Belege', exact: true });

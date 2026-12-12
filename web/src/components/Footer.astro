@@ -4,9 +4,11 @@ import BrandMark from './BrandMark.astro';
 import TextLink from './TextLink.astro';
 import Text from './Text.astro';
 import { BUILD_INFO } from '../lib/buildInfo';
+import { RELEASES } from '../lib/releaseIndex';
 import { INSTAGRAM_PROFILE_URL } from '../lib/instagramStore.svelte';
 
 const year = new Date().getFullYear();
+const version = RELEASES.at(-1)?.version ?? BUILD_INFO.shortCommit;
 ---
 
 <div class="container">
@@ -93,15 +95,17 @@ const year = new Date().getFullYear();
     <div class="mt-6 border-t border-neutral-200 pt-4 text-xs text-neutral-700 flex flex-wrap items-center justify-between gap-3 relative z-10">
       <span>&copy; {year} DPSG Stamm Phoenix. Alle Rechte vorbehalten.</span>
       <div class="flex items-center gap-3">
-        {BUILD_INFO.shortCommit && BUILD_INFO.commitUrl && (
+        {BUILD_INFO.commitUrl && BUILD_INFO.shortCommit ? (
           <a
             href={BUILD_INFO.commitUrl}
             class="font-mono"
             title={`Build ${BUILD_INFO.commit} · ${BUILD_INFO.builtAt}`}
-            aria-label={`Version ${BUILD_INFO.shortCommit}`}
+            aria-label={`Version ${version}`}
           >
-            {BUILD_INFO.shortCommit}
+            {version}
           </a>
+        ) : (
+          <span aria-label={`Version ${version}`}>{version}</span>
         )}
         <BrandMark kind="dpsg" class="h-9" />
       </div>

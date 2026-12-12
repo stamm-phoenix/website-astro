@@ -1,6 +1,7 @@
 <script lang="ts">
   // Port of StaffFooter.astro of website-astro
   import { page } from '$app/state';
+  import { RELEASES } from '../../../../web/src/lib/releaseIndex';
 
   const year = new Date().getFullYear();
   const commit = __BUILD_COMMIT__;
@@ -20,10 +21,10 @@
   </nav>
   {#if commit}
     <a
-      href="https://github.com/stamm-phoenix/stamm-phoenix-web/commit/{commit}"
+      href="https://github.com/stamm-phoenix/website-astro/commit/{commit}"
       class="inline-flex min-h-11 items-center text-xs"
     >
-      Version {commit.slice(0, 7)}
+      Version {RELEASES.at(-1)?.version ?? commit.slice(0, 7)}
     </a>
   {/if}
 </div>
