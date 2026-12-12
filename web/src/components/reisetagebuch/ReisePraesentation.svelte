@@ -51,7 +51,12 @@
   });
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.target instanceof HTMLInputElement) return;
+    const ziel = event.target instanceof HTMLElement ? event.target : null;
+    // Fields keep all their keys; buttons, links and the switch keep Space and Enter
+    if (ziel?.closest('input, textarea, select')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && ziel?.closest('button, a, [role=switch]')) {
+      return;
+    }
     if (['ArrowRight', 'PageDown', ' '].includes(event.key)) {
       event.preventDefault();
       gehe(1);
