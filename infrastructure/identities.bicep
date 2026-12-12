@@ -69,6 +69,7 @@ resource deployMain 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedI
 resource deployPullRequest 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
   parent: deploy
   name: 'github-preview'
+  dependsOn: [deployMain]
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
     subject: 'repo:stamm-phoenix/website-astro:environment:aca-preview'
