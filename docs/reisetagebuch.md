@@ -44,7 +44,9 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
   Freigabe antwortet die Seite immer gleich, damit sie nicht verrät, ob eine Adresse Zugang hat.
   Wird die automatische Freigabe eingeschaltet, bekommt eine wartende Anfrage beim nächsten
   Versuch Zugang.
-- Gäste bekommen nur die verkleinerten Fotos ohne Kameradaten, nie die Originale.
+- Gäste bekommen nur die verkleinerten Fotos ohne Kameradaten, nie die Originale, und auch in
+  den Daten der Seite keine Aufnahmezeit und Position der Fotos; ihre Karte zeigt die Orte der
+  Beiträge.
 - Ablehnen und Entfernen löschen die Zeile und was der Gast gesehen hat, beide Links gelten
   dann nicht mehr. Ein neuer
   Einladungslink macht den alten ungültig, bestehende Gäste behalten ihren Zugang.
