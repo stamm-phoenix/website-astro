@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import FotoAnsicht from './FotoAnsicht.svelte';
+  import { dauerText } from '../../lib/reiseVideoUpload';
   import ReaktionsLeiste from './ReaktionsLeiste.svelte';
   import KommentarBereich from './KommentarBereich.svelte';
   import type { ResonanzAktionen } from '../../lib/reisetagebuchResonanz';
@@ -166,8 +167,8 @@
                     <li>
                       <button
                         type="button"
-                        class="block w-full overflow-hidden rounded focus-visible:outline-2 focus-visible:outline-offset-2"
-                        aria-label={`Foto ${index + 1} von ${beitrag.fotos.length} groß zeigen`}
+                        class="relative block w-full overflow-hidden rounded focus-visible:outline-2 focus-visible:outline-offset-2"
+                        aria-label={`${foto.video ? 'Video' : 'Foto'} ${index + 1} von ${beitrag.fotos.length} ${foto.video ? 'abspielen' : 'groß zeigen'}`}
                         onclick={() => (ansicht = { beitragId: beitrag.id, index })}
                       >
                         <img
@@ -180,6 +181,16 @@
                             ? 'max-h-[32rem]'
                             : 'aspect-square'}"
                         />
+                        {#if foto.video}
+                          <span
+                            class="absolute inset-0 flex items-center justify-center"
+                            aria-hidden="true"
+                          >
+                            <span class="rounded-full bg-black/60 px-4 py-2 text-lg text-white">
+                              ▶ {dauerText(foto.video.dauerMs)}
+                            </span>
+                          </span>
+                        {/if}
                       </button>
                     </li>
                   {/each}

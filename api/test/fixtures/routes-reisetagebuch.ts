@@ -163,4 +163,22 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'reisetagebuch/kommentar-loeschen',
   },
+  {
+    name: 'internReisetagebuchVideos',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/videos',
+  },
+  {
+    name: 'internReisetagebuchVideoTeil',
+    methods: ['PUT'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/videos/{upload}/teile/{index:int}',
+  },
+  {
+    name: 'internReisetagebuchVideoFertig',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/videos/{upload}/fertig',
+  },
 ];

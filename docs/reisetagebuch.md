@@ -88,6 +88,22 @@ mit; daraus schlägt das Formular Tag und Ort des Beitrags vor, solange man sie 
 gewählt hat. HEIC-Fotos wandelt der Browser in JPEG um, wo er sie anzeigen kann (Safari); sonst
 erklärt die API, was zu tun ist.
 
+## Videos
+
+Videos sind Zeilen in `reise.foto` mit dem Typ der Datei (`mp4`, `mov`, `webm`, Migration 0096)
+und ihrer Länge (`dauer_ms`). Sie gehen in Teilen zu 4 MB hoch (`POST …/videos`, `PUT
+…/videos/{upload}/teile/{index}`, `POST …/videos/{upload}/fertig`; höchstens 500 MB), weil eine
+Anfrage höchstens 40 MB groß sein darf. Beim Abschluss prüft die API, dass alle Teile da sind und
+die Datei ein Video ist. Das Standbild zieht der Browser aus dem Video (nach etwa einer Sekunde);
+daraus macht die API `gross.webp` und `klein.webp`. Kann der Browser das Video nicht abspielen
+(z. B. HEVC in Chrome), steht ein dunkles Bild darin. Die Aufnahmezeit ist die Zeit der Datei.
+
+Gespeichert wird das Video so, wie es hochgeladen wurde: Es wird nicht umgewandelt, und auch
+seine Metadaten bleiben drin (Handys schreiben oft den Ort hinein). Abgespielt wird es über
+`?groesse=video` in Teilen (`Range`, höchstens 8 MB je Antwort), was Safari verlangt und jede
+Antwort kurz hält. Gäste spielen Videos über ihren Bildschlüssel ab, bekommen also die Datei
+mit ihren Metadaten.
+
 ## Orte
 
 Die Ortssuche und der Name zu einer Position laufen über Azure Maps

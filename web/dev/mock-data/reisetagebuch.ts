@@ -18,6 +18,9 @@ export interface MockFoto extends ReiseFoto {
   von: string;
   bytes?: Uint8Array;
   typ?: string;
+  /** An uploaded video and its still image. */
+  videoBytes?: Uint8Array;
+  standbild?: Uint8Array;
 }
 
 export interface MockBeitrag extends Omit<

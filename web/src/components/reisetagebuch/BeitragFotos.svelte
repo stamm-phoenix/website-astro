@@ -15,12 +15,24 @@
     /** Uploaded in this dialog, so closing without saving deletes it again. */
     neu: boolean;
     abbruch?: AbortController;
+    /** Set for a video: its still image and length, read in the browser. */
+    video?: VideoInfo;
+    /** Share of a video already sent, 0 to 1. */
+    fortschritt?: number;
   }
 </script>
 
 <script lang="ts">
   import { errorMessage, sendApi } from '../../lib/api';
   import { ladeReiseFotoHoch, leseFotoAngaben } from '../../lib/reiseFotoUpload';
+  import {
+    dauerText,
+    istVideo,
+    ladeReiseVideoHoch,
+    videoAngaben,
+    videoInfo,
+    type VideoInfo,
+  } from '../../lib/reiseVideoUpload';
   import { REISE_FOTOS_PRO_BEITRAG } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
@@ -43,7 +55,16 @@
     bild.fehler = undefined;
     bild.abbruch = new AbortController();
     try {
-      bild.foto = await ladeReiseFotoHoch(tagebuchId, bild.file, bild.angaben, bild.abbruch.signal);
+      bild.foto = bild.video
+        ? await ladeReiseVideoHoch(
+            tagebuchId,
+            bild.file,
+            bild.angaben,
+            bild.video,
+            (anteil) => (bild.fortschritt = anteil),
+            bild.abbruch.signal
+          )
+        : await ladeReiseFotoHoch(tagebuchId, bild.file, bild.angaben, bild.abbruch.signal);
       bild.status = 'fertig';
     } catch (e) {
       if (bild.abbruch?.signal.aborted) return;
@@ -58,13 +79,14 @@
     const frei = REISE_FOTOS_PRO_BEITRAG - bilder.length;
     const liste = [...files].slice(0, Math.max(0, frei));
     if (files.length > liste.length) {
-      hinweis = `Ein Beitrag hat höchstens ${REISE_FOTOS_PRO_BEITRAG} Fotos. Die übrigen wurden nicht übernommen.`;
+      hinweis = `Ein Beitrag hat höchstens ${REISE_FOTOS_PRO_BEITRAG} Fotos und Videos. Die übrigen wurden nicht übernommen.`;
     }
     if (liste.length === 0) return;
     const neue: Bild[] = liste.map((file) => ({
       key: `n${++zaehler}`,
       status: 'lesen',
-      vorschau: URL.createObjectURL(file),
+      // A video shows its still image once the browser has taken it
+      vorschau: istVideo(file) ? '' : URL.createObjectURL(file),
       file,
       neu: true,
     }));
@@ -73,7 +95,14 @@
     const eintraege = bilder.slice(bilder.length - neue.length);
     await Promise.all(
       eintraege.map(async (bild) => {
-        bild.angaben = await leseFotoAngaben(bild.file!);
+        const file = bild.file!;
+        if (istVideo(file)) {
+          bild.angaben = videoAngaben(file);
+          bild.video = await videoInfo(file);
+          if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
+        } else {
+          bild.angaben = await leseFotoAngaben(file);
+        }
       })
     );
     onangaben();
@@ -126,29 +155,49 @@
 
   function statusText(bild: Bild): string {
     if (bild.status === 'lesen') return 'Wird vorbereitet …';
-    if (bild.status === 'hochladen') return 'Wird hochgeladen …';
+    if (bild.status === 'hochladen') {
+      return bild.fortschritt === undefined
+        ? 'Wird hochgeladen …'
+        : `Wird hochgeladen … ${Math.round(bild.fortschritt * 100)} %`;
+    }
     return bild.fehler ?? '';
   }
 </script>
 
 <fieldset class="space-y-2">
   <legend class="form-label">
-    Fotos <span class="font-normal text-neutral-700">(optional)</span>
+    Fotos und Videos <span class="font-normal text-neutral-700">(optional)</span>
   </legend>
   {#if bilder.length > 0}
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos des Beitrags">
       {#each bilder as bild, index (bild.key)}
         <li class="space-y-1">
           <div class="relative">
-            <img
-              src={bild.vorschau}
-              alt={`Foto ${index + 1}`}
-              width="160"
-              height="160"
-              class="aspect-square w-full rounded object-cover {bild.status === 'fertig'
-                ? ''
-                : 'opacity-60'}"
-            />
+            {#if bild.vorschau}
+              <img
+                src={bild.vorschau}
+                alt={`${bild.video || bild.foto?.video ? 'Video' : 'Foto'} ${index + 1}`}
+                width="160"
+                height="160"
+                class="aspect-square w-full rounded object-cover {bild.status === 'fertig'
+                  ? ''
+                  : 'opacity-60'}"
+              />
+            {:else}
+              <div
+                class="flex aspect-square w-full items-center justify-center rounded bg-neutral-800 text-sm text-white"
+              >
+                Video {index + 1}
+              </div>
+            {/if}
+            {#if bild.video || bild.foto?.video}
+              <span
+                class="absolute right-1 bottom-1 rounded bg-black/60 px-1.5 text-xs text-white"
+                aria-hidden="true"
+              >
+                ▶ {dauerText(bild.foto?.video?.dauerMs ?? bild.video?.dauerMs ?? null)}
+              </span>
+            {/if}
             {#if index === 0}
               <span class="absolute top-1 left-1 rounded bg-black/60 px-1.5 text-xs text-white">
                 Titelbild
@@ -200,7 +249,7 @@
     bind:this={input}
     id="reise-fotos"
     type="file"
-    accept="image/*"
+    accept="image/*,video/*"
     multiple
     class="sr-only"
     disabled={bilder.length >= REISE_FOTOS_PRO_BEITRAG}
@@ -227,7 +276,7 @@
     >
       <path d="M12 5v14M5 12h14" />
     </svg>
-    {bilder.length === 0 ? 'Fotos hinzufügen' : 'Weitere Fotos hinzufügen'}
+    {bilder.length === 0 ? 'Fotos oder Videos hinzufügen' : 'Weitere hinzufügen'}
   </button>
   {#if hinweis}<p class="text-sm text-neutral-800" role="status">{hinweis}</p>{/if}
   {#if error}<p class="text-sm text-danger">{error}</p>{/if}

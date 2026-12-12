@@ -18,7 +18,15 @@ const CONTENT_TYPES: Record<ReiseFotoTyp, string> = {
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
 };
+
+/** The type a stored original is served with. */
+export function reiseContentType(typ: ReiseFotoTyp): string {
+  return CONTENT_TYPES[typ];
+}
 
 /** The format of an uploaded file from its first bytes; `heic` and others are refused. */
 export function erkenneFotoTyp(bytes: Uint8Array): ReiseFotoTyp | 'heic' | undefined {

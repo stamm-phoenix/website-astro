@@ -50,6 +50,7 @@ export interface ReiseFotoTable {
   original_typ: ReiseFotoTyp;
   original_name: Generated<string>;
   bytes: number;
+  dauer_ms: Generated<number | null>;
   breite: number;
   hoehe: number;
   aufgenommen_am: string | null;

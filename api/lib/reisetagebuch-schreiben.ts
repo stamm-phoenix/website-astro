@@ -10,6 +10,7 @@ import {
 import { ValidationError } from './validation/errors';
 import { loescheReiseFoto, loescheReiseTagebuchFotos } from './reisetagebuch-fotos';
 import { loescheResonanz } from './reisetagebuch-reaktionen';
+import { istReiseVideo } from './reisetagebuch-model';
 import type {
   ReiseBeitragInput,
   ReiseFoto,
@@ -258,9 +259,11 @@ export interface NeuesFoto {
   aufgenommenAm: string | null;
   lat: number | null;
   lon: number | null;
+  /** Length of a video; undefined for photos. */
+  dauerMs?: number | null;
 }
 
-/** Records an uploaded photo whose files are stored; it has no post yet. */
+/** Records an uploaded photo or video whose files are stored; it has no post yet. */
 export async function speichereFotoZeile(
   tagebuchId: number,
   foto: NeuesFoto,
@@ -280,6 +283,7 @@ export async function speichereFotoZeile(
       aufgenommen_am: foto.aufgenommenAm,
       lat: foto.lat,
       lon: foto.lon,
+      dauer_ms: foto.dauerMs ?? null,
       hochgeladen_von: login.toLowerCase(),
     })
     .output('inserted.id')
@@ -291,6 +295,7 @@ export async function speichereFotoZeile(
     aufgenommenAm: foto.aufgenommenAm,
     lat: foto.lat,
     lon: foto.lon,
+    ...(istReiseVideo(foto.typ) ? { video: { dauerMs: foto.dauerMs ?? null } } : {}),
   };
 }
 

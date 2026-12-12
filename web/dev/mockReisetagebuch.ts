@@ -51,6 +51,7 @@ function zuFoto(f: MockFoto): ReiseFoto {
     aufgenommenAm: f.aufgenommenAm,
     lat: f.lat,
     lon: f.lon,
+    ...(f.video ? { video: f.video } : {}),
   };
 }
 
@@ -353,6 +354,10 @@ route(['GET', 'DELETE'], '/api/intern/reisetagebuch/:id/fotos/:fotoId', (req) =>
     fotos.splice(fotos.indexOf(f), 1);
     return noContent();
   }
+  if (f.videoBytes && req.query.get('groesse') === 'video') {
+    return { kind: 'raw', status: 200, contentType: f.typ ?? 'video/mp4', body: f.videoBytes };
+  }
+  if (f.standbild) return { kind: 'raw', status: 200, contentType: 'image/jpeg', body: f.standbild };
   if (f.bytes) {
     return { kind: 'raw', status: 200, contentType: f.typ ?? 'image/jpeg', body: f.bytes };
   }

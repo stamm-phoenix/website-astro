@@ -195,3 +195,47 @@ export async function openBlob(
     throw error;
   }
 }
+
+export interface BlobPart {
+  stream: NodeJS.ReadableStream;
+  /** Bytes in this part. */
+  length: number;
+  /** Bytes of the whole blob. */
+  size: number;
+}
+
+/**
+ * The bytes of a blob from `offset` on, `count` of them or up to the end, with the size of the
+ * whole blob (for `Content-Range`), or undefined if the blob does not exist.
+ */
+export async function openBlobPart(
+  name: string,
+  offset: number,
+  count?: number
+): Promise<BlobPart | undefined> {
+  try {
+    const response = await getContainer().getBlockBlobClient(name).download(offset, count);
+    if (!response.readableStreamBody) return undefined;
+    const total = /\/(\d+)$/.exec(response.contentRange ?? '')?.[1];
+    const length = response.contentLength ?? 0;
+    return {
+      stream: response.readableStreamBody,
+      length,
+      size: total ? Number(total) : offset + length,
+    };
+  } catch (error: unknown) {
+    if (isNotFound(error)) return undefined;
+    throw error;
+  }
+}
+
+/** The size of a blob in bytes, or undefined if it does not exist. */
+export async function blobSize(name: string): Promise<number | undefined> {
+  try {
+    const properties = await getContainer().getBlockBlobClient(name).getProperties();
+    return properties.contentLength;
+  } catch (error: unknown) {
+    if (isNotFound(error)) return undefined;
+    throw error;
+  }
+}
