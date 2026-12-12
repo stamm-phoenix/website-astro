@@ -9,6 +9,7 @@ import {
 } from './sharepoint-data-access';
 import { getClient } from './token';
 import { getErrorStatus } from './response-utils';
+import { assertExternalWritesAllowed, assertProductionIntegrationReadsAllowed } from './external-write-policy';
 import type {
   FotoFolder,
   FotoFile,
@@ -81,16 +82,19 @@ interface GraphItem {
 /** Graph requests of this module; a seam for the tests. */
 export const fotoGraph = {
   async get(path: string, query: Record<string, string> = {}): Promise<unknown> {
+    assertProductionIntegrationReadsAllowed('SharePoint photo library');
     let request = getClient().api(path);
     if (Object.keys(query).length) request = request.query(query);
     return request.get();
   },
   async getAll(path: string, query: Record<string, string> = {}): Promise<unknown[]> {
+    assertProductionIntegrationReadsAllowed('SharePoint photo library');
     const client = getClient();
     const first: unknown = await fotoGraph.get(path, query);
     return collectGraphCollectionPages(first, async (nextLink) => client.api(nextLink).get());
   },
   async post(path: string, body: unknown): Promise<unknown> {
+    assertExternalWritesAllowed('SharePoint photo library');
     return getClient().api(path).post(body);
   },
   previewUrl(driveId: string, itemId: string): Promise<string> {

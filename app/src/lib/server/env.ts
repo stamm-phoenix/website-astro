@@ -1,4 +1,9 @@
-import { PREVIEW_DATABASE } from '../../../../api/lib/runtime-deployment';
+import {
+  APP_ENVIRONMENT,
+  IS_DEV_DEPLOYMENT,
+  PREVIEW_DATABASE,
+} from '../../../../api/lib/runtime-deployment';
+import { DEV_HOST } from '../../../../api/lib/dev-deployment';
 /**
  * Values read from the environment: secrets and switches only (see AGENTS.md
  * „Configuration“). Everything else is in `config.ts`.
@@ -8,6 +13,8 @@ function read(name: string): string | undefined {
 }
 
 export const env = {
+  appEnvironment: APP_ENVIRONMENT,
+  dev: IS_DEV_DEPLOYMENT,
   /** Set by Azure Container Apps in every container: of the web app, or of a job (timers). */
   get inAzure(): boolean {
     return read('CONTAINER_APP_NAME') !== undefined || read('CONTAINER_APP_JOB_NAME') !== undefined;
@@ -32,5 +39,7 @@ export function matchesDeployment(host: string): boolean {
       host
     )?.[1];
   if (pr) return PREVIEW_DATABASE === `website-pr-${pr}`;
+  if (host === DEV_HOST) return env.dev;
+  if (env.dev) return false;
   return !PREVIEW_DATABASE && !host.includes('---');
 }

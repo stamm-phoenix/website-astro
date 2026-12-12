@@ -13,6 +13,7 @@ import { readSession } from '#lib/server/session';
 import { env, matchesDeployment } from '#lib/server/env';
 import { STAFF_ROLE, routeAccess } from '#lib/server/access';
 import { MOVED_PAGES, staffRegistryPath } from '#lib/staffPages';
+import { DEV_HOST } from '../../api/lib/dev-deployment';
 
 const PRINCIPAL_HEADER = 'x-ms-client-principal';
 
@@ -36,12 +37,37 @@ async function forwardToApi(event: RequestEvent): Promise<Response> {
   return handleApiRequest(forwarded);
 }
 
+function isDevAsset(pathname: string): boolean {
+  return (
+    /^\/(?:_astro|assets|images|fonts)\//.test(pathname) ||
+    /^\/(?:favicon\.ico|robots\.txt|site\.webmanifest)$/.test(pathname) ||
+    (!pathname.startsWith('/api/') &&
+      /\.[a-f0-9]{8,}\.(?:js|css|woff2?|png|jpe?g|webp|svg)$/.test(pathname))
+  );
+}
+
+function requestAccess(method: string, pathname: string): 'public' | 'staff' | 'none' {
+  const configured = routeAccess(method, pathname);
+  if (configured === 'none') return 'none';
+  if (!env.dev) return configured;
+  if (
+    pathname.startsWith('/.auth/') ||
+    pathname === '/healthz' ||
+    pathname === '/logout' ||
+    ['/anmeldung-fehlgeschlagen', '/kein-zugang', '/abgemeldet'].includes(pathname) ||
+    isDevAsset(pathname)
+  ) {
+    return 'public';
+  }
+  return 'staff';
+}
+
 const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
   const { pathname } = event.url;
   if (pathname === '/logout')
     return redirect(302, '/.auth/logout?post_logout_redirect_uri=/abgemeldet');
 
-  const access = routeAccess(event.request.method, pathname);
+  const access = requestAccess(event.request.method, pathname);
   if (access === 'public' && !pathname.startsWith('/api/')) return resolve(event);
   const session = readSession(event.cookies);
   event.locals.principal = session ? await principalOf(session) : undefined;
@@ -85,10 +111,11 @@ function withBareBody(resolve: Parameters<Handle>[0]['resolve']): Parameters<Han
 export const handle: Handle = async (input) => {
   const { event } = input;
   const { pathname } = event.url;
+  if (event.url.hostname === DEV_HOST && !env.dev) return new Response(null, { status: 421 });
   if (pathname === '/healthz') return new Response('ok');
   if (env.inAzure && !matchesDeployment(event.url.hostname))
     return new Response(null, { status: 421 });
-  const access = routeAccess(event.request.method, pathname);
+  const access = requestAccess(event.request.method, pathname);
   if (access === 'none') return new Response(null, { status: 404 });
   const resolve = withBareBody((event, options) =>
     event.route.id ? input.resolve(event, options) : Promise.resolve(serveAstro(event.request))

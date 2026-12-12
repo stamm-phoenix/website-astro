@@ -1,6 +1,7 @@
 import { RetryHandlerOptions } from '@microsoft/microsoft-graph-client';
 import { getClient } from './token';
 import { CONFIG } from './config';
+import { assertExternalWritesAllowed } from './external-write-policy';
 
 /** Address and display name for the Reply-To header. */
 export interface MailReplyTo {
@@ -27,6 +28,7 @@ export async function sendMail(
   replyTo?: MailReplyTo,
   options: { retry?: boolean; timeoutMs?: number; saveToSentItems?: boolean } = {}
 ): Promise<void> {
+  assertExternalWritesAllowed('Microsoft Graph mail');
   const client = getClient();
 
   const NIKOLAUS_MAIL_SENDER = sender ?? CONFIG.mail.nikolausSender;
@@ -74,6 +76,7 @@ export async function sendBlindCopyMail(options: {
   /** Where replies go instead of the sender, e.g. the person who wrote about the mail. */
   replyTo?: MailReplyTo;
 }): Promise<void> {
+  assertExternalWritesAllowed('Microsoft Graph mail');
   const attachments = options.attachments ?? [];
   await getClient()
     .api(`/users/${encodeURIComponent(options.sender)}/sendMail`)

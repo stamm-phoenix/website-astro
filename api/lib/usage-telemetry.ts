@@ -3,6 +3,7 @@ import { PREVIEW_DATABASE } from './runtime-deployment';
 import { EnvironmentVariable, findEnvironment } from './environment';
 import type { ClientPrincipal } from './staff-principal-model';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /**
  * Usage events of the Leitendenbereich in Application Insights (`customEvents`), evaluated in the
  * workbook of `infrastructure/usage-workbook.bicep` (`docs/nutzungsstatistik.md`). Events carry
@@ -89,6 +90,7 @@ export async function trackStaffEvent(
     },
   };
   try {
+    assertProductionIntegrationReadsAllowed('Application Insights');
     const response = await fetch(target.trackUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

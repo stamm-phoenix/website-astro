@@ -2,6 +2,7 @@ import { CONFIG } from './config';
 import { EnvironmentVariable, findEnvironment } from './environment';
 import { getCredential } from './token';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /**
  * Requests to Azure Maps (geocoding of the Nikolaus addresses, driving times and routes of the
  * Dispo). With `AZURE_MAPS_API_KEY` the key is used, otherwise the app registration (Entra ID)
@@ -103,6 +104,7 @@ export async function requestAzureMapsImage(
 }
 
 async function perform(request: AzureMapsRequest, signal: AbortSignal): Promise<Response> {
+  assertProductionIntegrationReadsAllowed('Azure Maps');
   const url = new URL(request.path, CONFIG.azureMaps.endpoint);
   url.searchParams.set('api-version', request.apiVersion);
   for (const [name, value] of Object.entries(request.query ?? {})) {

@@ -1,3 +1,4 @@
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /**
  * Read-only access to NaMi, the member register of the DPSG (`docs/nami-abgleich.md`). The only
  * request that is not a GET is the login; nothing is ever written to NaMi.
@@ -58,6 +59,7 @@ async function call(
   init: RequestInit = {},
   deadline?: AbortSignal
 ): Promise<NamiAnswer> {
+  assertProductionIntegrationReadsAllowed('NaMi');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   const signal = deadline ? AbortSignal.any([controller.signal, deadline]) : controller.signal;

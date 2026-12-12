@@ -2,6 +2,7 @@ import { getSammelShop, sammelShopUrl, isSammelProductUrl } from './sammelbestel
 import { ValidationError } from './validation/errors';
 import type { SammelProductInfo, SammelAvailability } from './sammelbestellung-model';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 interface CachedProduct {
   expiresAt: number;
   product: SammelProductInfo;
@@ -158,6 +159,7 @@ export function parseEschwegeProduct(html: string, sourceUrl: string): SammelPro
 
 /** Reads a bounded HTML response with an eight-second deadline and validated redirects. */
 async function fetchProduct(source: string): Promise<SammelProductInfo> {
+  assertProductionIntegrationReadsAllowed('Supplier product lookup');
   let url = source;
   const signal = AbortSignal.timeout(8000);
   for (let redirects = 0; redirects <= 3; redirects++) {

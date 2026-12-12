@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getClient } from './token';
 import { getErrorStatus } from './response-utils';
+import { assertExternalWritesAllowed, assertProductionIntegrationReadsAllowed } from './external-write-policy';
 
 /**
  * Shared building blocks of the Graph access of the module „E-Mail“ (`postfach-graph.ts`,
@@ -48,6 +49,7 @@ export class AnhangNichtLadbarError extends Error {
 /** Graph requests of this module; a seam for the tests. */
 export const postfachGraph = {
   async get(path: string, query: Record<string, string>, prefer: string[]): Promise<unknown> {
+    assertProductionIntegrationReadsAllowed('Exchange mailbox');
     return getClient()
       .api(path)
       .query(query)
@@ -57,6 +59,7 @@ export const postfachGraph = {
   },
   /** The next page of a collection, from its `@odata.nextLink`. */
   async next(url: string, prefer: string[]): Promise<unknown> {
+    assertProductionIntegrationReadsAllowed('Exchange mailbox');
     return getClient()
       .api(url)
       .header('Prefer', prefer.join(', '))
@@ -64,6 +67,7 @@ export const postfachGraph = {
       .get();
   },
   async post(path: string, body: unknown): Promise<unknown> {
+    assertExternalWritesAllowed('Exchange mailbox');
     return getClient().api(path).option('signal', AbortSignal.timeout(TIMEOUT_MS)).post(body);
   },
   /**
@@ -71,6 +75,7 @@ export const postfachGraph = {
    * (412) when the message changed since it was read.
    */
   async patch(path: string, body: unknown, etag?: string): Promise<unknown> {
+    assertExternalWritesAllowed('Exchange mailbox');
     const request = getClient()
       .api(path)
       .header('Prefer', IMMUTABLE)
@@ -83,6 +88,7 @@ export const postfachGraph = {
    * keeps its ID. With `etag` Exchange refuses it when the message changed since it was read.
    */
   async move(path: string, destinationId: string, etag?: string): Promise<unknown> {
+    assertExternalWritesAllowed('Exchange mailbox');
     const request = getClient()
       .api(`${path}/move`)
       .header('Prefer', IMMUTABLE)

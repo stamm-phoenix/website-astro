@@ -1,3 +1,4 @@
+import { assertExternalWritesAllowed } from './external-write-policy';
 import { EnvironmentVariable, getEnvironment } from './environment';
 import type { SammelBillingSnapshot, SammelContribution } from './sammelbestellung-payment-model';
 
@@ -14,6 +15,7 @@ export async function createCampflowFee(
   snapshot: SammelBillingSnapshot,
   options: { signal?: AbortSignal } = {}
 ): Promise<SammelContribution> {
+  assertExternalWritesAllowed('CampFlow fees');
   const token = getEnvironment(EnvironmentVariable.CAMPFLOW_API_TOKEN);
   const timeout = AbortSignal.timeout(20_000);
   try {

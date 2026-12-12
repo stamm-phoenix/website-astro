@@ -76,6 +76,8 @@ export function isKnownHost(host: string): boolean {
   return (
     ['www.stamm-phoenix.de', 'stamm-phoenix.de', 'neu.stamm-phoenix.de'].includes(host) ||
     host === APP_CONFIG.hosts.production ||
+    (env.dev &&
+      host === 'stamm-phoenix-dev.proudfield-37525178.germanywestcentral.azurecontainerapps.io') ||
     APP_CONFIG.hosts.preview.test(host)
   );
 }
