@@ -8,21 +8,24 @@ import { getWorldMapAttribution, getWorldMapTile } from '../lib/map-tiles-welt';
  * map tiles anywhere in the world and their copyright notices, for maps of the Leitendenbereich
  * such as the Reisetagebuch. Like the Nikolaus tiles, only the browser may keep them.
  */
-export const InternKarteKachel = staffHandler('karte', async (request): Promise<HttpResponseInit> => {
-  const { style, z, x, y } = request.params;
-  const address = parseTileAddress(style, z, x, y);
-  if (!address) return { status: 404, headers: { 'Cache-Control': 'private, max-age=86400' } };
-  const result = await getWorldMapTile(address);
-  if (result.status !== 'ok') return { status: 503, headers: { 'Cache-Control': 'no-store' } };
-  return {
-    status: 200,
-    headers: {
-      'Content-Type': result.tile.contentType,
-      'Cache-Control': `private, max-age=${result.tile.maxAgeSeconds}`,
-    },
-    body: result.tile.body,
-  };
-});
+export const InternKarteKachel = staffHandler(
+  'karte',
+  async (request): Promise<HttpResponseInit> => {
+    const { style, z, x, y } = request.params;
+    const address = parseTileAddress(style, z, x, y);
+    if (!address) return { status: 404, headers: { 'Cache-Control': 'private, max-age=86400' } };
+    const result = await getWorldMapTile(address);
+    if (result.status !== 'ok') return { status: 503, headers: { 'Cache-Control': 'no-store' } };
+    return {
+      status: 200,
+      headers: {
+        'Content-Type': result.tile.contentType,
+        'Cache-Control': `private, max-age=${result.tile.maxAgeSeconds}`,
+      },
+      body: result.tile.body,
+    };
+  }
+);
 
 export const InternKarteQuelle = staffHandler('karte', async (request) => {
   const { style, z } = request.params;

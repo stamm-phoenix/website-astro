@@ -1,5 +1,5 @@
 import type { ColumnType, Generated } from 'kysely';
-import type { ReiseFotoTyp, ReiseRolle } from './reisetagebuch-model';
+import type { ReiseFotoTyp, ReiseGastStatus, ReiseRolle } from './reisetagebuch-model';
 
 /** Tables of the schema `reise` (Reisetagebuch, `migrations/0093_reisetagebuch.sql`). */
 
@@ -12,6 +12,8 @@ export interface ReiseTagebuchTable {
   beschreibung: Generated<string>;
   erstellt_von: string;
   erstellt_am: Generated<Date>;
+  gast_link: Generated<string | null>;
+  gast_auto_freigabe: Generated<boolean>;
 }
 
 export interface ReiseMitgliedTable {
@@ -63,4 +65,18 @@ export interface ReiseGesehenTable {
   login: string;
   name: string;
   am: Generated<Date>;
+}
+
+export interface ReiseGastTable {
+  id: Generated<number>;
+  tagebuch_id: number;
+  name: string;
+  email: string;
+  token: string;
+  bild_token: string;
+  status: ReiseGastStatus;
+  angefragt_am: Generated<Date>;
+  freigegeben_von: string | null;
+  freigegeben_am: Date | null;
+  zuletzt_da: Date | null;
 }

@@ -103,6 +103,45 @@ export interface ReiseBeitrag {
   gesehen?: ReiseGesehen[];
 }
 
+/** A request of a guest without account, or a guest who has access. */
+export type ReiseGastStatus = 'angefragt' | 'freigegeben';
+
+/** A guest as shown to the people of the diary; address and link only for owners. */
+export interface ReiseGast {
+  id: number;
+  name: string;
+  status: ReiseGastStatus;
+  email?: string;
+  /** The personal link (`/reisetagebuch#t=…`), to pass on by hand. */
+  link?: string;
+  /** ISO time of the last visit. */
+  zuletztDa?: string | null;
+}
+
+/** The secret link with which guests ask for access; only for owners. */
+export interface ReiseGastLink {
+  /** Path with the secret in the fragment, `/reisetagebuch#link=…`. */
+  link: string | null;
+  /** Requests get access at once, without an owner approving them. */
+  autoFreigabe: boolean;
+}
+
+/** The public page of the guests. */
+export const REISE_GAST_SEITE = '/reisetagebuch';
+
+export function reiseGastLink(token: string): string {
+  return `${REISE_GAST_SEITE}#link=${token}`;
+}
+
+export function reisePersoenlicherLink(token: string): string {
+  return `${REISE_GAST_SEITE}#t=${token}`;
+}
+
+/** URL of a photo for a guest; `bild` is the guest's key for photos and map tiles. */
+export function reiseGastFotoUrl(fotoId: number, groesse: ReiseFotoGroesse, bild: string): string {
+  return `/api/reisetagebuch/fotos/${fotoId}?groesse=${groesse}&g=${encodeURIComponent(bild)}`;
+}
+
 /** A diary with everything shown on its page. */
 export interface ReiseTagebuch {
   id: number;
@@ -115,6 +154,25 @@ export interface ReiseTagebuch {
   personen: ReisePerson[];
   /** Sorted by day, then by creation. */
   beitraege: ReiseBeitrag[];
+  /** Guests without account; requests and details only for owners. */
+  gaeste: ReiseGast[];
+  /** Only for owners. */
+  gastLink?: ReiseGastLink;
+}
+
+/** What a guest sees with the personal link. */
+export interface ReiseGastAnsicht {
+  tagebuch: ReiseTagebuch;
+  name: string;
+  /** Key for the photos and map tiles of this guest. */
+  bild: string;
+}
+
+/** Answer to a guest's request. */
+export interface ReiseAnfrageErgebnis {
+  /** `freigegeben`: the personal link is on its way; `angefragt`: an owner decides. */
+  status: ReiseGastStatus;
+  mailGesendet: boolean;
 }
 
 export interface ReiseTagebuchInput {

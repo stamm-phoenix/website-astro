@@ -53,6 +53,7 @@ export const CONFIG: ApiConfig = {
   },
   mail: {
     verleihSender: 'kontakt@stamm-phoenix.de',
+    reisetagebuchSender: 'kontakt@stamm-phoenix.de',
     nikolausSender: 'nikolaus@stamm-phoenix.de',
     sammelbestellungSender: 'bestellungen@stamm-phoenix.de',
     belegeSender: 'kontakt@stamm-phoenix.de',

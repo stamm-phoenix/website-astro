@@ -8,15 +8,26 @@
   import {
     darfBeitragAendern,
     reiseFotoUrl,
+    type ReiseFotoGroesse,
     type ReiseBeitrag,
     type ReiseTagebuch,
   } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
     tagebuch: ReiseTagebuch;
-    onedit: (beitrag: ReiseBeitrag) => void;
+    onedit?: (beitrag: ReiseBeitrag) => void;
+    /** URL of a photo; guests pass their own, with their key. */
+    fotoUrl?: (fotoId: number, groesse: ReiseFotoGroesse) => string;
+    /** Reports the posts seen on the screen; guests send their personal link with it. */
+    meldeGesehen?: (beitraege: number[]) => Promise<unknown>;
   }
-  let { tagebuch, onedit }: Props = $props();
+  let {
+    tagebuch,
+    onedit,
+    fotoUrl = (fotoId, groesse) => reiseFotoUrl(tagebuch.id, fotoId, groesse),
+    meldeGesehen = (beitraege) =>
+      sendApi('POST', `/intern/reisetagebuch/${tagebuch.id}/gesehen`, { beitraege }),
+  }: Props = $props();
 
   const tage = $derived(gruppiereNachTag(tagebuch.beitraege));
   let ansicht = $state<{ beitrag: ReiseBeitrag; index: number } | null>(null);
@@ -33,7 +44,7 @@
     warten.clear();
     if (beitraege.length === 0) return;
     for (const id of beitraege) gemeldet.add(id);
-    sendApi('POST', `/intern/reisetagebuch/${tagebuch.id}/gesehen`, { beitraege }).catch(() => {
+    meldeGesehen(beitraege).catch(() => {
       // Only an information for the authors; try again when the post is shown next time
       for (const id of beitraege) gemeldet.delete(id);
     });
@@ -147,11 +158,7 @@
                         onclick={() => (ansicht = { beitrag, index })}
                       >
                         <img
-                          src={reiseFotoUrl(
-                            tagebuch.id,
-                            foto.id,
-                            beitrag.fotos.length === 1 ? 'gross' : 'klein'
-                          )}
+                          src={fotoUrl(foto.id, beitrag.fotos.length === 1 ? 'gross' : 'klein')}
                           alt=""
                           width={foto.breite}
                           height={foto.hoehe}
@@ -198,7 +205,7 @@
                     <button
                       type="button"
                       class="text-link min-h-11 font-medium underline"
-                      onclick={() => onedit(beitrag)}
+                      onclick={() => onedit?.(beitrag)}
                     >
                       Beitrag bearbeiten
                     </button>
@@ -215,7 +222,7 @@
 
 {#if ansicht}
   <FotoAnsicht
-    tagebuchId={tagebuch.id}
+    {fotoUrl}
     fotos={ansicht.beitrag.fotos}
     index={ansicht.index}
     titel={ansicht.beitrag.titel || tagText(ansicht.beitrag.datum)}

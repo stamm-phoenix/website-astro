@@ -1,6 +1,12 @@
 /** Invented trips of the demo Reisetagebuch (`mockReisetagebuch.ts`). */
 import { PRINCIPAL } from '../mockAuth';
-import type { ReiseBeitrag, ReiseFoto, ReiseOrt, ReisePerson } from '../../../api/lib/reisetagebuch-model';
+import type {
+  ReiseBeitrag,
+  ReiseFoto,
+  ReiseGastStatus,
+  ReiseOrt,
+  ReisePerson,
+} from '../../../api/lib/reisetagebuch-model';
 
 export const ICH = PRINCIPAL.userDetails.toLowerCase();
 export const ICH_NAME = 'Demo Leitung';
@@ -26,6 +32,26 @@ export interface MockTagebuch {
   titel: string;
   beschreibung: string;
   personen: ReisePerson[];
+  /** Secret of the invitation link; `null` without link. */
+  gastLink: string | null;
+  autoFreigabe: boolean;
+}
+
+/** A guest without account, with the secrets of the links. */
+export interface MockGast {
+  id: number;
+  tagebuchId: number;
+  name: string;
+  email: string;
+  token: string;
+  bild: string;
+  status: ReiseGastStatus;
+  zuletztDa: string | null;
+}
+
+/** A secret of the demo in the form of the real ones (43 characters). */
+export function demoToken(name: string): string {
+  return name.padEnd(43, 'x');
 }
 
 let naechsteId = 100;
@@ -45,6 +71,8 @@ export const tagebuecher: MockTagebuch[] = [
       { id: 2, login: 'anna@example.test', name: 'Anna Beispiel', rolle: 'autor' },
       { id: 3, login: 'ben@example.test', name: 'Ben Muster', rolle: 'besucher' },
     ],
+    gastLink: null,
+    autoFreigabe: false,
   },
   {
     id: 2,
@@ -55,6 +83,8 @@ export const tagebuecher: MockTagebuch[] = [
       { id: 4, login: 'anna@example.test', name: 'Anna Beispiel', rolle: 'besitzer' },
       { id: 5, login: ICH, name: ICH_NAME, rolle: 'besucher' },
     ],
+    gastLink: null,
+    autoFreigabe: false,
   },
 ];
 export const beitraege: MockBeitrag[] = [
@@ -133,3 +163,28 @@ export const ORTE: ReiseOrt[] = [
   { name: 'Westernohe, Rheinland-Pfalz, Deutschland', lat: 50.6111, lon: 8.0333 },
 ];
 
+
+export const gaeste: MockGast[] = [
+  {
+    id: 1,
+    tagebuchId: 1,
+    name: 'Oma Erika',
+    email: 'erika@example.test',
+    token: demoToken('demo-erika'),
+    bild: demoToken('demo-erika-bild'),
+    status: 'freigegeben',
+    zuletztDa: '2026-07-25T19:30:00Z',
+  },
+  {
+    id: 2,
+    tagebuchId: 1,
+    name: 'Opa Kurt',
+    email: 'kurt@example.test',
+    token: demoToken('demo-kurt'),
+    bild: demoToken('demo-kurt-bild'),
+    status: 'angefragt',
+    zuletztDa: null,
+  },
+];
+// The first diary has an invitation link
+tagebuecher[0].gastLink = demoToken('demo-einladung');

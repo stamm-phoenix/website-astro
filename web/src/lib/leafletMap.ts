@@ -26,15 +26,20 @@ export function themeStyle(): TileStyle {
 
 /**
  * Where the tiles come from: the Nikolaus maps (public, only around the starting point of the
- * teams) or the whole world for maps of the Leitendenbereich (login needed).
+ * teams), the whole world for maps of the Leitendenbereich (login needed) or for the guests of
+ * the Reisetagebuch (with the guest's key in `query`).
  */
-export type TileSource = 'nikolaus' | 'welt';
+export type TileSource = 'nikolaus' | 'welt' | 'gast';
 
-const TILE_PATH: Record<TileSource, string> = { nikolaus: '/api/karte', welt: '/api/intern/karte' };
+const TILE_PATH: Record<TileSource, string> = {
+  nikolaus: '/api/karte',
+  welt: '/api/intern/karte',
+  gast: '/api/reisetagebuch/karte',
+};
 
 /** Our API serves the tiles from Azure Maps, so the browser contacts no other service (#408). */
-function tileUrl(style: TileStyle, source: TileSource): string {
-  return `${TILE_PATH[source]}/${style}/{z}/{x}/{y}.png`;
+function tileUrl(style: TileStyle, source: TileSource, query: string): string {
+  return `${TILE_PATH[source]}/${style}/{z}/{x}/{y}.png${query ? `?${query}` : ''}`;
 }
 
 function escapeHtml(text: string): string {
@@ -49,9 +54,16 @@ const ATTRIBUTION_ATTEMPTS = 4;
 const ATTRIBUTION_RETRY_MS = 5000;
 
 /** The copyright notices Azure Maps requires for the tiles of a zoom level, as plain text. */
-async function loadAttribution(style: string, zoom: number, source: TileSource): Promise<string[]> {
+async function loadAttribution(
+  style: string,
+  zoom: number,
+  source: TileSource,
+  query: string
+): Promise<string[]> {
   try {
-    const response = await fetch(`${TILE_PATH[source]}-quelle/${style}/${zoom}`);
+    const response = await fetch(
+      `${TILE_PATH[source]}-quelle/${style}/${zoom}${query ? `?${query}` : ''}`
+    );
     if (!response.ok) return [];
     const body = (await response.json()) as { copyrights?: unknown };
     return Array.isArray(body.copyrights)
@@ -76,10 +88,13 @@ export function createMap(
     main = false,
     style,
     source = 'nikolaus',
+    query = '',
   }: {
     main?: boolean;
     /** `welt` for maps that may show any place, see `TileSource`. */
     source?: TileSource;
+    /** Appended to the tile and notice URLs, e.g. `g=<key>` of a guest. */
+    query?: string;
     /** Tiles chosen next to the map; `null` follows the theme of the website. */
     style?: () => TileStyle | null;
   } = {}
@@ -89,7 +104,7 @@ export function createMap(
     scrollWheelZoom: main,
     dragging: main || !L.Browser.mobile,
   });
-  let url = tileUrl(tileStyle(), source);
+  let url = tileUrl(tileStyle(), source, query);
   const layer = L.tileLayer(url, { maxZoom: 19, attribution: '&copy; Microsoft' }).addTo(map);
 
   // The notices depend on the zoom level and the style; the newest request wins. Only notices
@@ -112,7 +127,7 @@ export function createMap(
       return;
     }
     loading = key;
-    const texts = (await loadAttribution(style, zoom, source)).map(escapeHtml);
+    const texts = (await loadAttribution(style, zoom, source, query)).map(escapeHtml);
     if (loading !== key || currentKey() !== key) return;
     loading = '';
     if (texts.length === 0) {
@@ -131,8 +146,8 @@ export function createMap(
   map.whenReady(() => void updateAttribution());
 
   const update = (): void => {
-    if (tileUrl(tileStyle(), source) === url) return;
-    url = tileUrl(tileStyle(), source);
+    if (tileUrl(tileStyle(), source, query) === url) return;
+    url = tileUrl(tileStyle(), source, query);
     layer.setUrl(url);
     void updateAttribution();
   };

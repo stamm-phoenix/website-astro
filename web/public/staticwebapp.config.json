@@ -70,6 +70,14 @@
       }
     },
     {
+      "route": "/reisetagebuch",
+      "headers": {
+        "X-Robots-Tag": "noindex",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer"
+      }
+    },
+    {
       "route": "/api/abstimmungen/*",
       "headers": {
         "Cache-Control": "no-store"

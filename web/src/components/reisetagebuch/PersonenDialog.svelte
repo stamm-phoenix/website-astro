@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import ModalDialog from '../ui/ModalDialog.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import PersonSuche, { type SuchPerson } from '../ui/PersonSuche.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
+  import GaesteBereich from './GaesteBereich.svelte';
   import { errorMessage, fetchApi, sendApi } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
   import { ROLLEN_HINWEIS } from '../../lib/reisetagebuch';
@@ -18,11 +20,13 @@
 
   interface Props {
     open: boolean;
+    /** Opened for the requests of guests: they are shown first. */
+    fokusAnfragen?: boolean;
     tagebuch: ReiseTagebuch;
     onclose: () => void;
     onchanged: (tagebuch: ReiseTagebuch, text: string) => void;
   }
-  let { open, tagebuch, onclose, onchanged }: Props = $props();
+  let { open, fokusAnfragen = false, tagebuch, onclose, onchanged }: Props = $props();
 
   const verwaltet = $derived(darfVerwalten(tagebuch.rolle));
   let konten = $state<SuchPerson[] | null>(null);
@@ -38,6 +42,13 @@
 
   $effect(() => {
     if (open && verwaltet && konten === null) void ladeKonten();
+  });
+
+  $effect(() => {
+    if (!open || !fokusAnfragen) return;
+    void tick().then(() =>
+      document.getElementById('reise-anfragen')?.scrollIntoView({ block: 'start' })
+    );
   });
 
   async function ladeKonten(): Promise<void> {
@@ -187,6 +198,17 @@
       <p class="text-sm {meldung.fehler ? 'text-danger' : 'text-neutral-800'}" role="status">
         {meldung.text}
       </p>
+    {/if}
+
+    {#if verwaltet}
+      <GaesteBereich {tagebuch} {onchanged} />
+    {:else if tagebuch.gaeste.length > 0}
+      <section aria-labelledby="reise-gaeste-liste" class="border-t border-neutral-300 pt-4">
+        <h3 id="reise-gaeste-liste" class="font-semibold text-neutral-900">
+          Gäste ohne Konto ({tagebuch.gaeste.length})
+        </h3>
+        <p class="text-neutral-800">{tagebuch.gaeste.map((g) => g.name).join(', ')}</p>
+      </section>
     {/if}
 
     {#if verwaltet}

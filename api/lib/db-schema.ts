@@ -127,6 +127,7 @@ import type {
 import type {
   ReiseBeitragTable,
   ReiseFotoTable,
+  ReiseGastTable,
   ReiseGesehenTable,
   ReiseMitgliedTable,
   ReiseTagebuchTable,
@@ -139,6 +140,7 @@ export interface Database {
   'reise.beitrag': ReiseBeitragTable;
   'reise.foto': ReiseFotoTable;
   'reise.gesehen': ReiseGesehenTable;
+  'reise.gast': ReiseGastTable;
   'organisation.verleih_einstellung': VerleihEinstellungTable;
   'organisation.verleih': VerleihTable;
   'organisation.verleih_position': VerleihPositionTable;
