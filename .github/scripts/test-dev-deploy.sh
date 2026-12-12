@@ -9,8 +9,10 @@ az() {
   [[ $* == *' -n stamm-phoenix-dev '* ]] || exit 2
   case "$*" in
     'containerapp show '*)
-      jq -n --arg image "$IMAGE" --arg db "$database" '{
-        properties:{latestRevisionName:"r2",latestReadyRevisionName:"r2",
+      local ready=r2
+      if [[ $delay == forever || ( $delay == once && ! -e $RUNNER_TEMP/waited ) ]]; then ready=r1; fi
+      jq -n --arg ready "$ready" --arg image "$IMAGE" --arg db "$database" '{
+        properties:{latestRevisionName:"r2",latestReadyRevisionName:$ready,
         configuration:{ingress:{fqdn:"stamm-phoenix-dev.proudfield-37525178.germanywestcentral.azurecontainerapps.io"}},
         template:{containers:[{image:$image,env:[
           {name:"PREVIEW_DATABASE",value:$db},
@@ -27,7 +29,9 @@ curl() {
     *) exit 2;;
   esac
 }
-export -f az curl
+sleep() { touch "$RUNNER_TEMP/waited"; }
+export -f az curl sleep
+export delay=none
 export database=website status=302
 script=.github/scripts/dev-deploy.sh
 if "$script"; then exit 1; fi
@@ -37,6 +41,13 @@ status=200
 if "$script"; then exit 1; fi
 [[ ! -e $RUNNER_TEMP/candidate.json ]]
 status=302
+delay=forever
+if "$script" 2>"$RUNNER_TEMP/error"; then exit 1; fi
+grep -q 'not ready' "$RUNNER_TEMP/error"
+[[ ! -e $RUNNER_TEMP/candidate.json ]]
+rm "$RUNNER_TEMP/waited"
+delay=once
 "$script"
+[[ -e $RUNNER_TEMP/waited ]]
 jq -e --arg image "$IMAGE" --arg sha "$GITHUB_SHA" '.image==$image and .commit==$sha' "$RUNNER_TEMP/candidate.json" >/dev/null
 echo 'Dev data and authentication guard checks passed'
