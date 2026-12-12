@@ -88,7 +88,8 @@
     {#if ergebnis.status === 'freigegeben' && ergebnis.mailGesendet}
       <p class="mt-1">
         Wir haben dir deinen persönlichen Link an {email.trim()} geschickt. Öffne die E-Mail, um das Reisetagebuch
-        anzusehen.
+        anzusehen. Ist sie nicht da, schau im Spam-Ordner nach; einen neuen Link schicken wir frühestens
+        zehn Minuten später.
       </p>
     {:else if ergebnis.status === 'freigegeben'}
       <p class="mt-1">
