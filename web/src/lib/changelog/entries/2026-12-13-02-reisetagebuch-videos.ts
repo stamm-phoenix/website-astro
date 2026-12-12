@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-13-01-reisetagebuch-videos',
+  id: '2026-12-13-02-reisetagebuch-videos',
   date: '2026-12-13',
   title: 'Reisetagebuch: Videos',
   changes: [
