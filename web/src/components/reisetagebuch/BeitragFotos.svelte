@@ -19,13 +19,17 @@
     video?: VideoInfo;
     /** Share of a video already sent, 0 to 1. */
     fortschritt?: number;
+    /** The file can never be uploaded (too large, wrong format); no retry. */
+    endgueltig?: boolean;
   }
 </script>
 
 <script lang="ts">
   import { errorMessage, sendApi } from '../../lib/api';
-  import { ladeReiseFotoHoch, leseFotoAngaben } from '../../lib/reiseFotoUpload';
+  import { FotoZuGross, ladeReiseFotoHoch, leseFotoAngaben } from '../../lib/reiseFotoUpload';
   import {
+    KeinVideoFormat,
+    VideoZuGross,
     dauerText,
     istVideo,
     ladeReiseVideoHoch,
@@ -69,7 +73,12 @@
     } catch (e) {
       if (bild.abbruch?.signal.aborted) return;
       bild.status = 'fehler';
-      bild.fehler = errorMessage(e, 'Hochladen fehlgeschlagen. Versuche es noch einmal.');
+      // Too large or a format the site takes not: retrying cannot help
+      bild.endgueltig =
+        e instanceof FotoZuGross || e instanceof VideoZuGross || e instanceof KeinVideoFormat;
+      bild.fehler = bild.endgueltig
+        ? `${(e as Error).message} Entferne die Datei.`
+        : errorMessage(e, 'Hochladen fehlgeschlagen. Versuche es noch einmal.');
     }
   }
 
@@ -213,7 +222,7 @@
             </p>
           {/if}
           <div class="flex flex-wrap gap-x-2 text-sm">
-            {#if bild.status === 'fehler'}
+            {#if bild.status === 'fehler' && !bild.endgueltig}
               <button
                 type="button"
                 class="text-link min-h-11 underline"

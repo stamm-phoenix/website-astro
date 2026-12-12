@@ -58,7 +58,13 @@
   function onkeydown(event: KeyboardEvent): void {
     // Arrows in the comment field move the cursor, not the photo
     const ziel = event.target;
-    if (ziel instanceof HTMLTextAreaElement || ziel instanceof HTMLInputElement) return;
+    if (
+      ziel instanceof HTMLTextAreaElement ||
+      ziel instanceof HTMLInputElement ||
+      ziel instanceof HTMLVideoElement
+    ) {
+      return;
+    }
     if (event.key === 'ArrowRight') blaettern(1);
     else if (event.key === 'ArrowLeft') blaettern(-1);
   }

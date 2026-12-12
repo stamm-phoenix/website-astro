@@ -202,8 +202,9 @@ async function bildZugang(request: HttpRequest): Promise<number | undefined> {
 }
 
 /**
- * GET `?g=&groesse=klein|gross`: a published photo for a guest. Guests get only the scaled
- * versions, without the camera data (position, time, device) of the originals.
+ * GET `?g=&groesse=klein|gross|video`: a published photo or video for a guest. Of photos guests
+ * get only the scaled versions, without the camera data of the originals; videos are served as
+ * uploaded, with their metadata (docs/reisetagebuch.md, „Videos“).
  */
 export async function ReiseGastFotoEndpoint(request: HttpRequest): Promise<HttpResponseInit> {
   const fotoId = parseId(request.params.fotoId ?? '');

@@ -41,6 +41,16 @@ export interface VideoInfo {
   dauerMs: number | null;
 }
 
+/** Waits for `warten` at most `ms`; a video that stalls must not hold up the other files. */
+function mitFrist<T>(warten: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    warten,
+    new Promise<T>((_resolve, reject) =>
+      setTimeout(() => reject(new Error('Video antwortet nicht')), ms)
+    ),
+  ]);
+}
+
 /** Takes a still image after about a second (or from the middle of a short video). */
 export async function videoInfo(file: File): Promise<VideoInfo> {
   const url = URL.createObjectURL(file);
@@ -49,18 +59,29 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
   video.playsInline = true;
   video.preload = 'metadata';
   try {
-    await new Promise<void>((resolve, reject) => {
-      video.onloadedmetadata = () => resolve();
-      video.onerror = () => reject(new Error('Video nicht lesbar'));
-      video.src = url;
-    });
+    await mitFrist(
+      new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error('Video nicht lesbar'));
+        video.src = url;
+      }),
+      8000
+    );
     const dauer = Number.isFinite(video.duration) ? video.duration : 0;
     const dauerMs = dauer > 0 ? Math.round(dauer * 1000) : null;
-    await new Promise<void>((resolve, reject) => {
-      video.onseeked = () => resolve();
-      video.onerror = () => reject(new Error('Video nicht lesbar'));
-      video.currentTime = Math.min(1, dauer / 2);
-    });
+    const gesprungen = await mitFrist(
+      new Promise<void>((resolve, reject) => {
+        video.onseeked = () => resolve();
+        video.onerror = () => reject(new Error('Video nicht lesbar'));
+        video.currentTime = Math.min(1, dauer / 2);
+      }),
+      8000
+    ).then(
+      () => true,
+      () => false
+    );
+    // Without a frame the length is still worth keeping
+    if (!gesprungen) return { standbild: null, dauerMs };
     const breite = video.videoWidth;
     const hoehe = video.videoHeight;
     if (!breite || !hoehe) return { standbild: null, dauerMs };
