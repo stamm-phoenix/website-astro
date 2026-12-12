@@ -41,6 +41,12 @@ environment=$(revision "$stable" | jq -er '
   then .[] | select(.name!="SESSION_SECRET") | .name+"="+(if .secretRef then "secretref:"+.secretRef else .value end)
   else error("Unexpected production environment") end')
 mapfile -t variables <<<"$environment"
+if [[ -n ${RELEASE_COMMIT:-} ]]; then
+  [[ $mode == main && $RELEASE_COMMIT =~ ^[a-f0-9]{40}$ ]]
+  mapfile -t variables < <(printf "%s\n" "${variables[@]}" | grep -Ev "^(RELEASE_COMMIT|RELEASE_BASE)=")
+  [[ ${RELEASE_BASE:?} =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[1-9][0-9]*$ ]]
+  variables+=("RELEASE_COMMIT=$RELEASE_COMMIT" "RELEASE_BASE=$RELEASE_BASE")
+fi
 suffix="r${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 case $mode in
   main) options=(--min-replicas 1 --replace-env-vars "${variables[@]}" SESSION_SECRET=secretref:session-secret);;

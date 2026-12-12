@@ -1,0 +1,164 @@
+name: Deploy website release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version (YYYY.MM.DD.N)
+        required: true
+        type: string
+      rollback:
+        description: Restore a previous release without reversing SQL migrations
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'website-aca-revisions' || github.run_id }}
+  cancel-in-progress: false
+  queue: max
+jobs:
+  # SQL federation trusts main only. Never run a tagged workflow with database access.
+  dispatch:
+    if: github.event_name == 'release' && !github.event.release.prerelease && vars.ACA_RELEASES == 'true'
+    runs-on: ubuntu-24.04
+    permissions: {actions: write, contents: read}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.release.tag_name }}
+        run: gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref main -f version="$VERSION"
+  verify:
+    environment: aca-main
+    outputs:
+      commit: ${{ steps.candidate.outputs.commit }}
+      image: ${{ steps.candidate.outputs.image }}
+      release_id: ${{ steps.candidate.outputs.release_id }}
+      baseline: ${{ steps.candidate.outputs.baseline }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.ACA_RELEASES == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {contents: read, actions: read, id-token: write}
+    env:
+      VERSION: ${{ inputs.version }}
+      RESOURCE_GROUP: ${{ vars.ACA_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: 1.4.4}
+      - id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ $latest =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[1-9][0-9]*$ ]]
+          echo "baseline=$latest" >> "$GITHUB_OUTPUT"
+          if [[ $ROLLBACK != true ]]; then
+            [[ $latest == "$VERSION" ]]
+          fi
+          .github/scripts/release-candidate.sh "$VERSION"
+      - name: Validate the release manifest at the selected commit
+        env:
+          COMMIT: ${{ steps.candidate.outputs.commit }}
+        run: |
+          git archive "$COMMIT" api web | tar -x -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/web"
+          bun scripts/release.ts notes --tag "$VERSION" > "$RUNNER_TEMP/notes"
+          test -s "$RUNNER_TEMP/notes"
+      - name: Check that the exact tested digest still exists
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.ACA_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - env:
+          IMAGE: ${{ steps.candidate.outputs.image }}
+        run: az acr repository show -n websiteastroacr --image "${IMAGE#*/}" -o none
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes-${{ github.run_id }}
+          path: ${{ runner.temp }}/notes
+          retention-days: 1
+          overwrite: true
+  migrate:
+    needs: verify
+    if: "!inputs.rollback"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {contents: read, id-token: write}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: 1.4.4}
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SQL_MIGRATION_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Apply forward migrations from this release only
+        run: |
+          firewall="$GITHUB_WORKSPACE/.github/scripts/sql-firewall.sh"
+          cd api
+          bun install --frozen-lockfile --ignore-scripts
+          trap '"$firewall" close stamm-phoenix-website' EXIT
+          "$firewall" open stamm-phoenix-website
+          "$firewall" retry bun scripts/db-migrate.ts
+          "$firewall" retry bun scripts/protokoll-migrate.ts --check
+  deploy:
+    needs: [verify, migrate]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      (needs.migrate.result == 'success' || (inputs.rollback && needs.migrate.result == 'skipped'))
+    environment: aca-main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {contents: write, id-token: write}
+    env:
+      RESOURCE_GROUP: ${{ vars.ACA_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes-${{ github.run_id }}
+          path: ${{ runner.temp }}
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.ACA_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Route to the tested digest and update all jobs
+        env:
+          IMAGE: ${{ needs.verify.outputs.image }}
+          RELEASE_BASE: ${{ needs.verify.outputs.baseline }}
+          RELEASE_COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          .github/scripts/container-app.sh main
+          .github/scripts/release-state.sh verify "$RELEASE_COMMIT"
+      - name: Publish the same entries shown under Neuigkeiten
+        if: "!inputs.rollback"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
+        run: |
+          # shellcheck disable=SC2016
+          printf '\n> [!NOTE]\n> Written by `gpt-6.3-astra` on behalf of Hugo\n' >> "$RUNNER_TEMP/notes"
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$endpoint" | jq --rawfile notes "$RUNNER_TEMP/notes" '
+            "<!-- website-notes -->" as $start |
+            "<!-- /website-notes -->" as $end |
+            ($start + "\n" + $notes + "\n" + $end) as $block |
+            (.body // "") as $body |
+            {body: (if ($body | contains($start) and contains($end)) then
+              ($body | split($start)[0]) + $block + ($body | split($end)[-1])
+            else $body + "\n\n" + $block end)}
+          ' > "$RUNNER_TEMP/release.json"
+          gh api -X PATCH "$endpoint" --input "$RUNNER_TEMP/release.json" --silent

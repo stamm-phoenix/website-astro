@@ -35,8 +35,9 @@ grep -q 'update .*PORT=3000 SESSION_SECRET=secretref:preview-session-secret PREV
 grep -q 'deactivate .*--pr12-old ' "$state/log"
 if grep -Eq 'job update|traffic set' "$state/log"; then exit 1; fi
 : > "$state/log"
-$script main
-grep -q 'update .*PORT=3000 SESSION_SECRET=secretref:session-secret ' "$state/log"
+RELEASE_COMMIT=$(printf "%040d" 2) RELEASE_BASE=2026.12.12.2 "$script" main
+grep -q "RELEASE_COMMIT=$(printf "%040d" 2) RELEASE_BASE=2026.12.12.2" "$state/log"
+grep -q 'update .*PORT=3000 .*SESSION_SECRET=secretref:session-secret ' "$state/log"
 [[ $(grep -c 'revision deactivate' "$state/log") == 1 ]]
 grep -q 'deactivate .*--old ' "$state/log"
 [[ $(grep -c 'job update' "$state/log") == 3 ]]
