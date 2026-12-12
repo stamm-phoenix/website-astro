@@ -1,0 +1,20 @@
+[
+  {
+    "name": "task-reminders",
+    "timer": "taskReminders",
+    "cron": "17 * * * *",
+    "switch": "TASK_REMINDERS_ENABLED"
+  },
+  {
+    "name": "leitendenrunde-reminders",
+    "timer": "leitendenrundeReminders",
+    "cron": "47 * * * *",
+    "switch": "LEITENDENRUNDE_REMINDERS_ENABLED"
+  },
+  {
+    "name": "essensplan-aufbewahrung",
+    "timer": "essensplanungAufbewahrung",
+    "cron": "23 3 * * *",
+    "switch": "ESSENSPLANUNG_AUFBEWAHRUNG_ENABLED"
+  }
+]

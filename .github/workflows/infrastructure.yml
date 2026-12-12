@@ -1,0 +1,116 @@
+name: Container infrastructure
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['infrastructure/**', '.github/workflows/infrastructure.yml']
+  push:
+    branches: [main]
+    paths: ['infrastructure/**', '.github/workflows/infrastructure.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          for script in infrastructure/*.sh; do bash -n "$script"; done
+          az bicep build --file infrastructure/main.bicep --outfile "$RUNNER_TEMP/main.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: infrastructure
+          path: |
+            ${{ runner.temp }}/main.json
+          retention-days: 1
+  stack:
+    needs: compile
+    if: >-
+      vars.ACA_INFRA_ENABLED == 'true' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ github.event_name == 'pull_request' && 'aca-what-if' || 'production' }}
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    concurrency:
+      group: website-aca-revisions
+      cancel-in-progress: false
+      queue: max
+    env:
+      RG: ${{ vars.ACA_RESOURCE_GROUP }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: infrastructure
+      - uses: actions/download-artifact@v8
+        with:
+          name: infrastructure
+          path: ${{ runner.temp }}
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ github.event_name == 'pull_request' && vars.ACA_WHAT_IF_CLIENT_ID || vars.ACA_INFRA_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Preserve the serving image and all preview labels
+        env:
+          SETTINGS: ${{ vars.ACA_PARAMETERS_JSON }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z $PR ]]; then
+            [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
+          fi
+          app=stamm-phoenix-web
+          az containerapp list -g "$RG" --query "[?name=='$app']" -o json > "$RUNNER_TEMP/apps.json"
+          traffic='[]'; bootstrap=false; image=''; workload=false
+          if jq -e 'length>0' "$RUNNER_TEMP/apps.json" >/dev/null; then
+            workload=true
+            traffic=$(az containerapp ingress traffic show -g "$RG" -n "$app" -o json)
+            rev=$(jq -er 'if any(.[]; .latestRevision) then error("pin bootstrap revision first") else .[] | select(.weight==100) | .revisionName end' <<<"$traffic")
+            [[ $rev == "$app--"* && $rev != "$app--pr"* ]]
+            image=$(az containerapp revision show -g "$RG" -n "$app" --revision "$rev" --query properties.template.containers[0].image -o tsv)
+          elif [[ $(jq -r '.initialImage // empty' <<<"$SETTINGS") != '' ]]; then
+            workload=true; bootstrap=true; image=$(jq -r .initialImage <<<"$SETTINGS")
+          fi
+          if [[ $workload == true ]]; then
+            [[ $image =~ ^websiteastroacr\.azurecr\.io/stamm-phoenix-web@sha256:[a-f0-9]{64}$ ]]
+            jq -e '.cloudflareCidrs | type=="array" and length>0' <<<"$SETTINGS" >/dev/null
+          fi
+          jq --arg image "$image" --argjson traffic "$traffic" --argjson bootstrap "$bootstrap" --argjson workload "$workload" '
+            {image:$image,trafficTargets:$traffic,bootstrapTraffic:$bootstrap,deployWorkload:$workload,
+             cloudflareCidrs:(.cloudflareCidrs // []),additionalAllowedCidrs:(.additionalAllowedCidrs // []),
+             bindTestDomain:(.bindTestDomain // false),bindCustomDomain:(.bindCustomDomain // false),keyVaultCertificateSecretUrl:(.keyVaultCertificateSecretUrl // ""),
+             environmentIdentityResourceId:(.environmentIdentityResourceId // ""),environmentIdentityPrincipalId:(.environmentIdentityPrincipalId // "")}
+             | map_values({value:.})' <<<"$SETTINGS" > "$RUNNER_TEMP/parameters.json"
+      - name: Report change types only
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          az deployment group what-if -g "$RG" -f "$RUNNER_TEMP/main.json" -p @infrastructure/production.parameters.json @"$RUNNER_TEMP/parameters.json" --no-pretty-print -o json > "$RUNNER_TEMP/changes.json"
+          jq -er '"Azure what-if:\n" + (.changes | group_by(.changeType) | map("- \(.[0].changeType): \(length)") | join("\n"))' "$RUNNER_TEMP/changes.json" > "$RUNNER_TEMP/summary"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/summary" --silent
+      - name: Apply approved stack without deleting detached resources
+        if: github.event_name != 'pull_request'
+        run: |
+          az stack group create -g "$RG" -n website-container -f "$RUNNER_TEMP/main.json" \
+            -p @infrastructure/production.parameters.json @"$RUNNER_TEMP/parameters.json" \
+            --action-on-unmanage detachAll --deny-settings-mode none --yes -o none
+          if jq -e '.deployWorkload.value' "$RUNNER_TEMP/parameters.json" >/dev/null; then
+            app=stamm-phoenix-web
+            ready=$(az containerapp show -g "$RG" -n "$app" --query properties.latestRevisionName -o tsv)
+            [[ $ready == "$app--"* && $ready != "$app--pr"* ]]
+            image=$(jq -er '.image.value' "$RUNNER_TEMP/parameters.json")
+            az containerapp revision show -g "$RG" -n "$app" --revision "$ready" -o json | jq -e --arg image "$image" '
+              .properties.healthState=="Healthy" and .properties.template.containers[0].image==$image and
+              all(.properties.template.containers[0].env[]; .name|startswith("PREVIEW_")|not)' >/dev/null
+            az containerapp ingress traffic set -g "$RG" -n "$app" --revision-weight "$ready=100" -o none
+            RESOURCE_GROUP="$RG" infrastructure/retire-revisions.sh
+          fi
