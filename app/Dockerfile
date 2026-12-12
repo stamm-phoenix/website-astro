@@ -19,6 +19,9 @@ ENV BUILD_COMMIT_SHA=$BUILD_COMMIT_SHA
 ARG PREBUILT=false
 RUN if [ "$PREBUILT" = true ]; then test -f ../web/dist/index.html; else bun run --cwd ../web build; fi && bun run build
 
+ARG INCLUDE_DEV=false
+RUN if [ "$INCLUDE_DEV" = true ]; then mv ../web/dist ../web/dist-live && CONTENT_SOURCE=mock CONTENT_STRICT=1 bun run --cwd ../web build && mv ../web/dist ../web/dist-dev && mv ../web/dist-live ../web/dist; else mkdir ../web/dist-dev; fi
+
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /repo/app
 ENV NODE_ENV=production PORT=3000 PROTOCOL_HEADER=x-forwarded-proto BODY_SIZE_LIMIT=40M
@@ -26,12 +29,14 @@ COPY --from=prod --chown=node:node /repo/app/node_modules ./node_modules
 RUN ln -s /repo/app/node_modules /repo/node_modules
 COPY --from=build --chown=node:node /repo/app/build ./build
 COPY --from=build --chown=node:node /repo/web/dist ../web/dist
+COPY --from=build --chown=node:node /repo/web/dist-dev ../web/dist-dev
 COPY --from=build --chown=node:node /repo/api/dist/bundle/protokoll-pdf-worker.js ../api/dist/bundle/
 COPY --chown=node:node api/assets ../api/assets
 COPY --chown=node:node app/package.json ./
-COPY --chown=node:node app/scripts/check-server.mjs app/scripts/check-build.mjs ./scripts/
+COPY --chown=node:node app/scripts/check-server.mjs app/scripts/check-build.mjs app/scripts/check-dev.mjs ./scripts/
 USER node
-RUN node scripts/check-build.mjs && node scripts/check-server.mjs
+ARG INCLUDE_DEV=false
+RUN node scripts/check-build.mjs && node scripts/check-server.mjs && if [ "$INCLUDE_DEV" = true ]; then node scripts/check-dev.mjs; fi
 EXPOSE 3000
 CMD ["node", "build/index.js"]
 

@@ -497,7 +497,7 @@ jobs:
       - name: Register preview login callback
         if: steps.current.outputs.deploy == 'true' && vars.ENTRA_DEPLOY_CLIENT_ID != ''
         env:
-          ACA_PR: ${{ vars.ACA_PARALLEL == 'true' && github.event.pull_request.number || '' }}
+          ACA_PR: ${{ (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && github.event.pull_request.number || '' }}
           ENTRA_WEBSITE_APP_OBJECT_ID: ${{ vars.ENTRA_WEBSITE_APP_OBJECT_ID }}
           PREVIEW_URL: ${{ steps.upload.outputs.static-web-app-url }}
           FALLBACK_HOST: zealous-water-04f606303-${{ github.event.pull_request.number }}.westeurope.1.azurestaticapps.net
@@ -512,7 +512,7 @@ jobs:
     # exactly this commit (#568).
     needs: [plan, build, browser-tests]
     if: >-
-      always() && !cancelled() && github.event_name == 'push' &&
+      vars.ACA_RELEASES != 'true' && always() && !cancelled() && github.event_name == 'push' &&
       needs.build.result == 'success' && needs.build.outputs.superseded != 'true' &&
       (needs.browser-tests.result == 'success' ||
       (needs.browser-tests.result == 'skipped' && needs.plan.result == 'success' &&
@@ -772,7 +772,7 @@ jobs:
 
   main-deployed:
     # Only a signal, apart from the content jobs: a failure here does not skip them
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: vars.ACA_RELEASES != 'true' && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
     needs: content-check
     runs-on: ubuntu-24.04
     name: Check that main is deployed
@@ -823,6 +823,7 @@ jobs:
         id: switch
         env:
           DEPLOYED_COMMIT: ${{ needs.content-check.outputs.commit }}
+          RELEASES: ${{ vars.ACA_RELEASES }}
         # The commit is read from the live site, so only commits on main are accepted.
         # It always rebuilds the deployed commit, so code reaches the site only through a
         # push to main with its tests.
@@ -830,6 +831,7 @@ jobs:
           if [ -n "$DEPLOYED_COMMIT" ] && git merge-base --is-ancestor "$DEPLOYED_COMMIT" HEAD 2>/dev/null; then
             git checkout --quiet --detach "$DEPLOYED_COMMIT"
           else
+            [[ $RELEASES != true ]] || { echo "::error::Cannot refresh an unknown release"; exit 1; }
             echo "::warning::Deployed commit '$DEPLOYED_COMMIT' is not on main; building main instead"
           fi
           commit="$(git rev-parse HEAD)"
@@ -863,6 +865,7 @@ jobs:
           retention-days: 1
 
   content-deploy:
+    if: vars.ACA_RELEASES != 'true'
     outputs:
       deployed: ${{ steps.current.outputs.deploy }}
     needs: content-build
@@ -965,7 +968,7 @@ jobs:
 
   aca-deploy:
     needs: deploy
-    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_BOOTSTRAP_IMAGE_ONLY == 'true') && needs.deploy.outputs.deployed == 'true'
+    if: github.event_name == 'push' && !cancelled() && (vars.ACA_PARALLEL == 'true' || vars.ACA_BOOTSTRAP_IMAGE_ONLY == 'true') && needs.deploy.result == 'success' && needs.deploy.outputs.deployed == 'true'
     permissions:
       contents: read
       pull-requests: read
@@ -977,7 +980,7 @@ jobs:
 
   aca-deploy-preview:
     needs: deploy-preview
-    if: vars.ACA_PARALLEL == 'true' && needs.deploy-preview.outputs.deployed == 'true'
+    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && needs.deploy-preview.outputs.deployed == 'true'
     permissions:
       contents: read
       pull-requests: read
@@ -1003,7 +1006,7 @@ jobs:
 
   aca-close-pull-request:
     needs: close_pull_request
-    if: vars.ACA_PARALLEL == 'true' && always() && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && always() && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       pull-requests: read
@@ -1012,3 +1015,70 @@ jobs:
     with:
       mode: close
       commit: ${{ github.sha }}
+
+  dev-data:
+    # Dev: a push to main deploys only after Build and all Browser tests passed. Skipped
+    # Browser tests count only when the plan deselected them because the merge queue tested
+    # exactly this commit (#568).
+    needs: [plan, build, browser-tests]
+    if: >-
+      (vars.ACA_RELEASES == 'true' || vars.ACA_DEV == 'true') && always() && !cancelled() && github.event_name == 'push' &&
+      needs.build.result == 'success' && needs.build.outputs.superseded != 'true' &&
+      (needs.browser-tests.result == 'success' ||
+      (needs.browser-tests.result == 'skipped' && needs.plan.result == 'success' &&
+      needs.plan.outputs.queue_tested == 'true' && needs.plan.outputs.browser == 'false'))
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, id-token: write}
+    concurrency: {group: website-dev-database, cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: 1.4.4}
+      - run: bun install --cwd api --frozen-lockfile --ignore-scripts
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SQL_PREVIEW_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: .github/scripts/dev-database.sh
+
+  dev-image:
+    needs: dev-data
+    if: "!cancelled() && needs.dev-data.result == 'success'"
+    permissions: {contents: read, pull-requests: read, id-token: write}
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: dev
+      commit: ${{ github.sha }}
+
+  release-content:
+    needs: content-build
+    if: vars.ACA_RELEASES == 'true' && needs.content-build.result == 'success'
+    permissions: {contents: read, pull-requests: read, id-token: write}
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: content
+      commit: ${{ needs.content-build.outputs.commit }}
+      artifact: content-dist
+
+  release-deployed:
+    if: vars.ACA_RELEASES == 'true' && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    needs: content-check
+    runs-on: ubuntu-24.04
+    permissions: {contents: read, id-token: write}
+    environment: aca-main
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.ACA_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Compare live content with the active release, including rollbacks
+        env:
+          RESOURCE_GROUP: ${{ vars.ACA_RESOURCE_GROUP }}
+          DEPLOYED_COMMIT: ${{ needs.content-check.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-state.sh monitor "$DEPLOYED_COMMIT"
