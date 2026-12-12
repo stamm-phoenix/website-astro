@@ -8,36 +8,13 @@ import { isRedirect, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { handleApiRequest } from '#lib/server/functions/router';
-import { finishLogin, safeReturnPath, startLogin } from '#lib/server/login';
 import { principalHeader, principalOf } from '#lib/server/principal';
-import { clearSession, readSession } from '#lib/server/session';
+import { readSession } from '#lib/server/session';
 import { env, matchesDeployment } from '#lib/server/env';
 import { STAFF_ROLE, routeAccess } from '#lib/server/access';
 import { MOVED_PAGES, staffRegistryPath } from '#lib/staffPages';
 
 const PRINCIPAL_HEADER = 'x-ms-client-principal';
-
-async function handleAuth(event: RequestEvent): Promise<Response> {
-  const { url, cookies } = event;
-  const { pathname } = url;
-  if (pathname === '/.auth/login/aad') return startLogin(url, cookies);
-  if (pathname === '/.auth/login/aad/callback') return finishLogin(url, cookies);
-  if (pathname === '/logout')
-    return redirect(302, '/.auth/logout?post_logout_redirect_uri=/abgemeldet');
-  if (pathname === '/.auth/logout') {
-    clearSession(cookies, url.protocol === 'https:');
-    return redirect(
-      302,
-      safeReturnPath(url.searchParams.get('post_logout_redirect_uri'), '/abgemeldet')
-    );
-  }
-  if (pathname === '/.auth/me') {
-    const session = readSession(cookies);
-    const clientPrincipal = session ? await principalOf(session) : null;
-    return Response.json({ clientPrincipal }, { headers: { 'cache-control': 'no-store' } });
-  }
-  return new Response(null, { status: 404 });
-}
 
 /** The API request with the principal of the login instead of anything the browser sent. */
 async function forwardToApi(event: RequestEvent): Promise<Response> {
@@ -61,9 +38,8 @@ async function forwardToApi(event: RequestEvent): Promise<Response> {
 
 const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
   const { pathname } = event.url;
-  if (pathname.startsWith('/.auth/') || pathname === '/logout') {
-    return handleAuth(event);
-  }
+  if (pathname === '/logout')
+    return redirect(302, '/.auth/logout?post_logout_redirect_uri=/abgemeldet');
 
   const access = routeAccess(event.request.method, pathname);
   if (access === 'public' && !pathname.startsWith('/api/')) return resolve(event);

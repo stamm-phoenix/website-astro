@@ -159,14 +159,14 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
     unseal(cookies.get(APP_CONFIG.session.loginCookie), env.sessionSecret, LOGIN_PURPOSE)
   );
   cookies.delete(APP_CONFIG.session.loginCookie, { path: '/.auth/' });
-  // Expired or opened in another browser: start again instead of showing an error
-  if (!pending.success) redirect(302, '/.auth/login/aad');
+  // A browser blocking cookies must never be sent back to Microsoft in a loop.
+  if (!pending.success) failed(DEFAULT_RETURN);
   const { returnTo } = pending.data;
 
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   if (!code || state !== pending.data.state) {
-    redirect(302, `/.auth/login/aad?post_login_redirect_uri=${encodeURIComponent(returnTo)}`);
+    failed(returnTo);
   }
 
   let result: AuthenticationResult;

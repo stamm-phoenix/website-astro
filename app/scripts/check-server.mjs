@@ -31,6 +31,13 @@ try {
   }
   assert.match((await check('/login', 302)).headers.get('location'), /^\/.auth\/login\/aad/);
   assert.deepEqual(await (await check('/.auth/me', 200)).json(), { clientPrincipal: null });
+  // Verify the HTTP response, not just writes to a fake Cookies object.
+  const expired = await check('/.auth/login/aad/callback', 302);
+  assert.match(expired.headers.get('location'), /^\/anmeldung-fehlgeschlagen\?/);
+  assert.match(expired.headers.get('set-cookie') ?? '', /^lw_login=;.*Max-Age=0/i);
+  assert.equal(expired.headers.get('cache-control'), 'no-store');
+  const logout = await check('/.auth/logout', 302);
+  assert.match(logout.headers.get('set-cookie') ?? '', /^lw_session=;.*Max-Age=0/i);
   for (const path of [
     '/leitendenbereich',
     '/leitendenbereich/abrechnung/123',
