@@ -153,6 +153,14 @@ export async function getMapTile(address: TileAddress): Promise<TileResult> {
   if (center === 'off') return { status: 'off' };
   if (center === 'error') return { status: 'unavailable' };
   if (!isTileInArea(address, center, CONFIG.mapTiles.areaRadiusKm)) return { status: 'outside' };
+  return requestTile(address);
+}
+
+/**
+ * Fetches one tile from Azure Maps within the daily limit, which all maps share. Never throws;
+ * the caller decides first whether the tile may be shown.
+ */
+export async function requestTile(address: TileAddress): Promise<TileResult> {
   if (!admit()) {
     console.warn(JSON.stringify({ scope: 'map_tiles', event: 'limit', at: Date.now() }));
     return { status: 'unavailable' };
@@ -246,21 +254,28 @@ function requestAttribution(
   z: number,
   center: NikolausCoordinates
 ): Promise<string[]> {
-  const value = requestAzureMaps({
+  const value = requestAttributionText(style, z, areaBounds(center, CONFIG.mapTiles.areaRadiusKm));
+  attributions.set(key, { value, expires: Date.now() + ATTRIBUTION_TTL_MS });
+  return value;
+}
+
+/** The copyright notices of Azure Maps for `[west, south, east, north]` at one zoom level. */
+export function requestAttributionText(
+  style: TileStyle,
+  z: number,
+  bounds: number[]
+): Promise<string[]> {
+  return requestAzureMaps({
     method: 'GET',
     path: '/map/attribution',
     apiVersion: CONFIG.azureMaps.renderApiVersion,
     query: {
       tilesetId: TILESETS[style],
       zoom: String(z),
-      bounds: areaBounds(center, CONFIG.mapTiles.areaRadiusKm)
-        .map((n) => n.toFixed(5))
-        .join(','),
+      bounds: bounds.map((n) => n.toFixed(5)).join(','),
     },
     timeoutMs: TIMEOUT_MS,
   }).then(parseAttribution);
-  attributions.set(key, { value, expires: Date.now() + ATTRIBUTION_TTL_MS });
-  return value;
 }
 
 /** For tests: forget the area and the notices. */

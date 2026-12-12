@@ -100,7 +100,12 @@ async function anfrage(path: string, query: Record<string, string>): Promise<Fea
 export async function sucheReiseOrte(suche: string): Promise<ReiseOrt[]> {
   const gefunden = await anfrage('/geocode', { query: suche, top: '5' });
   const orte = gefunden.flatMap((feature) => toOrt(feature, false) ?? []);
-  return orte.filter((ort, index) => orte.findIndex((o) => o.name === ort.name) === index);
+  // Azure Maps names one place several times (town, district); the first name is enough
+  return orte.filter(
+    (ort, index) =>
+      orte.findIndex((o) => o.name === ort.name || (o.lat === ort.lat && o.lon === ort.lon)) ===
+      index
+  );
 }
 
 /** The name of the town at a position, e.g. from the camera data of a photo. */

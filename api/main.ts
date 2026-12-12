@@ -121,3 +121,4 @@ import './endpoints/protokoll-cutover-status';
 import './endpoints/intern-pflege-verleih';
 import './endpoints/intern-reisetagebuch';
 import './endpoints/intern-reisetagebuch-beitraege';
+import './endpoints/intern-karte';
