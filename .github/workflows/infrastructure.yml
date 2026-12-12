@@ -17,6 +17,7 @@ jobs:
           persist-credentials: false
       - run: |
           for script in infrastructure/*.sh; do bash -n "$script"; done
+          az bicep build --file infrastructure/what-if.bicep --outfile "$RUNNER_TEMP/planner.json"
           az bicep build --file infrastructure/main.bicep --outfile "$RUNNER_TEMP/main.json"
       - uses: actions/upload-artifact@v7
         with:
@@ -68,14 +69,20 @@ jobs:
             [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
           fi
           app=stamm-phoenix-web
-          az containerapp list -g "$RG" --query "[?name=='$app']" -o json > "$RUNNER_TEMP/apps.json"
-          traffic='[]'; bootstrap=false; image=''; workload=false
-          if jq -e 'length>0' "$RUNNER_TEMP/apps.json" >/dev/null; then
+          az containerapp list -g "$RG" --query "[?name=='$app' || name=='stamm-phoenix-dev']" -o json > "$RUNNER_TEMP/apps.json"
+          devImage=$(jq -r '.[] | select(.name=="stamm-phoenix-dev") | .properties.template.containers[0].image' "$RUNNER_TEMP/apps.json")
+          if [[ -z $devImage ]]; then devImage=$(jq -r ".initialDevImage // empty" <<<"$SETTINGS"); fi
+          if [[ -n $devImage ]]; then [[ $devImage =~ ^websiteastroacr\.azurecr\.io/stamm-phoenix-web@sha256:[a-f0-9]{64}$ ]]; fi
+          traffic='[]'; releaseBase=''; releaseCommit=''; bootstrap=false; image=''; workload=false
+          if jq -e --arg app "$app" 'any(.[];.name==$app)' "$RUNNER_TEMP/apps.json" >/dev/null; then
             workload=true
             traffic=$(az containerapp ingress traffic show -g "$RG" -n "$app" -o json)
             rev=$(jq -er 'if any(.[]; .latestRevision) then error("pin bootstrap revision first") else .[] | select(.weight==100) | .revisionName end' <<<"$traffic")
             [[ $rev == "$app--"* && $rev != "$app--pr"* ]]
-            image=$(az containerapp revision show -g "$RG" -n "$app" --revision "$rev" --query properties.template.containers[0].image -o tsv)
+            serving=$(az containerapp revision show -g "$RG" -n "$app" --revision "$rev" -o json)
+            image=$(jq -er '.properties.template.containers[0].image' <<<"$serving")
+            releaseCommit=$(jq -r '.properties.template.containers[0].env[] | select(.name=="RELEASE_COMMIT") | .value' <<<"$serving")
+            releaseBase=$(jq -r '.properties.template.containers[0].env[] | select(.name=="RELEASE_BASE") | .value' <<<"$serving")
           elif [[ $(jq -r '.initialImage // empty' <<<"$SETTINGS") != '' ]]; then
             workload=true; bootstrap=true; image=$(jq -r .initialImage <<<"$SETTINGS")
           fi
@@ -83,8 +90,8 @@ jobs:
             [[ $image =~ ^websiteastroacr\.azurecr\.io/stamm-phoenix-web@sha256:[a-f0-9]{64}$ ]]
             jq -e '.cloudflareCidrs | type=="array" and length>0' <<<"$SETTINGS" >/dev/null
           fi
-          jq --arg image "$image" --argjson traffic "$traffic" --argjson bootstrap "$bootstrap" --argjson workload "$workload" '
-            {image:$image,trafficTargets:$traffic,bootstrapTraffic:$bootstrap,deployWorkload:$workload,
+          jq --arg releaseBase "$releaseBase" --arg releaseCommit "$releaseCommit" --arg image "$image" --arg devImage "$devImage" --argjson traffic "$traffic" --argjson bootstrap "$bootstrap" --argjson workload "$workload" '
+            {releaseBase:$releaseBase,releaseCommit:$releaseCommit,devImage:$devImage,image:$image,trafficTargets:$traffic,bootstrapTraffic:$bootstrap,deployWorkload:$workload,
              cloudflareCidrs:(.cloudflareCidrs // []),additionalAllowedCidrs:(.additionalAllowedCidrs // []),
              bindTestDomain:(.bindTestDomain // false),bindCustomDomain:(.bindCustomDomain // false),keyVaultCertificateSecretUrl:(.keyVaultCertificateSecretUrl // ""),
              environmentIdentityResourceId:(.environmentIdentityResourceId // ""),environmentIdentityPrincipalId:(.environmentIdentityPrincipalId // "")}
@@ -94,8 +101,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          az deployment group what-if -g "$RG" -f "$RUNNER_TEMP/main.json" -p @infrastructure/production.parameters.json @"$RUNNER_TEMP/parameters.json" --no-pretty-print -o json > "$RUNNER_TEMP/changes.json"
+          az deployment group what-if --validation-level ProviderNoRbac -g "$RG" -f "$RUNNER_TEMP/main.json" -p @infrastructure/production.parameters.json @"$RUNNER_TEMP/parameters.json" --no-pretty-print -o json > "$RUNNER_TEMP/changes.json"
           jq -er '"Azure what-if:\n" + (.changes | group_by(.changeType) | map("- \(.[0].changeType): \(length)") | join("\n"))' "$RUNNER_TEMP/changes.json" > "$RUNNER_TEMP/summary"
+          # shellcheck disable=SC2016
+          printf '\n> [!NOTE]\n> Written by `gpt-6.3-astra` on behalf of Hugo\n' >> "$RUNNER_TEMP/summary"
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/summary" --silent
       - name: Apply approved stack without deleting detached resources
         if: github.event_name != 'pull_request'

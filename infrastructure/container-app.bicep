@@ -2,6 +2,8 @@ targetScope = 'resourceGroup'
 
 param appName string
 param image string
+param releaseCommit string = ''
+param releaseBase string = ''
 param location string
 param environmentId string
 param registryServer string
@@ -91,7 +93,10 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'PORT', value: '3000' }
           { name: 'HOST', value: '0.0.0.0' }
           { name: 'AZURE_RUNTIME_IDENTITY_CLIENT_ID', value: runtimeIdentityClientId }
-        ], secretEnvironment)
+        ], secretEnvironment, empty(releaseCommit) ? [] : [
+          { name: 'RELEASE_COMMIT', value: releaseCommit }
+          { name: 'RELEASE_BASE', value: releaseBase }
+        ])
         probes: [
           { type: 'Startup', httpGet: { path: '/healthz', port: 3000, scheme: 'HTTP' }, initialDelaySeconds: 2, periodSeconds: 5, failureThreshold: 24 }
           { type: 'Liveness', httpGet: { path: '/healthz', port: 3000, scheme: 'HTTP' }, initialDelaySeconds: 5, periodSeconds: 10, failureThreshold: 3 }

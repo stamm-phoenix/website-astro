@@ -19,6 +19,7 @@ az ad app federated-credential list --id "$client" -o json | jq -e --argjson exp
 callbacks() { az ad app show --id "$client" --query web.redirectUris -o json; }
 current=$(callbacks)
 required=$(jq -c '. + ["https://neu.stamm-phoenix.de/.auth/login/aad/callback",
+  "https://stamm-phoenix-dev.proudfield-37525178.germanywestcentral.azurecontainerapps.io/.auth/login/aad/callback",
   "https://www.stamm-phoenix.de/.auth/login/aad/callback",
   "https://stamm-phoenix-web.proudfield-37525178.germanywestcentral.azurecontainerapps.io/.auth/login/aad/callback"] | unique' <<<"$current")
 if ! jq -e --argjson required "$required" 'sort==$required' <<<"$current" >/dev/null; then
