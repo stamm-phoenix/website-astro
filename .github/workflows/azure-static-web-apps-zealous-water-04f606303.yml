@@ -612,6 +612,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     name: Close Pull Request
+    outputs:
+      preview: ${{ steps.preview.outputs.requested }}
     # The queue of this PR, so the cleanup comes after a running deploy or database step of it
     concurrency:
       group: website-astro-preview-pr-${{ github.event.pull_request.number }}
@@ -621,6 +623,7 @@ jobs:
       id-token: write
       contents: read
       pull-requests: write
+      issues: read
     steps:
       - name: Get Id Token
         uses: actions/github-script@v9
@@ -675,6 +678,23 @@ jobs:
         env:
           ENTRA_WEBSITE_APP_OBJECT_ID: ${{ vars.ENTRA_WEBSITE_APP_OBJECT_ID }}
         run: .github/scripts/entra-preview-redirect.sh remove "${{ github.event.pull_request.number }}"
+
+      # A removed label can still have a live revision. Check the history before
+      # requesting approval and occupying the shared deployment queue.
+      - id: preview
+        if: always() && !cancelled() && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            let requested = pr.labels.some(label => label.name === 'preview');
+            if (!requested) {
+              const events = await github.paginate(github.rest.issues.listEvents, {
+                ...context.repo, issue_number: pr.number, per_page: 100
+              });
+              requested = events.some(event => event.event === 'labeled' && event.label?.name === 'preview');
+            }
+            core.setOutput('requested', String(requested));
 
   deploy-task-worker:
     # Explicit status check: prepare-preview is a skipped ancestor on main.
@@ -1006,7 +1026,7 @@ jobs:
 
   aca-close-pull-request:
     needs: close_pull_request
-    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && always() && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.close_pull_request.outputs.preview != 'false' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && always() && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       pull-requests: read
