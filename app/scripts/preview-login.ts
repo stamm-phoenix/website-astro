@@ -55,7 +55,7 @@ function usage(message: string): never {
 
 /** Only PR previews of this app: the account is refused in production anyway (`previewLogin.ts`). */
 export function isPreviewUrl(url: URL): boolean {
-  return url.protocol === 'https:' && !url.port && APP_CONFIG.hosts.preview.test(url.hostname);
+  return url.protocol === 'https:' && !url.port && APP_CONFIG.hosts.isPreview(url.hostname);
 }
 
 /**

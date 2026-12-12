@@ -11,6 +11,8 @@ test('the script only signs in on PR previews of this app', () => {
     `http://stamm-phoenix-web---pr-6.${DOMAIN}/`,
     `https://stamm-phoenix-web---pr-6.${DOMAIN}:8443/`,
     `https://stamm-phoenix-web---pr-6.${DOMAIN}.evil.example/`,
+    `https://stamm-phoenix-web---pr-6.${DOMAIN.replaceAll('.', 'x')}/`,
+    `https://stamm-phoenix-web---pr-0.${DOMAIN}/`,
     `https://other-app---pr-6.${DOMAIN}/`,
     'https://zealous-water-04f606303-6.westeurope.1.azurestaticapps.net/',
     'https://www.stamm-phoenix.de/',

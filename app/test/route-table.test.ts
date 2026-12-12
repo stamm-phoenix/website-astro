@@ -4,7 +4,7 @@ import { routes, responseHeaders } from '../src/lib/server/static';
 import { contentType, matchRoute, resolveBuilt } from '../../web/scripts/built-site';
 
 for (const rule of routes.routes ?? []) {
-  const path = rule.route.replace('*', 'sample').replace(/\{.*\}/, 'woff2');
+  const path = rule.route.replaceAll('*', 'sample').replace(/\{.*\}/, 'woff2');
   test(`container honours ${rule.route}`, () => {
     expect(matchRoute(routes, path)).toEqual(rule);
     expect(responseHeaders(path)).toEqual({ ...routes.globalHeaders, ...rule.headers });
