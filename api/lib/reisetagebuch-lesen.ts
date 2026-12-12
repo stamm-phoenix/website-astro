@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import { getDb, toVersion, type Db } from './db';
+import { ladeReiseResonanz } from './reisetagebuch-reaktionen';
 import { listeReiseGaeste, reiseGastLogin, type ReiseGastSicht } from './reisetagebuch-gaeste';
 import {
   REISE_ROLLEN,
@@ -129,7 +130,7 @@ async function ladeTagebuch(
   sicht: ReiseGastSicht
 ): Promise<ReiseTagebuch | undefined> {
   const db = getDb();
-  const [tagebuch, personen, beitraege, fotos, gesehen, gaeste] = await Promise.all([
+  const [tagebuch, personen, beitraege, fotos, gesehen, gaeste, resonanz] = await Promise.all([
     db
       .selectFrom('reise.tagebuch')
       .select(['id', 'version', 'titel', 'beschreibung', 'gast_link', 'gast_auto_freigabe'])
@@ -174,6 +175,7 @@ async function ladeTagebuch(
           .execute()
       : Promise.resolve(undefined),
     listeReiseGaeste(db, tagebuchId, sicht),
+    ladeReiseResonanz(db, tagebuchId, eigeneLogin, sicht === 'verwalten'),
   ]);
   if (!tagebuch) return undefined;
   const fotosJeBeitrag = new Map<number, ReiseFoto[]>();
@@ -221,6 +223,8 @@ async function ladeTagebuch(
         autor: sicht === 'gast' ? '' : b.autor,
         autorName: b.autor_name,
         fotos: fotosJeBeitrag.get(b.id) ?? [],
+        reaktionen: resonanz.reaktionen.get(b.id) ?? [],
+        kommentare: resonanz.kommentare.get(b.id) ?? [],
         ...(gesehen ? { gesehen: gesehenJeBeitrag.get(b.id) ?? [] } : {}),
       }))
     ),

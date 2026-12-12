@@ -9,6 +9,7 @@ import {
 } from './db';
 import { ValidationError } from './validation/errors';
 import { loescheReiseFoto, loescheReiseTagebuchFotos } from './reisetagebuch-fotos';
+import { loescheResonanz } from './reisetagebuch-reaktionen';
 import type {
   ReiseBeitragInput,
   ReiseFoto,
@@ -90,6 +91,7 @@ export async function loescheReiseTagebuch(id: number, etag: string): Promise<vo
         eb.selectFrom('reise.beitrag').select('id').where('tagebuch_id', '=', id)
       )
       .execute();
+    await loescheResonanz(trx, { tagebuchId: id });
     await trx.deleteFrom('reise.foto').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.beitrag').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.gast').where('tagebuch_id', '=', id).execute();
@@ -188,6 +190,7 @@ export async function aendereReiseBeitrag(
       .execute();
     const weg = bisher.filter((foto) => !input.fotos.includes(foto.id));
     if (weg.length > 0) {
+      await loescheResonanz(trx, { fotos: weg.map((foto) => foto.id) });
       await trx
         .deleteFrom('reise.foto')
         .where(
@@ -223,6 +226,7 @@ export async function loescheReiseBeitrag(
       .where('beitrag_id', '=', beitragId)
       .execute();
     await trx.deleteFrom('reise.gesehen').where('beitrag_id', '=', beitragId).execute();
+    await loescheResonanz(trx, { beitraege: [beitragId] });
     await trx.deleteFrom('reise.foto').where('beitrag_id', '=', beitragId).execute();
     await trx.deleteFrom('reise.beitrag').where('id', '=', beitragId).execute();
     return fotos.map((foto) => foto.datei);

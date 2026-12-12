@@ -2,6 +2,9 @@
   import { onDestroy } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import FotoAnsicht from './FotoAnsicht.svelte';
+  import ReaktionsLeiste from './ReaktionsLeiste.svelte';
+  import KommentarBereich from './KommentarBereich.svelte';
+  import type { ResonanzAktionen } from '../../lib/reisetagebuchResonanz';
   import { sendApi } from '../../lib/api';
   import { formatDateTime } from '../../lib/format';
   import { gesehenText, gruppiereNachTag, tagText } from '../../lib/reisetagebuch';
@@ -22,18 +25,25 @@
     meldeGesehen?: (beitraege: number[]) => Promise<unknown>;
     /** The large view offers the originals; not for guests. */
     originale?: boolean;
+    /** Reacting and commenting; without it the timeline only shows. */
+    resonanz?: ResonanzAktionen;
   }
   let {
     tagebuch,
     onedit,
     originale = true,
+    resonanz,
     fotoUrl = (fotoId, groesse) => reiseFotoUrl(tagebuch.id, fotoId, groesse),
     meldeGesehen = (beitraege) =>
       sendApi('POST', `/intern/reisetagebuch/${tagebuch.id}/gesehen`, { beitraege }),
   }: Props = $props();
 
   const tage = $derived(gruppiereNachTag(tagebuch.beitraege));
-  let ansicht = $state<{ beitrag: ReiseBeitrag; index: number } | null>(null);
+  let ansicht = $state<{ beitragId: number; index: number } | null>(null);
+  // The post is read anew from the diary, so reactions show at once
+  const ansichtBeitrag = $derived(
+    ansicht ? tagebuch.beitraege.find((b) => b.id === ansicht?.beitragId) : undefined
+  );
   let offenGesehen = $state<number | null>(null);
 
   // Posts on the screen are reported once, together, after a short pause
@@ -158,7 +168,7 @@
                         type="button"
                         class="block w-full overflow-hidden rounded focus-visible:outline-2 focus-visible:outline-offset-2"
                         aria-label={`Foto ${index + 1} von ${beitrag.fotos.length} groß zeigen`}
-                        onclick={() => (ansicht = { beitrag, index })}
+                        onclick={() => (ansicht = { beitragId: beitrag.id, index })}
                       >
                         <img
                           src={fotoUrl(foto.id, beitrag.fotos.length === 1 ? 'gross' : 'klein')}
@@ -174,6 +184,20 @@
                     </li>
                   {/each}
                 </ul>
+              {/if}
+              {#if resonanz}
+                <ReaktionsLeiste
+                  reaktionen={beitrag.reaktionen.filter((r) => r.fotoId === null)}
+                  onreagiere={(emoji) =>
+                    resonanz.reagiere({ beitragId: beitrag.id, fotoId: null, emoji })}
+                />
+                <KommentarBereich
+                  id={`beitrag-${beitrag.id}`}
+                  kommentare={beitrag.kommentare.filter((k) => k.fotoId === null)}
+                  onsenden={(text) =>
+                    resonanz.kommentiere({ beitragId: beitrag.id, fotoId: null, text })}
+                  onloeschen={(id) => resonanz.loescheKommentar(id)}
+                />
               {/if}
               {#if beitrag.gesehen || darfBeitragAendern(tagebuch.rolle, beitrag, tagebuch.login)}
                 <footer
@@ -223,13 +247,15 @@
   {/each}
 </ol>
 
-{#if ansicht}
+{#if ansicht && ansichtBeitrag}
   <FotoAnsicht
     {fotoUrl}
     {originale}
-    fotos={ansicht.beitrag.fotos}
-    index={ansicht.index}
-    titel={ansicht.beitrag.titel || tagText(ansicht.beitrag.datum)}
+    {resonanz}
+    beitrag={ansichtBeitrag}
+    fotos={ansichtBeitrag.fotos}
+    index={Math.min(ansicht.index, ansichtBeitrag.fotos.length - 1)}
+    titel={ansichtBeitrag.titel || tagText(ansichtBeitrag.datum)}
     onclose={() => (ansicht = null)}
   />
 {/if}

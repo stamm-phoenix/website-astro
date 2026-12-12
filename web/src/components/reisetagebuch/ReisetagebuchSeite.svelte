@@ -15,6 +15,7 @@
   import { reiseTagebuch, reiseTagebuecher } from '../../lib/reisetagebuchStore.svelte';
   import { kartenPunkte, umfangText, zeitraumText } from '../../lib/reisetagebuch';
   import { errorMessage, sendApi } from '../../lib/api';
+  import { staffResonanz } from '../../lib/reisetagebuchResonanz';
   import { confirmAction } from '../../lib/confirm';
   import {
     REISE_ROLLE_NAMEN,
@@ -207,7 +208,11 @@
                 : 'Noch keine Beiträge.'}
             </p>
           {:else}
-            <ReiseZeitstrahl {tagebuch} onedit={(b) => (beitrag = b)} />
+            <ReiseZeitstrahl
+              {tagebuch}
+              onedit={(b) => (beitrag = b)}
+              resonanz={staffResonanz(tagebuch.id, (neu) => reiseTagebuch.set(neu))}
+            />
           {/if}
         </section>
       </div>

@@ -232,3 +232,4 @@ export function mockApiMiddleware(): Connect.NextHandleFunction {
 import './mockVerleih';
 import './mockReisetagebuch';
 import './mockReisetagebuchGaeste';
+import './mockReisetagebuchResonanz';

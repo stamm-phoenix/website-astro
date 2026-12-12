@@ -3,6 +3,7 @@
   import ReiseKarte from './ReiseKarte.svelte';
   import ReiseZeitstrahl from './ReiseZeitstrahl.svelte';
   import { errorMessage, postApi, sendApi } from '../../lib/api';
+  import { gastResonanz } from '../../lib/reisetagebuchResonanz';
   import { kartenPunkte, umfangText, zeitraumText } from '../../lib/reisetagebuch';
   import { reiseGastFotoUrl, type ReiseGastAnsicht } from '../../../../api/lib/reisetagebuch-model';
 
@@ -105,6 +106,7 @@
         <ReiseZeitstrahl
           {tagebuch}
           originale={false}
+          resonanz={gastResonanz(token, (neu) => (ansicht = neu))}
           fotoUrl={(fotoId, groesse) => reiseGastFotoUrl(fotoId, groesse, bild)}
           meldeGesehen={(beitraege) =>
             sendApi('POST', '/reisetagebuch/gesehen', { token, beitraege })}

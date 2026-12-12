@@ -140,3 +140,45 @@ export async function seedPreviewReisetagebuchGaeste(): Promise<void> {
     ])
     .execute();
 }
+
+/** Invented reactions and a comment on the first post of the invented diary. */
+export async function seedPreviewReisetagebuchResonanz(): Promise<void> {
+  const db = getDb();
+  if (await db.selectFrom('reise.reaktion').select('id').top(1).executeTakeFirst()) return;
+  const beitrag = await db
+    .selectFrom('reise.beitrag')
+    .select('id')
+    .orderBy('id')
+    .top(1)
+    .executeTakeFirst();
+  if (!beitrag) return;
+  await db
+    .insertInto('reise.reaktion')
+    .values([
+      {
+        beitrag_id: beitrag.id,
+        foto_id: null,
+        wer: AUTORIN.login,
+        name: AUTORIN.name,
+        emoji: '❤️',
+      },
+      {
+        beitrag_id: beitrag.id,
+        foto_id: null,
+        wer: AUTORIN.login,
+        name: AUTORIN.name,
+        emoji: '🔥',
+      },
+    ])
+    .execute();
+  await db
+    .insertInto('reise.kommentar')
+    .values({
+      beitrag_id: beitrag.id,
+      foto_id: null,
+      wer: AUTORIN.login,
+      name: AUTORIN.name,
+      text: 'Was für eine Fahrt! (Test)',
+    })
+    .execute();
+}

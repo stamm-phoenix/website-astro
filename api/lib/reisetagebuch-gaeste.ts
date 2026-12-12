@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { getDb, inTransaction, lockResource, RecordNotFoundError, type Db } from './db';
 import { ReiseRegelError } from './reisetagebuch-personen';
+import { loescheResonanzVon } from './reisetagebuch-reaktionen';
 import {
   reisePersoenlicherLink,
   type ReiseGast,
@@ -255,7 +256,8 @@ export async function entferneReiseGast(tagebuchId: number, gastId: number): Pro
       .where('tagebuch_id', '=', tagebuchId)
       .executeTakeFirst();
     if (Number(result.numDeletedRows) === 0) throw new RecordNotFoundError();
-    // What the guest has seen goes with the guest
+    // What the guest has seen, written and reacted goes with the guest
+    await loescheResonanzVon(trx, tagebuchId, reiseGastLogin(gastId));
     await trx
       .deleteFrom('reise.gesehen')
       .where('login', '=', reiseGastLogin(gastId))

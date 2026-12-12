@@ -87,6 +87,44 @@ export interface ReiseGesehen {
   am: string;
 }
 
+/** The emojis to react with, in the order they are offered. */
+export const REISE_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🔥'] as const;
+
+/** One emoji on a post (`fotoId` null) or on one of its photos. */
+export interface ReiseReaktion {
+  fotoId: number | null;
+  emoji: string;
+  anzahl: number;
+  /** The person asking reacted with it. */
+  ich: boolean;
+  namen: string[];
+}
+
+export interface ReiseKommentar {
+  id: number;
+  fotoId: number | null;
+  name: string;
+  text: string;
+  /** ISO time. */
+  am: string;
+  /** Written by the person asking, or the person may delete it as owner. */
+  darfLoeschen: boolean;
+}
+
+export const REISE_KOMMENTAR_MAX = 2000;
+
+export interface ReiseReaktionInput {
+  beitragId: number;
+  fotoId: number | null;
+  emoji: string;
+}
+
+export interface ReiseKommentarInput {
+  beitragId: number;
+  fotoId: number | null;
+  text: string;
+}
+
 export interface ReiseBeitrag {
   id: number;
   etag: string;
@@ -101,6 +139,10 @@ export interface ReiseBeitrag {
   fotos: ReiseFoto[];
   /** Who has seen the post, without its author; only for roles that write. */
   gesehen?: ReiseGesehen[];
+  /** Reactions on the post and its photos. */
+  reaktionen: ReiseReaktion[];
+  /** Comments on the post and its photos, oldest first. */
+  kommentare: ReiseKommentar[];
 }
 
 /** A request of a guest without account, or a guest who has access. */
