@@ -32,3 +32,8 @@ env.json
 
 # Azure Functions
 /api/local.settings.json
+
+/app/build/
+/app/.svelte-kit/
+/app/test-results/
+/web/dev/mock-data/mock.mjs

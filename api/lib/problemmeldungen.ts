@@ -4,7 +4,7 @@ import { CONFIG } from './config';
 import { getDb, inTransaction, lockResource, parseId, toVersion, requireRowversion } from './db';
 import type { Db } from './db';
 import type { ProblemMeldungTable } from './db-schema-problem';
-import { PREVIEW_DATABASE } from './deployment';
+import { PREVIEW_DATABASE } from './runtime-deployment';
 import type {
   ProblemLabel,
   ProblemReport,

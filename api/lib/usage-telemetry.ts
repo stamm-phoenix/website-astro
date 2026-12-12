@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { PREVIEW_DATABASE } from './deployment';
+import { PREVIEW_DATABASE } from './runtime-deployment';
 import { EnvironmentVariable, findEnvironment } from './environment';
 import type { ClientPrincipal } from './staff-principal-model';
 

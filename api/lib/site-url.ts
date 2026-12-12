@@ -10,6 +10,8 @@ export { PRODUCTION_SITE_URL } from './public-site';
  * foreign domain into a mail that carries a private token.
  */
 const ALLOWED_HOSTS = [
+  /^neu\.stamm-phoenix\.de$/,
+  /^stamm-phoenix-web(?:---pr-[1-9]\d{0,5})?\.proudfield-37525178\.germanywestcentral\.azurecontainerapps\.io$/,
   /^(www\.)?stamm-phoenix\.de$/,
   /^zealous-water-04f606303(-[a-z0-9-]+)?(\.[a-z0-9-]+)*\.azurestaticapps\.net$/,
 ];

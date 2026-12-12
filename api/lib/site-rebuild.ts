@@ -8,6 +8,8 @@ import type { InvocationContext } from '@azure/functions';
  * of that workflow picks the change up instead.
  */
 
+import { PREVIEW_DATABASE } from './runtime-deployment';
+
 const DISPATCH_URL = 'https://api.github.com/repos/stamm-phoenix/website-astro/dispatches';
 const TIMEOUT_MS = 5_000;
 
@@ -30,7 +32,7 @@ export const PUBLIC_CONTENT_AREAS: ReadonlySet<string> = new Set([
 
 /** Asks GitHub for a content build; never fails the change that triggered it. */
 export async function requestSiteRebuild(area: string, context: InvocationContext): Promise<void> {
-  if (!PUBLIC_CONTENT_AREAS.has(area)) return;
+  if (PREVIEW_DATABASE || !PUBLIC_CONTENT_AREAS.has(area)) return;
   const token = process.env.GITHUB_REBUILD_TOKEN;
   if (!token) {
     context.log(`[rebuild] GITHUB_REBUILD_TOKEN is not set; ${area} appears with the next build`);

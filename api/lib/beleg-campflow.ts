@@ -18,7 +18,7 @@ import {
   getSqlErrorNumber,
   requireRowversion,
 } from './db';
-import { PREVIEW_DATABASE } from './deployment';
+import { PREVIEW_DATABASE } from './runtime-deployment';
 import { EnvironmentVariable, getEnvironment } from './environment';
 import type { Kostenstelle } from './playwright-api';
 import {
