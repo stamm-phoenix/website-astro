@@ -11,7 +11,14 @@ import {
 } from '../src/lib/reiseExport';
 import type { ReiseBeitrag, ReiseTagebuch } from '../../api/lib/reisetagebuch-model';
 
-const foto = (id: number) => ({ id, breite: 4, hoehe: 3, aufgenommenAm: null, lat: null, lon: null });
+const foto = (id: number) => ({
+  id,
+  breite: 4,
+  hoehe: 3,
+  aufgenommenAm: null,
+  lat: null,
+  lon: null,
+});
 
 function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag>): ReiseBeitrag {
   return {
@@ -38,7 +45,11 @@ const tagebuch = {
   beschreibung: '',
   beitraege: [
     beitrag(1, '2026-07-24', { titel: 'Angekommen in Karlstad!', fotos: [foto(10), foto(11)] }),
-    beitrag(2, '2026-07-26', { ort: 'Klarälven', text: 'Kanus, "nass" und Regen; schön', fotos: [foto(12)] }),
+    beitrag(2, '2026-07-26', {
+      ort: 'Klarälven',
+      text: 'Kanus, "nass" und Regen; schön',
+      fotos: [foto(12)],
+    }),
   ],
 } as unknown as ReiseTagebuch;
 
@@ -52,15 +63,22 @@ test('files are named in the order of the timeline with day and title', () => {
   assert.equal(dateiTeil('  Angekommen in Karlstad!  '), 'Angekommen-in-Karlstad');
   assert.deepEqual(
     [...exportNamen(tagebuch, dateien).values()],
-    ['001_2026-07-24_Angekommen-in-Karlstad.jpg', '002_2026-07-24_Angekommen-in-Karlstad.png', '003_2026-07-26_Klarälven.jpg']
+    [
+      '001_2026-07-24_Angekommen-in-Karlstad.jpg',
+      '002_2026-07-24_Angekommen-in-Karlstad.png',
+      '003_2026-07-26_Klarälven.jpg',
+    ]
   );
   assert.equal(exportDateiname(tagebuch.titel), 'Reisetagebuch Sommerlager Schweden Norwegen.zip');
 });
 
 test('the tables quote what needs it; Canva gets one line per file', () => {
   assert.equal(csvZeile(['a', 'b;c', 'd"e', null, 3], ';'), 'a;"b;c";"d""e";;3');
+  assert.equal(csvZeile(['=1+1', '@a', '-x', -3.5], ','), "'=1+1,'@a,'-x,-3.5");
   const namen = exportNamen(tagebuch, dateien);
-  const beitraege = beitraegeCsv(tagebuch, namen).replace(String.fromCharCode(0xfeff), '').split('\r\n');
+  const beitraege = beitraegeCsv(tagebuch, namen)
+    .replace(String.fromCharCode(0xfeff), '')
+    .split('\r\n');
   assert.equal(beitraege[0], 'Datum;Tag;Titel;Text;Ort;Breite;Länge;Von;Dateien');
   assert.equal(
     beitraege[2],
@@ -68,7 +86,10 @@ test('the tables quote what needs it; Canva gets one line per file', () => {
   );
   const canva = canvaCsv(tagebuch, namen).replace(String.fromCharCode(0xfeff), '').split('\r\n');
   assert.equal(canva.length, 5);
-  assert.equal(canva[1], '001_2026-07-24_Angekommen-in-Karlstad.jpg,2026-07-24,Tag 1,Angekommen in Karlstad!,,');
+  assert.equal(
+    canva[1],
+    '001_2026-07-24_Angekommen-in-Karlstad.jpg,2026-07-24,Tag 1,Angekommen in Karlstad!,,'
+  );
   // Files left out of the archive (e.g. videos) are left out of the table too
   assert.equal(canvaCsv(tagebuch, new Map([[10, 'a.jpg']])).split('\r\n').length, 3);
 });

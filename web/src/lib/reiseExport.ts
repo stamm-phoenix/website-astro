@@ -1,8 +1,5 @@
 import { gruppiereNachTag } from './reisetagebuch';
-import type {
-  ReiseExportDatei,
-  ReiseTagebuch,
-} from '../../../api/lib/reisetagebuch-model';
+import type { ReiseExportDatei, ReiseTagebuch } from '../../../api/lib/reisetagebuch-model';
 
 /**
  * The export of a diary as ZIP (docs/reisetagebuch.md, „Export“) without the browser parts:
@@ -39,12 +36,18 @@ export function exportNamen(
   return namen;
 }
 
-/** One line of a CSV; fields with the separator, quotes or line breaks are quoted. */
+/**
+ * One line of a CSV; fields with the separator, quotes or line breaks are quoted. Text that a
+ * spreadsheet would run as a formula (`=`, `+`, `-`, `@`) gets a leading `'`; numbers stay.
+ */
 export function csvZeile(felder: (string | number | null)[], trenner: string): string {
   return felder
     .map((feld) => {
-      const text = feld === null ? '' : String(feld);
-      return /["\n\r]/.test(text) || text.includes(trenner) ? `"${text.replace(/"/g, '""')}"` : text;
+      const roh = feld === null ? '' : String(feld);
+      const text = typeof feld === 'string' && /^[=+\-@\t\r]/.test(roh) ? `'${roh}` : roh;
+      return /["\n\r]/.test(text) || text.includes(trenner)
+        ? `"${text.replace(/"/g, '""')}"`
+        : text;
     })
     .join(trenner);
 }
@@ -76,7 +79,10 @@ export function beitraegeCsv(tagebuch: ReiseTagebuch, namen: Map<number, string>
         b.lat,
         b.lon,
         b.autorName,
-        b.fotos.map((f) => namen.get(f.id) ?? '').filter(Boolean).join(', '),
+        b.fotos
+          .map((f) => namen.get(f.id) ?? '')
+          .filter(Boolean)
+          .join(', '),
       ]),
     ],
     ';'
@@ -91,14 +97,16 @@ export function canvaCsv(tagebuch: ReiseTagebuch, namen: Map<number, string>): s
       ['Datei', 'Datum', 'Tag', 'Titel', 'Ort', 'Text'],
       ...tagebuch.beitraege.flatMap((b) =>
         // Only the files that are in the archive
-        b.fotos.filter((f) => namen.has(f.id)).map((f) => [
-          namen.get(f.id) ?? '',
-          b.datum,
-          `Tag ${tage.get(b.datum) ?? ''}`,
-          b.titel,
-          b.ort,
-          b.text,
-        ])
+        b.fotos
+          .filter((f) => namen.has(f.id))
+          .map((f) => [
+            namen.get(f.id) ?? '',
+            b.datum,
+            `Tag ${tage.get(b.datum) ?? ''}`,
+            b.titel,
+            b.ort,
+            b.text,
+          ])
       ),
     ],
     ','
@@ -137,6 +145,9 @@ export function rohdaten(tagebuch: ReiseTagebuch, namen: Map<number, string>): s
 
 /** „Reisetagebuch Sommerlager Schweden.zip“ */
 export function exportDateiname(titel: string): string {
-  const name = titel.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = titel
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   return `Reisetagebuch ${name || 'Export'}.zip`;
 }
