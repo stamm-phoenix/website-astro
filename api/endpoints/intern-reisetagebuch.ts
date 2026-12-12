@@ -5,6 +5,7 @@ import { NOT_FOUND, ok, readEtag, readIfMatch, requireEtag } from '../lib/pflege
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { getTaskDirectoryUsers } from '../lib/task-directory';
 import { darfVerwalten } from '../lib/reisetagebuch-model';
+import { ValidationError } from '../lib/validation/errors';
 import { leseReiseTagebuch, listeReiseTagebuecher } from '../lib/reisetagebuch-lesen';
 import {
   aendereReiseTagebuch,
@@ -73,20 +74,30 @@ export const ReisePersonen = staffHandler(AREA, async (request, context, princip
   const z = await zugang(request, principal);
   if (!istZugang(z)) return z;
   if (!darfVerwalten(z.rolle)) return REISE_FORBIDDEN;
+  let konten;
+  try {
+    konten = await getTaskDirectoryUsers();
+  } catch (error: unknown) {
+    // An empty list would look like nobody matches the search
+    context.warn('Reisetagebuch: Verzeichnis der Leitenden nicht erreichbar', error);
+    return errorResponse(
+      503,
+      'UNAVAILABLE',
+      'Die Liste der Leitenden ist gerade nicht erreichbar. Schließe das Fenster und versuche es in ein paar Minuten noch einmal.'
+    );
+  }
   if (request.method === 'GET') {
-    let konten;
-    try {
-      konten = await getTaskDirectoryUsers();
-    } catch (error: unknown) {
-      // An empty list would look like nobody matches the search
-      context.warn('Reisetagebuch: Verzeichnis der Leitenden nicht erreichbar', error);
-      return errorResponse(
-        503,
-        'UNAVAILABLE',
-        'Die Liste der Leitenden ist gerade nicht erreichbar. Schließe das Fenster und versuche es in ein paar Minuten noch einmal.'
-      );
-    }
     return ok({ konten: konten.map(({ login, name }) => ({ login: login.toLowerCase(), name })) });
+  }
+  const input = validateReisePerson(await readJsonBody(request));
+  // Only accounts of the Leitende, with the name of the directory
+  const konto = konten.find((k) => k.login.toLowerCase() === input.login);
+  if (!konto) throw new ValidationError({ login: 'Bitte wähle eine Person aus der Liste.' });
+  return mitRegeln(async () => {
+    await fuegeReisePersonHinzu(z.tagebuchId, { ...input, name: konto.name }, z.login);
+    return ok(await leseReiseTagebuch(z.tagebuchId, z.login), 201);
+  });
+});
   }
   const input = validateReisePerson(await readJsonBody(request));
   return mitRegeln(async () => {

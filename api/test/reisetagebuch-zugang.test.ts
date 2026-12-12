@@ -45,6 +45,8 @@ dbTest('owners invite people; co-authors write, visitors only read', async (t) =
   assert.equal((await einladen(id, CARLA, 'besucher')).status, 201);
   // Nobody but an owner invites
   assert.equal((await einladen(id, 'dora@example.test', 'besucher', BEN)).status, 403);
+  // Only accounts of the directory of the Leitende
+  assert.equal((await einladen(id, 'dora@example.test', 'besucher')).status, 400);
   // Twice is refused with a message
   const doppelt = await einladen(id, BEN, 'besucher');
   assert.equal(doppelt.status, 409);
