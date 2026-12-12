@@ -64,6 +64,11 @@
   }
 
   function ontouchstart(event: TouchEvent): void {
+    // Seeking in a video moves the finger sideways too; that is no swipe
+    if (event.target instanceof HTMLVideoElement) {
+      start = null;
+      return;
+    }
     const touch = event.touches[0];
     start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
   }
@@ -89,7 +94,8 @@
     <div class="flex h-full flex-col">
       <div class="flex items-center justify-between gap-2 p-2">
         <p class="px-2 text-sm" aria-live="polite">
-          Foto {aktuell + 1} von {fotos.length}
+          {foto.video ? 'Video' : 'Foto'}
+          {aktuell + 1} von {fotos.length}
         </p>
         <div class="flex items-center gap-1">
           {#if originale}
@@ -119,13 +125,28 @@
         {ontouchend}
       >
         {#key foto.id}
-          <img
-            src={fotoUrl(foto.id, 'gross')}
-            alt={`Foto ${aktuell + 1} von ${fotos.length}`}
-            width={foto.breite}
-            height={foto.hoehe}
-            class="max-h-full max-w-full object-contain"
-          />
+          {#if foto.video}
+            <!-- svelte-ignore a11y_media_has_caption -->
+            <video
+              src={fotoUrl(foto.id, 'video')}
+              poster={fotoUrl(foto.id, 'gross')}
+              controls
+              playsinline
+              preload="metadata"
+              width={foto.breite}
+              height={foto.hoehe}
+              class="max-h-full max-w-full"
+              aria-label={`Video ${aktuell + 1} von ${fotos.length}`}
+            ></video>
+          {:else}
+            <img
+              src={fotoUrl(foto.id, 'gross')}
+              alt={`Foto ${aktuell + 1} von ${fotos.length}`}
+              width={foto.breite}
+              height={foto.hoehe}
+              class="max-h-full max-w-full object-contain"
+            />
+          {/if}
         {/key}
         {#if fotos.length > 1}
           <button

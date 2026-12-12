@@ -143,7 +143,13 @@ export const ReiseFotoItem = staffHandler(AREA, async (request, _context, princi
     const geloescht = await loescheUnveroeffentlichtesFoto(z.tagebuchId, fotoId, z.login);
     return geloescht ? NO_CONTENT : NOT_FOUND;
   }
-  return reiseFotoAntwort(z.tagebuchId, fotoId, new URL(request.url).searchParams, z.login);
+  return reiseFotoAntwort(
+    z.tagebuchId,
+    fotoId,
+    new URL(request.url).searchParams,
+    z.login,
+    request.headers.get('range')
+  );
 });
 
 /** POST: the posts the person has seen on the screen. */

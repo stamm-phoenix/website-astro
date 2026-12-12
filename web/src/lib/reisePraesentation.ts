@@ -42,5 +42,10 @@ export function folienDauer(folie: Folie): number {
     const woerter = `${folie.beitrag.titel} ${folie.beitrag.text}`.split(/\s+/).length;
     return Math.min(20, Math.max(6, Math.round(woerter / 3)));
   }
+  // A video plays to its end (at most two minutes) before the next slide
+  if (folie.art === 'foto' && folie.foto.video) {
+    const sekunden = Math.ceil((folie.foto.video.dauerMs ?? 30_000) / 1000);
+    return Math.min(120, Math.max(5, sekunden + 1));
+  }
   return folie.art === 'foto' ? 5 : 4;
 }

@@ -15,10 +15,24 @@ export const REISE_ROLLE_NAMEN: Record<ReiseRolle, string> = {
 };
 
 /** Format of a stored original. */
-export type ReiseFotoTyp = 'jpg' | 'png' | 'webp';
+export type ReiseFotoTyp = 'jpg' | 'png' | 'webp' | ReiseVideoTyp;
+
+/** Formats of videos, stored as uploaded. */
+export type ReiseVideoTyp = 'mp4' | 'mov' | 'webm';
+
+export const REISE_VIDEO_TYPEN: readonly ReiseVideoTyp[] = ['mp4', 'mov', 'webm'];
+
+export function istReiseVideo(typ: ReiseFotoTyp): typ is ReiseVideoTyp {
+  return (REISE_VIDEO_TYPEN as readonly string[]).includes(typ);
+}
+
+/** Largest video, uploaded in parts of `REISE_VIDEO_TEIL_BYTES`. */
+export const REISE_VIDEO_MAX_BYTES = 500 * 1024 * 1024;
+export const REISE_VIDEO_TEIL_BYTES = 4 * 1024 * 1024;
 
 /** Sizes of a photo: the scaled WebP versions and the file as uploaded. */
-export type ReiseFotoGroesse = 'klein' | 'gross' | 'original';
+/** `video` is the video itself, played in parts; `klein` and `gross` are its still image. */
+export type ReiseFotoGroesse = 'klein' | 'gross' | 'original' | 'video';
 
 /** Largest photo the API accepts, below the body limit of the server (40 MiB). */
 export const REISE_FOTO_MAX_BYTES = 30 * 1024 * 1024;
@@ -79,6 +93,8 @@ export interface ReiseFoto {
   aufgenommenAm: string | null;
   lat: number | null;
   lon: number | null;
+  /** Set for a video: its length; `klein` and `gross` are then its still image. */
+  video?: { dauerMs: number | null };
 }
 
 export interface ReiseGesehen {

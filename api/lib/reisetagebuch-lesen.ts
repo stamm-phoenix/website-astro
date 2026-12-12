@@ -3,6 +3,7 @@ import { getDb, toVersion, type Db } from './db';
 import { ladeReiseResonanz } from './reisetagebuch-reaktionen';
 import { listeReiseGaeste, reiseGastLogin, type ReiseGastSicht } from './reisetagebuch-gaeste';
 import {
+  istReiseVideo,
   REISE_ROLLEN,
   darfVerwalten,
   reiseGastLink,
@@ -159,7 +160,17 @@ async function ladeTagebuch(
       .execute(),
     db
       .selectFrom('reise.foto')
-      .select(['id', 'beitrag_id', 'breite', 'hoehe', 'aufgenommen_am', 'lat', 'lon'])
+      .select([
+        'id',
+        'beitrag_id',
+        'breite',
+        'hoehe',
+        'aufgenommen_am',
+        'lat',
+        'lon',
+        'original_typ',
+        'dauer_ms',
+      ])
       .where('tagebuch_id', '=', tagebuchId)
       .where('beitrag_id', 'is not', null)
       .orderBy('position')
@@ -189,6 +200,7 @@ async function ladeTagebuch(
       aufgenommenAm: sicht === 'gast' ? null : foto.aufgenommen_am,
       lat: sicht === 'gast' ? null : zahl(foto.lat),
       lon: sicht === 'gast' ? null : zahl(foto.lon),
+      ...(istReiseVideo(foto.original_typ) ? { video: { dauerMs: foto.dauer_ms } } : {}),
     });
     fotosJeBeitrag.set(foto.beitrag_id ?? 0, liste);
   }

@@ -80,6 +80,11 @@
   }
 
   function ontouchstart(event: TouchEvent): void {
+    // Seeking in a video moves the finger sideways too; that is no swipe
+    if (event.target instanceof HTMLVideoElement) {
+      start = null;
+      return;
+    }
     const touch = event.touches[0];
     start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
   }
@@ -172,13 +177,29 @@
       {:else if folie.art === 'foto'}
         <figure class="flex h-full w-full flex-col items-center justify-center gap-2">
           {#key folie.foto.id}
-            <img
-              src={reiseFotoUrl(tagebuch.id, folie.foto.id, 'gross')}
-              alt={folie.beitrag.titel || `Foto ${folie.nummer}`}
-              width={folie.foto.breite}
-              height={folie.foto.hoehe}
-              class="min-h-0 max-w-full flex-1 object-contain"
-            />
+            {#if folie.foto.video}
+              <!-- svelte-ignore a11y_media_has_caption -->
+              <video
+                src={reiseFotoUrl(tagebuch.id, folie.foto.id, 'video')}
+                poster={reiseFotoUrl(tagebuch.id, folie.foto.id, 'gross')}
+                controls
+                playsinline
+                autoplay={automatisch}
+                preload="metadata"
+                width={folie.foto.breite}
+                height={folie.foto.hoehe}
+                class="min-h-0 max-w-full flex-1"
+                aria-label={folie.beitrag.titel || `Video ${folie.nummer}`}
+              ></video>
+            {:else}
+              <img
+                src={reiseFotoUrl(tagebuch.id, folie.foto.id, 'gross')}
+                alt={folie.beitrag.titel || `Foto ${folie.nummer}`}
+                width={folie.foto.breite}
+                height={folie.foto.hoehe}
+                class="min-h-0 max-w-full flex-1 object-contain"
+              />
+            {/if}
           {/key}
           <figcaption class="text-center text-base text-white/80 md:text-xl">
             {[folie.beitrag.titel, folie.beitrag.ort, tagText(folie.beitrag.datum)]

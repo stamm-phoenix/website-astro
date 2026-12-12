@@ -210,8 +210,15 @@ export async function ReiseGastFotoEndpoint(request: HttpRequest): Promise<HttpR
   const tagebuchId = await bildZugang(request);
   if (fotoId === undefined || tagebuchId === undefined) return mitNoStore(LINK_UNGUELTIG);
   const query = new URL(request.url).searchParams;
-  const groesse = query.get('groesse') === 'klein' ? 'klein' : 'gross';
-  return reiseFotoAntwort(tagebuchId, fotoId, new URLSearchParams({ groesse }));
+  const gewuenscht = query.get('groesse');
+  const groesse = gewuenscht === 'klein' || gewuenscht === 'video' ? gewuenscht : 'gross';
+  return reiseFotoAntwort(
+    tagebuchId,
+    fotoId,
+    new URLSearchParams({ groesse }),
+    undefined,
+    request.headers.get('range')
+  );
 }
 
 /** GET `?g=`: a map tile anywhere in the world for the map of a guest. */
