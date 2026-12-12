@@ -1,0 +1,55 @@
+// Run inside the final image, without Azure credentials or a database.
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+
+process.env.SESSION_SECRET = randomBytes(32).toString('hex');
+const { handler } = await import('../build/handler.js');
+const server = createServer(handler).listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = `http://127.0.0.1:${server.address().port}`;
+async function check(path, status, headers = {}) {
+  const response = await fetch(origin + path, {
+    redirect: 'manual',
+    headers,
+    signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(response.status, status, path);
+  return response;
+}
+try {
+  assert.equal(await (await check('/healthz', 200)).text(), 'ok');
+  for (const [path, file, status] of [
+    ['/', 'index.html', 200],
+    ['/nonexistent-aca-smoke', '404.html', 404],
+    ['/leitendenbereich.webmanifest', 'leitendenbereich.webmanifest', 200],
+  ]) {
+    const response = await check(path, status);
+    assert.equal(await response.text(), await readFile(`../web/dist/${file}`, 'utf8'), file);
+  }
+  assert.match((await check('/login', 302)).headers.get('location'), /^\/.auth\/login\/aad/);
+  assert.deepEqual(await (await check('/.auth/me', 200)).json(), { clientPrincipal: null });
+  for (const path of [
+    '/leitendenbereich',
+    '/leitendenbereich/abrechnung/123',
+    '/%6ceitendenbereich/index.html',
+  ]) {
+    const response = await check(path, 302);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.match(response.headers.get('location'), /^\/\.auth\/login\/aad/);
+  }
+  await check('/api/intern/test', 401, {
+    'x-ms-client-principal': Buffer.from(JSON.stringify({ userRoles: ['team_leitende'] })).toString(
+      'base64'
+    ),
+  });
+  await check('/api/GetRoles', 404);
+  await check('/api/protokoll-cutover-status', 200);
+  await check('/staticwebapp.config.json', 404);
+  console.log('Container HTTP checks passed');
+} finally {
+  server.close();
+  server.closeAllConnections();
+}

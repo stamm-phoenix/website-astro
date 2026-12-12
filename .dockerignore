@@ -1,0 +1,17 @@
+*
+!api/
+!web/
+!app/
+**/node_modules
+**/dist
+**/build
+**/.astro
+**/.svelte-kit
+**/.env*
+**/local.settings.json
+**/*.pem
+**/*.pfx
+**/test-results
+**/playwright-report
+**/.auth
+!web/dist/**

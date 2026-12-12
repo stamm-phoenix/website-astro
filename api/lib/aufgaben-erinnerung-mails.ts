@@ -1,5 +1,5 @@
 import { CONFIG } from './config';
-import { PREVIEW_DATABASE } from './deployment';
+import { PREVIEW_DATABASE } from './runtime-deployment';
 import { sendLeitendenMail } from './leitenden-mail';
 import { escapeHtml } from './mail';
 import type { Task, TaskProject } from './aufgaben-model';

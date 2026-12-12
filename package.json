@@ -2,12 +2,15 @@
   "name": "stamm-phoenix-workspace",
   "private": true,
   "scripts": {
-    "install:all": "bun install --cwd web --frozen-lockfile && bun install --cwd api --frozen-lockfile",
+    "install:all": "bun install --cwd web --frozen-lockfile && bun install --cwd api --frozen-lockfile && bun install --cwd app --frozen-lockfile",
     "check": "bun run --cwd web check && bun run --cwd api lint && bun run --cwd api test",
     "build": "bun run --cwd web build && bun run --cwd api build",
     "dev": "bun run --cwd web dev",
     "dev:mock": "bun run --cwd web dev:mock",
     "dev:full": "bun run --cwd api build && node scripts/dev-full.mjs",
-    "test:e2e": "bun run --cwd web test:e2e"
+    "test:e2e": "bun run --cwd web test:e2e",
+    "start:mock": "bun run --cwd app start:mock",
+    "dev:container": "bun run --cwd web build && bun run --cwd app dev:mock",
+    "build:container": "bun run --cwd web build && bun run --cwd app build"
   }
 }

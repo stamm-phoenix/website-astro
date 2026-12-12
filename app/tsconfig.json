@@ -1,0 +1,15 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "types": ["node", "bun", "$app/types"],
+    // Same targets as the subpath imports in package.json; TypeScript only adds file
+    // extensions for paths
+    "paths": {
+      "astro:transitions/client": ["./src/lib/astroTransitions.ts"],
+      "#lib/*": ["./src/lib/*"]
+    }
+  },
+  "include": ["../web/src/svelteElements.d.ts", "src", "test", "vite", "scripts/*.ts", "*"],
+  "exclude": ["src/service-worker"]
+}

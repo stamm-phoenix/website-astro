@@ -1,5 +1,5 @@
 import { CONFIG } from './config';
-import { PREVIEW_DATABASE } from './deployment';
+import { PREVIEW_DATABASE } from './runtime-deployment';
 import { EnvironmentVariable, findEnvironment } from './environment';
 import { containsIssueMarker } from './problemmeldung-model';
 

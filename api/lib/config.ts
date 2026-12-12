@@ -8,7 +8,7 @@ import { PRODUCTION_SITE_URL } from './public-site';
  * The one exception is the database, blob container and Playwright API of PR previews, written
  * into `deployment.ts` at deploy time.
  */
-import { PREVIEW_CONTAINER, PREVIEW_DATABASE, PREVIEW_PLAYWRIGHT_API } from './deployment';
+import { PREVIEW_CONTAINER, PREVIEW_DATABASE, PREVIEW_PLAYWRIGHT_API } from './runtime-deployment';
 import type { ApiConfig } from './config-types';
 
 /** Logical server of the PR preview databases (`CONFIG.database.previewServer`). */

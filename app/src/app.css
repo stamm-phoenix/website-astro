@@ -1,0 +1,4 @@
+/* The design of website-astro (Tailwind tokens, fonts, utility classes) plus the files of this app */
+@import '../../web/src/styles/global.css';
+@source './';
+@source '../../web/src';
