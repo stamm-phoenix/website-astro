@@ -1,4 +1,5 @@
 import { getClient } from './token';
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 import { CONFIG } from './config';
 import type { TaskDirectoryUser } from './task-directory-types';
 
@@ -19,6 +20,7 @@ export async function readTaskDirectory(
   signal: AbortSignal = AbortSignal.timeout(5000),
   groupId: string = CONFIG.taskDirectory.groupId
 ): Promise<TaskDirectoryUser[]> {
+  assertProductionIntegrationReadsAllowed('Entra directory');
   const client = getClient();
   const path = `/groups/${encodeURIComponent(groupId)}/transitiveMembers/microsoft.graph.user`;
   let next = `${path}?$select=id,displayName,givenName,surname,userPrincipalName,accountEnabled,userType&$count=true&$top=999`;

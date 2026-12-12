@@ -1,5 +1,6 @@
 import { getCredential } from './token';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /**
  * Requests to a model deployment on Azure OpenAI with structured outputs (strict JSON schema),
  * shared by the receipt check (`beleg-check.ts`), the date detection of the minutes
@@ -140,6 +141,7 @@ async function performStructuredRequest(
   try {
     const headers = await authHeaders();
     if (signal.aborted) throw TIMED_OUT();
+    assertProductionIntegrationReadsAllowed('Azure OpenAI');
     response = await fetch(`${deployment.endpoint}/openai/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },

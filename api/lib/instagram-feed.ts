@@ -1,6 +1,7 @@
 import type { InvocationContext } from '@azure/functions';
 import { INSTAGRAM_GRAPH_URL, getInstagramToken, replaceInstagramToken } from './instagram-token';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 export type InstagramMediaType = 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM';
 
 export interface InstagramMedia {
@@ -88,6 +89,7 @@ async function loadFeed(context: InvocationContext): Promise<InstagramMedia[]> {
 }
 
 async function fetchMedia(token: string): Promise<InstagramMedia[]> {
+  assertProductionIntegrationReadsAllowed('Instagram');
   const params = new URLSearchParams({
     fields:
       'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,' +

@@ -2,6 +2,7 @@ import { getClient } from './token';
 import { ResponseType } from '@microsoft/microsoft-graph-client';
 import { CONFIG } from './config';
 import { getErrorStatus } from './response-utils';
+import { assertExternalWritesAllowed, assertProductionIntegrationReadsAllowed } from './external-write-policy';
 
 interface GraphCollectionPage {
   value?: unknown;
@@ -58,6 +59,7 @@ export function getDrivePath(driveId: string): string {
  * @param itemId The ID of the drive item.
  */
 export async function deleteSharePointDriveItem(driveId: string, itemId: string): Promise<void> {
+  assertExternalWritesAllowed('SharePoint');
   const client = getClient();
 
   await client.api(`${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}`).delete();
@@ -76,6 +78,7 @@ const driveIdsByName = new Map<string, string>();
  * @returns The drive ID, or undefined if the site has no such library.
  */
 export async function getSharePointDriveIdByName(name: string): Promise<string | undefined> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   const cached = driveIdsByName.get(name);
   if (cached) return cached;
   const client = getClient();
@@ -103,6 +106,7 @@ export async function getSharePointDriveFolderChildrenWithFields(
   driveId: string,
   folderPath: string
 ): Promise<unknown[]> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   const client = getClient();
   const response: unknown = await client
     .api(`${getDrivePath(driveId)}/root:/${encodeDrivePath(folderPath)}:/children`)
@@ -119,6 +123,7 @@ export async function getSharePointDriveItemWithFields(
   driveId: string,
   itemId: string
 ): Promise<unknown | undefined> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   try {
     return await getClient()
       .api(`${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}`)
@@ -139,6 +144,7 @@ export async function getSharePointDriveFileContent(
   itemId: string,
   format?: 'pdf'
 ): Promise<Uint8Array<ArrayBuffer>> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   let request = getClient()
     .api(`${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}/content`)
     .responseType(ResponseType.ARRAYBUFFER);
@@ -155,6 +161,7 @@ export async function getSharePointDriveFileContentByPath(
   driveId: string,
   path: string
 ): Promise<Uint8Array<ArrayBuffer>> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   const content: ArrayBuffer = await getClient()
     .api(`${getDrivePath(driveId)}/root:/${encodeDrivePath(path)}:/content`)
     .responseType(ResponseType.ARRAYBUFFER)
@@ -170,6 +177,7 @@ export async function getSharePointDriveItemPreviewUrl(
   driveId: string,
   itemId: string
 ): Promise<string> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   const response = (await getClient()
     .api(`${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}/preview`)
     .post({})) as { getUrl?: unknown };
@@ -191,6 +199,7 @@ export async function createSharePointDriveFile(
   fileName: string,
   content: Uint8Array
 ): Promise<unknown> {
+  assertExternalWritesAllowed('SharePoint');
   return getClient()
     .api(`${getDrivePath(driveId)}/root:/${encodeDrivePath(`${folderPath}/${fileName}`)}:/content`)
     .query({ '@microsoft.graph.conflictBehavior': 'fail' })
@@ -209,6 +218,7 @@ export async function updateSharePointDriveItemFields(
   fields: Record<string, unknown>,
   etag?: string
 ): Promise<void> {
+  assertExternalWritesAllowed('SharePoint');
   let request = getClient().api(
     `${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}/listItem/fields`
   );
@@ -221,6 +231,7 @@ export async function getSharePointDriveItem(
   driveId: string,
   itemId: string
 ): Promise<unknown | undefined> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   try {
     return await getClient()
       .api(`${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}`)
@@ -234,6 +245,7 @@ export async function getSharePointDriveFolderChildren(
   driveId: string,
   folderPath: string
 ): Promise<unknown[]> {
+  assertProductionIntegrationReadsAllowed('SharePoint');
   const client = getClient();
   const response: unknown = await client
     .api(`${getDrivePath(driveId)}/root:/${encodeDrivePath(folderPath)}:/children`)

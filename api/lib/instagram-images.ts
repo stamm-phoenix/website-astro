@@ -1,5 +1,6 @@
 import { readLimited } from './response-utils';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /**
  * Downscaled copies of Instagram images. The tiles are at most ~360 CSS pixels wide, so 640px
  * covers high-density screens while being a fraction of the original size; the post dialog
@@ -65,6 +66,7 @@ export function getScaledImage(
 }
 
 async function loadScaledImage(url: string, size: ImageSize): Promise<ScaledImage | undefined> {
+  assertProductionIntegrationReadsAllowed('Instagram images');
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) {
     return undefined;

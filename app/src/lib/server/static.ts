@@ -8,6 +8,7 @@ import {
   type SwaConfig,
 } from '../../../../web/scripts/built-site';
 import config from '../../../../web/public/staticwebapp.config.json';
+import { IS_DEV_DEPLOYMENT } from '../../../../api/lib/runtime-deployment';
 
 // Keep one route table while SWA and the container run side by side.
 export const routes = config as SwaConfig;
@@ -15,7 +16,10 @@ export function responseHeaders(path: string): Record<string, string> {
   return { ...routes.globalHeaders, ...matchRoute(routes, path)?.headers };
 }
 
-export function serveAstro(request: Request, root = resolve('../web/dist')): Response {
+export function serveAstro(
+  request: Request,
+  root = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist')
+): Response {
   if (!['GET', 'HEAD'].includes(request.method))
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
   const path = decodeURIComponent(new URL(request.url).pathname);

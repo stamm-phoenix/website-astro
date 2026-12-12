@@ -1,7 +1,9 @@
 import { PRODUCTION_SITE_URL } from './public-site';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /** Read-only capability proof at the fixed production origin; never sends credentials. */
 export async function assertProtokollDeployment(): Promise<void> {
+  assertProductionIntegrationReadsAllowed('GitHub Actions');
   const response = await fetch(
     `${PRODUCTION_SITE_URL}/api/protokoll-cutover-status?probe=${Date.now()}`,
     {

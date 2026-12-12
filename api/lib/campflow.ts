@@ -1,4 +1,5 @@
 import { EnvironmentVariable, findEnvironment } from './environment';
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 
 const CAMPFLOW_BASE_URL = 'https://api.campflow.de';
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -59,6 +60,7 @@ async function request<T>(
   path: string,
   query: Record<string, string> = {}
 ): Promise<CampflowResponse<T>> {
+  assertProductionIntegrationReadsAllowed('CampFlow');
   const url = new URL(path, CAMPFLOW_BASE_URL);
   for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
 

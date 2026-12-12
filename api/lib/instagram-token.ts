@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb, getSqlErrorNumber } from './db';
 import { EnvironmentVariable, getEnvironment } from './environment';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /**
  * Access token for the Instagram API (Instagram Login). Long-lived tokens expire after 60 days
  * and can only be refreshed while still valid, so the current token lives in Azure SQL
@@ -26,6 +27,7 @@ let pending: Promise<string> | undefined;
 
 /** Returns a valid access token, refreshing and storing it when it is older than a week. */
 export function getInstagramToken(context: InvocationContext): Promise<string> {
+  assertProductionIntegrationReadsAllowed('Instagram');
   if (cached && cached.expires > Date.now()) {
     return Promise.resolve(cached.token);
   }

@@ -1,5 +1,6 @@
 import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
 
+import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /** For answers that must never be stored by a browser or proxy (personal data, tokens). */
 export const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -88,6 +89,7 @@ export async function proxyFile(
   const maxBytes = options?.maxBytes ?? PROXY_FILE_MAX_BYTES;
 
   try {
+    assertProductionIntegrationReadsAllowed('External file proxy');
     const response = await fetch(url, {
       method: 'GET',
       headers: headers,
