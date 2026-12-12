@@ -20,6 +20,7 @@ import {
   reiseGastLogin,
   reiseGastZuToken,
   reiseTagebuchZuBild,
+  vergissReiseLinkVersand,
 } from '../lib/reisetagebuch-gaeste';
 import { sendeAnfrageAnBesitzer, sendeGastLink } from '../lib/reisetagebuch-mails';
 import { ReiseRegelError } from '../lib/reisetagebuch-personen';
@@ -141,6 +142,8 @@ export async function ReiseAnfrageEndpoint(
     } catch (error: unknown) {
       context.warn('Reisetagebuch: Link an Gast nicht verschickt', error);
       mailGesendet = false;
+      // Not sent: the next request may try again at once
+      await vergissReiseLinkVersand(gast.id).catch(() => undefined);
     }
   }
   if (anfrage.neu && gast.status === 'angefragt') {

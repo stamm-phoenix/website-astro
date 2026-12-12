@@ -263,3 +263,27 @@ dbTest('an invalid address is answered with a field error and stores nothing', a
   );
   assert.deepEqual((await tagebuch(id)).gaeste, []);
 });
+
+dbTest('after a failed link mail, asking again sends the link at once', async (t) => {
+  setup(t);
+  useAltcha(t);
+  const id = await neuesTagebuch();
+  const link = geheimnis(
+    ((await linkAn(id, { link: 'neu', autoFreigabe: true })).jsonBody as ReiseTagebuch).gastLink
+      ?.link
+  );
+  let versuche = 0;
+  t.mock.method(mail, 'sendMail', async () => {
+    versuche++;
+    if (versuche === 1) throw new Error('Graph down');
+  });
+  assert.deepEqual((await anfrage(link, 'opa@example.test')).jsonBody, {
+    status: 'freigegeben',
+    mailGesendet: false,
+  });
+  assert.deepEqual((await anfrage(link, 'opa@example.test')).jsonBody, {
+    status: 'freigegeben',
+    mailGesendet: true,
+  });
+  assert.equal(versuche, 2);
+});
