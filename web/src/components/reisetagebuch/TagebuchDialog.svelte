@@ -4,6 +4,7 @@
   import FormField from '../pflege/FormField.svelte';
   import { sendApi } from '../../lib/api';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
+  import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
   import type { ReiseTagebuch } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
@@ -32,6 +33,19 @@
       dialog.reset();
     });
   });
+
+  /** After a conflict: the current title and description replace the input. */
+  async function neuLaden(): Promise<boolean> {
+    if (!tagebuch) return false;
+    await reiseTagebuch.load({ param: tagebuch.id, force: true });
+    const aktuell = reiseTagebuch.state.data;
+    if (!aktuell || aktuell.id !== tagebuch.id) return false;
+    titel = aktuell.titel;
+    beschreibung = aktuell.beschreibung;
+    anfang = `${titel}\n${beschreibung}`;
+    dialog.reset();
+    return true;
+  }
 
   async function save(): Promise<void> {
     if (dialog.invalid(titel.trim() ? {} : { titel: 'Bitte gib dem Reisetagebuch einen Titel.' })) {
@@ -84,6 +98,7 @@
   dirty={`${titel}\n${beschreibung}` !== anfang}
   rescueKey={`reisetagebuch:${tagebuch?.id ?? 'neu'}`}
   rescueVersion={tagebuch?.etag}
+  onreload={tagebuch && dialog.state.conflict ? neuLaden : undefined}
   ondelete={tagebuch && ondeleted ? remove : undefined}
   deleteLabel="Reisetagebuch löschen"
   deleteDisclosure

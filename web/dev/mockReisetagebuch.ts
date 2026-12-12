@@ -1,6 +1,5 @@
 /** In-memory Reisetagebuch with invented trips; photos are drawn as SVG, uploads kept in memory. */
 import { route, json, error, notFound, noContent, svg } from './mockCore';
-import { PRINCIPAL } from './mockAuth';
 import {
   validateReiseBeitrag,
   validateReiseGesehen,
@@ -16,137 +15,21 @@ import {
   sortiereBeitraege,
   type ReiseBeitrag,
   type ReiseFoto,
-  type ReiseOrt,
-  type ReisePerson,
   type ReiseTagebuch,
   type ReiseTagebuchKarte,
 } from '../../api/lib/reisetagebuch-model';
-
-const ICH = PRINCIPAL.userDetails.toLowerCase();
-const ICH_NAME = 'Demo Leitung';
-
-interface MockFoto extends ReiseFoto {
-  tagebuchId: number;
-  beitragId: number | null;
-  farbe: string;
-  von: string;
-  bytes?: Uint8Array;
-  typ?: string;
-}
-
-interface MockBeitrag extends Omit<ReiseBeitrag, 'fotos' | 'gesehen' | 'etag'> {
-  tagebuchId: number;
-  version: number;
-  gesehen: { login: string; name: string; am: string }[];
-}
-
-interface MockTagebuch {
-  id: number;
-  version: number;
-  titel: string;
-  beschreibung: string;
-  personen: ReisePerson[];
-}
-
-let naechsteId = 100;
-const tagebuecher: MockTagebuch[] = [
-  {
-    id: 1,
-    version: 1,
-    titel: 'Sommerlager Schweden',
-    beschreibung: 'Zwei Wochen mit der Pfadistufe in Värmland.',
-    personen: [
-      { id: 1, login: ICH, name: ICH_NAME, rolle: 'besitzer' },
-      { id: 2, login: 'anna@example.test', name: 'Anna Beispiel', rolle: 'autor' },
-      { id: 3, login: 'ben@example.test', name: 'Ben Muster', rolle: 'besucher' },
-    ],
-  },
-  {
-    id: 2,
-    version: 1,
-    titel: 'Pfingstlager Westernohe',
-    beschreibung: '',
-    personen: [
-      { id: 4, login: 'anna@example.test', name: 'Anna Beispiel', rolle: 'besitzer' },
-      { id: 5, login: ICH, name: ICH_NAME, rolle: 'besucher' },
-    ],
-  },
-];
-const beitraege: MockBeitrag[] = [
-  {
-    id: 1,
-    tagebuchId: 1,
-    version: 1,
-    datum: '2026-07-24',
-    titel: 'Angekommen in Karlstad',
-    text: 'Nach 18 Stunden Fahrt sind alle müde, aber glücklich.',
-    ort: 'Karlstad, Schweden',
-    lat: 59.3793,
-    lon: 13.5036,
-    autor: ICH,
-    autorName: ICH_NAME,
-    gesehen: [{ login: 'anna@example.test', name: 'Anna Beispiel', am: '2026-07-24T20:15:00Z' }],
-  },
-  {
-    id: 2,
-    tagebuchId: 1,
-    version: 1,
-    datum: '2026-07-26',
-    titel: 'Kanutour auf dem Klarälven',
-    text: 'Drei Kanus, ein Biber und viel Regen.\n\nAbends gab es Stockbrot am Feuer.',
-    ort: 'Klarälven, Schweden',
-    lat: 60.0412,
-    lon: 13.2167,
-    autor: 'anna@example.test',
-    autorName: 'Anna Beispiel',
-    gesehen: [],
-  },
-  {
-    id: 3,
-    tagebuchId: 2,
-    version: 1,
-    datum: '2026-05-23',
-    titel: 'Lagerplatz aufgebaut',
-    text: 'Die Jurte steht.',
-    ort: 'Westernohe',
-    lat: 50.6111,
-    lon: 8.0333,
-    autor: 'anna@example.test',
-    autorName: 'Anna Beispiel',
-    gesehen: [],
-  },
-];
-const fotos: MockFoto[] = [
-  [1, 1, 1, '#003056', 59.3793, 13.5036],
-  [2, 1, 2, '#2f6b3a', 60.0412, 13.2167],
-  [3, 1, 2, '#810a1a', 60.043, 13.219],
-  [4, 1, 2, '#c46a00', null, null],
-  [5, 2, 3, '#4b6cb7', 50.6111, 8.0333],
-].map(([id, tagebuchId, beitragId, farbe, lat, lon]) => ({
-  id: id as number,
-  tagebuchId: tagebuchId as number,
-  beitragId: beitragId as number,
-  farbe: farbe as string,
-  breite: 1600,
-  hoehe: 1067,
-  aufgenommenAm: null,
-  lat: lat as number | null,
-  lon: lon as number | null,
-  von: ICH,
-}));
-
-const KONTEN = [
-  { login: ICH, name: ICH_NAME },
-  { login: 'anna@example.test', name: 'Anna Beispiel' },
-  { login: 'ben@example.test', name: 'Ben Muster' },
-  { login: 'carla@example.test', name: 'Carla Probe' },
-];
-
-const ORTE: ReiseOrt[] = [
-  { name: 'Uppsala, Uppsala län, Schweden', lat: 59.8586, lon: 17.6389 },
-  { name: 'Karlstad, Värmlands län, Schweden', lat: 59.3793, lon: 13.5036 },
-  { name: 'Westernohe, Rheinland-Pfalz, Deutschland', lat: 50.6111, lon: 8.0333 },
-];
+import {
+  ICH,
+  ICH_NAME,
+  KONTEN,
+  ORTE,
+  beitraege,
+  fotos,
+  neueId,
+  tagebuecher,
+  type MockFoto,
+  type MockTagebuch,
+} from './mock-data/reisetagebuch';
 
 function rolle(t: MockTagebuch) {
   return t.personen.find((p) => p.login === ICH)?.rolle;
@@ -248,12 +131,12 @@ route(['GET', 'POST'], '/api/intern/reisetagebuch', (req) => {
   }
   return pruefe(() => {
     const input = validateReiseTagebuch(req.json);
-    const id = naechsteId++;
+    const id = neueId();
     tagebuecher.push({
       id,
       version: 1,
       ...input,
-      personen: [{ id: naechsteId++, login: ICH, name: ICH_NAME, rolle: 'besitzer' }],
+      personen: [{ id: neueId(), login: ICH, name: ICH_NAME, rolle: 'besitzer' }],
     });
     return json({ id }, 201);
   });
@@ -293,7 +176,7 @@ route(['GET', 'POST'], '/api/intern/reisetagebuch/:id/personen', (req) => {
     if (t.personen.some((p) => p.login === input.login)) {
       return error(409, 'RULE', `${input.name} hat schon Zugang zu diesem Reisetagebuch.`);
     }
-    t.personen.push({ id: naechsteId++, ...input });
+    t.personen.push({ id: neueId(), ...input });
     return json(ansicht(t), 201);
   });
 });
@@ -325,7 +208,7 @@ route('POST', '/api/intern/reisetagebuch/:id/beitraege', (req) => {
   if (!darfSchreiben(rolle(t)!)) return VERBOTEN();
   return pruefe(() => {
     const input = validateReiseBeitrag(req.json);
-    const id = naechsteId++;
+    const id = neueId();
     const { fotos: ids, ...werte } = input;
     beitraege.push({
       id,
@@ -372,7 +255,7 @@ route('POST', '/api/intern/reisetagebuch/:id/fotos', (req) => {
   const lat = req.query.has('lat') ? Number(req.query.get('lat')) : null;
   const lon = req.query.has('lon') ? Number(req.query.get('lon')) : null;
   const foto: MockFoto = {
-    id: naechsteId++,
+    id: neueId(),
     tagebuchId: t.id,
     beitragId: null,
     farbe: '#666666',
@@ -422,3 +305,4 @@ route('POST', '/api/intern/reisetagebuch/:id/gesehen', (req) => {
     return noContent();
   });
 });
+

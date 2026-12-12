@@ -59,14 +59,16 @@
     arbeit: () => Promise<ReiseTagebuch>,
     erfolg: string,
     fehler: string
-  ): Promise<void> {
+  ): Promise<boolean> {
     busy = true;
     meldung = null;
     try {
       onchanged(await arbeit(), erfolg);
       meldung = { text: erfolg, fehler: false };
+      return true;
     } catch (e) {
       meldung = { text: errorMessage(e, fehler), fehler: true };
+      return false;
     } finally {
       busy = false;
     }
@@ -88,8 +90,12 @@
     if (!meldung?.fehler) gewaehlt = null;
   }
 
-  async function rolleAendern(person: ReisePerson, rolle: ReiseRolle): Promise<void> {
-    await aendere(
+  async function rolleAendern(
+    person: ReisePerson,
+    rolle: ReiseRolle,
+    auswahl: HTMLSelectElement
+  ): Promise<void> {
+    const ok = await aendere(
       () =>
         sendApi<ReiseTagebuch>(
           'PATCH',
@@ -99,6 +105,8 @@
       `${person.name} ist jetzt ${REISE_ROLLE_NAMEN[rolle]}.`,
       `Die Rolle von ${person.name} wurde nicht geändert. Versuche es noch einmal.`
     );
+    // The role did not change, so the field shows the stored one again
+    if (!ok) auswahl.value = person.rolle;
   }
 
   async function entfernen(person: ReisePerson): Promise<void> {
@@ -151,7 +159,11 @@
                 disabled={busy}
                 value={person.rolle}
                 onchange={(event) =>
-                  void rolleAendern(person, event.currentTarget.value as ReiseRolle)}
+                  void rolleAendern(
+                    person,
+                    event.currentTarget.value as ReiseRolle,
+                    event.currentTarget
+                  )}
               >
                 {#each REISE_ROLLEN as rolle (rolle)}
                   <option value={rolle}>{REISE_ROLLE_NAMEN[rolle]}</option>
