@@ -90,6 +90,9 @@ export function setup(t: TestContext): Map<string, Buffer> {
   });
   t.mock.method(taskDirectory, 'getTaskDirectoryUsers', async () => [
     { login: ANNA, name: 'Anna Autorin', givenName: 'Anna' },
+    // Named like their login, as tests without the directory would show them
+    { login: BEN, name: 'ben', givenName: 'Ben' },
+    { login: CARLA, name: 'carla', givenName: 'Carla' },
   ]);
   t.mock.method(console, 'warn', () => undefined);
   return blobs;
