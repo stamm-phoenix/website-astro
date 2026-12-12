@@ -78,7 +78,7 @@ export function isKnownHost(host: string): boolean {
     host === APP_CONFIG.hosts.production ||
     (env.dev &&
       host === 'stamm-phoenix-dev.proudfield-37525178.germanywestcentral.azurecontainerapps.io') ||
-    APP_CONFIG.hosts.preview.test(host)
+    APP_CONFIG.hosts.isPreview(host)
   );
 }
 

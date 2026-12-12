@@ -18,9 +18,13 @@ export const APP_CONFIG = {
   /** Hosts this app answers on; every one needs its login callback in the app registration. */
   hosts: {
     production: `stamm-phoenix-web.${ENVIRONMENT_DOMAIN}`,
-    preview: new RegExp(
-      `^stamm-phoenix-web---pr-[1-9]\\d{0,5}\\.${ENVIRONMENT_DOMAIN.replaceAll('.', '\\.')}$`
-    ),
+    isPreview(host: string): boolean {
+      const separator = host.indexOf('.');
+      return (
+        host.slice(separator + 1) === ENVIRONMENT_DOMAIN &&
+        /^stamm-phoenix-web---pr-[1-9]\d{0,5}$/.test(host.slice(0, separator))
+      );
+    },
   },
   session: {
     cookie: 'lw_session',
