@@ -2,7 +2,7 @@ import { app } from '@azure/functions';
 import { parseId } from '../lib/db';
 import { staffHandler } from '../lib/handler';
 import { NOT_FOUND, ok, readEtag, readIfMatch, requireEtag } from '../lib/pflege-api';
-import { readJsonBody } from '../lib/response-utils';
+import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { getTaskDirectoryUsers } from '../lib/task-directory';
 import { darfVerwalten } from '../lib/reisetagebuch-model';
 import { leseReiseTagebuch, listeReiseTagebuecher } from '../lib/reisetagebuch-lesen';
@@ -69,12 +69,23 @@ export const ReiseTagebuchItem = staffHandler(AREA, async (request, _context, pr
 });
 
 /** GET: Leitende to choose from (owners only); POST: give a Leitende access. */
-export const ReisePersonen = staffHandler(AREA, async (request, _context, principal) => {
+export const ReisePersonen = staffHandler(AREA, async (request, context, principal) => {
   const z = await zugang(request, principal);
   if (!istZugang(z)) return z;
   if (!darfVerwalten(z.rolle)) return REISE_FORBIDDEN;
   if (request.method === 'GET') {
-    const konten = await getTaskDirectoryUsers().catch(() => []);
+    let konten;
+    try {
+      konten = await getTaskDirectoryUsers();
+    } catch (error: unknown) {
+      // An empty list would look like nobody matches the search
+      context.warn('Reisetagebuch: Verzeichnis der Leitenden nicht erreichbar', error);
+      return errorResponse(
+        503,
+        'UNAVAILABLE',
+        'Die Liste der Leitenden ist gerade nicht erreichbar. Schließe das Fenster und versuche es in ein paar Minuten noch einmal.'
+      );
+    }
     return ok({ konten: konten.map(({ login, name }) => ({ login: login.toLowerCase(), name })) });
   }
   const input = validateReisePerson(await readJsonBody(request));

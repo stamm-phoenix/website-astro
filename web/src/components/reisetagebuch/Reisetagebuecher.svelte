@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
@@ -15,7 +15,11 @@
     void reiseTagebuecher.load({ maxAge: 30_000 });
   });
 
-  function oeffne(id: number): void {
+  async function oeffne(id: number): Promise<void> {
+    // Close first, so the guard against leaving with unsaved input is gone
+    neu = false;
+    reiseTagebuecher.invalidate();
+    await tick();
     window.location.href = `/leitendenbereich/reisetagebuch/tagebuch?id=${id}`;
   }
 </script>
@@ -107,5 +111,5 @@
   open={neu}
   tagebuch={null}
   onclose={() => (neu = false)}
-  onsaved={(id) => oeffne(id)}
+  onsaved={(id) => void oeffne(id)}
 />

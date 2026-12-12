@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -223,8 +223,11 @@
           bearbeiten = false;
           if (neu) zeige(neu, 'Reisetagebuch gespeichert.');
         }}
-        ondeleted={() => {
+        ondeleted={async () => {
+          // Close first, so the guard against leaving with unsaved input is gone
+          bearbeiten = false;
           reiseTagebuecher.invalidate();
+          await tick();
           window.location.href = '/leitendenbereich/reisetagebuch';
         }}
       />
