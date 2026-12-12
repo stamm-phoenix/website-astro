@@ -11,6 +11,8 @@
  */
 export enum EnvironmentVariable {
   AZURE_CLIENT_CERT = 'AZURE_CLIENT_CERT',
+  /** Client ID of the user-assigned Managed Identity selected by a Container App. */
+  AZURE_RUNTIME_IDENTITY_CLIENT_ID = 'AZURE_RUNTIME_IDENTITY_CLIENT_ID',
   TASK_REMINDERS_ENABLED = 'TASK_REMINDERS_ENABLED',
   LEITENDENRUNDE_REMINDERS_ENABLED = 'LEITENDENRUNDE_REMINDERS_ENABLED',
   ESSENSPLANUNG_AUFBEWAHRUNG_ENABLED = 'ESSENSPLANUNG_AUFBEWAHRUNG_ENABLED',
@@ -54,4 +56,9 @@ export function getEnvironment(variable: EnvironmentVariable): string {
     throw new Error(`Missing environment variable: ${variable}`);
   }
   return value;
+}
+
+/** Container Apps expose this endpoint to managed-identity-enabled containers. */
+export function hasManagedIdentityEndpoint(): boolean {
+  return Boolean(process.env.IDENTITY_ENDPOINT && process.env.IDENTITY_HEADER);
 }
