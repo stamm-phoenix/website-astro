@@ -39,7 +39,7 @@ jobs:
       pull-requests: write
       id-token: write
     concurrency:
-      group: website-aca-revisions
+      group: ${{ github.event_name == 'pull_request' && format('website-aca-what-if-{0}', github.event.pull_request.number) || 'website-aca-revisions' }}
       cancel-in-progress: false
       queue: max
     env:

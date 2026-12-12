@@ -1,0 +1,63 @@
+name: Publish approved container preview
+on:
+  workflow_run:
+    workflows: ['Azure Static Web Apps CI/CD']
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  request:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
+      (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.request.outputs.mode }}
+      number: ${{ steps.request.outputs.number }}
+      artifact: ${{ steps.request.outputs.artifact }}
+      playwright: ${{ steps.request.outputs.playwright }}
+    steps:
+      # An artifact alone cannot authorize a privileged workflow_run.
+      - id: approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          reviews=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/approvals")
+          if jq -e 'any(.[]; .state=="approved" and any(.environments[]; .name=="aca-preview"))' <<<"$reviews" >/dev/null; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.approval.outputs.approved == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@v8
+        if: steps.approval.outputs.approved == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: approved-preview-${{ github.event.workflow_run.run_attempt }}
+          path: ${{ runner.temp }}/request
+      - id: request
+        if: steps.approval.outputs.approved == 'true'
+        run: jq -serf .github/scripts/preview-request.jq "$RUNNER_TEMP/request/request.json" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: request
+    if: needs.request.outputs.number != ''
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: ${{ needs.request.outputs.mode }}
+      commit: ${{ github.event.workflow_run.head_sha }}
+      preview-number: ${{ needs.request.outputs.number }}
+      artifact: ${{ needs.request.outputs.artifact }}
+      playwright: ${{ needs.request.outputs.playwright }}
