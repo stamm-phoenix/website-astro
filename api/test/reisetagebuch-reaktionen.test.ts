@@ -47,8 +47,9 @@ dbTest('reactions toggle per person and count apart for the post and each photo'
   assert.equal((await reagiere(id, ANNA, { beitragId: b.id, emoji: '❤️' })).status, 200);
   assert.equal((await reagiere(id, BEN, { beitragId: b.id, emoji: '❤️' })).status, 200);
   await reagiere(id, BEN, { beitragId: b.id, fotoId: foto.id, emoji: '🔥' });
-  // A second tap takes the own reaction back
+  // A second tap takes the own reaction back; other emojis of the same person stay apart
   await reagiere(id, ANNA, { beitragId: b.id, emoji: '👍' });
+  await reagiere(id, ANNA, { beitragId: b.id, emoji: '😂' });
   await reagiere(id, ANNA, { beitragId: b.id, emoji: '👍' });
 
   const sicht = (await tagebuch(id)).beitraege[0].reaktionen;
@@ -57,6 +58,7 @@ dbTest('reactions toggle per person and count apart for the post and each photo'
     [
       [null, '❤️', 2, true, ['Anna Autorin', 'ben']],
       [foto.id, '🔥', 1, false, ['ben']],
+      [null, '😂', 1, true, ['Anna Autorin']],
     ]
   );
   assert.equal((await reagiere(id, ANNA, { beitragId: b.id, emoji: '🍕' })).status, 400);
@@ -172,11 +174,11 @@ dbTest(
     const sicht = (kommentar.jsonBody as ReiseGastAnsicht).tagebuch.beitraege[0];
     assert.deepEqual(
       sicht.reaktionen.map((r) => [r.emoji, r.ich, r.namen]),
-      [['❤️', true, ['Oma Erika']]]
+      [['❤️', true, ['Oma Erika (Gast)']]]
     );
     assert.deepEqual(
-      sicht.kommentare.map((k) => [k.name, k.text, k.darfLoeschen]),
-      [['Oma Erika', 'Schön!', true]]
+      sicht.kommentare.map((k) => [k.name, k.gast, k.text, k.darfLoeschen]),
+      [['Oma Erika', true, 'Schön!', true]]
     );
     // A guest deletes only own comments
     await kommentiere(id, ANNA, { beitragId: b.id, text: 'Danke, Oma' });

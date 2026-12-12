@@ -22,6 +22,16 @@ export interface ReiseAbsender {
 /** Most comments per post, so a leaked guest link cannot flood a diary. */
 export const MAX_KOMMENTARE_JE_BEITRAG = 500;
 
+/** Guests choose their names themselves, so their entries are marked. */
+function istGast(wer: string): boolean {
+  return wer.startsWith('gast:');
+}
+
+/** A post or photo deleted between the check and the write. */
+function istWeg(error: unknown): boolean {
+  return getSqlErrorNumber(error) === 547;
+}
+
 export interface ReiseResonanz {
   reaktionen: Map<number, ReiseReaktion[]>;
   kommentare: Map<number, ReiseKommentar[]>;
@@ -60,7 +70,7 @@ export async function ladeReiseResonanz(
       liste.push(eintrag);
     }
     eintrag.anzahl++;
-    eintrag.namen.push(r.name);
+    eintrag.namen.push(istGast(r.wer) ? `${r.name} (Gast)` : r.name);
     if (r.wer === wer) eintrag.ich = true;
     ergebnis.reaktionen.set(r.beitrag_id, liste);
   }
@@ -70,6 +80,7 @@ export async function ladeReiseResonanz(
       id: k.id,
       fotoId: k.foto_id,
       name: k.name,
+      gast: istGast(k.wer),
       text: k.text,
       am: k.am.toISOString(),
       darfLoeschen: k.wer === wer || verwalten,
@@ -132,6 +143,7 @@ export async function wechsleReiseReaktion(
       })
       .execute();
   } catch (error: unknown) {
+    if (istWeg(error)) throw new RecordNotFoundError();
     // A double tap of the same person: the reaction is there
     if (![2601, 2627].includes(getSqlErrorNumber(error) ?? 0)) throw error;
   }
@@ -152,16 +164,21 @@ export async function schreibeReiseKommentar(
   if (Number(anzahl) >= MAX_KOMMENTARE_JE_BEITRAG) {
     throw new ValidationError({ text: 'Dieser Beitrag hat schon sehr viele Kommentare.' });
   }
-  await db
-    .insertInto('reise.kommentar')
-    .values({
-      beitrag_id: input.beitragId,
-      foto_id: input.fotoId,
-      wer: absender.wer,
-      name: absender.name,
-      text: input.text,
-    })
-    .execute();
+  try {
+    await db
+      .insertInto('reise.kommentar')
+      .values({
+        beitrag_id: input.beitragId,
+        foto_id: input.fotoId,
+        wer: absender.wer,
+        name: absender.name,
+        text: input.text,
+      })
+      .execute();
+  } catch (error: unknown) {
+    if (istWeg(error)) throw new RecordNotFoundError();
+    throw error;
+  }
 }
 
 /** Deletes a comment of the diary written by `wer`, or any comment with `verwalten`. */

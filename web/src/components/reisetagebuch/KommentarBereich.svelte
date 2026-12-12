@@ -92,6 +92,15 @@
                 <span class="font-semibold {dunkel ? 'text-white' : 'text-neutral-900'}">
                   {kommentar.name}
                 </span>
+                {#if kommentar.gast}
+                  <span
+                    class="rounded px-1 text-xs {dunkel
+                      ? 'bg-white/20 text-white'
+                      : 'bg-neutral-200 text-neutral-800'}"
+                  >
+                    Gast
+                  </span>
+                {/if}
                 · {formatDateTime(kommentar.am)}
               </p>
               <p class="whitespace-pre-line [overflow-wrap:anywhere]">{kommentar.text}</p>
