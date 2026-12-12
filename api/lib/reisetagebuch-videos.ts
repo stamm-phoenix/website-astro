@@ -127,14 +127,21 @@ export async function schliesseVideoAb(
   if (!(await commitStagedBlob(name, teile.length, reiseContentType(upload.typ)))) {
     return { status: 'unvollstaendig' };
   }
-  const kopf = await openBlobPart(name, 0, 16);
-  const art = kopf ? erkenneVideoTyp(await lies(kopf.stream)) : undefined;
-  if (art !== (upload.typ === 'webm' ? 'webm' : 'iso')) {
-    await deleteBlobs(`reise/${tagebuchId}/${upload.datei}/`);
-    return { status: 'kein-video' };
+  const ordner = `reise/${tagebuchId}/${upload.datei}/`;
+  try {
+    const kopf = await openBlobPart(name, 0, 16);
+    const art = kopf ? erkenneVideoTyp(await lies(kopf.stream)) : undefined;
+    if (art !== (upload.typ === 'webm' ? 'webm' : 'iso')) {
+      await deleteBlobs(ordner);
+      return { status: 'kein-video' };
+    }
+    const groesse = await speichereStandbild(tagebuchId, upload.datei, standbild);
+    return { status: 'fertig', ...groesse };
+  } catch (error: unknown) {
+    // Without a row nothing would ever delete the committed video
+    await deleteBlobs(ordner).catch(() => undefined);
+    throw error;
   }
-  const groesse = await speichereStandbild(tagebuchId, upload.datei, standbild);
-  return { status: 'fertig', ...groesse };
 }
 
 /**
