@@ -109,3 +109,12 @@ nur, solange der Nikolausdienst Karten zeigt. Die Karte des Reisetagebuchs nutzt
 `api/lib/map-tiles-welt.ts`): Kacheln der ganzen Welt, nur mit Login, mit demselben Tageslimit
 wie alle Karten (`CONFIG.mapTiles.maxRequestsPerDay`). Im Browser wählt `createMap(…, { source:
 'welt' })` diese Quelle.
+
+## Präsentation
+
+`/leitendenbereich/reisetagebuch/praesentation?id=` zeigt ein Tagebuch als Diashow für Fernseher
+und Beamer (`ReisePraesentation.svelte`, Folien aus `web/src/lib/reisePraesentation.ts`): Titel,
+je Tag eine Folie, je Beitrag eine Textfolie (wenn er Titel oder Text hat) und je Foto eine
+Folie, am Ende „Ende“. Pfeiltasten, Bild auf/ab, Leertaste und Wischen blättern; „Automatisch
+weiter“ wechselt nach einer Zeit, die von der Textlänge abhängt (`folienDauer`). Vollbild nutzt die
+Fullscreen-API, wo der Browser sie für Seiten anbietet (nicht auf dem iPhone).
