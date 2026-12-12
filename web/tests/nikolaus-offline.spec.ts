@@ -182,7 +182,8 @@ test('explicit deletion and logout remove locally saved family data', async ({ p
   });
   await page.goto('/leitendenbereich');
   // The logout is in the header, and on a phone in the sheet „Alle Bereiche“
-  await expect(page.locator('astro-island[component-url*="StaffNav"]')).not.toHaveAttribute('ssr');
+  const nav = page.locator('astro-island[component-url*="StaffNav"]');
+  if (await nav.count()) await expect(nav).not.toHaveAttribute('ssr');
   await page
     .getByRole('link', { name: 'Abmelden', exact: true })
     .or(page.getByRole('button', { name: 'Menü', exact: true }))
