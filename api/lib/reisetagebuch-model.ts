@@ -97,6 +97,7 @@ export interface ReiseReaktion {
   anzahl: number;
   /** The person asking reacted with it. */
   ich: boolean;
+  /** Names of the people; guests marked with „(Gast)“. */
   namen: string[];
 }
 
@@ -104,6 +105,8 @@ export interface ReiseKommentar {
   id: number;
   fotoId: number | null;
   name: string;
+  /** Written by a guest without account, who chose the name; shown next to it. */
+  gast: boolean;
   text: string;
   /** ISO time. */
   am: string;

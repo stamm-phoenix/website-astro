@@ -7,7 +7,8 @@ CREATE TABLE reise.reaktion (
   foto_id     int                NULL CONSTRAINT fk_reise_reaktion_foto REFERENCES reise.foto (id),
   wer         nvarchar(254)      NOT NULL,
   name        nvarchar(200)      NOT NULL,
-  emoji       nvarchar(16)       NOT NULL,
+  -- Binäre Kollation: unter der Standardkollation gelten viele Emojis als gleich
+  emoji       nvarchar(16)       COLLATE Latin1_General_100_BIN2 NOT NULL,
   am          datetime2          NOT NULL CONSTRAINT df_reise_reaktion_am DEFAULT SYSUTCDATETIME(),
   -- Jedes Emoji einmal je Person und Ziel; NULL zählt in UNIQUE als ein Wert
   CONSTRAINT uq_reise_reaktion UNIQUE (beitrag_id, foto_id, wer, emoji)

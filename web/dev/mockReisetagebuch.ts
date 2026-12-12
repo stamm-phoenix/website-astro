@@ -157,7 +157,7 @@ function resonanzVon(
       liste.push(eintrag);
     }
     eintrag.anzahl++;
-    eintrag.namen.push(r.name);
+    eintrag.namen.push(r.wer.startsWith('gast:') ? `${r.name} (Gast)` : r.name);
     if (r.wer === wer) eintrag.ich = true;
   }
   return {
@@ -168,6 +168,7 @@ function resonanzVon(
         id,
         fotoId,
         name,
+        gast: von.startsWith('gast:'),
         text,
         am,
         darfLoeschen: von === wer || verwaltet,
