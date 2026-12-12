@@ -1,0 +1,34 @@
+name: Container checks
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: bash .github/scripts/test-container-app.sh
+      - run: bun run install:all
+      - run: bun run check && bun test && bun run format:check
+        working-directory: app
+      - run: docker build --target mock -f app/Dockerfile -t website-mock .
+      - name: Check the demo login and both frontends
+        run: |
+          id=$(docker run -d -p 127.0.0.1:4321:3000 website-mock)
+          trap 'docker logs "$id"; docker rm -f "$id"' EXIT
+          for path in healthz .auth/me leitendenbereich/ kontakt/ nikolaus/ /; do
+            curl --fail --retry 5 --retry-all-errors -LsS "http://127.0.0.1:4321/${path#/}" -o /dev/null
+          done

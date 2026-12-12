@@ -1,0 +1,109 @@
+name: Container revision
+on:
+  workflow_call:
+    inputs:
+      mode: {type: string, required: true}
+      commit: {type: string, required: true}
+      artifact: {type: string, default: dist}
+      playwright: {type: string, default: ''}
+permissions:
+  contents: read
+jobs:
+  image:
+    if: inputs.mode != 'close'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: web/dist
+      - name: Package the exact Astro build already deployed to SWA
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          docker build --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
+          docker save website:build -o "$RUNNER_TEMP/website.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: container-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/website.tar
+          retention-days: 1
+  publish:
+    needs: image
+    if: >-
+      !cancelled() && (needs.image.result == 'success' || inputs.mode == 'close') &&
+      ((inputs.mode == 'main' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && inputs.mode != 'main'))
+    environment: ${{ inputs.mode == 'main' && 'aca-main' || 'aca-preview' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    concurrency:
+      group: website-aca-revisions
+      cancel-in-progress: false
+      queue: max
+    env:
+      RESOURCE_GROUP: ${{ vars.ACA_RESOURCE_GROUP }}
+      MODE: ${{ inputs.mode }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [[ $MODE == main ]]; then
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            [[ $sha == "$COMMIT" ]] || exit 0
+          else
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+            if [[ $MODE == close ]]; then
+              [[ $(jq -r .state <<<"$pr") == closed ]] || exit 0
+            else
+              jq -e --arg head "$HEAD" '.state=="open" and .head.sha==$head and any(.labels[]; .name=="preview")' <<<"$pr" >/dev/null || exit 0
+            fi
+          fi
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
+        with:
+          name: container-${{ github.run_attempt }}
+          path: ${{ runner.temp }}
+      - uses: azure/login@v3
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          client-id: ${{ vars.ACA_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
+        run: |
+          az acr login -n websiteastroacr
+          repo=websiteastroacr.azurecr.io/stamm-phoenix-web
+          tag="${MODE}${PR}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker load -i "$RUNNER_TEMP/website.tar"
+          docker tag website:build "$repo:$tag"
+          docker push "$repo:$tag"
+          digest=$(az acr repository show -n websiteastroacr --image "stamm-phoenix-web:$tag" --query digest -o tsv)
+          echo "IMAGE=$repo@$digest" >> "$GITHUB_ENV"
+          echo "Image: $repo@$digest" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.current.outputs.deploy == 'true' && (inputs.mode != 'main' || vars.ACA_BOOTSTRAP_IMAGE_ONLY != 'true')
+        env:
+          PLAYWRIGHT_URL: ${{ inputs.playwright }}
+        run: |
+          .github/scripts/container-app.sh "$MODE" "$PR"
+          if [[ $MODE == preview ]]; then
+            echo "[Container-Preview](https://stamm-phoenix-web---pr-$PR.proudfield-37525178.germanywestcentral.azurecontainerapps.io/)" >> "$GITHUB_STEP_SUMMARY"
+          fi

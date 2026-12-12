@@ -386,6 +386,9 @@ jobs:
       pull-requests: read
 
   deploy-preview:
+    outputs:
+      deployed: ${{ steps.current.outputs.deploy }}
+      playwright: ${{ steps.playwright.outputs.url }}
     # The PR preview waits only for the website build, the API package and its database, not
     # for the tests (#565): agents and reviewers need it early, and the checks on the PR still
     # show a red test. Build and Browser tests never depend on it.
@@ -470,7 +473,10 @@ jobs:
         working-directory: api
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bun scripts/playwright-preview.ts "${{ github.event.pull_request.number }}"
+        id: playwright
+        run: |
+          bun scripts/playwright-preview.ts "${{ github.event.pull_request.number }}"
+          bun -e 'import { PREVIEW_PLAYWRIGHT_API } from "./lib/deployment"; console.log("url="+(PREVIEW_PLAYWRIGHT_API ?? ""))' >> "$GITHUB_OUTPUT"
       - name: Upload to Azure Static Web Apps
         if: steps.current.outputs.deploy == 'true'
         id: upload
@@ -491,6 +497,7 @@ jobs:
       - name: Register preview login callback
         if: steps.current.outputs.deploy == 'true' && vars.ENTRA_DEPLOY_CLIENT_ID != ''
         env:
+          ACA_PR: ${{ vars.ACA_PARALLEL == 'true' && github.event.pull_request.number || '' }}
           ENTRA_WEBSITE_APP_OBJECT_ID: ${{ vars.ENTRA_WEBSITE_APP_OBJECT_ID }}
           PREVIEW_URL: ${{ steps.upload.outputs.static-web-app-url }}
           FALLBACK_HOST: zealous-water-04f606303-${{ github.event.pull_request.number }}.westeurope.1.azurestaticapps.net
@@ -856,6 +863,8 @@ jobs:
           retention-days: 1
 
   content-deploy:
+    outputs:
+      deployed: ${{ steps.current.outputs.deploy }}
     needs: content-build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -953,3 +962,53 @@ jobs:
           skip_app_build: true
           github_id_token: ${{ steps.idtoken.outputs.result }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
+
+  aca-deploy:
+    needs: deploy
+    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_BOOTSTRAP_IMAGE_ONLY == 'true') && needs.deploy.outputs.deployed == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: main
+      commit: ${{ github.sha }}
+
+  aca-deploy-preview:
+    needs: deploy-preview
+    if: vars.ACA_PARALLEL == 'true' && needs.deploy-preview.outputs.deployed == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: preview
+      commit: ${{ github.sha }}
+      playwright: ${{ needs.deploy-preview.outputs.playwright }}
+
+  aca-content-deploy:
+    needs: [content-build, content-deploy]
+    if: vars.ACA_PARALLEL == 'true' && needs.content-deploy.outputs.deployed == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: main
+      commit: ${{ needs.content-build.outputs.commit }}
+      artifact: content-dist
+
+  aca-close-pull-request:
+    needs: close_pull_request
+    if: vars.ACA_PARALLEL == 'true' && always() && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    uses: ./.github/workflows/container-deploy.yml
+    with:
+      mode: close
+      commit: ${{ github.sha }}
