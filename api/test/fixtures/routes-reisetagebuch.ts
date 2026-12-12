@@ -127,4 +127,40 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'reisetagebuch/karte-quelle/{style}/{z}',
   },
+  {
+    name: 'internReisetagebuchReaktionen',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/reaktionen',
+  },
+  {
+    name: 'internReisetagebuchKommentare',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/kommentare',
+  },
+  {
+    name: 'internReisetagebuchKommentar',
+    methods: ['DELETE'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/kommentare/{kommentarId:int}',
+  },
+  {
+    name: 'reisetagebuchReaktion',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/reaktion',
+  },
+  {
+    name: 'reisetagebuchKommentar',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/kommentar',
+  },
+  {
+    name: 'reisetagebuchKommentarLoeschen',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/kommentar-loeschen',
+  },
 ];

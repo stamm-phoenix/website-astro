@@ -29,6 +29,8 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag> = {}): 
     autor: 'a@example.test',
     autorName: 'A',
     fotos: [],
+    reaktionen: [],
+    kommentare: [],
     ...extra,
   };
 }

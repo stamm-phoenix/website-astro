@@ -18,6 +18,7 @@ import {
   reisePersoenlicherLink,
   type ReiseFoto,
   type ReiseGast,
+  type ReiseReaktion,
   type ReiseTagebuch,
   type ReiseTagebuchKarte,
 } from '../../api/lib/reisetagebuch-model';
@@ -31,6 +32,8 @@ import {
   neueId,
   tagebuecher,
   gaeste,
+  kommentare,
+  reaktionen,
   type MockFoto,
   type MockGast,
   type MockTagebuch,
@@ -85,6 +88,7 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
             ...(siehtGesehen(r)
               ? { gesehen: b.gesehen.map(({ name, am }) => ({ name, am })) }
               : {}),
+            ...resonanzVon(b.id, gast ? `gast:${gast.id}` : ICH, verwaltet),
           })
         )
     ),
@@ -137,6 +141,38 @@ function ordneZu(tagebuchId: number, beitragId: number, ids: number[]): void {
     fotos.splice(fotos.indexOf(f), 1);
     fotos.push(f);
   }
+}
+
+/** Reactions and comments of a post as `wer` sees them. */
+function resonanzVon(
+  beitragId: number,
+  wer: string,
+  verwaltet: boolean
+): Pick<ReiseBeitrag, 'reaktionen' | 'kommentare'> {
+  const liste: ReiseReaktion[] = [];
+  for (const r of reaktionen.filter((x) => x.beitragId === beitragId)) {
+    let eintrag = liste.find((e) => e.fotoId === r.fotoId && e.emoji === r.emoji);
+    if (!eintrag) {
+      eintrag = { fotoId: r.fotoId, emoji: r.emoji, anzahl: 0, ich: false, namen: [] };
+      liste.push(eintrag);
+    }
+    eintrag.anzahl++;
+    eintrag.namen.push(r.name);
+    if (r.wer === wer) eintrag.ich = true;
+  }
+  return {
+    reaktionen: liste,
+    kommentare: kommentare
+      .filter((k) => k.beitragId === beitragId)
+      .map(({ id, fotoId, name, text, am, wer: von }) => ({
+        id,
+        fotoId,
+        name,
+        text,
+        am,
+        darfLoeschen: von === wer || verwaltet,
+      })),
+  };
 }
 
 export function finde(id: string) {

@@ -20,7 +20,10 @@ export interface MockFoto extends ReiseFoto {
   typ?: string;
 }
 
-export interface MockBeitrag extends Omit<ReiseBeitrag, 'fotos' | 'gesehen' | 'etag'> {
+export interface MockBeitrag extends Omit<
+  ReiseBeitrag,
+  'fotos' | 'gesehen' | 'etag' | 'reaktionen' | 'kommentare'
+> {
   tagebuchId: number;
   version: number;
   gesehen: { login: string; name: string; am: string }[];
@@ -188,3 +191,40 @@ export const gaeste: MockGast[] = [
 ];
 // The first diary has an invitation link
 tagebuecher[0].gastLink = demoToken('demo-einladung');
+
+/** One reaction as stored; `wer` is a login or `gast:<id>`. */
+export interface MockReaktion {
+  beitragId: number;
+  fotoId: number | null;
+  wer: string;
+  name: string;
+  emoji: string;
+}
+
+export interface MockKommentar {
+  id: number;
+  beitragId: number;
+  fotoId: number | null;
+  wer: string;
+  name: string;
+  text: string;
+  am: string;
+}
+
+export const reaktionen: MockReaktion[] = [
+  { beitragId: 1, fotoId: null, wer: 'anna@example.test', name: 'Anna Beispiel', emoji: '❤️' },
+  { beitragId: 1, fotoId: null, wer: 'gast:1', name: 'Oma Erika', emoji: '❤️' },
+  { beitragId: 2, fotoId: 3, wer: 'gast:1', name: 'Oma Erika', emoji: '😮' },
+];
+
+export const kommentare: MockKommentar[] = [
+  {
+    id: 1,
+    beitragId: 1,
+    fotoId: null,
+    wer: 'gast:1',
+    name: 'Oma Erika',
+    text: 'Wie schön, gute Reise euch allen!',
+    am: '2026-07-24T21:02:00Z',
+  },
+];

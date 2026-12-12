@@ -81,3 +81,23 @@ export interface ReiseGastTable {
   zuletzt_da: Date | null;
   link_gesendet_am: Generated<Date | null>;
 }
+
+export interface ReiseReaktionTable {
+  id: Generated<number>;
+  beitrag_id: number;
+  foto_id: number | null;
+  wer: string;
+  name: string;
+  emoji: string;
+  am: Generated<Date>;
+}
+
+export interface ReiseKommentarTable {
+  id: Generated<number>;
+  beitrag_id: number;
+  foto_id: number | null;
+  wer: string;
+  name: string;
+  text: string;
+  am: Generated<Date>;
+}

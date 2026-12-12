@@ -56,6 +56,15 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
 - Besitzer:innen sehen Adressen, den persönlichen Link (zum Weitergeben, wenn eine Mail nicht
   ankam) und wann ein Gast zuletzt da war (`zuletzt_da`, höchstens stündlich aktualisiert).
 
+## Reaktionen und Kommentare
+
+Alle mit Zugang, auch Gäste, reagieren mit einem Emoji (`REISE_EMOJIS`) und schreiben Kommentare,
+auf einen Beitrag oder ein einzelnes Foto (`reise.reaktion`, `reise.kommentar`, Spalte
+`foto_id`). Ein zweiter Tipp auf dasselbe Emoji nimmt die Reaktion zurück. Kommentare löscht, wer
+sie geschrieben hat, oder eine Besitzerin. Höchstens 500 Kommentare je Beitrag. Wird ein Foto oder
+Beitrag gelöscht oder ein Gast entfernt, gehen seine Reaktionen und Kommentare mit. Gäste schicken
+ihren persönlichen Link im Body an `POST /api/reisetagebuch/{reaktion,kommentar,kommentar-loeschen}`.
+
 ## Fotos
 
 Ein Foto wird sofort nach der Auswahl hochgeladen, eins pro Anfrage als roher Body (JPEG, PNG

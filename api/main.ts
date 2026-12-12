@@ -124,3 +124,5 @@ import './endpoints/intern-reisetagebuch-beitraege';
 import './endpoints/intern-karte';
 import './endpoints/intern-reisetagebuch-gaeste';
 import './endpoints/reisetagebuch';
+import './endpoints/intern-reisetagebuch-reaktionen';
+import './endpoints/reisetagebuch-resonanz';

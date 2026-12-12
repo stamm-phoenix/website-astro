@@ -1,6 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { ReiseFoto, ReiseFotoGroesse } from '../../../../api/lib/reisetagebuch-model';
+  import ReaktionsLeiste from './ReaktionsLeiste.svelte';
+  import KommentarBereich from './KommentarBereich.svelte';
+  import type { ResonanzAktionen } from '../../lib/reisetagebuchResonanz';
+  import type {
+    ReiseBeitrag,
+    ReiseFoto,
+    ReiseFotoGroesse,
+  } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
     /** URL of a photo in one size. */
@@ -9,11 +16,24 @@
     originale?: boolean;
     fotos: ReiseFoto[];
     index: number;
+    /** The post of the photos, with its reactions and comments. */
+    beitrag?: ReiseBeitrag;
+    /** Reacting and commenting on each photo; without it the view only shows. */
+    resonanz?: ResonanzAktionen;
     /** What the photos belong to, e.g. the title of the post. */
     titel: string;
     onclose: () => void;
   }
-  let { fotoUrl, originale = true, fotos, index, titel, onclose }: Props = $props();
+  let {
+    fotoUrl,
+    originale = true,
+    fotos,
+    index,
+    beitrag,
+    resonanz,
+    titel,
+    onclose,
+  }: Props = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
   // svelte-ignore state_referenced_locally
@@ -116,5 +136,26 @@
         </button>
       {/if}
     </div>
+    {#if beitrag && resonanz}
+      {@const bildFoto = foto}
+      <div class="max-h-[45dvh] space-y-2 overflow-y-auto border-t border-white/20 p-3">
+        <ReaktionsLeiste
+          dunkel
+          reaktionen={beitrag.reaktionen.filter((r) => r.fotoId === bildFoto.id)}
+          onreagiere={(emoji) =>
+            resonanz.reagiere({ beitragId: beitrag.id, fotoId: bildFoto.id, emoji })}
+        />
+        {#key bildFoto.id}
+          <KommentarBereich
+            dunkel
+            id={`foto-${bildFoto.id}`}
+            kommentare={beitrag.kommentare.filter((k) => k.fotoId === bildFoto.id)}
+            onsenden={(text) =>
+              resonanz.kommentiere({ beitragId: beitrag.id, fotoId: bildFoto.id, text })}
+            onloeschen={(id) => resonanz.loescheKommentar(id)}
+          />
+        {/key}
+      </div>
+    {/if}
   </div>
 </dialog>
