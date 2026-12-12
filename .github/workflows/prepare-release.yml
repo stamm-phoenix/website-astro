@@ -1,0 +1,58 @@
+name: Release vorbereiten
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: aca-main
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Require PR token
+        env:
+          RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_PR_TOKEN" ]; then
+            echo "Required secret RELEASE_PR_TOKEN is not configured; refusing to create a PR that would not trigger CI." >&2
+            exit 1
+          fi
+      - name: Prepare release metadata
+        working-directory: web
+        run: bun scripts/release.ts prepare
+      - name: Check for prepared changes
+        id: changes
+        run: |
+          if git diff --quiet -- web/src/lib/releases.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open or update preparation pull request
+        if: steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.RELEASE_PR_TOKEN }}
+          branch: automation/prepare-release
+          delete-branch: true
+          commit-message: Prepare website release
+          title: Website-Release vorbereiten
+          body: |
+            Ordnet alle Neuigkeiten seit dem letzten Release einer Website-Version zu.
+
+            Bitte prüfen und mergen. Die Veröffentlichung des GitHub Releases bleibt ein manueller Schritt.
+
+            > [!NOTE]
+            > Written by `gpt-6.3-astra` on behalf of Hugo

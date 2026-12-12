@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { CHANGELOG } from '../../lib/changelogEntries';
+  import { RELEASES } from '../../lib/releaseIndex';
+  import { groupChangelogByRelease } from '../../lib/releases';
   import { changeText, recentUnseenEntries } from '../../lib/changelog';
   import { staffPage } from '../../lib/staffModules';
   import { formatDay } from '../../lib/format';
@@ -84,32 +86,49 @@
   {/if}
 </div>
 
-<ol class="space-y-4">
-  {#each CHANGELOG as entry (entry.id)}
-    <li>
-      <article class="surface p-4" aria-labelledby="neuigkeit-{entry.id}">
-        <div class="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="neuigkeit-{entry.id}" class="font-serif text-lg font-semibold text-brand-900">
-            {entry.title}
-          </h2>
-          {#if newIds.includes(entry.id)}<StatusLabel label="Neu" tone="danger" dot />{/if}
-        </div>
-        <p class="mt-0.5 text-sm text-neutral-700">
-          <time datetime={entry.date}>{formatDay(entry.date)}</time>
-        </p>
-        <ul class="mt-2 list-disc space-y-1.5 pl-5 text-neutral-800">
-          {#each entry.changes as change (changeText(change))}
-            <li>
-              {changeText(change)}
-              {#if typeof change !== 'string'}
-                <a href={change.href} class="ml-1 inline-block py-2.5 font-semibold text-link">
-                  „{staffPage(change.href).title}“ öffnen
-                </a>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      </article>
-    </li>
-  {/each}
-</ol>
+{#each groupChangelogByRelease(CHANGELOG, RELEASES) as group (group.version ?? (group.historic ? 'historic' : 'unreleased'))}
+  <section
+    class="mb-8"
+    aria-labelledby="release-{group.version ?? (group.historic ? 'historic' : 'unreleased')}"
+  >
+    <h2
+      id="release-{group.version ?? (group.historic ? 'historic' : 'unreleased')}"
+      class="mb-3 font-serif text-xl font-semibold text-brand-900"
+    >
+      {group.version
+        ? `Version ${group.version}`
+        : group.historic
+          ? 'Frühere Neuigkeiten'
+          : 'Noch nicht veröffentlicht'}
+    </h2>
+    <ol class="space-y-4">
+      {#each group.entries as entry (entry.id)}
+        <li>
+          <article class="surface p-4" aria-labelledby="neuigkeit-{entry.id}">
+            <div class="flex flex-wrap items-baseline gap-x-3">
+              <h3 id="neuigkeit-{entry.id}" class="font-serif text-lg font-semibold text-brand-900">
+                {entry.title}
+              </h3>
+              {#if newIds.includes(entry.id)}<StatusLabel label="Neu" tone="danger" dot />{/if}
+            </div>
+            <p class="mt-0.5 text-sm text-neutral-700">
+              <time datetime={entry.date}>{formatDay(entry.date)}</time>
+            </p>
+            <ul class="mt-2 list-disc space-y-1.5 pl-5 text-neutral-800">
+              {#each entry.changes as change (changeText(change))}
+                <li>
+                  {changeText(change)}
+                  {#if typeof change !== 'string'}
+                    <a href={change.href} class="ml-1 inline-block py-2.5 font-semibold text-link">
+                      „{staffPage(change.href).title}“ öffnen
+                    </a>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </article>
+        </li>
+      {/each}
+    </ol>
+  </section>
+{/each}
