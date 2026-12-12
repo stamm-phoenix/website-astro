@@ -382,3 +382,13 @@ route('POST', '/api/intern/reisetagebuch/:id/gesehen', (req) => {
   });
 });
 
+
+// Files for the export as ZIP, in the order of the timeline
+route('GET', '/api/intern/reisetagebuch/:id/export', (req) => {
+  const t = finde(req.params.id);
+  if (!t) return notFound();
+  const dateien = ansicht(t).beitraege.flatMap((b) =>
+    b.fotos.map((f) => ({ fotoId: f.id, beitragId: b.id, typ: 'jpg', bytes: 2000, originalName: '' }))
+  );
+  return json({ dateien });
+});

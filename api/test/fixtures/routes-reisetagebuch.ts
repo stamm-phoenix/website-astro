@@ -181,4 +181,10 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'intern/reisetagebuch/{id:int}/videos/{upload}/fertig',
   },
+  {
+    name: 'internReisetagebuchExport',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/export',
+  },
 ];
