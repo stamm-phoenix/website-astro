@@ -1,0 +1,214 @@
+<script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
+  import Schalter from '../ui/Schalter.svelte';
+  import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
+  import { folienDauer, praesentationsFolien, type Folie } from '../../lib/reisePraesentation';
+  import { tagText } from '../../lib/reisetagebuch';
+  import { reiseFotoUrl } from '../../../../api/lib/reisetagebuch-model';
+
+  /**
+   * The diary as a slide show for evenings and assemblies: big text and photos on a dark
+   * background, arrows, swipes or „Automatisch weiter“, in full screen if the device allows it.
+   */
+
+  const store = reiseTagebuch.state;
+  let id = $state<number | null>(null);
+  let nummer = $state(0);
+  let automatisch = $state(false);
+  let vollbild = $state(false);
+  let buehne = $state<HTMLElement | null>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let start: { x: number; y: number } | null = null;
+
+  const tagebuch = $derived(store.data && store.data.id === id ? store.data : null);
+  const folien = $derived<Folie[]>(tagebuch ? praesentationsFolien(tagebuch) : []);
+  const folie = $derived(folien[Math.min(nummer, folien.length - 1)]);
+  const zurueck = $derived(
+    id ? `/leitendenbereich/reisetagebuch/tagebuch?id=${id}` : '/leitendenbereich/reisetagebuch'
+  );
+
+  onMount(() => {
+    const value = Number(new URLSearchParams(window.location.search).get('id'));
+    id = Number.isInteger(value) && value > 0 ? value : null;
+    if (id !== null) void reiseTagebuch.load({ param: id });
+    const vollbildGeaendert = () => (vollbild = document.fullscreenElement !== null);
+    document.addEventListener('fullscreenchange', vollbildGeaendert);
+    return () => document.removeEventListener('fullscreenchange', vollbildGeaendert);
+  });
+
+  onDestroy(() => clearTimeout(timer));
+
+  function gehe(schritt: number): void {
+    if (folien.length === 0) return;
+    nummer = Math.max(0, Math.min(folien.length - 1, nummer + schritt));
+  }
+
+  // Automatically on after the time of the slide; it stops at the end
+  $effect(() => {
+    clearTimeout(timer);
+    if (!automatisch || !folie || nummer >= folien.length - 1) return;
+    timer = setTimeout(() => gehe(1), folienDauer(folie) * 1000);
+  });
+
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.target instanceof HTMLInputElement) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(event.key)) {
+      event.preventDefault();
+      gehe(1);
+    } else if (['ArrowLeft', 'PageUp'].includes(event.key)) {
+      event.preventDefault();
+      gehe(-1);
+    } else if (event.key === 'Home') {
+      nummer = 0;
+    } else if (event.key === 'End') {
+      nummer = folien.length - 1;
+    }
+  }
+
+  async function vollbildUmschalten(): Promise<void> {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await buehne?.requestFullscreen();
+    } catch {
+      // Some phones (iPhone) have no full screen for pages; the view still works
+    }
+  }
+
+  function ontouchstart(event: TouchEvent): void {
+    const touch = event.touches[0];
+    start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  function ontouchend(event: TouchEvent): void {
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) gehe(dx < 0 ? 1 : -1);
+  }
+</script>
+
+<svelte:window {onkeydown} />
+
+{#if id === null}
+  <p class="p-6">
+    Dieses Reisetagebuch gibt es nicht.
+    <a class="text-link underline" href="/leitendenbereich/reisetagebuch">
+      Zu deinen Reisetagebüchern
+    </a>
+  </p>
+{:else if store.error && !tagebuch}
+  <p class="p-6 text-danger" role="alert">
+    {store.error}
+    <a class="text-link underline" href={zurueck}>Zurück</a>
+  </p>
+{:else if !tagebuch || !folie}
+  <p class="p-6" role="status">Präsentation wird geladen …</p>
+{:else}
+  <section
+    bind:this={buehne}
+    class="flex h-dvh flex-col bg-black text-white"
+    aria-label={`Präsentation: ${tagebuch.titel}`}
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1 text-sm">
+      <a href={zurueck} class="inline-flex min-h-11 items-center underline">Zurück</a>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="[&_*]:text-white">
+          <Schalter label="Automatisch weiter" bind:checked={automatisch} />
+        </div>
+        <button type="button" class="min-h-11 underline" onclick={() => void vollbildUmschalten()}>
+          {vollbild ? 'Vollbild beenden' : 'Vollbild'}
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4"
+      role="group"
+      aria-roledescription="Folie"
+      aria-label={`Folie ${nummer + 1} von ${folien.length}`}
+      {ontouchstart}
+      {ontouchend}
+    >
+      {#if folie.art === 'titel'}
+        <div class="max-w-4xl text-center">
+          <h1 class="font-serif text-4xl font-semibold md:text-7xl [overflow-wrap:anywhere]">
+            {folie.titel}
+          </h1>
+          {#if folie.zeitraum}<p class="mt-4 text-xl md:text-3xl">{folie.zeitraum}</p>{/if}
+          {#if folie.beschreibung}
+            <p class="mt-6 text-lg whitespace-pre-line text-white/80 md:text-2xl">
+              {folie.beschreibung}
+            </p>
+          {/if}
+        </div>
+      {:else if folie.art === 'tag'}
+        <div class="text-center">
+          <p class="font-serif text-6xl font-semibold md:text-9xl">Tag {folie.nummer}</p>
+          <p class="mt-4 text-xl md:text-4xl">{folie.text}</p>
+        </div>
+      {:else if folie.art === 'beitrag'}
+        <div class="max-w-4xl">
+          {#if folie.beitrag.titel}
+            <h2 class="font-serif text-3xl font-semibold md:text-6xl [overflow-wrap:anywhere]">
+              {folie.beitrag.titel}
+            </h2>
+          {/if}
+          <p class="mt-2 text-lg text-white/70 md:text-2xl">
+            {[folie.beitrag.ort, folie.beitrag.autorName].filter(Boolean).join(' · ')}
+          </p>
+          {#if folie.beitrag.text}
+            <p class="mt-6 text-xl whitespace-pre-line md:text-3xl [overflow-wrap:anywhere]">
+              {folie.beitrag.text}
+            </p>
+          {/if}
+        </div>
+      {:else if folie.art === 'foto'}
+        <figure class="flex h-full w-full flex-col items-center justify-center gap-2">
+          {#key folie.foto.id}
+            <img
+              src={reiseFotoUrl(tagebuch.id, folie.foto.id, 'gross')}
+              alt={folie.beitrag.titel || `Foto ${folie.nummer}`}
+              width={folie.foto.breite}
+              height={folie.foto.hoehe}
+              class="min-h-0 max-w-full flex-1 object-contain"
+            />
+          {/key}
+          <figcaption class="text-center text-base text-white/80 md:text-xl">
+            {[folie.beitrag.titel, folie.beitrag.ort, tagText(folie.beitrag.datum)]
+              .filter(Boolean)
+              .join(' · ')}
+          </figcaption>
+        </figure>
+      {:else}
+        <div class="text-center">
+          <p class="font-serif text-5xl font-semibold md:text-8xl">Ende</p>
+          <p class="mt-4 text-xl md:text-3xl">{folie.titel}</p>
+        </div>
+      {/if}
+
+      <button
+        type="button"
+        class="absolute top-1/2 left-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-3xl disabled:opacity-30"
+        aria-label="Vorherige Folie"
+        disabled={nummer === 0}
+        onclick={() => gehe(-1)}
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        class="absolute top-1/2 right-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-3xl disabled:opacity-30"
+        aria-label="Nächste Folie"
+        disabled={nummer >= folien.length - 1}
+        onclick={() => gehe(1)}
+      >
+        ›
+      </button>
+    </div>
+    <p class="px-3 pb-2 text-center text-sm text-white/70" aria-live="polite">
+      {nummer + 1} / {folien.length}
+    </p>
+  </section>
+{/if}

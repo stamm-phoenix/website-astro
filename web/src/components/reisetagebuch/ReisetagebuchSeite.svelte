@@ -154,7 +154,15 @@
                 Personen ({tagebuch.personen.length +
                   tagebuch.gaeste.filter((g) => g.status === 'freigegeben').length})
               </ActionButton>
+              <ActionButton
+                variant="secondary"
+                onclick={() =>
+                  (window.location.href = `/leitendenbereich/reisetagebuch/praesentation?id=${tagebuch.id}`)}
+              >
+                Präsentation
+              </ActionButton>
               <MehrAktionen
+                class="col-span-2"
                 aktionen={mehr(tagebuch)}
                 title="Weitere Aktionen zum Reisetagebuch"
                 bezug={tagebuch.titel}

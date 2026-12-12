@@ -42,6 +42,13 @@ export const STAFF_SUBPAGES: StaffPage[] = [
     parent: '/leitendenbereich/reisetagebuch',
   },
   {
+    href: '/leitendenbereich/reisetagebuch/praesentation',
+    title: 'Präsentation',
+    heading: 'Präsentation des Reisetagebuchs',
+    description: 'Ein Reisetagebuch als Diashow für Vorstellabende und Versammlungen.',
+    parent: '/leitendenbereich/reisetagebuch/tagebuch',
+  },
+  {
     href: '/leitendenbereich/aktionen/aktion',
     title: 'Aktion',
     description: 'Teilnehmende einer Aktion aus CampFlow.',
