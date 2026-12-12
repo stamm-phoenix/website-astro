@@ -18,6 +18,11 @@ current_uris() {
   az ad app show --id "$app" --query 'web.redirectUris' -o json
 }
 
+container_uri() {
+  [[ $1 =~ ^[1-9][0-9]{0,5}$ ]] || return 1
+  printf 'https://stamm-phoenix-web---pr-%s.proudfield-37525178.germanywestcentral.azurecontainerapps.io/.auth/login/aad/callback' "$1"
+}
+aca=''
 case "$action" in
   add)
     if [[ ! "$target" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)*\.azurestaticapps\.net$ ]]; then
@@ -26,8 +31,9 @@ case "$action" in
     fi
     uri="https://$target/.auth/login/aad/callback"
     re=''
-    filter='. + [$uri] | unique'
-    check='index($uri) != null'
+    if [[ -n ${ACA_PR:-} ]]; then aca=$(container_uri "$ACA_PR"); fi
+    filter='. + [$uri, $aca] | map(select(. != "")) | unique'
+    check='index($uri) != null and ($aca == "" or index($aca) != null)'
     ;;
   remove)
     if [[ ! "$target" =~ ^[0-9]+$ ]]; then
@@ -36,8 +42,9 @@ case "$action" in
     fi
     uri=''
     re="^https://[a-z0-9-]+-$target\\.([a-z0-9-]+\\.)*azurestaticapps\\.net/"
-    filter='map(select(test($re) | not))'
-    check='all(test($re) | not)'
+    aca=$(container_uri "$target")
+    filter='map(select(. != $aca and (test($re) | not)))'
+    check='all(. != $aca and (test($re) | not))'
     ;;
   *)
     echo "::error::Unknown action: $action"
@@ -49,17 +56,17 @@ esac
 # overwrite each other's change, so read back and retry until it sticks.
 for attempt in 1 2 3 4 5; do
   uris="$(current_uris)"
-  if jq -e --arg uri "$uri" --arg re "$re" "$check" <<<"$uris" >/dev/null; then
+  if jq -e --arg aca "$aca" --arg uri "$uri" --arg re "$re" "$check" <<<"$uris" >/dev/null; then
     echo "Redirect URIs up to date ($action $target)."
     exit 0
   fi
-  mapfile -t updated < <(jq -r --arg uri "$uri" --arg re "$re" "$filter | .[]" <<<"$uris")
+  mapfile -t updated < <(jq -r --arg aca "$aca" --arg uri "$uri" --arg re "$re" "$filter | .[]" <<<"$uris")
   echo "Attempt $attempt: $action $target"
   az ad app update --id "$app" --web-redirect-uris "${updated[@]}"
   sleep $((attempt * 3))
 done
 
-if jq -e --arg uri "$uri" --arg re "$re" "$check" <<<"$(current_uris)" >/dev/null; then
+if jq -e --arg aca "$aca" --arg uri "$uri" --arg re "$re" "$check" <<<"$(current_uris)" >/dev/null; then
   echo "Redirect URIs up to date ($action $target)."
   exit 0
 fi
