@@ -2,6 +2,8 @@ targetScope = 'resourceGroup'
 
 @description('Container image tag/digest for the revision being deployed.')
 param image string
+param releaseCommit string = ''
+param releaseBase string = ''
 @description('Cloudflare proxy egress CIDR ranges. Supply IPv4 CIDRs; ACA ingress restriction rules require a consistent Allow action.')
 param cloudflareCidrs array
 @description('Additional temporary IPv4 CIDRs for PR previews or validation. Prefer empty when traffic can arrive through Cloudflare.')
@@ -62,6 +64,8 @@ module app './container-app.bicep' = if (deployWorkload) {
   params: {
     appName: appName
     image: image
+    releaseCommit: releaseCommit
+    releaseBase: releaseBase
     location: location
     environmentId: environment.id
     registryServer: registry.properties.loginServer
@@ -126,5 +130,21 @@ resource serverErrorAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (dep
         dimensions: [{ name: 'statusCodeCategory', operator: 'Include', values: ['5xx'] }]
       }]
     }
+  }
+}
+
+@description('First verified dual-build image, then the current dev digest. Empty until bootstrapped.')
+param devImage string = ''
+module development './dev.bicep' = if (!empty(devImage)) {
+  name: 'website-container-dev'
+  params: {
+    location: location
+    environmentId: environment.id
+    registryServer: registry.properties.loginServer
+    runtimeIdentityId: identities.outputs.runtimeIdentityId
+    runtimeIdentityClientId: identities.outputs.runtimeIdentityClientId
+    deployIdentityPrincipalId: identities.outputs.deployIdentityPrincipalId
+    vaultUri: identities.outputs.vaultUri
+    image: devImage
   }
 }
