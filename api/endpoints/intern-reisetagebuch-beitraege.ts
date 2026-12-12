@@ -2,14 +2,13 @@ import { app } from '@azure/functions';
 import { parseId } from '../lib/db';
 import { staffHandler } from '../lib/handler';
 import { NO_CONTENT, NOT_FOUND, ok, readEtag, readIfMatch, requireEtag } from '../lib/pflege-api';
-import { encodeContentDisposition, errorResponse, readJsonBody } from '../lib/response-utils';
+import { errorResponse, readJsonBody } from '../lib/response-utils';
 import {
   REISE_FOTO_MAX_BYTES,
   darfBeitragAendern,
   darfSchreiben,
-  type ReiseFotoGroesse,
 } from '../lib/reisetagebuch-model';
-import { leseBeitragAutor, leseFotoDatei, leseReiseTagebuch } from '../lib/reisetagebuch-lesen';
+import { leseBeitragAutor, leseReiseTagebuch } from '../lib/reisetagebuch-lesen';
 import {
   aendereReiseBeitrag,
   erstelleReiseBeitrag,
@@ -21,7 +20,6 @@ import {
 } from '../lib/reisetagebuch-schreiben';
 import {
   erkenneFotoTyp,
-  leseReiseFoto,
   loescheReiseFoto,
   neueFotoDatei,
   speichereReiseFoto,
@@ -38,6 +36,7 @@ import {
   validateReiseGesehen,
 } from '../lib/validation/reisetagebuch';
 import { REISE_FORBIDDEN, istZugang, personVon, zugang } from '../lib/reisetagebuch-http';
+import { reiseFotoAntwort } from '../lib/reisetagebuch-foto-antwort';
 
 /** Posts and photos of the Reisetagebuch; see docs/reisetagebuch.md. */
 
@@ -134,8 +133,6 @@ export const ReiseFotos = staffHandler(AREA, async (request, _context, principal
   }
 });
 
-const GROESSEN: readonly ReiseFotoGroesse[] = ['klein', 'gross', 'original'];
-
 /** GET: a photo in one size (`?groesse=`, `&download=1` as file); DELETE: an unsaved photo. */
 export const ReiseFotoItem = staffHandler(AREA, async (request, _context, principal) => {
   const z = await zugang(request, principal);
@@ -146,26 +143,7 @@ export const ReiseFotoItem = staffHandler(AREA, async (request, _context, princi
     const geloescht = await loescheUnveroeffentlichtesFoto(z.tagebuchId, fotoId, z.login);
     return geloescht ? NO_CONTENT : NOT_FOUND;
   }
-  const datei = await leseFotoDatei(z.tagebuchId, fotoId);
-  if (!datei) return NOT_FOUND;
-  if (!datei.veroeffentlicht && datei.hochgeladenVon !== z.login) return NOT_FOUND;
-  const query = new URL(request.url).searchParams;
-  const groesse = GROESSEN.find((g) => g === query.get('groesse')) ?? 'gross';
-  const file = await leseReiseFoto(z.tagebuchId, datei.datei, datei.typ, groesse);
-  if (!file) return NOT_FOUND;
-  const headers: Record<string, string> = {
-    'Content-Type': file.contentType,
-    'Content-Length': String(file.bytes.length),
-    'X-Content-Type-Options': 'nosniff',
-    // A file never changes; the name of a new photo is new
-    'Cache-Control': 'private, max-age=86400, immutable',
-  };
-  if (query.get('download')) {
-    headers['Content-Disposition'] = encodeContentDisposition(
-      datei.originalName || `foto-${fotoId}.${datei.typ}`
-    );
-  }
-  return { status: 200, headers, body: new Uint8Array(file.bytes) };
+  return reiseFotoAntwort(z.tagebuchId, fotoId, new URL(request.url).searchParams, z.login);
 });
 
 /** POST: the posts the person has seen on the screen. */

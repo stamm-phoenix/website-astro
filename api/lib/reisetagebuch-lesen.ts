@@ -1,7 +1,10 @@
 import { sql } from 'kysely';
 import { getDb, toVersion, type Db } from './db';
+import { listeReiseGaeste, reiseGastLogin, type ReiseGastSicht } from './reisetagebuch-gaeste';
 import {
   REISE_ROLLEN,
+  darfVerwalten,
+  reiseGastLink,
   siehtGesehen,
   sortiereBeitraege,
   type ReiseBeitrag,
@@ -100,14 +103,36 @@ export async function leseReiseTagebuch(
   tagebuchId: number,
   login: string
 ): Promise<ReiseTagebuch | undefined> {
-  const db = getDb();
   const eigeneLogin = login.toLowerCase();
-  const mitgliedschaft = await leseMitgliedschaft(tagebuchId, eigeneLogin, db);
+  const mitgliedschaft = await leseMitgliedschaft(tagebuchId, eigeneLogin);
   if (!mitgliedschaft) return undefined;
-  const [tagebuch, personen, beitraege, fotos, gesehen] = await Promise.all([
+  return ladeTagebuch(
+    tagebuchId,
+    mitgliedschaft.rolle,
+    eigeneLogin,
+    darfVerwalten(mitgliedschaft.rolle) ? 'verwalten' : 'mitglied'
+  );
+}
+
+/** The diary as a guest without account sees it: read only, without logins. */
+export async function leseGastTagebuch(
+  tagebuchId: number,
+  gastId: number
+): Promise<ReiseTagebuch | undefined> {
+  return ladeTagebuch(tagebuchId, 'besucher', reiseGastLogin(gastId), 'gast');
+}
+
+async function ladeTagebuch(
+  tagebuchId: number,
+  rolle: ReiseRolle,
+  eigeneLogin: string,
+  sicht: ReiseGastSicht
+): Promise<ReiseTagebuch | undefined> {
+  const db = getDb();
+  const [tagebuch, personen, beitraege, fotos, gesehen, gaeste] = await Promise.all([
     db
       .selectFrom('reise.tagebuch')
-      .select(['id', 'version', 'titel', 'beschreibung'])
+      .select(['id', 'version', 'titel', 'beschreibung', 'gast_link', 'gast_auto_freigabe'])
       .where('id', '=', tagebuchId)
       .executeTakeFirst(),
     db
@@ -139,7 +164,7 @@ export async function leseReiseTagebuch(
       .orderBy('position')
       .orderBy('id')
       .execute(),
-    siehtGesehen(mitgliedschaft.rolle)
+    siehtGesehen(rolle)
       ? db
           .selectFrom('reise.gesehen as g')
           .innerJoin('reise.beitrag as b', 'b.id', 'g.beitrag_id')
@@ -148,6 +173,7 @@ export async function leseReiseTagebuch(
           .orderBy('g.am')
           .execute()
       : Promise.resolve(undefined),
+    listeReiseGaeste(db, tagebuchId, sicht),
   ]);
   if (!tagebuch) return undefined;
   const fotosJeBeitrag = new Map<number, ReiseFoto[]>();
@@ -175,11 +201,11 @@ export async function leseReiseTagebuch(
     etag: toVersion(tagebuch.version),
     titel: tagebuch.titel,
     beschreibung: tagebuch.beschreibung,
-    rolle: mitgliedschaft.rolle,
+    rolle,
     login: eigeneLogin,
-    personen: personen.sort(
-      (a, b) => rang(a.rolle) - rang(b.rolle) || a.name.localeCompare(b.name, 'de')
-    ),
+    personen: personen
+      .map((p) => (sicht === 'gast' ? { ...p, login: '' } : p))
+      .sort((a, b) => rang(a.rolle) - rang(b.rolle) || a.name.localeCompare(b.name, 'de')),
     beitraege: sortiereBeitraege(
       beitraege.map((b): ReiseBeitrag => ({
         id: b.id,
@@ -196,6 +222,15 @@ export async function leseReiseTagebuch(
         ...(gesehen ? { gesehen: gesehenJeBeitrag.get(b.id) ?? [] } : {}),
       }))
     ),
+    gaeste,
+    ...(sicht === 'verwalten'
+      ? {
+          gastLink: {
+            link: tagebuch.gast_link ? reiseGastLink(tagebuch.gast_link) : null,
+            autoFreigabe: tagebuch.gast_auto_freigabe,
+          },
+        }
+      : {}),
   };
 }
 

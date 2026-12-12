@@ -73,4 +73,58 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'intern/karte-quelle/{style}/{z}',
   },
+  {
+    name: 'internReisetagebuchGastLink',
+    methods: ['PATCH'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/gastlink',
+  },
+  {
+    name: 'internReisetagebuchGast',
+    methods: ['POST', 'DELETE'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/gaeste/{gastId:int}',
+  },
+  {
+    name: 'reisetagebuchLink',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/link',
+  },
+  {
+    name: 'reisetagebuchAnfrage',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/anfrage',
+  },
+  {
+    name: 'reisetagebuchAnsehen',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/ansehen',
+  },
+  {
+    name: 'reisetagebuchGesehen',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/gesehen',
+  },
+  {
+    name: 'reisetagebuchFoto',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/fotos/{fotoId:int}',
+  },
+  {
+    name: 'reisetagebuchKarte',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/karte/{style}/{z}/{x}/{y}',
+  },
+  {
+    name: 'reisetagebuchKarteQuelle',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/karte-quelle/{style}/{z}',
+  },
 ];

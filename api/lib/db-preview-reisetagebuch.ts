@@ -9,6 +9,7 @@ import {
   speichereFotoZeile,
 } from './reisetagebuch-schreiben';
 import { fuegeReisePersonHinzu } from './reisetagebuch-personen';
+import { neuerReiseToken } from './reisetagebuch-gaeste';
 
 /**
  * An invented diary for PR previews: the preview test account as owner, an invented co-author
@@ -100,4 +101,42 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
     AUTORIN
   );
   await merkeGesehen(id, [beitrag], besitzer);
+}
+
+/** A guest link, an approved guest and an open request for the invented diary (invented addresses). */
+export async function seedPreviewReisetagebuchGaeste(): Promise<void> {
+  const db = getDb();
+  if (await db.selectFrom('reise.gast').select('id').top(1).executeTakeFirst()) return;
+  const tagebuch = await db.selectFrom('reise.tagebuch').select('id').top(1).executeTakeFirst();
+  if (!tagebuch) return;
+  await db
+    .updateTable('reise.tagebuch')
+    .set({ gast_link: neuerReiseToken() })
+    .where('id', '=', tagebuch.id)
+    .execute();
+  await db
+    .insertInto('reise.gast')
+    .values([
+      {
+        tagebuch_id: tagebuch.id,
+        name: 'Oma Erika (Test)',
+        email: 'erika-test@example.invalid',
+        token: neuerReiseToken(),
+        bild_token: neuerReiseToken(),
+        status: 'freigegeben',
+        freigegeben_von: 'preview',
+        freigegeben_am: new Date(),
+      },
+      {
+        tagebuch_id: tagebuch.id,
+        name: 'Opa Kurt (Test)',
+        email: 'kurt-test@example.invalid',
+        token: neuerReiseToken(),
+        bild_token: neuerReiseToken(),
+        status: 'angefragt',
+        freigegeben_von: null,
+        freigegeben_am: null,
+      },
+    ])
+    .execute();
 }

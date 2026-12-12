@@ -14,7 +14,10 @@ import {
   siehtGesehen,
   sortiereBeitraege,
   type ReiseBeitrag,
+  reiseGastLink,
+  reisePersoenlicherLink,
   type ReiseFoto,
+  type ReiseGast,
   type ReiseTagebuch,
   type ReiseTagebuchKarte,
 } from '../../api/lib/reisetagebuch-model';
@@ -27,7 +30,9 @@ import {
   fotos,
   neueId,
   tagebuecher,
+  gaeste,
   type MockFoto,
+  type MockGast,
   type MockTagebuch,
 } from './mock-data/reisetagebuch';
 
@@ -46,16 +51,18 @@ function zuFoto(f: MockFoto): ReiseFoto {
   };
 }
 
-function ansicht(t: MockTagebuch): ReiseTagebuch {
-  const r = rolle(t)!;
+/** The diary as the demo login sees it, or as `gast` sees it with the personal link. */
+export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
+  const r = gast ? 'besucher' : rolle(t)!;
+  const verwaltet = !gast && darfVerwalten(r);
   return {
     id: t.id,
     etag: `"reise-${t.id}-${t.version}"`,
     titel: t.titel,
     beschreibung: t.beschreibung,
     rolle: r,
-    login: ICH,
-    personen: t.personen,
+    login: gast ? `gast:${gast.id}` : ICH,
+    personen: gast ? t.personen.map((p) => ({ ...p, login: '' })) : t.personen,
     beitraege: sortiereBeitraege(
       beitraege
         .filter((b) => b.tagebuchId === t.id)
@@ -78,6 +85,28 @@ function ansicht(t: MockTagebuch): ReiseTagebuch {
           })
         )
     ),
+    gaeste: gaeste
+      .filter((g) => g.tagebuchId === t.id && (verwaltet || g.status === 'freigegeben'))
+      .map((g): ReiseGast =>
+        verwaltet
+          ? {
+              id: g.id,
+              name: g.name,
+              status: g.status,
+              email: g.email,
+              link: reisePersoenlicherLink(g.token),
+              zuletztDa: g.zuletztDa,
+            }
+          : { id: g.id, name: g.name, status: g.status }
+      ),
+    ...(verwaltet
+      ? {
+          gastLink: {
+            link: t.gastLink ? reiseGastLink(t.gastLink) : null,
+            autoFreigabe: t.autoFreigabe,
+          },
+        }
+      : {}),
   };
 }
 
@@ -107,7 +136,7 @@ function ordneZu(tagebuchId: number, beitragId: number, ids: number[]): void {
   }
 }
 
-function finde(id: string) {
+export function finde(id: string) {
   const t = tagebuecher.find((x) => x.id === Number(id));
   return t && rolle(t) ? t : undefined;
 }
@@ -137,6 +166,8 @@ route(['GET', 'POST'], '/api/intern/reisetagebuch', (req) => {
       version: 1,
       ...input,
       personen: [{ id: neueId(), login: ICH, name: ICH_NAME, rolle: 'besitzer' }],
+      gastLink: null,
+      autoFreigabe: false,
     });
     return json({ id }, 201);
   });

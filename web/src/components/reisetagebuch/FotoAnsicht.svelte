@@ -1,16 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { reiseFotoUrl, type ReiseFoto } from '../../../../api/lib/reisetagebuch-model';
+  import type { ReiseFoto, ReiseFotoGroesse } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
-    tagebuchId: number;
+    /** URL of a photo in one size. */
+    fotoUrl: (fotoId: number, groesse: ReiseFotoGroesse) => string;
     fotos: ReiseFoto[];
     index: number;
     /** What the photos belong to, e.g. the title of the post. */
     titel: string;
     onclose: () => void;
   }
-  let { tagebuchId, fotos, index, titel, onclose }: Props = $props();
+  let { fotoUrl, fotos, index, titel, onclose }: Props = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
   // svelte-ignore state_referenced_locally
@@ -61,7 +62,7 @@
       <div class="flex items-center gap-1">
         <a
           class="inline-flex min-h-11 items-center rounded px-3 text-sm underline"
-          href={`${reiseFotoUrl(tagebuchId, foto.id, 'original')}&download=1`}
+          href={`${fotoUrl(foto.id, 'original')}&download=1`}
           download
         >
           Original laden
@@ -85,7 +86,7 @@
     >
       {#key foto.id}
         <img
-          src={reiseFotoUrl(tagebuchId, foto.id, 'gross')}
+          src={fotoUrl(foto.id, 'gross')}
           alt={`Foto ${aktuell + 1} von ${fotos.length}`}
           width={foto.breite}
           height={foto.hoehe}

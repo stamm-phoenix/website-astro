@@ -29,12 +29,14 @@
   let message = $state<string | null>(null);
   let messageKind = $state<'success' | 'error'>('success');
   let bearbeiten = $state(false);
-  let personen = $state(false);
+  /** The people dialog, opened at the requests of guests or at the top. */
+  let personen = $state<'alle' | 'anfragen' | null>(null);
   /** The post being written: `null` for a new one; `undefined` while no dialog is open. */
   let beitrag = $state<ReiseBeitrag | null | undefined>(undefined);
 
   const data = $derived(store.data && store.data.id === id ? store.data : null);
   const punkte = $derived(data ? kartenPunkte(data.beitraege) : []);
+  const anfragen = $derived(data?.gaeste.filter((g) => g.status === 'angefragt').length ?? 0);
   const fotos = $derived(data?.beitraege.reduce((n, b) => n + b.fotos.length, 0) ?? 0);
 
   onMount(() => {
@@ -147,8 +149,9 @@
                   Beitrag schreiben
                 </ActionButton>
               {/if}
-              <ActionButton variant="secondary" onclick={() => (personen = true)}>
-                Personen ({tagebuch.personen.length})
+              <ActionButton variant="secondary" onclick={() => (personen = 'alle')}>
+                Personen ({tagebuch.personen.length +
+                  tagebuch.gaeste.filter((g) => g.status === 'freigegeben').length})
               </ActionButton>
               <MehrAktionen
                 aktionen={mehr(tagebuch)}
@@ -164,6 +167,15 @@
             >
               Neu laden
             </ReloadAction>
+            {#if darfVerwalten(tagebuch.rolle) && anfragen > 0}
+              <button
+                type="button"
+                class="text-link min-h-11 font-medium underline"
+                onclick={() => (personen = 'anfragen')}
+              >
+                {anfragen === 1 ? '1 Anfrage von Gästen' : `${anfragen} Anfragen von Gästen`} ansehen
+              </button>
+            {/if}
           </div>
         </section>
 
@@ -210,9 +222,10 @@
         }}
       />
       <PersonenDialog
-        open={personen}
+        open={personen !== null}
+        fokusAnfragen={personen === 'anfragen'}
         {tagebuch}
-        onclose={() => (personen = false)}
+        onclose={() => (personen = null)}
         onchanged={(neu, text) => zeige(neu, text)}
       />
       <TagebuchDialog

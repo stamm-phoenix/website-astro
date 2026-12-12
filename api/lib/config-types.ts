@@ -35,6 +35,7 @@ export interface ApiConfig {
   };
   mail: {
     verleihSender: string;
+    reisetagebuchSender: string;
     nikolausSender: string;
     sammelbestellungSender: string;
     /**

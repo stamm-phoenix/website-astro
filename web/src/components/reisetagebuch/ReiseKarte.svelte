@@ -1,14 +1,16 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import type * as Leaflet from 'leaflet';
-  import { createMap, loadLeaflet } from '../../lib/leafletMap';
+  import { createMap, loadLeaflet, type TileSource } from '../../lib/leafletMap';
   import { tagText, type KartenPunkt } from '../../lib/reisetagebuch';
 
   interface Props {
     /** Places of the posts in the order of the timeline. */
     punkte: KartenPunkt[];
+    /** Tiles of the Leitendenbereich, or of a guest with the guest's key. */
+    kacheln?: { source: TileSource; query?: string };
   }
-  let { punkte }: Props = $props();
+  let { punkte, kacheln = { source: 'welt' } }: Props = $props();
 
   const FARBE = '#810a1a';
   let container = $state<HTMLDivElement | null>(null);
@@ -53,7 +55,7 @@
       try {
         L = await loadLeaflet();
         if (destroyed || !container) return;
-        map = createMap(L, container, { source: 'welt' });
+        map = createMap(L, container, kacheln);
         zeichne(punkte);
       } catch {
         fehler = true;

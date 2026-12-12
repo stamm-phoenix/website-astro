@@ -122,3 +122,5 @@ import './endpoints/intern-pflege-verleih';
 import './endpoints/intern-reisetagebuch';
 import './endpoints/intern-reisetagebuch-beitraege';
 import './endpoints/intern-karte';
+import './endpoints/intern-reisetagebuch-gaeste';
+import './endpoints/reisetagebuch';

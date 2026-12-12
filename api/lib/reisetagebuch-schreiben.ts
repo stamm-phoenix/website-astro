@@ -92,6 +92,7 @@ export async function loescheReiseTagebuch(id: number, etag: string): Promise<vo
       .execute();
     await trx.deleteFrom('reise.foto').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.beitrag').where('tagebuch_id', '=', id).execute();
+    await trx.deleteFrom('reise.gast').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.mitglied').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.tagebuch').where('id', '=', id).execute();
   });

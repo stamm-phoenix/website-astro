@@ -24,8 +24,29 @@ Wer einen Beitrag gesehen hat (`reise.gesehen`), sehen Besitzer:innen und Co-Aut
 jedem Beitrag. Die Seite meldet Beiträge, die mindestens zu 40 % auf dem Bildschirm waren, gesammelt
 nach 1,5 Sekunden; eigene Beiträge zählen nicht.
 
-Externe Besucher:innen ohne Konto (geheimer Link, persönlicher Zugangslink per Mail) folgen in
-einem eigenen PR.
+## Gäste ohne Konto
+
+Besitzer:innen erstellen unter „Personen“ einen Einladungslink (`/reisetagebuch#link=<geheim>`,
+`reise.tagebuch.gast_link`). Wer ihn öffnet, fragt auf der öffentlichen Seite `/reisetagebuch` mit
+Name und E-Mail-Adresse an (ALTCHA und Honeypot wie bei den anderen Formularen). Die Anfrage
+landet in `reise.gast` und geht per Mail an alle Besitzer:innen; nach der Freigabe bekommt der
+Gast seinen persönlichen Link (`/reisetagebuch#t=<geheim>`) per Mail. Mit
+„Anfragen automatisch freigeben“ (`gast_auto_freigabe`) kommt der Link sofort. Die Mail bestätigt
+dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
+
+- Beide Geheimnisse sind 32 Zufallsbytes (base64url), stehen nur im Fragment der URL und gehen
+  im Body an `POST /api/reisetagebuch/{link,anfrage,ansehen,gesehen}`.
+- Fotos und Kartenkacheln lädt der Browser als `<img>`; dafür hat jeder Gast einen zweiten
+  Schlüssel (`bild_token`, Query `g`), der nur Bilder öffnet
+  (`/api/reisetagebuch/fotos/{id}`, `/api/reisetagebuch/karte/…`).
+- Fragt eine Adresse erneut an, bleibt ihre Zeile; hat sie Zugang, geht ihr Link noch einmal raus.
+- Ablehnen und Entfernen löschen die Zeile, beide Links gelten dann nicht mehr. Ein neuer
+  Einladungslink macht den alten ungültig, bestehende Gäste behalten ihren Zugang.
+- Höchstens 300 Gäste und 50 offene Anfragen je Tagebuch (`MAX_GAESTE`, `MAX_OFFENE_ANFRAGEN`).
+- Gäste lesen nur. Sie sehen die Namen der Personen und Gäste mit Zugang, keine Logins und keine
+  Adressen. Was sie gesehen haben, steht wie bei Leitenden in `reise.gesehen` (Login `gast:<id>`).
+- Besitzer:innen sehen Adressen, den persönlichen Link (zum Weitergeben, wenn eine Mail nicht
+  ankam) und wann ein Gast zuletzt da war (`zuletzt_da`, höchstens stündlich aktualisiert).
 
 ## Fotos
 
