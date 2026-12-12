@@ -61,4 +61,16 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'intern/reisetagebuch/orte',
   },
+  {
+    name: 'internKarteKachel',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/karte/{style}/{z}/{x}/{y}',
+  },
+  {
+    name: 'internKarteQuelle',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/karte-quelle/{style}/{z}',
+  },
 ];

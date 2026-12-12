@@ -62,3 +62,12 @@ als Text ohne Punkt auf der Karte.
 Schema `reise` (`api/migrations/0093_reisetagebuch.sql`): `tagebuch`, `mitglied`, `beitrag`,
 `foto`, `gesehen`. Die Vorschau bekommt ein erfundenes Tagebuch mit dem Testkonto als Besitzer
 (`db-preview-reisetagebuch.ts`).
+
+## Karte
+
+Die Kacheln der Nikolauskarten (`/api/karte/…`) gibt es nur rund um den Startpunkt der Teams und
+nur, solange der Nikolausdienst Karten zeigt. Die Karte des Reisetagebuchs nutzt deshalb
+`/api/intern/karte/…` und `/api/intern/karte-quelle/…` (`api/endpoints/intern-karte.ts`,
+`api/lib/map-tiles-welt.ts`): Kacheln der ganzen Welt, nur mit Login, mit demselben Tageslimit
+wie alle Karten (`CONFIG.mapTiles.maxRequestsPerDay`). Im Browser wählt `createMap(…, { source:
+'welt' })` diese Quelle.

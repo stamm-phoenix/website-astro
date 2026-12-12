@@ -24,9 +24,17 @@ export function themeStyle(): TileStyle {
   return isDark() ? 'dunkel' : 'hell';
 }
 
+/**
+ * Where the tiles come from: the Nikolaus maps (public, only around the starting point of the
+ * teams) or the whole world for maps of the Leitendenbereich (login needed).
+ */
+export type TileSource = 'nikolaus' | 'welt';
+
+const TILE_PATH: Record<TileSource, string> = { nikolaus: '/api/karte', welt: '/api/intern/karte' };
+
 /** Our API serves the tiles from Azure Maps, so the browser contacts no other service (#408). */
-function tileUrl(style: TileStyle): string {
-  return `/api/karte/${style}/{z}/{x}/{y}.png`;
+function tileUrl(style: TileStyle, source: TileSource): string {
+  return `${TILE_PATH[source]}/${style}/{z}/{x}/{y}.png`;
 }
 
 function escapeHtml(text: string): string {
@@ -41,9 +49,9 @@ const ATTRIBUTION_ATTEMPTS = 4;
 const ATTRIBUTION_RETRY_MS = 5000;
 
 /** The copyright notices Azure Maps requires for the tiles of a zoom level, as plain text. */
-async function loadAttribution(style: string, zoom: number): Promise<string[]> {
+async function loadAttribution(style: string, zoom: number, source: TileSource): Promise<string[]> {
   try {
-    const response = await fetch(`/api/karte-quelle/${style}/${zoom}`);
+    const response = await fetch(`${TILE_PATH[source]}-quelle/${style}/${zoom}`);
     if (!response.ok) return [];
     const body = (await response.json()) as { copyrights?: unknown };
     return Array.isArray(body.copyrights)
@@ -67,8 +75,11 @@ export function createMap(
   {
     main = false,
     style,
+    source = 'nikolaus',
   }: {
     main?: boolean;
+    /** `welt` for maps that may show any place, see `TileSource`. */
+    source?: TileSource;
     /** Tiles chosen next to the map; `null` follows the theme of the website. */
     style?: () => TileStyle | null;
   } = {}
@@ -78,7 +89,7 @@ export function createMap(
     scrollWheelZoom: main,
     dragging: main || !L.Browser.mobile,
   });
-  let url = tileUrl(tileStyle());
+  let url = tileUrl(tileStyle(), source);
   const layer = L.tileLayer(url, { maxZoom: 19, attribution: '&copy; Microsoft' }).addTo(map);
 
   // The notices depend on the zoom level and the style; the newest request wins. Only notices
@@ -101,7 +112,7 @@ export function createMap(
       return;
     }
     loading = key;
-    const texts = (await loadAttribution(style, zoom)).map(escapeHtml);
+    const texts = (await loadAttribution(style, zoom, source)).map(escapeHtml);
     if (loading !== key || currentKey() !== key) return;
     loading = '';
     if (texts.length === 0) {
@@ -120,8 +131,8 @@ export function createMap(
   map.whenReady(() => void updateAttribution());
 
   const update = (): void => {
-    if (tileUrl(tileStyle()) === url) return;
-    url = tileUrl(tileStyle());
+    if (tileUrl(tileStyle(), source) === url) return;
+    url = tileUrl(tileStyle(), source);
     layer.setUrl(url);
     void updateAttribution();
   };

@@ -53,7 +53,7 @@
       try {
         L = await loadLeaflet();
         if (destroyed || !container) return;
-        map = createMap(L, container);
+        map = createMap(L, container, { source: 'welt' });
         zeichne(punkte);
       } catch {
         fehler = true;
