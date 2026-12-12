@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-13-02-reisetagebuch-export',
+  id: '2026-12-13-03-reisetagebuch-export',
   date: '2026-12-13',
   title: 'Reisetagebuch als ZIP herunterladen',
   changes: [
