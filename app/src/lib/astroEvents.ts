@@ -10,7 +10,7 @@ import type { TransitionBeforePreparationEvent } from './astroTransitions';
 export function bridgeAstroEvents(): void {
   beforeNavigate((navigation) => {
     // Reload and closing the tab: `beforeunload` of the guard asks the browser's own question
-    if (navigation.type === 'leave' || !navigation.to) return;
+    if (navigation.willUnload || !navigation.to) return;
     const original = async (): Promise<void> => {};
     const event = Object.assign(new Event('astro:before-preparation', { cancelable: true }), {
       to: navigation.to.url,

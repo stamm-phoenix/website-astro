@@ -56,6 +56,7 @@
   <a
     href={reloginHereUrl()}
     data-astro-reload
+    data-sveltekit-reload
     onclick={keepInput}
     class="btn-secondary mt-2 flex w-fit no-underline"
   >
