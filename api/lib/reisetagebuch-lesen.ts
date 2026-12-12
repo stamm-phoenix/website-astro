@@ -216,7 +216,8 @@ async function ladeTagebuch(
         ort: b.ort,
         lat: zahl(b.lat),
         lon: zahl(b.lon),
-        autor: b.autor,
+        // Logins are addresses; guests see only the names
+        autor: sicht === 'gast' ? '' : b.autor,
         autorName: b.autor_name,
         fotos: fotosJeBeitrag.get(b.id) ?? [],
         ...(gesehen ? { gesehen: gesehenJeBeitrag.get(b.id) ?? [] } : {}),

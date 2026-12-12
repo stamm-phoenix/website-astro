@@ -128,6 +128,11 @@ dbTest(
       ansicht.tagebuch.personen.map((p) => p.login),
       ['']
     );
+    // Logins are addresses: guests see only names
+    assert.deepEqual(
+      ansicht.tagebuch.beitraege.map((b) => [b.autor, b.autorName]),
+      [['', 'Anna Autorin']]
+    );
     assert.deepEqual(ansicht.tagebuch.gaeste, [
       { id: gast.id, name: 'Oma Erika', status: 'freigegeben' },
     ]);
@@ -140,31 +145,71 @@ dbTest(
       });
     assert.equal((await bild(ansicht.bild)).status, 200);
     assert.equal((await bild('x'.repeat(43))).status, 404);
+    // Guests never get the original with its camera data
+    const original = await call(ReiseGastFoto, {
+      login: ANNA,
+      method: 'GET',
+      params: { fotoId: String(foto.id) },
+      query: `/x?groesse=original&download=1&g=${ansicht.bild}`,
+    });
+    const headers = original.headers as Record<string, string>;
+    assert.equal(headers['Content-Type'], 'image/webp');
+    assert.equal(headers['Content-Disposition'], undefined);
+
+    // Asking again with access gives the same answer as any request and sends the link again
+    gesendet.length = 0;
+    assert.deepEqual((await anfrage(link, 'erika@example.test')).jsonBody, {
+      status: 'angefragt',
+      mailGesendet: true,
+    });
+    assert.equal(gesendet.length, 1);
+    assert.equal(gesendet[0].to, 'erika@example.test');
   }
 );
 
-dbTest('with automatic approval the link comes at once; asking again sends it again', async (t) => {
-  setup(t);
-  useAltcha(t);
-  const gesendet = mails(t);
-  const id = await neuesTagebuch();
-  const an = await linkAn(id, { link: 'neu', autoFreigabe: true });
-  const link = geheimnis((an.jsonBody as ReiseTagebuch).gastLink?.link);
-  assert.equal((an.jsonBody as ReiseTagebuch).gastLink?.autoFreigabe, true);
+dbTest(
+  'with automatic approval the link comes at once, also for waiting requests; resending is limited',
+  async (t) => {
+    setup(t);
+    useAltcha(t);
+    const gesendet = mails(t);
+    const id = await neuesTagebuch();
+    const link = geheimnis(
+      ((await linkAn(id, { link: 'neu' })).jsonBody as ReiseTagebuch).gastLink?.link
+    );
+    // Waits for an owner; switching automatic approval on lets the next try in
+    await anfrage(link, 'oma@example.test', 'Oma');
+    const an = await linkAn(id, { autoFreigabe: true });
+    assert.equal((an.jsonBody as ReiseTagebuch).gastLink?.autoFreigabe, true);
+    gesendet.length = 0;
+    assert.deepEqual((await anfrage(link, 'oma@example.test', 'Oma')).jsonBody, {
+      status: 'freigegeben',
+      mailGesendet: true,
+    });
+    assert.equal(gesendet.length, 1);
+    assert.equal(gesendet[0].to, 'oma@example.test');
+    gesendet.length = 0;
 
-  assert.deepEqual((await anfrage(link, 'opa@example.test')).jsonBody, {
-    status: 'freigegeben',
-    mailGesendet: true,
-  });
-  assert.deepEqual((await anfrage(link, 'opa@example.test', 'Opa')).jsonBody, {
-    status: 'freigegeben',
-    mailGesendet: true,
-  });
-  assert.equal(gesendet.length, 2);
-  assert.equal(gesendet[0].to, 'opa@example.test');
-  assert.equal(gesendet[0].html, gesendet[1].html);
-  assert.equal((await tagebuch(id)).gaeste.length, 1);
-});
+    assert.deepEqual((await anfrage(link, 'opa@example.test')).jsonBody, {
+      status: 'freigegeben',
+      mailGesendet: true,
+    });
+    assert.deepEqual((await anfrage(link, 'opa@example.test', 'Opa')).jsonBody, {
+      status: 'freigegeben',
+      mailGesendet: true,
+    });
+    // The second request within ten minutes sends nothing again
+    assert.equal(gesendet.length, 1);
+    assert.equal(gesendet[0].to, 'opa@example.test');
+    assert.deepEqual(
+      (await tagebuch(id)).gaeste.map((g) => [g.email, g.status]),
+      [
+        ['oma@example.test', 'freigegeben'],
+        ['opa@example.test', 'freigegeben'],
+      ]
+    );
+  }
+);
 
 dbTest('a removed guest loses access; what guests saw is shown to the writers', async (t) => {
   setup(t);
@@ -198,6 +243,8 @@ dbTest('a removed guest loses access; what guests saw is shown to the writers', 
   });
   assert.equal(weg.status, 200);
   assert.equal((await ansehen(token)).status, 404);
+  // What the guest saw goes with the guest
+  assert.deepEqual((await tagebuch(id)).beitraege[0].gesehen, []);
 });
 
 dbTest('an invalid address is answered with a field error and stores nothing', async (t) => {

@@ -79,4 +79,5 @@ export interface ReiseGastTable {
   freigegeben_von: string | null;
   freigegeben_am: Date | null;
   zuletzt_da: Date | null;
+  link_gesendet_am: Generated<Date | null>;
 }

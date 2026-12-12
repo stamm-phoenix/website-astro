@@ -98,7 +98,7 @@
     {:else}
       <p class="mt-1">
         Sobald jemand deine Anfrage freigibt, bekommst du eine E-Mail an {email.trim()} mit deinem persönlichen
-        Link.
+        Link. Hast du schon Zugang, schicken wir dir den Link noch einmal.
       </p>
     {/if}
   </section>

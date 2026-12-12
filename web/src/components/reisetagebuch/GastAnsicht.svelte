@@ -104,6 +104,7 @@
       {:else}
         <ReiseZeitstrahl
           {tagebuch}
+          originale={false}
           fotoUrl={(fotoId, groesse) => reiseGastFotoUrl(fotoId, groesse, bild)}
           meldeGesehen={(beitraege) =>
             sendApi('POST', '/reisetagebuch/gesehen', { token, beitraege })}

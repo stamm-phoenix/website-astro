@@ -104,13 +104,19 @@ export interface ReiseGastZeile {
 
 export interface ReiseAnfrage {
   gast: ReiseGastZeile;
-  /** False if the address had asked before; nothing was changed then. */
+  /** False if the address had asked before. */
   neu: boolean;
+  /** The personal link is to be sent now; reserved, so repeated requests send it rarely. */
+  linkSenden: boolean;
 }
+
+/** A guest who asks again gets the link again at most this often. */
+export const LINK_ERNEUT_MS = 10 * 60 * 1000;
 
 /**
  * Stores a request. An address that asked before keeps its row (and its links); with
- * `autoFreigabe` a new request has access at once.
+ * `autoFreigabe` a request has access at once, also one that waited from before. Asking again
+ * with access sends the link again, at most every `LINK_ERNEUT_MS`.
  */
 export async function frageReiseZugangAn(
   ziel: ReiseLinkZiel,
@@ -120,11 +126,33 @@ export async function frageReiseZugangAn(
     await lockResource(trx, `reise-gaeste:${ziel.tagebuchId}`);
     const bisher = await trx
       .selectFrom('reise.gast')
-      .select(['id', 'name', 'email', 'token', 'status'])
+      .select(['id', 'name', 'email', 'token', 'status', 'link_gesendet_am'])
       .where('tagebuch_id', '=', ziel.tagebuchId)
       .where('email', '=', input.email)
       .executeTakeFirst();
-    if (bisher) return { gast: { ...bisher, tagebuchId: ziel.tagebuchId }, neu: false };
+    if (bisher) {
+      const { link_gesendet_am: gesendet, ...gast } = bisher;
+      const frei = gast.status === 'freigegeben' || ziel.autoFreigabe;
+      const linkSenden = frei && (!gesendet || Date.now() - gesendet.getTime() >= LINK_ERNEUT_MS);
+      if (linkSenden) {
+        await trx
+          .updateTable('reise.gast')
+          .set({
+            link_gesendet_am: new Date(),
+            ...(gast.status === 'angefragt'
+              ? {
+                  status: 'freigegeben',
+                  freigegeben_von: 'automatisch',
+                  freigegeben_am: new Date(),
+                }
+              : {}),
+          })
+          .where('id', '=', gast.id)
+          .execute();
+      }
+      const status: ReiseGastStatus = frei ? 'freigegeben' : gast.status;
+      return { gast: { ...gast, status, tagebuchId: ziel.tagebuchId }, neu: false, linkSenden };
+    }
     const zahlen = await trx
       .selectFrom('reise.gast')
       .select((eb) => [
@@ -153,6 +181,7 @@ export async function frageReiseZugangAn(
         status,
         freigegeben_von: ziel.autoFreigabe ? 'automatisch' : null,
         freigegeben_am: ziel.autoFreigabe ? new Date() : null,
+        link_gesendet_am: ziel.autoFreigabe ? new Date() : null,
       })
       .output('inserted.id')
       .executeTakeFirstOrThrow();
@@ -166,6 +195,7 @@ export async function frageReiseZugangAn(
         status,
       },
       neu: true,
+      linkSenden: ziel.autoFreigabe,
     };
   });
 }
@@ -209,12 +239,22 @@ export async function gibReiseGastFrei(
 
 /** Rejects a request or removes the access of a guest; both links stop working. */
 export async function entferneReiseGast(tagebuchId: number, gastId: number): Promise<void> {
-  const result = await getDb()
-    .deleteFrom('reise.gast')
-    .where('id', '=', gastId)
-    .where('tagebuch_id', '=', tagebuchId)
-    .executeTakeFirst();
-  if (Number(result.numDeletedRows) === 0) throw new RecordNotFoundError();
+  await inTransaction(async (trx) => {
+    const result = await trx
+      .deleteFrom('reise.gast')
+      .where('id', '=', gastId)
+      .where('tagebuch_id', '=', tagebuchId)
+      .executeTakeFirst();
+    if (Number(result.numDeletedRows) === 0) throw new RecordNotFoundError();
+    // What the guest has seen goes with the guest
+    await trx
+      .deleteFrom('reise.gesehen')
+      .where('login', '=', reiseGastLogin(gastId))
+      .where('beitrag_id', 'in', (eb) =>
+        eb.selectFrom('reise.beitrag').select('id').where('tagebuch_id', '=', tagebuchId)
+      )
+      .execute();
+  });
 }
 
 export interface ReiseGastZugang {

@@ -5,13 +5,15 @@
   interface Props {
     /** URL of a photo in one size. */
     fotoUrl: (fotoId: number, groesse: ReiseFotoGroesse) => string;
+    /** Offers the original with its camera data; not for guests. */
+    originale?: boolean;
     fotos: ReiseFoto[];
     index: number;
     /** What the photos belong to, e.g. the title of the post. */
     titel: string;
     onclose: () => void;
   }
-  let { fotoUrl, fotos, index, titel, onclose }: Props = $props();
+  let { fotoUrl, originale = true, fotos, index, titel, onclose }: Props = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
   // svelte-ignore state_referenced_locally
@@ -60,13 +62,15 @@
         Foto {aktuell + 1} von {fotos.length}
       </p>
       <div class="flex items-center gap-1">
-        <a
-          class="inline-flex min-h-11 items-center rounded px-3 text-sm underline"
-          href={`${fotoUrl(foto.id, 'original')}&download=1`}
-          download
-        >
-          Original laden
-        </a>
+        {#if originale}
+          <a
+            class="inline-flex min-h-11 items-center rounded px-3 text-sm underline"
+            href={`${fotoUrl(foto.id, 'original')}&download=1`}
+            download
+          >
+            Original laden
+          </a>
+        {/if}
         <button
           type="button"
           class="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-2xl"

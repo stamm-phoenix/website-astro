@@ -76,7 +76,7 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
             ort: b.ort,
             lat: b.lat,
             lon: b.lon,
-            autor: b.autor,
+            autor: gast ? '' : b.autor,
             autorName: b.autorName,
             fotos: fotos.filter((f) => f.beitragId === b.id).map(zuFoto),
             ...(siehtGesehen(r)

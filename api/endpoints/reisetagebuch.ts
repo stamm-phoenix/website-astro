@@ -76,7 +76,8 @@ export async function ReiseLinkEndpoint(request: HttpRequest): Promise<HttpRespo
 /**
  * POST `{ link, name, email, altcha, website }`: a request for access. Stored first; the mails
  * (the personal link with automatic approval, else a note to the owners) may fail without
- * losing it. An address that asked before gets its link again once it has access.
+ * losing it. An address that asked before gets its link again once it has access, at most
+ * every ten minutes (`LINK_ERNEUT_MS`).
  */
 export async function ReiseAnfrageEndpoint(
   request: HttpRequest,
@@ -128,7 +129,8 @@ export async function ReiseAnfrageEndpoint(
   }
   const { gast } = anfrage;
   const siteUrl = getSiteUrl(request);
-  if (gast.status === 'freigegeben') {
+  let mailGesendet = true;
+  if (anfrage.linkSenden) {
     try {
       await sendeGastLink(gast.email, {
         name: gast.name,
@@ -136,13 +138,12 @@ export async function ReiseAnfrageEndpoint(
         token: gast.token,
         siteUrl,
       });
-      return ergebnis('freigegeben', true);
     } catch (error: unknown) {
       context.warn('Reisetagebuch: Link an Gast nicht verschickt', error);
-      return ergebnis('freigegeben', false);
+      mailGesendet = false;
     }
   }
-  if (anfrage.neu) {
+  if (anfrage.neu && gast.status === 'angefragt') {
     try {
       await sendeAnfrageAnBesitzer(await reiseBesitzer(ziel.tagebuchId), {
         tagebuchId: ziel.tagebuchId,
@@ -156,7 +157,9 @@ export async function ReiseAnfrageEndpoint(
       context.warn('Reisetagebuch: Hinweis an Besitzer nicht verschickt', error);
     }
   }
-  return ergebnis('angefragt', true);
+  // Without automatic approval every request gets the same answer, so it never tells whether an
+  // address has access; one that has gets its link again by mail
+  return ziel.autoFreigabe ? ergebnis('freigegeben', mailGesendet) : ergebnis('angefragt', true);
 }
 
 /** POST `{ token }`: the diary as the guest of the personal link sees it. */
@@ -195,12 +198,17 @@ async function bildZugang(request: HttpRequest): Promise<number | undefined> {
   return /^[A-Za-z0-9_-]{43}$/.test(bild) ? reiseTagebuchZuBild(bild) : undefined;
 }
 
-/** GET `?g=&groesse=`: a published photo for a guest. */
+/**
+ * GET `?g=&groesse=klein|gross`: a published photo for a guest. Guests get only the scaled
+ * versions, without the camera data (position, time, device) of the originals.
+ */
 export async function ReiseGastFotoEndpoint(request: HttpRequest): Promise<HttpResponseInit> {
   const fotoId = parseId(request.params.fotoId ?? '');
   const tagebuchId = await bildZugang(request);
   if (fotoId === undefined || tagebuchId === undefined) return mitNoStore(LINK_UNGUELTIG);
-  return reiseFotoAntwort(tagebuchId, fotoId, new URL(request.url).searchParams);
+  const query = new URL(request.url).searchParams;
+  const groesse = query.get('groesse') === 'klein' ? 'klein' : 'gross';
+  return reiseFotoAntwort(tagebuchId, fotoId, new URLSearchParams({ groesse }));
 }
 
 /** GET `?g=`: a map tile anywhere in the world for the map of a guest. */
