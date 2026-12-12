@@ -13,6 +13,8 @@ jobs:
     if: inputs.mode != 'close'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      artifact: container-${{ inputs.mode }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -82,7 +84,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
         with:
-          name: container-${{ inputs.mode }}-${{ github.run_attempt }}
+          name: ${{ needs.image.outputs.artifact }}
           path: ${{ runner.temp }}
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
