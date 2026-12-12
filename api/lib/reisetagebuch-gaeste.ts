@@ -200,6 +200,15 @@ export async function frageReiseZugangAn(
   });
 }
 
+/** Forgets a reserved send of the link that failed, so asking again sends it at once. */
+export async function vergissReiseLinkVersand(gastId: number): Promise<void> {
+  await getDb()
+    .updateTable('reise.gast')
+    .set({ link_gesendet_am: null })
+    .where('id', '=', gastId)
+    .execute();
+}
+
 export async function leseReiseGast(
   tagebuchId: number,
   gastId: number
