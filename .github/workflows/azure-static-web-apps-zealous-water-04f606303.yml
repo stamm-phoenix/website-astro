@@ -991,6 +991,7 @@ jobs:
     if: github.event_name == 'push' && !cancelled() && (vars.ACA_PARALLEL == 'true' || vars.ACA_BOOTSTRAP_IMAGE_ONLY == 'true') && needs.deploy.result == 'success' && needs.deploy.outputs.deployed == 'true'
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       id-token: write
     uses: ./.github/workflows/container-deploy.yml
@@ -1003,6 +1004,7 @@ jobs:
     if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && needs.deploy-preview.outputs.deployed == 'true'
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       id-token: write
     uses: ./.github/workflows/container-deploy.yml
@@ -1016,6 +1018,7 @@ jobs:
     if: vars.ACA_PARALLEL == 'true' && needs.content-deploy.outputs.deployed == 'true'
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       id-token: write
     uses: ./.github/workflows/container-deploy.yml
@@ -1029,6 +1032,7 @@ jobs:
     if: needs.close_pull_request.outputs.preview != 'false' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && always() && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       id-token: write
     uses: ./.github/workflows/container-deploy.yml
@@ -1066,7 +1070,7 @@ jobs:
   dev-image:
     needs: dev-data
     if: "!cancelled() && needs.dev-data.result == 'success'"
-    permissions: {contents: read, pull-requests: read, id-token: write}
+    permissions: {contents: read, actions: read, pull-requests: read, id-token: write}
     uses: ./.github/workflows/container-deploy.yml
     with:
       mode: dev
@@ -1075,7 +1079,7 @@ jobs:
   release-content:
     needs: content-build
     if: vars.ACA_RELEASES == 'true' && needs.content-build.result == 'success'
-    permissions: {contents: read, pull-requests: read, id-token: write}
+    permissions: {contents: read, actions: read, pull-requests: read, id-token: write}
     uses: ./.github/workflows/container-deploy.yml
     with:
       mode: content

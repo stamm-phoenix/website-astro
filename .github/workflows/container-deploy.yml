@@ -6,11 +6,12 @@ on:
       commit: {type: string, required: true}
       artifact: {type: string, default: dist}
       playwright: {type: string, default: ''}
+      preview-number: {type: string, default: ''}
 permissions:
   contents: read
 jobs:
   image:
-    if: inputs.mode != 'close'
+    if: inputs.mode != 'close' && github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
@@ -35,17 +36,45 @@ jobs:
           name: container-${{ inputs.mode }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/website.tar
           retention-days: 1
+  # Wait for the reviewer outside the queue. The trusted workflow on main
+  # verifies the approval and publishes only this run's image.
+  approve:
+    needs: image
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (inputs.mode == 'close' || (inputs.mode == 'preview' && needs.image.result == 'success'))
+    environment: aca-preview
+    permissions: {}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record approved preview request
+        env:
+          MODE: ${{ inputs.mode }}
+          PR: ${{ github.event.pull_request.number }}
+          IMAGE_ARTIFACT: ${{ needs.image.outputs.artifact }}
+          PLAYWRIGHT: ${{ inputs.playwright }}
+        run: |
+          jq -n '{mode:env.MODE,pr:env.PR,artifact:env.IMAGE_ARTIFACT,playwright:env.PLAYWRIGHT}' > "$RUNNER_TEMP/request.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: approved-preview-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/request.json
+          retention-days: 1
   publish:
     needs: image
     if: >-
-      !cancelled() && (needs.image.result == 'success' || inputs.mode == 'close') &&
-      ((contains(fromJSON('["main","dev","content"]'), inputs.mode) && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (inputs.mode == 'preview' || inputs.mode == 'close')))
-    environment: ${{ github.event_name != 'pull_request' && 'aca-main' || 'aca-preview' }}
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_run' && inputs.preview-number != '' &&
+        (inputs.mode == 'preview' || inputs.mode == 'close')) ||
+       (github.event_name != 'workflow_run' && needs.image.result == 'success' &&
+        contains(fromJSON('["main","dev","content"]'), inputs.mode)))
+    environment: aca-main
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
       pull-requests: read
       id-token: write
     concurrency:
@@ -55,7 +84,7 @@ jobs:
     env:
       RESOURCE_GROUP: ${{ vars.ACA_RESOURCE_GROUP }}
       MODE: ${{ inputs.mode }}
-      PR: ${{ github.event.pull_request.number }}
+      PR: ${{ inputs.preview-number }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,7 +93,7 @@ jobs:
       - id: current
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD: ${{ inputs.commit }}
           COMMIT: ${{ inputs.commit }}
         run: |
           if [[ $MODE == content ]]; then
@@ -77,15 +106,17 @@ jobs:
             if [[ $MODE == close ]]; then
               [[ $(jq -r .state <<<"$pr") == closed ]] || exit 0
             else
-              jq -e --arg head "$HEAD" '.state=="open" and .head.sha==$head and any(.labels[]; .name=="preview")' <<<"$pr" >/dev/null || exit 0
+              jq -e --arg head "$HEAD" '.state=="open" and .head.repo.full_name==env.GITHUB_REPOSITORY and .head.sha==$head and any(.labels[]; .name=="preview")' <<<"$pr" >/dev/null || exit 0
             fi
           fi
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
         if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
         with:
-          name: ${{ needs.image.outputs.artifact }}
-          path: ${{ runner.temp }}
+          name: ${{ needs.image.outputs.artifact || inputs.artifact }}
+          path: ${{ runner.temp }}/image
+          run-id: ${{ github.event.workflow_run.id || github.run_id }}
+          github-token: ${{ github.event_name == 'workflow_run' && github.token || '' }}
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
         with:
@@ -97,7 +128,7 @@ jobs:
           az acr login -n websiteastroacr
           repo=websiteastroacr.azurecr.io/stamm-phoenix-web
           tag="${MODE}${PR}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          docker load -i "$RUNNER_TEMP/website.tar"
+          docker load -i "$RUNNER_TEMP/image/website.tar"
           docker tag website:build "$repo:$tag"
           docker push "$repo:$tag"
           digest=$(az acr repository show -n websiteastroacr --image "stamm-phoenix-web:$tag" --query digest -o tsv)
