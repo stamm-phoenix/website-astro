@@ -9,6 +9,7 @@ import {
 import { MAX_BLOG_IMAGE_BYTES } from '../../api/lib/validation/blog';
 import { MAX_PHOTO_BYTES } from '../../api/lib/validation/constants';
 import { UPLOAD_PART_BYTES } from '../../api/lib/validation/downloads';
+import { REISE_FOTO_MAX_BYTES } from '../../api/lib/reisetagebuch-model';
 
 /** BODY_SIZE_LIMIT of adapter-node as set in the Dockerfile, in bytes (`30M` = 30 MiB). */
 function bodySizeLimit(): number {
@@ -36,7 +37,8 @@ test('the largest Beleg the API accepts fits into a request', () => {
 
 // Downloads go up in raw parts, the preview of the finished file as base64 in JSON
 // (api/lib/validation/downloads.ts); blog images and photos of Leitende as raw bytes
-// (api/endpoints/intern-pflege-blog.ts, intern-pflege-leitende.ts). Files up to 250 MB fit
+// (api/endpoints/intern-pflege-blog.ts, intern-pflege-leitende.ts), photos of the Reisetagebuch
+// one per request (intern-reisetagebuch-beitraege.ts). Files up to 250 MB fit
 // because only one part travels per request.
 test('every upload of the Pflege modules fits into a request', () => {
   const fields = 64 * 1024;
@@ -45,6 +47,7 @@ test('every upload of the Pflege modules fits into a request', () => {
     base64(MAX_PHOTO_BYTES) + fields,
     MAX_BLOG_IMAGE_BYTES,
     MAX_PHOTO_BYTES,
+    REISE_FOTO_MAX_BYTES,
   ]) {
     expect(bytes).toBeLessThanOrEqual(bodySizeLimit());
   }

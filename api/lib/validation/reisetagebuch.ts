@@ -1,0 +1,198 @@
+import { z } from 'zod';
+import { choice, labeledText, lenientObject, parseWith } from './zod';
+import { ValidationError } from './errors';
+import {
+  REISE_FOTOS_PRO_BEITRAG,
+  REISE_ROLLEN,
+  type ReiseBeitragInput,
+  type ReisePersonInput,
+  type ReiseRolle,
+  type ReiseTagebuchInput,
+} from '../reisetagebuch-model';
+
+/** Validators of the Reisetagebuch; the rules of access are in `reisetagebuch-model.ts`. */
+
+const TEXT_MAX = 10_000;
+
+const datum = z
+  .string({ error: 'Bitte ein Datum eintragen.' })
+  .refine(
+    (s) =>
+      /^[12]\d{3}-\d{2}-\d{2}$/.test(s) &&
+      Number.isFinite(Date.parse(`${s}T00:00:00Z`)) &&
+      new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s,
+    { error: 'Bitte ein gültiges Datum eintragen.' }
+  );
+
+/** Text with paragraphs: trimmed, line breaks kept, at most two empty lines in a row. */
+const mehrzeilig = z.preprocess(
+  (value) =>
+    typeof value === 'string'
+      ? value
+          .replace(/\r\n?/g, '\n')
+          .replace(/[ \t]+\n/g, '\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim()
+      : value === undefined || value === null
+        ? ''
+        : value,
+  z
+    .string({ error: 'Der Text ist ungültig.' })
+    .max(TEXT_MAX, { error: `Der Text darf höchstens ${TEXT_MAX} Zeichen lang sein.` })
+);
+
+function koordinate(min: number, max: number) {
+  return z
+    .number({ error: 'Der Ort ist ungültig. Bitte wähle ihn erneut.' })
+    .min(min, { error: 'Der Ort ist ungültig. Bitte wähle ihn erneut.' })
+    .max(max, { error: 'Der Ort ist ungültig. Bitte wähle ihn erneut.' })
+    .transform((value) => Math.round(value * 1e6) / 1e6)
+    .nullable()
+    .default(null);
+}
+
+const fotoId = z
+  .number({ error: 'Ein Foto ist ungültig. Bitte lade es erneut hoch.' })
+  .int({ error: 'Ein Foto ist ungültig. Bitte lade es erneut hoch.' })
+  .positive({ error: 'Ein Foto ist ungültig. Bitte lade es erneut hoch.' });
+
+const tagebuchSchema = lenientObject({
+  titel: labeledText('den Titel', 200, true),
+  beschreibung: labeledText('die Beschreibung', 2000),
+});
+
+export function validateReiseTagebuch(body: unknown): ReiseTagebuchInput {
+  return parseWith(tagebuchSchema, body);
+}
+
+const beitragSchema = lenientObject({
+  datum,
+  titel: labeledText('den Titel', 200),
+  text: mehrzeilig,
+  ort: labeledText('den Ort', 200),
+  lat: koordinate(-90, 90),
+  lon: koordinate(-180, 180),
+  fotos: z
+    .array(fotoId, { error: 'Die Fotos sind ungültig. Bitte lade sie erneut hoch.' })
+    .max(REISE_FOTOS_PRO_BEITRAG, {
+      error: `Ein Beitrag hat höchstens ${REISE_FOTOS_PRO_BEITRAG} Fotos.`,
+    })
+    .default([]),
+}).superRefine((value, ctx) => {
+  if ((value.lat === null) !== (value.lon === null)) {
+    ctx.addIssue({ code: 'custom', path: ['ort'], message: 'Bitte wähle den Ort erneut.' });
+  }
+  if (new Set(value.fotos).size !== value.fotos.length) {
+    ctx.addIssue({ code: 'custom', path: ['fotos'], message: 'Ein Foto ist doppelt.' });
+  }
+  if (!value.titel && !value.text && value.fotos.length === 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['text'],
+      message: 'Bitte schreib einen Text oder füge Fotos hinzu.',
+    });
+  }
+});
+
+export function validateReiseBeitrag(body: unknown): ReiseBeitragInput {
+  return parseWith(beitragSchema, body);
+}
+
+const rolle = choice(
+  'die Rolle',
+  REISE_ROLLEN as unknown as readonly [ReiseRolle, ...ReiseRolle[]]
+);
+
+const personSchema = lenientObject({
+  login: z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+    z
+      .email({ error: 'Bitte wähle eine Person aus der Liste.' })
+      .max(254, { error: 'Bitte wähle eine Person aus der Liste.' })
+  ),
+  name: labeledText('den Namen', 200, true),
+  rolle,
+});
+
+export function validateReisePerson(body: unknown): ReisePersonInput {
+  return parseWith(personSchema, body);
+}
+
+export function validateReiseRolle(body: unknown): ReiseRolle {
+  return parseWith(lenientObject({ rolle }), body).rolle;
+}
+
+const gesehenSchema = lenientObject({
+  beitraege: z
+    .array(z.number().int().positive(), { error: 'Ungültige Beiträge.' })
+    .max(500, { error: 'Zu viele Beiträge.' }),
+});
+
+export function validateReiseGesehen(body: unknown): number[] {
+  return [...new Set(parseWith(gesehenSchema, body).beitraege)];
+}
+
+/** What the browser read from the camera data of a photo, sent with the upload. */
+export interface ReiseFotoAngaben {
+  aufgenommenAm: string | null;
+  lat: number | null;
+  lon: number | null;
+  name: string;
+}
+
+const AUFNAHME = /^[12]\d{3}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d$/;
+
+/**
+ * Reads the query of an upload. Camera data is only a suggestion, so values that make no sense
+ * are dropped instead of refusing the photo.
+ */
+export function readReiseFotoAngaben(query: URLSearchParams): ReiseFotoAngaben {
+  const aufnahme = query.get('aufgenommen') ?? '';
+  const lat = Number(query.get('lat'));
+  const lon = Number(query.get('lon'));
+  const hatPosition =
+    query.has('lat') &&
+    query.has('lon') &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180 &&
+    !(lat === 0 && lon === 0);
+  const name = [...(query.get('name') ?? '')]
+    .filter((zeichen) => zeichen.charCodeAt(0) >= 32)
+    .join('')
+    .trim()
+    .slice(0, 260);
+  return {
+    aufgenommenAm: AUFNAHME.test(aufnahme) ? aufnahme : null,
+    lat: hatPosition ? Math.round(lat * 1e6) / 1e6 : null,
+    lon: hatPosition ? Math.round(lon * 1e6) / 1e6 : null,
+    name,
+  };
+}
+
+/** The place to search for, or a position to name. */
+export type ReiseOrtAnfrage = { suche: string } | { lat: number; lon: number };
+
+export function readReiseOrtAnfrage(query: URLSearchParams): ReiseOrtAnfrage {
+  const suche = (query.get('suche') ?? '').trim().replace(/\s+/g, ' ');
+  if (suche) {
+    if (suche.length > 200) {
+      throw new ValidationError({ suche: 'Die Suche darf höchstens 200 Zeichen lang sein.' });
+    }
+    return { suche };
+  }
+  const lat = Number(query.get('lat'));
+  const lon = Number(query.get('lon'));
+  if (
+    !query.has('lat') ||
+    !query.has('lon') ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lon) > 180
+  ) {
+    throw new ValidationError({ suche: 'Bitte gib einen Ort ein.' });
+  }
+  return { lat, lon };
+}

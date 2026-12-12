@@ -1,0 +1,244 @@
+import { sql } from 'kysely';
+import { getDb, toVersion, type Db } from './db';
+import {
+  REISE_ROLLEN,
+  siehtGesehen,
+  sortiereBeitraege,
+  type ReiseBeitrag,
+  type ReiseFoto,
+  type ReiseFotoTyp,
+  type ReiseGesehen,
+  type ReiseRolle,
+  type ReiseTagebuch,
+  type ReiseTagebuchKarte,
+} from './reisetagebuch-model';
+
+/** Reads the diaries; access is decided by a row in `reise.mitglied`. See docs/reisetagebuch.md. */
+
+export interface ReiseMitgliedschaft {
+  rolle: ReiseRolle;
+  name: string;
+}
+
+/** The role of `login` in the diary, or `undefined` without access (or without the diary). */
+export async function leseMitgliedschaft(
+  tagebuchId: number,
+  login: string,
+  db: Db = getDb()
+): Promise<ReiseMitgliedschaft | undefined> {
+  return db
+    .selectFrom('reise.mitglied')
+    .select(['rolle', 'name'])
+    .where('tagebuch_id', '=', tagebuchId)
+    .where('login', '=', login.toLowerCase())
+    .executeTakeFirst();
+}
+
+/** The diaries `login` has access to, the most recent trip first. */
+export async function listeReiseTagebuecher(login: string): Promise<ReiseTagebuchKarte[]> {
+  const db = getDb();
+  const tagebuecher = await db
+    .selectFrom('reise.mitglied as m')
+    .innerJoin('reise.tagebuch as t', 't.id', 'm.tagebuch_id')
+    .select(['t.id', 't.titel', 'm.rolle'])
+    .where('m.login', '=', login.toLowerCase())
+    .execute();
+  if (tagebuecher.length === 0) return [];
+  const ids = tagebuecher.map((t) => t.id);
+  const [beitraege, fotos, titelFotos] = await Promise.all([
+    db
+      .selectFrom('reise.beitrag')
+      .select((eb) => [
+        'tagebuch_id',
+        eb.fn.countAll<number>().as('anzahl'),
+        eb.fn.min('datum').as('von'),
+        eb.fn.max('datum').as('bis'),
+      ])
+      .where('tagebuch_id', 'in', ids)
+      .groupBy('tagebuch_id')
+      .execute(),
+    db
+      .selectFrom('reise.foto')
+      .select((eb) => ['tagebuch_id', eb.fn.countAll<number>().as('anzahl')])
+      .where('tagebuch_id', 'in', ids)
+      .where('beitrag_id', 'is not', null)
+      .groupBy('tagebuch_id')
+      .execute(),
+    sql<{ tagebuch_id: number; id: number }>`
+      SELECT tagebuch_id, id FROM (
+        SELECT f.tagebuch_id, f.id, ROW_NUMBER() OVER (
+          PARTITION BY f.tagebuch_id ORDER BY b.datum, b.id, f.position, f.id
+        ) AS nr
+        FROM reise.foto f INNER JOIN reise.beitrag b ON b.id = f.beitrag_id
+        WHERE f.tagebuch_id IN (${sql.join(ids)})
+      ) erste WHERE nr = 1
+    `.execute(db),
+  ]);
+  const karten = tagebuecher.map((t): ReiseTagebuchKarte => {
+    const b = beitraege.find((row) => row.tagebuch_id === t.id);
+    return {
+      id: t.id,
+      titel: t.titel,
+      rolle: t.rolle,
+      von: b?.von ?? null,
+      bis: b?.bis ?? null,
+      beitraege: Number(b?.anzahl ?? 0),
+      fotos: Number(fotos.find((row) => row.tagebuch_id === t.id)?.anzahl ?? 0),
+      titelFoto: titelFotos.rows.find((row) => row.tagebuch_id === t.id)?.id ?? null,
+    };
+  });
+  // Diaries without posts are new and come first; then the most recent trip
+  return karten.sort((a, b) => (b.bis ?? '9999').localeCompare(a.bis ?? '9999') || b.id - a.id);
+}
+
+function zahl(value: number | string | null): number | null {
+  return value === null ? null : Number(value);
+}
+
+/** A diary with its people, posts and photos as `login` may see it; `undefined` without access. */
+export async function leseReiseTagebuch(
+  tagebuchId: number,
+  login: string
+): Promise<ReiseTagebuch | undefined> {
+  const db = getDb();
+  const eigeneLogin = login.toLowerCase();
+  const mitgliedschaft = await leseMitgliedschaft(tagebuchId, eigeneLogin, db);
+  if (!mitgliedschaft) return undefined;
+  const [tagebuch, personen, beitraege, fotos, gesehen] = await Promise.all([
+    db
+      .selectFrom('reise.tagebuch')
+      .select(['id', 'version', 'titel', 'beschreibung'])
+      .where('id', '=', tagebuchId)
+      .executeTakeFirst(),
+    db
+      .selectFrom('reise.mitglied')
+      .select(['id', 'login', 'name', 'rolle'])
+      .where('tagebuch_id', '=', tagebuchId)
+      .execute(),
+    db
+      .selectFrom('reise.beitrag')
+      .select([
+        'id',
+        'version',
+        'datum',
+        'titel',
+        'text',
+        'ort',
+        'lat',
+        'lon',
+        'autor',
+        'autor_name',
+      ])
+      .where('tagebuch_id', '=', tagebuchId)
+      .execute(),
+    db
+      .selectFrom('reise.foto')
+      .select(['id', 'beitrag_id', 'breite', 'hoehe', 'aufgenommen_am', 'lat', 'lon'])
+      .where('tagebuch_id', '=', tagebuchId)
+      .where('beitrag_id', 'is not', null)
+      .orderBy('position')
+      .orderBy('id')
+      .execute(),
+    siehtGesehen(mitgliedschaft.rolle)
+      ? db
+          .selectFrom('reise.gesehen as g')
+          .innerJoin('reise.beitrag as b', 'b.id', 'g.beitrag_id')
+          .select(['g.beitrag_id', 'g.name', 'g.am'])
+          .where('b.tagebuch_id', '=', tagebuchId)
+          .orderBy('g.am')
+          .execute()
+      : Promise.resolve(undefined),
+  ]);
+  if (!tagebuch) return undefined;
+  const fotosJeBeitrag = new Map<number, ReiseFoto[]>();
+  for (const foto of fotos) {
+    const liste = fotosJeBeitrag.get(foto.beitrag_id ?? 0) ?? [];
+    liste.push({
+      id: foto.id,
+      breite: foto.breite,
+      hoehe: foto.hoehe,
+      aufgenommenAm: foto.aufgenommen_am,
+      lat: zahl(foto.lat),
+      lon: zahl(foto.lon),
+    });
+    fotosJeBeitrag.set(foto.beitrag_id ?? 0, liste);
+  }
+  const gesehenJeBeitrag = new Map<number, ReiseGesehen[]>();
+  for (const eintrag of gesehen ?? []) {
+    const liste = gesehenJeBeitrag.get(eintrag.beitrag_id) ?? [];
+    liste.push({ name: eintrag.name, am: eintrag.am.toISOString() });
+    gesehenJeBeitrag.set(eintrag.beitrag_id, liste);
+  }
+  const rang = (rolle: ReiseRolle): number => REISE_ROLLEN.indexOf(rolle);
+  return {
+    id: tagebuch.id,
+    etag: toVersion(tagebuch.version),
+    titel: tagebuch.titel,
+    beschreibung: tagebuch.beschreibung,
+    rolle: mitgliedschaft.rolle,
+    login: eigeneLogin,
+    personen: personen.sort(
+      (a, b) => rang(a.rolle) - rang(b.rolle) || a.name.localeCompare(b.name, 'de')
+    ),
+    beitraege: sortiereBeitraege(
+      beitraege.map((b): ReiseBeitrag => ({
+        id: b.id,
+        etag: toVersion(b.version),
+        datum: b.datum,
+        titel: b.titel,
+        text: b.text,
+        ort: b.ort,
+        lat: zahl(b.lat),
+        lon: zahl(b.lon),
+        autor: b.autor,
+        autorName: b.autor_name,
+        fotos: fotosJeBeitrag.get(b.id) ?? [],
+        ...(gesehen ? { gesehen: gesehenJeBeitrag.get(b.id) ?? [] } : {}),
+      }))
+    ),
+  };
+}
+
+/** Author of a post of the diary, or `undefined` if the diary has no such post. */
+export async function leseBeitragAutor(
+  tagebuchId: number,
+  beitragId: number
+): Promise<string | undefined> {
+  const row = await getDb()
+    .selectFrom('reise.beitrag')
+    .select('autor')
+    .where('id', '=', beitragId)
+    .where('tagebuch_id', '=', tagebuchId)
+    .executeTakeFirst();
+  return row?.autor;
+}
+
+export interface ReiseFotoDatei {
+  datei: string;
+  typ: ReiseFotoTyp;
+  originalName: string;
+  /** A photo without post is only shown to the person who uploaded it. */
+  veroeffentlicht: boolean;
+  hochgeladenVon: string;
+}
+
+/** Where the files of a photo of the diary are, or `undefined` if the diary has no such photo. */
+export async function leseFotoDatei(
+  tagebuchId: number,
+  fotoId: number
+): Promise<ReiseFotoDatei | undefined> {
+  const row = await getDb()
+    .selectFrom('reise.foto')
+    .select(['datei', 'original_typ', 'original_name', 'beitrag_id', 'hochgeladen_von'])
+    .where('id', '=', fotoId)
+    .where('tagebuch_id', '=', tagebuchId)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  return {
+    datei: row.datei,
+    typ: row.original_typ,
+    originalName: row.original_name,
+    veroeffentlicht: row.beitrag_id !== null,
+    hochgeladenVon: row.hochgeladen_von,
+  };
+}

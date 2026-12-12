@@ -1,3 +1,4 @@
+import { seedPreviewReisetagebuch } from '../lib/db-preview-reisetagebuch';
 import { seedPreviewVerleih } from '../lib/db-preview-verleih';
 import { seedPreviewContentReviews } from '../lib/db-preview-content-review';
 import { seedPreviewAktionen } from '../lib/db-preview-aktionen';
@@ -87,6 +88,7 @@ export async function seedPreviewData(): Promise<void> {
       { name: 'seedPreviewProblemmeldungen', run: () => seedPreviewProblemmeldungen() },
       { name: 'seedPreviewInventur', run: () => seedPreviewInventur() },
       { name: 'seedPreviewVerleih', run: () => seedPreviewVerleih() },
+      { name: 'seedPreviewReisetagebuch', run: () => seedPreviewReisetagebuch() },
       { name: 'seedPreviewSchnupperanfragen', run: () => seedPreviewSchnupperanfragen() },
       { name: 'seedPreviewPostfach', run: () => seedPreviewPostfach() },
     ],

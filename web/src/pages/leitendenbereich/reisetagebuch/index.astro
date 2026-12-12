@@ -1,0 +1,8 @@
+---
+import StaffLayout from '../../../layouts/StaffLayout.astro';
+import Reisetagebuecher from '../../../components/reisetagebuch/Reisetagebuecher.svelte';
+---
+
+<StaffLayout>
+  <Reisetagebuecher client:only="svelte" />
+</StaffLayout>

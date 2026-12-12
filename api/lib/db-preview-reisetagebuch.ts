@@ -1,0 +1,103 @@
+import sharp from 'sharp';
+import { CONFIG } from './config';
+import { getDb } from './db';
+import { neueFotoDatei, speichereReiseFoto } from './reisetagebuch-fotos';
+import {
+  erstelleReiseBeitrag,
+  erstelleReiseTagebuch,
+  merkeGesehen,
+  speichereFotoZeile,
+} from './reisetagebuch-schreiben';
+import { fuegeReisePersonHinzu } from './reisetagebuch-personen';
+
+/**
+ * An invented diary for PR previews: the preview test account as owner, an invented co-author
+ * and two days with photos (drawn here, stored in the preview's blob container).
+ */
+
+const AUTORIN = { login: 'reise-test@example.invalid', name: 'Anna Beispiel' };
+
+async function bild(farbe: string, text: string): Promise<Uint8Array> {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1067">` +
+    `<rect width="100%" height="100%" fill="${farbe}"/>` +
+    `<text x="50%" y="50%" font-size="96" text-anchor="middle" fill="#ffffff">${text}</text></svg>`;
+  return new Uint8Array(await sharp(Buffer.from(svg)).jpeg().toBuffer());
+}
+
+async function foto(
+  tagebuchId: number,
+  login: string,
+  farbe: string,
+  text: string,
+  lat: number,
+  lon: number
+): Promise<number> {
+  const bytes = await bild(farbe, text);
+  const datei = neueFotoDatei();
+  const groesse = await speichereReiseFoto(tagebuchId, datei, 'jpg', bytes);
+  if (!groesse) throw new Error('Preview photo could not be stored');
+  const gespeichert = await speichereFotoZeile(
+    tagebuchId,
+    {
+      datei,
+      typ: 'jpg',
+      originalName: `${text}.jpg`,
+      bytes: bytes.length,
+      ...groesse,
+      aufgenommenAm: null,
+      lat,
+      lon,
+    },
+    login
+  );
+  return gespeichert.id;
+}
+
+export async function seedPreviewReisetagebuch(): Promise<void> {
+  const vorhanden = await getDb()
+    .selectFrom('reise.tagebuch')
+    .select('id')
+    .top(1)
+    .executeTakeFirst();
+  if (vorhanden) return;
+  const besitzer = {
+    login: (CONFIG.staff.previewOnlyLogins[0] ?? 'preview@example.invalid').toLowerCase(),
+    name: 'Vorschau Leitung',
+  };
+  const id = await erstelleReiseTagebuch(
+    { titel: 'Schwedenfahrt (Test)', beschreibung: 'Erfundene Fahrt für die Vorschau.' },
+    besitzer
+  );
+  await fuegeReisePersonHinzu(id, { ...AUTORIN, rolle: 'autor' }, besitzer.login);
+  const ankunft = await foto(id, besitzer.login, '#003056', 'Ankunft', 59.3293, 18.0686);
+  await erstelleReiseBeitrag(
+    id,
+    {
+      datum: '2026-07-24',
+      titel: 'Angekommen in Stockholm',
+      text: 'Nach der langen Fahrt sind alle müde, aber glücklich.',
+      ort: 'Stockholm, Schweden',
+      lat: 59.3293,
+      lon: 18.0686,
+      fotos: [ankunft],
+    },
+    besitzer
+  );
+  const see = await foto(id, AUTORIN.login, '#2f6b3a', 'Am See', 59.8586, 17.6389);
+  const zelte = await foto(id, AUTORIN.login, '#810a1a', 'Zeltplatz', 59.8601, 17.6412);
+  const beitrag = await erstelleReiseBeitrag(
+    id,
+    {
+      datum: '2026-07-25',
+      titel: 'Zeltplatz am See',
+      text: 'Die Kohten stehen, das Wasser ist kalt.\n\nAbends gab es Stockbrot.',
+      ort: 'Uppsala, Schweden',
+      lat: 59.8586,
+      lon: 17.6389,
+      fotos: [see, zelte],
+    },
+    AUTORIN
+  );
+  await merkeGesehen(id, [beitrag], besitzer);
+}

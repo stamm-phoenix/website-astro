@@ -31,7 +31,8 @@ export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffM
       'schnupperanfragen',
       'aktionen',
       'fahrten',
-      'fotos'
+      'fotos',
+      'reisetagebuch'
     ),
   },
   {

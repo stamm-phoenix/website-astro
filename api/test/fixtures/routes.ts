@@ -1,4 +1,5 @@
 import { VERLEIH_ROUTES } from './routes-verleih';
+import { REISETAGEBUCH_ROUTES } from './routes-reisetagebuch';
 // Every function registered by main.ts, in registration order, taken before the registrations moved
 // next to their handlers. `route: null` means the function name is the route.
 export interface RegisteredRoute {
@@ -1534,4 +1535,5 @@ export const ROUTES: RegisteredRoute[] = [
     route: 'protokoll-cutover-status',
   },
   ...VERLEIH_ROUTES,
+  ...REISETAGEBUCH_ROUTES,
 ];
