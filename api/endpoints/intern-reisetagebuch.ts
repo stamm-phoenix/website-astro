@@ -98,13 +98,6 @@ export const ReisePersonen = staffHandler(AREA, async (request, context, princip
     return ok(await leseReiseTagebuch(z.tagebuchId, z.login), 201);
   });
 });
-  }
-  const input = validateReisePerson(await readJsonBody(request));
-  return mitRegeln(async () => {
-    await fuegeReisePersonHinzu(z.tagebuchId, input, z.login);
-    return ok(await leseReiseTagebuch(z.tagebuchId, z.login), 201);
-  });
-});
 
 /**
  * PATCH: the role of a person (owners only); DELETE: remove the access. Everyone may remove
