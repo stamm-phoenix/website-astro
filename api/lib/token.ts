@@ -1,16 +1,34 @@
-import { ClientCertificateCredential } from '@azure/identity';
+import { ClientAssertionCredential, ClientCertificateCredential, ManagedIdentityCredential } from '@azure/identity';
+import type { TokenCredential } from '@azure/identity';
 import { CONFIG } from './config';
-import { EnvironmentVariable, getEnvironment } from './environment';
+import { EnvironmentVariable, getEnvironment, hasManagedIdentityEndpoint } from './environment';
 import { Client } from '@microsoft/microsoft-graph-client';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-let cachedCredential: ClientCertificateCredential | undefined;
+let cachedCredential: TokenCredential | undefined;
+let cachedManagedIdentity: ManagedIdentityCredential | undefined;
 let cachedClient: Client | undefined;
 
-export function getCredential(): ClientCertificateCredential {
-  if (cachedCredential) {
+export async function getClientAssertion(): Promise<string> {
+  cachedManagedIdentity ??= new ManagedIdentityCredential({
+    clientId: process.env[EnvironmentVariable.AZURE_RUNTIME_IDENTITY_CLIENT_ID],
+  });
+  const token = await cachedManagedIdentity.getToken('api://AzureADTokenExchange/.default');
+  if (!token) throw new Error('Failed to acquire managed identity token');
+  return token.token;
+}
+
+export function getCredential(): TokenCredential {
+  if (cachedCredential) return cachedCredential;
+
+  if (hasManagedIdentityEndpoint()) {
+    cachedCredential = new ClientAssertionCredential(
+      CONFIG.azure.tenantId,
+      CONFIG.azure.clientId,
+      getClientAssertion
+    );
     return cachedCredential;
   }
 
