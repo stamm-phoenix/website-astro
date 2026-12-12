@@ -1,4 +1,11 @@
-import { getDb, getSqlErrorNumber, RecordNotFoundError, type Db } from './db';
+import {
+  getDb,
+  getSqlErrorNumber,
+  inTransaction,
+  lockResource,
+  RecordNotFoundError,
+  type Db,
+} from './db';
 import { ValidationError } from './validation/errors';
 import type {
   ReiseKommentar,
@@ -155,26 +162,29 @@ export async function schreibeReiseKommentar(
   absender: ReiseAbsender
 ): Promise<void> {
   await pruefeZiel(tagebuchId, input);
-  const db = getDb();
-  const { anzahl } = await db
-    .selectFrom('reise.kommentar')
-    .select((eb) => eb.fn.countAll<number>().as('anzahl'))
-    .where('beitrag_id', '=', input.beitragId)
-    .executeTakeFirstOrThrow();
-  if (Number(anzahl) >= MAX_KOMMENTARE_JE_BEITRAG) {
-    throw new ValidationError({ text: 'Dieser Beitrag hat schon sehr viele Kommentare.' });
-  }
   try {
-    await db
-      .insertInto('reise.kommentar')
-      .values({
-        beitrag_id: input.beitragId,
-        foto_id: input.fotoId,
-        wer: absender.wer,
-        name: absender.name,
-        text: input.text,
-      })
-      .execute();
+    // Count and write one after another, so parallel requests cannot pass the limit
+    await inTransaction(async (trx) => {
+      await lockResource(trx, `reise-kommentare:${input.beitragId}`);
+      const { anzahl } = await trx
+        .selectFrom('reise.kommentar')
+        .select((eb) => eb.fn.countAll<number>().as('anzahl'))
+        .where('beitrag_id', '=', input.beitragId)
+        .executeTakeFirstOrThrow();
+      if (Number(anzahl) >= MAX_KOMMENTARE_JE_BEITRAG) {
+        throw new ValidationError({ text: 'Dieser Beitrag hat schon sehr viele Kommentare.' });
+      }
+      await trx
+        .insertInto('reise.kommentar')
+        .values({
+          beitrag_id: input.beitragId,
+          foto_id: input.fotoId,
+          wer: absender.wer,
+          name: absender.name,
+          text: input.text,
+        })
+        .execute();
+    });
   } catch (error: unknown) {
     if (istWeg(error)) throw new RecordNotFoundError();
     throw error;
