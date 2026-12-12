@@ -23,6 +23,7 @@ export const STAFF_USAGE_MODULES = [
   '/leitendenbereich/essensplanung-zutaten',
   '/leitendenbereich/inventur',
   '/leitendenbereich/verleih',
+  '/leitendenbereich/reisetagebuch',
   '/leitendenbereich/kostenstellen',
   '/leitendenbereich/sphaeren',
   '/leitendenbereich/gruppenstunden',

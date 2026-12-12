@@ -124,9 +124,21 @@ import type {
   PostfachLeserTable,
   PostfachZustaendigkeitTable,
 } from './db-schema-postfach';
+import type {
+  ReiseBeitragTable,
+  ReiseFotoTable,
+  ReiseGesehenTable,
+  ReiseMitgliedTable,
+  ReiseTagebuchTable,
+} from './db-schema-reise';
 
 /** The tables as Kysely sees them; mirrors `api/migrations/*.sql`. */
 export interface Database {
+  'reise.tagebuch': ReiseTagebuchTable;
+  'reise.mitglied': ReiseMitgliedTable;
+  'reise.beitrag': ReiseBeitragTable;
+  'reise.foto': ReiseFotoTable;
+  'reise.gesehen': ReiseGesehenTable;
   'organisation.verleih_einstellung': VerleihEinstellungTable;
   'organisation.verleih': VerleihTable;
   'organisation.verleih_position': VerleihPositionTable;

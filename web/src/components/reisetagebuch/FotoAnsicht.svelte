@@ -1,0 +1,115 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { reiseFotoUrl, type ReiseFoto } from '../../../../api/lib/reisetagebuch-model';
+
+  interface Props {
+    tagebuchId: number;
+    fotos: ReiseFoto[];
+    index: number;
+    /** What the photos belong to, e.g. the title of the post. */
+    titel: string;
+    onclose: () => void;
+  }
+  let { tagebuchId, fotos, index, titel, onclose }: Props = $props();
+
+  let dialog = $state<HTMLDialogElement | null>(null);
+  // svelte-ignore state_referenced_locally
+  let aktuell = $state(index);
+  let start: { x: number; y: number } | null = null;
+  const foto = $derived(fotos[aktuell]);
+
+  onMount(() => {
+    dialog?.showModal();
+  });
+
+  function blaettern(schritt: number): void {
+    aktuell = (aktuell + schritt + fotos.length) % fotos.length;
+  }
+
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowRight') blaettern(1);
+    else if (event.key === 'ArrowLeft') blaettern(-1);
+  }
+
+  function ontouchstart(event: TouchEvent): void {
+    const touch = event.touches[0];
+    start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  function ontouchend(event: TouchEvent): void {
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) blaettern(dx < 0 ? 1 : -1);
+  }
+</script>
+
+<dialog
+  bind:this={dialog}
+  class="m-0 h-dvh max-h-none w-screen max-w-none bg-black p-0 text-white backdrop:bg-black"
+  aria-label={`Fotos: ${titel}`}
+  {onkeydown}
+  onclose={() => onclose()}
+>
+  <div class="flex h-full flex-col">
+    <div class="flex items-center justify-between gap-2 p-2">
+      <p class="px-2 text-sm" aria-live="polite">
+        Foto {aktuell + 1} von {fotos.length}
+      </p>
+      <div class="flex items-center gap-1">
+        <a
+          class="inline-flex min-h-11 items-center rounded px-3 text-sm underline"
+          href={`${reiseFotoUrl(tagebuchId, foto.id, 'original')}&download=1`}
+          download
+        >
+          Original laden
+        </a>
+        <button
+          type="button"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-2xl"
+          aria-label="Schließen"
+          onclick={() => dialog?.close()}
+        >
+          ×
+        </button>
+      </div>
+    </div>
+    <div
+      class="relative flex min-h-0 flex-1 items-center justify-center"
+      role="group"
+      aria-label="Foto, zum Blättern wischen"
+      {ontouchstart}
+      {ontouchend}
+    >
+      {#key foto.id}
+        <img
+          src={reiseFotoUrl(tagebuchId, foto.id, 'gross')}
+          alt={`Foto ${aktuell + 1} von ${fotos.length}`}
+          width={foto.breite}
+          height={foto.hoehe}
+          class="max-h-full max-w-full object-contain"
+        />
+      {/key}
+      {#if fotos.length > 1}
+        <button
+          type="button"
+          class="absolute top-1/2 left-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-2xl"
+          aria-label="Vorheriges Foto"
+          onclick={() => blaettern(-1)}
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-2xl"
+          aria-label="Nächstes Foto"
+          onclick={() => blaettern(1)}
+        >
+          ›
+        </button>
+      {/if}
+    </div>
+  </div>
+</dialog>

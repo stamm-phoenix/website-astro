@@ -125,6 +125,11 @@ export async function resetDatabase(): Promise<void> {
     DELETE FROM organisation.staff_favorites;
     DELETE FROM organisation.staff_settings;
     DELETE FROM organisation.person;
+    DELETE FROM reise.gesehen;
+    DELETE FROM reise.foto;
+    DELETE FROM reise.beitrag;
+    DELETE FROM reise.mitglied;
+    DELETE FROM reise.tagebuch;
     DELETE FROM organisation.verleih_mail;
     DELETE FROM organisation.verleih_verlauf;
     DELETE FROM organisation.verleih_position;

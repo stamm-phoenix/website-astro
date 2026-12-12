@@ -38,6 +38,8 @@ export const MOVED_PAGES: Record<string, StaffPageOptions> = {
   '/leitendenbereich/aktionen/aktion': { header: 'none' },
   '/leitendenbereich/aktionen/fahrten': { header: 'none' },
   '/leitendenbereich/fotos': { header: 'page', compact: true },
+  '/leitendenbereich/reisetagebuch': { header: 'page' },
+  '/leitendenbereich/reisetagebuch/tagebuch': { header: 'none' },
   '/leitendenbereich/wieder-angemeldet': { header: 'page' },
   '/leitendenbereich/essensplanungen': { header: 'page' },
   '/leitendenbereich/essensplanung-steuerung': { header: 'page' },

@@ -384,6 +384,16 @@ export const STAFF_MODULES: StaffModule[] = [
     icon: 'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   },
   {
+    href: '/leitendenbereich/reisetagebuch',
+    title: 'Reisetagebuch',
+    description:
+      'Fahrten und Lager als Tagebuch mit Fotos, Zeitstrahl und Karte festhalten und mit anderen Leitenden teilen.',
+    intro:
+      'Ein neues Reisetagebuch sieht nur, wer es angelegt hat. Unter „Personen“ lädst du andere Leitende als Co-Autor:in, Besitzer:in oder Besucher:in ein.',
+    keywords: ['journi', 'fahrt', 'lager', 'reise', 'tagebuch', 'fotos', 'karte', 'zeitstrahl'],
+    icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15',
+  },
+  {
     href: '/leitendenbereich/downloads',
     title: 'Downloads',
     description: 'Dateien für die Downloads-Seite hochladen, umbenennen und löschen.',
