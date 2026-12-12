@@ -20,10 +20,13 @@
     fotoUrl?: (fotoId: number, groesse: ReiseFotoGroesse) => string;
     /** Reports the posts seen on the screen; guests send their personal link with it. */
     meldeGesehen?: (beitraege: number[]) => Promise<unknown>;
+    /** The large view offers the originals; not for guests. */
+    originale?: boolean;
   }
   let {
     tagebuch,
     onedit,
+    originale = true,
     fotoUrl = (fotoId, groesse) => reiseFotoUrl(tagebuch.id, fotoId, groesse),
     meldeGesehen = (beitraege) =>
       sendApi('POST', `/intern/reisetagebuch/${tagebuch.id}/gesehen`, { beitraege }),
@@ -223,6 +226,7 @@
 {#if ansicht}
   <FotoAnsicht
     {fotoUrl}
+    {originale}
     fotos={ansicht.beitrag.fotos}
     index={ansicht.index}
     titel={ansicht.beitrag.titel || tagText(ansicht.beitrag.datum)}

@@ -39,12 +39,18 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
 - Fotos und Kartenkacheln lädt der Browser als `<img>`; dafür hat jeder Gast einen zweiten
   Schlüssel (`bild_token`, Query `g`), der nur Bilder öffnet
   (`/api/reisetagebuch/fotos/{id}`, `/api/reisetagebuch/karte/…`).
-- Fragt eine Adresse erneut an, bleibt ihre Zeile; hat sie Zugang, geht ihr Link noch einmal raus.
-- Ablehnen und Entfernen löschen die Zeile, beide Links gelten dann nicht mehr. Ein neuer
+- Fragt eine Adresse erneut an, bleibt ihre Zeile; hat sie Zugang, geht ihr Link noch einmal
+  raus, höchstens alle zehn Minuten (`link_gesendet_am`, `LINK_ERNEUT_MS`). Ohne automatische
+  Freigabe antwortet die Seite immer gleich, damit sie nicht verrät, ob eine Adresse Zugang hat.
+  Wird die automatische Freigabe eingeschaltet, bekommt eine wartende Anfrage beim nächsten
+  Versuch Zugang.
+- Gäste bekommen nur die verkleinerten Fotos ohne Kameradaten, nie die Originale.
+- Ablehnen und Entfernen löschen die Zeile und was der Gast gesehen hat, beide Links gelten
+  dann nicht mehr. Ein neuer
   Einladungslink macht den alten ungültig, bestehende Gäste behalten ihren Zugang.
 - Höchstens 300 Gäste und 50 offene Anfragen je Tagebuch (`MAX_GAESTE`, `MAX_OFFENE_ANFRAGEN`).
-- Gäste lesen nur. Sie sehen die Namen der Personen und Gäste mit Zugang, keine Logins und keine
-  Adressen. Was sie gesehen haben, steht wie bei Leitenden in `reise.gesehen` (Login `gast:<id>`).
+- Gäste lesen nur. Sie sehen die Namen der Personen, Autor:innen und Gäste mit Zugang, keine
+  Logins und keine Adressen. Was sie gesehen haben, steht wie bei Leitenden in `reise.gesehen` (Login `gast:<id>`).
 - Besitzer:innen sehen Adressen, den persönlichen Link (zum Weitergeben, wenn eine Mail nicht
   ankam) und wann ein Gast zuletzt da war (`zuletzt_da`, höchstens stündlich aktualisiert).
 

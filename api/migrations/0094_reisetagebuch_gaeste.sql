@@ -28,5 +28,7 @@ CREATE TABLE reise.gast (
   freigegeben_von  nvarchar(254)      NULL,
   freigegeben_am   datetime2          NULL,
   zuletzt_da       datetime2          NULL,
+  -- Letzter Versand des persönlichen Links auf eine erneute Anfrage; begrenzt Wiederholungen
+  link_gesendet_am datetime2          NULL,
   CONSTRAINT uq_reise_gast_email UNIQUE (tagebuch_id, email)
 );
