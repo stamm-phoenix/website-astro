@@ -180,7 +180,7 @@ async function ladeTagebuch(
       ? db
           .selectFrom('reise.gesehen as g')
           .innerJoin('reise.beitrag as b', 'b.id', 'g.beitrag_id')
-          .select(['g.beitrag_id', 'g.name', 'g.am'])
+          .select(['g.beitrag_id', 'g.login', 'g.name', 'g.am'])
           .where('b.tagebuch_id', '=', tagebuchId)
           .orderBy('g.am')
           .execute()
@@ -207,7 +207,9 @@ async function ladeTagebuch(
   const gesehenJeBeitrag = new Map<number, ReiseGesehen[]>();
   for (const eintrag of gesehen ?? []) {
     const liste = gesehenJeBeitrag.get(eintrag.beitrag_id) ?? [];
-    liste.push({ name: eintrag.name, am: eintrag.am.toISOString() });
+    // Guests choose their names themselves, so they are marked as in comments and reactions
+    const name = eintrag.login.startsWith('gast:') ? `${eintrag.name} (Gast)` : eintrag.name;
+    liste.push({ name, am: eintrag.am.toISOString() });
     gesehenJeBeitrag.set(eintrag.beitrag_id, liste);
   }
   const rang = (rolle: ReiseRolle): number => REISE_ROLLEN.indexOf(rolle);

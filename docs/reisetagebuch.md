@@ -41,7 +41,9 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
   (`/api/reisetagebuch/fotos/{id}`, `/api/reisetagebuch/karte/…`).
 - Fragt eine Adresse erneut an, bleibt ihre Zeile; hat sie Zugang, geht ihr Link noch einmal
   raus, höchstens alle zehn Minuten (`link_gesendet_am`, `LINK_ERNEUT_MS`). Ohne automatische
-  Freigabe antwortet die Seite immer gleich, damit sie nicht verrät, ob eine Adresse Zugang hat.
+  Freigabe antwortet die Seite immer gleich, damit sie nicht verrät, ob eine Adresse Zugang hat
+  (nur die Antwortzeit kann es, weil die Mail vorher rausgeht; dafür braucht es den geheimen
+  Einladungslink und je Versuch eine ALTCHA, in Kauf genommen).
   Wird die automatische Freigabe eingeschaltet, bekommt eine wartende Anfrage beim nächsten
   Versuch Zugang.
 - Gäste bekommen von Fotos nur die verkleinerten Fassungen ohne Kameradaten, nie die Originale,
@@ -116,8 +118,8 @@ als Text ohne Punkt auf der Karte.
 
 ## Daten
 
-Schema `reise` (`api/migrations/0093_reisetagebuch.sql`): `tagebuch`, `mitglied`, `beitrag`,
-`foto`, `gesehen`. Die Vorschau bekommt ein erfundenes Tagebuch mit dem Testkonto als Besitzer
+Schema `reise` (Migrationen 0093 bis 0096): `tagebuch`, `mitglied`, `beitrag`, `foto`, `gesehen`,
+`gast`, `reaktion`, `kommentar`. Die Vorschau bekommt ein erfundenes Tagebuch mit dem Testkonto als Besitzer
 (`db-preview-reisetagebuch.ts`).
 
 ## Karte
@@ -125,9 +127,11 @@ Schema `reise` (`api/migrations/0093_reisetagebuch.sql`): `tagebuch`, `mitglied`
 Die Kacheln der Nikolauskarten (`/api/karte/…`) gibt es nur rund um den Startpunkt der Teams und
 nur, solange der Nikolausdienst Karten zeigt. Die Karte des Reisetagebuchs nutzt deshalb
 `/api/intern/karte/…` und `/api/intern/karte-quelle/…` (`api/endpoints/intern-karte.ts`,
-`api/lib/map-tiles-welt.ts`): Kacheln der ganzen Welt, nur mit Login, mit demselben Tageslimit
-wie alle Karten (`CONFIG.mapTiles.maxRequestsPerDay`). Im Browser wählt `createMap(…, { source:
-'welt' })` diese Quelle.
+`api/lib/map-tiles-welt.ts`): Kacheln der ganzen Welt mit Login, mit demselben Tageslimit
+wie alle Karten (`CONFIG.mapTiles.maxRequestsPerDay`). Gäste laden sie mit ihrem Bildschlüssel
+über `/api/reisetagebuch/karte/…`; sie haben davon einen eigenen, kleineren Anteil
+(`maxGuestRequestsPerDay`), damit sie die Karten des Nikolausdienstes und der Leitenden nie
+aufbrauchen. Im Browser wählt `createMap(…, { source: 'welt' })` bzw. `'gast'` diese Quelle.
 
 ## Präsentation
 
