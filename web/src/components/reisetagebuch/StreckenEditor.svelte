@@ -254,6 +254,7 @@
     bind:this={container}
     class="isolate h-64 w-full overflow-hidden rounded-lg border border-neutral-300 sm:h-80"
     class:hidden={!strecke || fehler}
+    data-kein-sheet-zug
     role="region"
     aria-labelledby={`${id}-label`}
   ></div>

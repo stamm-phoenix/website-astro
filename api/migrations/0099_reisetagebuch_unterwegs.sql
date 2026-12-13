@@ -24,8 +24,9 @@ JOIN (
 GO
 
 -- Die Anreise eines Beitrags wird ein eigener Beitrag „Unterwegs“ direkt davor, mit denselben
--- Autor:innen und Leser:innen. Der erste Beitrag eines Tagebuchs und Beiträge ohne Position
--- hatten keine Linie.
+-- Autor:innen und Leser:innen. Der erste Beitrag eines Tagebuchs zeigte seine Anreise nicht.
+-- Auch Beiträge ohne Position behalten so ihre Anreise; ihre Linie teilen sie dann mit dem
+-- nächsten Beitrag „Unterwegs“ (das Formular weist darauf hin).
 DECLARE @neu TABLE (neu_id int NOT NULL, alt_id int NOT NULL);
 
 MERGE reise.beitrag AS ziel
@@ -35,11 +36,6 @@ USING (
   FROM reise.beitrag b
   WHERE b.art = 'ort'
     AND b.verkehrsmittel IS NOT NULL
-    -- Ohne Position zeichnete die Anreise keine Linie; sie bliebe sonst doppelt neben der nächsten
-    AND (
-      b.lat IS NOT NULL
-      OR EXISTS (SELECT 1 FROM reise.foto f WHERE f.beitrag_id = b.id AND f.lat IS NOT NULL)
-    )
     AND EXISTS (
       SELECT 1 FROM reise.beitrag v
       WHERE v.tagebuch_id = b.tagebuch_id

@@ -12,7 +12,8 @@ import { readReiseRoutenAnfrage } from '../lib/validation/reisetagebuch';
 
 /**
  * The legs of a diary along roads and paths for its map (docs/reisetagebuch.md, „Karte“). The
- * legs come from the diary as the person sees it, so nobody can route places of their choosing.
+ * legs come from the diary as the person sees it, so guests cannot route places of their choosing;
+ * Leitende route any points while they pull a line (`ReiseRoute`).
  */
 
 /** GET: the courses for Leitende with access. */

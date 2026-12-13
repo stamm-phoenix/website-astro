@@ -152,7 +152,8 @@ Formular schickt `nach` (ID eines Beitrags desselben Tages, `null` für den Anfa
 Person „Reihenfolge am Tag“ geändert hat; sonst kommt ein neuer oder auf einen anderen Tag
 verschobener Beitrag ans Ende seines Tages, und ein geänderter bleibt, wo er ist. Die Werte haben
 Lücken von 1024 (`REIHENFOLGE_ABSTAND`); erst wenn keine Lücke mehr frei ist, nummeriert
-`platziere` (`reisetagebuch-schreiben.ts`) den Tag neu, unter einer Sperre je Tagebuch. Das ändert
+`platziere` (`reisetagebuch-reihenfolge.ts`) den Tag neu, unter einer Sperre je Tagebuch, die
+jedes Schreiben eines Beitrags vor seiner ersten Änderung nimmt. Das ändert
 auch die Version der anderen Beiträge des Tages; wer einen davon gerade offen hat, bekommt beim
 Speichern den Konflikt und lädt neu (in Kauf genommen, es braucht etwa zehn Einfügungen in dieselbe
 Lücke).
@@ -180,7 +181,8 @@ höchstens 20, `REISE_MAX_WEGPUNKTE`): Im Formular (`StreckenEditor.svelte`) hat
 in der Mitte einen weißen Griff, der beim Ziehen einen Punkt einfügt; gezogene Punkte lassen sich
 verschieben und mit einem Tipp entfernen. Während des Ziehens routet
 `GET /api/intern/reisetagebuch/route?art=strasse|weg&punkte=lat,lon;…` die Strecke (nur Leitende,
-dieselben Grenzen und derselbe Speicher wie unten). Flüge zeichnet der Browser als Großkreis je
+dieselben Grenzen wie unten; die Antworten kommen nicht in den Speicher, damit sie die
+gespeicherten Strecken nicht verdrängen). Flüge zeichnet der Browser als Großkreis je
 Abschnitt, Zug, Schiff und „Anderes“ gerade von Punkt zu Punkt. Auto und Bus (`driving`), Fahrrad und zu Fuß (`walking`) routet Azure Maps über
 `GET /api/intern/reisetagebuch/{id}/strecken` bzw. für Gäste `POST /api/reisetagebuch/strecken`
 (`reisetagebuch-strecken.ts`): die API nimmt die Strecken aus dem Tagebuch, wie die Person es
