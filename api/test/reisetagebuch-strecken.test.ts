@@ -7,7 +7,11 @@ import {
   type ReiseKartenBeitrag,
   type ReiseWegpunkt,
 } from '../lib/reisetagebuch-karte';
-import { verkleinereVerlauf, zuRoutendeStrecken } from '../lib/reisetagebuch-strecken';
+import {
+  setzeLaengenFort,
+  verkleinereVerlauf,
+  zuRoutendeStrecken,
+} from '../lib/reisetagebuch-strecken';
 
 function ort(
   id: number,
@@ -119,4 +123,25 @@ test('a routed course is thinned for the map', () => {
     (_, i) => [50 + i / 1000, 8 + (i % 2) * 0.01] as [number, number]
   );
   assert.ok(verkleinereVerlauf(zickzack).length <= 400);
+});
+
+test('a routed course continues from its start past the date line', () => {
+  // Pulled to 190° on the map; Azure Maps answers in -180 to 180
+  assert.deepEqual(
+    setzeLaengenFort(
+      [
+        [60, 178],
+        [61, -179],
+        [62, -170],
+      ],
+      178
+    ),
+    [
+      [60, 178],
+      [61, 181],
+      [62, 190],
+    ]
+  );
+  // A start on a copy of the world moves the whole course with it
+  assert.deepEqual(setzeLaengenFort([[50, 8]], 368), [[50, 368]]);
 });

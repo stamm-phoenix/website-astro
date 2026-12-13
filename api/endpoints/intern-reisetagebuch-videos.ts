@@ -16,7 +16,7 @@ import {
   loescheLiegengebliebeneFotos,
   reiseFotoDateiVergeben,
   speichereFotoZeile,
-} from '../lib/reisetagebuch-schreiben';
+} from '../lib/reisetagebuch-foto-zeilen';
 import {
   validateReiseVideoFertig,
   validateReiseVideoStart,

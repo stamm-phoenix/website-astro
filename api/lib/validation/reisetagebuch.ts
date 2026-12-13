@@ -306,8 +306,10 @@ export function readReiseRoutenAnfrage(query: URLSearchParams): ReiseRoutenAnfra
     throw new ValidationError({ art: 'Bitte wähle ein Verkehrsmittel mit Straßen oder Wegen.' });
   }
   const punkte = (query.get('punkte') ?? '').split(';').map((paar) => {
-    const [lat, lon] = paar.split(',').map(Number);
-    return { lat, lon };
+    const teile = paar.split(',');
+    // Exactly two numbers; an empty part would read as 0
+    if (teile.length !== 2 || teile.some((t) => t.trim() === '')) return { lat: NaN, lon: NaN };
+    return { lat: Number(teile[0]), lon: Number(teile[1]) };
   });
   const gueltig =
     punkte.length >= 2 &&

@@ -111,7 +111,18 @@ export async function route(
 ): Promise<[number, number][] | null> {
   const punkte = await routeAzure(modus, punkteEin, merken);
   if (!punkte || punkteEin.length === 0) return punkte;
-  let vorher = punkteEin[0].lon;
+  return setzeLaengenFort(punkte, punkteEin[0].lon);
+}
+
+/**
+ * The course with its longitudes continuing from `startLon` without jumps of 360°, as the map
+ * draws a line that was pulled past the date line.
+ */
+export function setzeLaengenFort(
+  punkte: readonly [number, number][],
+  startLon: number
+): [number, number][] {
+  let vorher = startLon;
   return punkte.map(([lat, lon]) => {
     let weiter = lon;
     while (weiter - vorher > 180) weiter -= 360;
