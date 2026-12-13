@@ -3,6 +3,8 @@
  * Node APIs (`BROWSER_SAFE_API_MODULES`). See docs/reisetagebuch.md.
  */
 
+import type { ReiseKategorie, ReiseVerkehrsmittel } from './reisetagebuch-karte';
+
 /** What a person may do in a diary: everything, write posts, or read. */
 export type ReiseRolle = 'besitzer' | 'autor' | 'besucher';
 
@@ -103,8 +105,11 @@ export interface ReiseGesehen {
   am: string;
 }
 
-/** The emojis to react with, in the order they are offered. */
+/** The emojis offered first; any other emoji can be chosen as well. */
 export const REISE_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🔥'] as const;
+
+/** Most different emojis of one person on one post or photo. */
+export const REISE_REAKTIONEN_JE_PERSON = 10;
 
 /** One emoji on a post (`fotoId` null) or on one of its photos. */
 export interface ReiseReaktion {
@@ -153,6 +158,11 @@ export interface ReiseBeitrag {
   ort: string;
   lat: number | null;
   lon: number | null;
+  /** ISO code of the country of the place, e.g. `DE`. */
+  land: string | null;
+  kategorie: ReiseKategorie | null;
+  /** How the travellers came here from the place before; without it the map draws no line. */
+  verkehrsmittel: ReiseVerkehrsmittel | null;
   autor: string;
   autorName: string;
   fotos: ReiseFoto[];
@@ -248,6 +258,9 @@ export interface ReiseBeitragInput {
   ort: string;
   lat: number | null;
   lon: number | null;
+  land: string | null;
+  kategorie: ReiseKategorie | null;
+  verkehrsmittel: ReiseVerkehrsmittel | null;
   /** IDs of the photos in their order. */
   fotos: number[];
 }
@@ -273,6 +286,8 @@ export interface ReiseOrt {
   name: string;
   lat: number;
   lon: number;
+  /** ISO code of the country, if Azure Maps named one. */
+  land: string | null;
 }
 
 /** URL of a photo in one size. */

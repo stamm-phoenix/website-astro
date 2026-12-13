@@ -130,3 +130,42 @@ test('a place request is a search or a position', () => {
     'Bitte gib einen Ort ein.'
   );
 });
+
+test('a post has an optional kind of place, means of travel and country of its point', () => {
+  const value = validateReiseBeitrag({
+    datum: '2026-07-24',
+    text: 'Text',
+    lat: 59.8,
+    lon: 17.6,
+    land: 'SE',
+    kategorie: 'zeltplatz',
+    verkehrsmittel: 'zu_fuss',
+  });
+  assert.deepEqual(
+    [value.land, value.kategorie, value.verkehrsmittel],
+    ['SE', 'zeltplatz', 'zu_fuss']
+  );
+  const leer = validateReiseBeitrag({
+    datum: '2026-07-24',
+    text: 'Text',
+    kategorie: '',
+    verkehrsmittel: '',
+  });
+  assert.deepEqual([leer.land, leer.kategorie, leer.verkehrsmittel], [null, null, null]);
+  // The country belongs to the point; a place typed without a point has none
+  assert.equal(validateReiseBeitrag({ datum: '2026-07-24', text: 'T', land: 'SE' }).land, null);
+  const falsch = fields(() =>
+    validateReiseBeitrag({
+      datum: '2026-07-24',
+      text: 'T',
+      lat: 1,
+      lon: 1,
+      land: 'Schweden',
+      kategorie: 'burg',
+      verkehrsmittel: 'rakete',
+    })
+  );
+  assert.equal(falsch.land, 'Das Land des Ortes ist ungültig. Bitte wähle den Ort erneut.');
+  assert.equal(falsch.kategorie, 'Bitte eine gültige Auswahl für die Art des Ortes treffen.');
+  assert.equal(falsch.verkehrsmittel, 'Bitte eine gültige Auswahl für die Anreise treffen.');
+});

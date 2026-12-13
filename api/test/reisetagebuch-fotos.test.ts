@@ -99,7 +99,7 @@ test('a found place is named by town and country, or by its address', () => {
         formattedAddress: 'Uppsala, Uppsala län, Schweden',
         locality: 'Uppsala',
         adminDistricts: [{ name: 'Uppsala län', shortName: 'C' }],
-        countryRegion: { name: 'Schweden' },
+        countryRegion: { name: 'Schweden', ISO: 'SE' },
       },
     },
   };

@@ -128,3 +128,4 @@ import './endpoints/intern-reisetagebuch-reaktionen';
 import './endpoints/reisetagebuch-resonanz';
 import './endpoints/intern-reisetagebuch-videos';
 import './endpoints/intern-reisetagebuch-export';
+import './endpoints/reisetagebuch-strecken';

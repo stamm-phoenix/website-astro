@@ -1,53 +1,73 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import type * as Leaflet from 'leaflet';
+  import ReiseKarte from './ReiseKarte.svelte';
   import { createMap, loadLeaflet, type TileSource } from '../../lib/leafletMap';
-  import { tagText, type KartenPunkt } from '../../lib/reisetagebuch';
+  import { kartenPunkte } from '../../lib/reisetagebuch';
+  import { zeichneReise } from '../../lib/reiseKarteZeichnen';
+  import {
+    REISE_KATEGORIEN,
+    REISE_VERKEHRSMITTEL,
+    reiseStrecken,
+    reiseVerkehrsmittel,
+    type ReiseStreckenVerlauf,
+  } from '../../../../api/lib/reisetagebuch-karte';
+  import type { ReiseBeitrag } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
-    /** Places of the posts in the order of the timeline. */
-    punkte: KartenPunkt[];
+    /** The posts in the order of the timeline. */
+    beitraege: ReiseBeitrag[];
     /** Tiles of the Leitendenbereich, or of a guest with the guest's key. */
     kacheln?: { source: TileSource; query?: string };
+    /** Loads the legs along roads and paths; without it every leg is drawn straight. */
+    ladeStrecken?: () => Promise<ReiseStreckenVerlauf[]>;
+    /** Set for the map on the whole screen, which gets the routed legs from the small one. */
+    vollbild?: { verlaeufe: ReiseStreckenVerlauf[]; onschliessen: () => void };
   }
-  let { punkte, kacheln = { source: 'welt' } }: Props = $props();
+  let { beitraege, kacheln = { source: 'welt' }, ladeStrecken, vollbild }: Props = $props();
 
-  const FARBE = '#810a1a';
+  const punkte = $derived(kartenPunkte(beitraege));
+  const strecken = $derived(reiseStrecken(beitraege));
+  const geroutet = $derived(
+    strecken.filter((s) => {
+      const art = reiseVerkehrsmittel(s.verkehrsmittel)?.art;
+      return art === 'strasse' || art === 'weg';
+    })
+  );
+  /** Kinds of places and means of travel on the map, for the legend. */
+  const legende = $derived([
+    ...REISE_KATEGORIEN.filter((k) => punkte.some((p) => p.kategorie === k.id)),
+    ...REISE_VERKEHRSMITTEL.filter((v) => strecken.some((s) => s.verkehrsmittel === v.id)),
+  ]);
+
   let container = $state<HTMLDivElement | null>(null);
+  let dialog = $state<HTMLDialogElement | null>(null);
   let fehler = $state(false);
+  let gross = $state(false);
+  let geladeneVerlaeufe = $state<ReiseStreckenVerlauf[]>([]);
+  const verlaeufe = $derived(vollbild?.verlaeufe ?? geladeneVerlaeufe);
   let L: typeof Leaflet | null = null;
-  let map: Leaflet.Map | null = null;
+  let map = $state<Leaflet.Map | null>(null);
   let ebene: Leaflet.LayerGroup | null = null;
   let destroyed = false;
 
   function zumBeitrag(beitragId: number): void {
+    vollbild?.onschliessen();
     const ziel = document.getElementById(`beitrag-${beitragId}`);
     ziel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     ziel?.focus({ preventScroll: true });
   }
 
-  function zeichne(liste: KartenPunkt[]): void {
+  function zeichne(): void {
     if (!L || !map) return;
     ebene?.remove();
-    ebene = L.layerGroup().addTo(map);
-    const linie = liste.map((p) => L!.latLng(p.lat, p.lon));
-    if (linie.length > 1) {
-      L.polyline(linie, { color: FARBE, weight: 3, opacity: 0.6, dashArray: '6 6' }).addTo(ebene);
+    const zeichnung = zeichneReise(L, map, punkte, strecken, verlaeufe, zumBeitrag);
+    ebene = zeichnung.ebene;
+    if (punkte.length === 1 && zeichnung.grenzen.length === 1) {
+      map.setView(zeichnung.grenzen[0], 11);
+    } else if (zeichnung.grenzen.length > 0) {
+      map.fitBounds(L.latLngBounds(zeichnung.grenzen), { padding: [40, 40], maxZoom: 13 });
     }
-    for (const [index, punkt] of liste.entries()) {
-      L.circleMarker([punkt.lat, punkt.lon], {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: FARBE,
-        fillOpacity: 1,
-      })
-        .bindTooltip(`${punkt.titel} · ${tagText(punkt.datum)}`)
-        .on('click', () => zumBeitrag(punkt.beitragId))
-        .addTo(ebene);
-      if (index === 0 && liste.length === 1) map.setView([punkt.lat, punkt.lon], 11);
-    }
-    if (liste.length > 1) map.fitBounds(L.latLngBounds(linie), { padding: [30, 30], maxZoom: 13 });
   }
 
   onMount(() => {
@@ -56,7 +76,12 @@
         L = await loadLeaflet();
         if (destroyed || !container) return;
         map = createMap(L, container, kacheln);
-        zeichne(punkte);
+        // The dialog of the whole screen gets its size only once it is shown
+        if (vollbild)
+          requestAnimationFrame(() => {
+            map?.invalidateSize();
+            zeichne();
+          });
       } catch {
         fehler = true;
       }
@@ -64,7 +89,29 @@
   });
 
   $effect(() => {
-    zeichne(punkte);
+    // Redraws when the posts, the routed legs or the map change
+    void [punkte, strecken, verlaeufe, map];
+    zeichne();
+  });
+
+  // The legs along roads come later; until then they are straight
+  const streckenSchluessel = $derived(JSON.stringify(geroutet));
+  $effect(() => {
+    if (streckenSchluessel === '[]') return;
+    // A new function from the parent does not load again, only changed legs do
+    const laden = untrack(() => (vollbild ? undefined : ladeStrecken));
+    if (!laden) return;
+    laden()
+      .then((neu) => {
+        if (!destroyed) geladeneVerlaeufe = neu;
+      })
+      .catch(() => {
+        // Only nicer lines; the straight ones stay
+      });
+  });
+
+  $effect(() => {
+    if (gross) dialog?.showModal();
   });
 
   onDestroy(() => {
@@ -78,10 +125,101 @@
     Die Karte konnte nicht geladen werden. Die Beiträge stehen unten im Zeitstrahl.
   </p>
 {:else}
-  <div
-    bind:this={container}
-    class="h-64 w-full overflow-hidden rounded-lg border border-neutral-300 sm:h-80"
-    role="region"
-    aria-label="Karte mit den Orten der Beiträge. Tippe auf einen Punkt, um zum Beitrag zu springen."
-  ></div>
+  <div class="relative isolate {vollbild ? 'h-full' : ''}">
+    <div
+      bind:this={container}
+      class="w-full overflow-hidden {vollbild
+        ? 'h-full'
+        : 'h-64 rounded-lg border border-neutral-300 sm:h-80'}"
+      role="region"
+      aria-label="Karte mit den Orten der Beiträge. Tippe auf einen Pin, um zum Beitrag zu springen."
+    ></div>
+    <button
+      type="button"
+      class="absolute right-2 top-2 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-300 bg-surface px-3 text-sm font-medium text-neutral-900 shadow"
+      onclick={() => (vollbild ? vollbild.onschliessen() : (gross = true))}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        {#if vollbild}
+          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+        {:else}
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        {/if}
+      </svg>
+      {vollbild ? 'Verkleinern' : 'Vollbild'}
+    </button>
+  </div>
+  {#if legende.length > 0 && !vollbild}
+    <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-700" aria-label="Legende">
+      {#each legende as eintrag (eintrag.id + eintrag.name)}
+        <li><span aria-hidden="true">{eintrag.icon}</span> {eintrag.name}</li>
+      {/each}
+    </ul>
+  {/if}
 {/if}
+
+{#if gross}
+  <dialog
+    bind:this={dialog}
+    class="reise-karte-vollbild m-0 h-dvh max-h-none w-screen max-w-none bg-surface p-0"
+    aria-label="Karte"
+    onclose={() => (gross = false)}
+  >
+    <ReiseKarte
+      {beitraege}
+      {kacheln}
+      vollbild={{ verlaeufe, onschliessen: () => dialog?.close() }}
+    />
+  </dialog>
+{/if}
+
+<style>
+  .reise-karte-vollbild::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+  :global(.reise-pin) {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    border-radius: 50% 50% 50% 0;
+    background: var(--color-dpsg-red, #810a1a);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+    transform: rotate(-45deg);
+  }
+  :global(.reise-pin > span) {
+    font-size: 18px;
+    line-height: 1;
+    transform: rotate(45deg);
+  }
+  :global(.reise-pin > span:empty::before) {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    content: '';
+  }
+  :global(.reise-strecke) {
+    display: flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #003056;
+    border-radius: 50%;
+    background: #ffffff;
+    font-size: 15px;
+    line-height: 1;
+  }
+</style>

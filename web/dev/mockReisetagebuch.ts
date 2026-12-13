@@ -80,6 +80,9 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
             ort: b.ort,
             lat: b.lat,
             lon: b.lon,
+            land: b.land,
+            kategorie: b.kategorie,
+            verkehrsmittel: b.verkehrsmittel,
             autor: gast ? '' : b.autor,
             autorName: b.autorName,
             fotos: fotos
@@ -218,7 +221,12 @@ route('GET', '/api/intern/reisetagebuch/orte', (req) => {
   const suche = (req.query.get('suche') ?? '').toLowerCase();
   if (suche) return json({ orte: ORTE.filter((o) => o.name.toLowerCase().includes(suche)) });
   return json({
-    ort: { name: 'Uppsala, Schweden', lat: Number(req.query.get('lat')), lon: Number(req.query.get('lon')) },
+    ort: {
+      name: 'Uppsala, Schweden',
+      lat: Number(req.query.get('lat')),
+      lon: Number(req.query.get('lon')),
+      land: 'SE',
+    },
   });
 });
 

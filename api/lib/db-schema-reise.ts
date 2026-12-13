@@ -1,5 +1,6 @@
 import type { ColumnType, Generated } from 'kysely';
 import type { ReiseFotoTyp, ReiseGastStatus, ReiseRolle } from './reisetagebuch-model';
+import type { ReiseKategorie, ReiseVerkehrsmittel } from './reisetagebuch-karte';
 
 /** Tables of the schema `reise` (Reisetagebuch, `migrations/0093_reisetagebuch.sql`). */
 
@@ -38,6 +39,9 @@ export interface ReiseBeitragTable {
   ort: Generated<string>;
   lat: Coordinate;
   lon: Coordinate;
+  kategorie: Generated<ReiseKategorie | null>;
+  verkehrsmittel: Generated<ReiseVerkehrsmittel | null>;
+  land: Generated<string | null>;
   erstellt_am: Generated<Date>;
   geaendert_am: Generated<Date>;
 }

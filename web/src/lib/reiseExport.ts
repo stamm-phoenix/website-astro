@@ -1,4 +1,5 @@
 import { gruppiereNachTag } from './reisetagebuch';
+import { reiseKategorie, reiseVerkehrsmittel } from '../../../api/lib/reisetagebuch-karte';
 import type { ReiseExportDatei, ReiseTagebuch } from '../../../api/lib/reisetagebuch-model';
 
 /**
@@ -128,6 +129,9 @@ export function rohdaten(tagebuch: ReiseTagebuch, namen: Map<number, string>): s
         ort: b.ort,
         lat: b.lat,
         lon: b.lon,
+        land: b.land,
+        artDesOrtes: reiseKategorie(b.kategorie)?.name ?? null,
+        anreise: reiseVerkehrsmittel(b.verkehrsmittel)?.name ?? null,
         von: b.autorName,
         dateien: b.fotos.map((f) => ({
           datei: namen.get(f.id) ?? null,

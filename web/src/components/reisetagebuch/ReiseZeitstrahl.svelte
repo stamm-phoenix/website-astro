@@ -12,10 +12,12 @@
   import {
     darfBeitragAendern,
     reiseFotoUrl,
+    siehtGesehen,
     type ReiseFotoGroesse,
     type ReiseBeitrag,
     type ReiseTagebuch,
   } from '../../../../api/lib/reisetagebuch-model';
+  import { reiseKategorie, reiseVerkehrsmittel } from '../../../../api/lib/reisetagebuch-karte';
 
   interface Props {
     tagebuch: ReiseTagebuch;
@@ -108,7 +110,23 @@
       </h3>
       <ol class="space-y-6 border-l-2 border-neutral-300 pl-4 sm:pl-6">
         {#each tag.beitraege as beitrag (beitrag.id)}
+          {@const anreise =
+            beitrag.id === tagebuch.beitraege[0]?.id
+              ? undefined
+              : reiseVerkehrsmittel(beitrag.verkehrsmittel)}
+          {@const kategorie = reiseKategorie(beitrag.kategorie)}
           <li>
+            {#if anreise}
+              <p class="-ml-4 mb-2 flex items-center gap-2 text-sm text-neutral-700 sm:-ml-6">
+                <span
+                  class="-ml-[15px] inline-flex size-7 items-center justify-center rounded-full border-2 border-[var(--color-dpsg-blue)] bg-surface"
+                  aria-hidden="true"
+                >
+                  {anreise.icon}
+                </span>
+                {anreise.text}
+              </p>
+            {/if}
             <article
               id={`beitrag-${beitrag.id}`}
               data-beitrag={beitrag.id}
@@ -126,6 +144,10 @@
                   </h4>
                 {/if}
                 <p class="flex flex-wrap gap-x-2 text-sm text-neutral-700">
+                  {#if kategorie}
+                    <span><span aria-hidden="true">{kategorie.icon}</span> {kategorie.name}</span>
+                    <span aria-hidden="true">·</span>
+                  {/if}
                   {#if beitrag.ort}
                     <span class="[overflow-wrap:anywhere]">
                       <svg
@@ -198,6 +220,8 @@
               {/if}
               {#if resonanz}
                 <ReaktionsLeiste
+                  id={`beitrag-${beitrag.id}-reaktionen`}
+                  namenZeigen={siehtGesehen(tagebuch.rolle)}
                   reaktionen={beitrag.reaktionen.filter((r) => r.fotoId === null)}
                   onreagiere={(emoji) =>
                     resonanz.reagiere({ beitragId: beitrag.id, fotoId: null, emoji })}
@@ -263,6 +287,7 @@
     {fotoUrl}
     {originale}
     {resonanz}
+    namenZeigen={siehtGesehen(tagebuch.rolle)}
     beitrag={ansichtBeitrag}
     fotos={ansichtBeitrag.fotos}
     index={Math.min(ansicht.index, ansichtBeitrag.fotos.length - 1)}

@@ -8,6 +8,8 @@
     ort: string;
     lat: number | null;
     lon: number | null;
+    /** ISO code of the country of the point. */
+    land: string | null;
     error?: string;
     /** Any change by the person, so a place from the photos no longer replaces it. */
     onedit?: () => void;
@@ -17,6 +19,7 @@
     ort = $bindable(),
     lat = $bindable(),
     lon = $bindable(),
+    land = $bindable(),
     error,
     onedit,
   }: Props = $props();
@@ -56,6 +59,7 @@
     ort = gewaehlt.name;
     lat = gewaehlt.lat;
     lon = gewaehlt.lon;
+    land = gewaehlt.land;
     treffer = null;
     meldung = null;
     onedit?.();
@@ -65,6 +69,7 @@
     ort = '';
     lat = null;
     lon = null;
+    land = null;
     treffer = null;
     onedit?.();
   }
@@ -87,6 +92,7 @@
         // A typed name no longer belongs to the point on the map
         lat = null;
         lon = null;
+        land = null;
         treffer = null;
         onedit?.();
       }}

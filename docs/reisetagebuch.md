@@ -61,9 +61,13 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
 
 ## Reaktionen und Kommentare
 
-Alle mit Zugang, auch Gäste, reagieren mit einem Emoji (`REISE_EMOJIS`) und schreiben Kommentare,
+Alle mit Zugang, auch Gäste, reagieren mit einem beliebigen Emoji und schreiben Kommentare,
 auf einen Beitrag oder ein einzelnes Foto (`reise.reaktion`, `reise.kommentar`, Spalte
-`foto_id`). Ein zweiter Tipp auf dasselbe Emoji nimmt die Reaktion zurück. Kommentare löscht, wer
+`foto_id`). Die Seite bietet eine Auswahl an (`web/src/lib/reiseEmojiAuswahl.ts`), jedes andere
+Emoji lässt sich eintippen; die API nimmt genau ein Emoji aus Unicodes RGI-Liste an (ein Symbol
+ohne U+FE0F bekommt es angehängt) und höchstens zehn verschiedene je Person und Ziel
+(`REISE_REAKTIONEN_JE_PERSON`). Ein zweiter Tipp auf dasselbe Emoji nimmt die Reaktion zurück.
+Besitzer:innen und Co-Autor:innen sehen unter „Wer hat reagiert?“ die Namen je Emoji. Kommentare löscht, wer
 sie geschrieben hat, oder eine Besitzerin. Höchstens 500 Kommentare je Beitrag. Wird ein Foto oder
 Beitrag gelöscht oder ein Gast entfernt, gehen seine Reaktionen und Kommentare mit. Gäste schicken
 ihren persönlichen Link im Body an `POST /api/reisetagebuch/{reaktion,kommentar,kommentar-loeschen}`.
@@ -124,6 +128,20 @@ Schema `reise` (Migrationen 0093 bis 0096): `tagebuch`, `mitglied`, `beitrag`, `
 
 ## Karte
 
+Jeder Beitrag mit Position ist ein Pin; sein Symbol zeigt die Art des Ortes (`kategorie`,
+`REISE_KATEGORIEN` in `api/lib/reisetagebuch-karte.ts`, Migration 0097). `verkehrsmittel` sagt,
+wie die Reise vom letzten Beitrag mit Position davor hierher ging; ohne Verkehrsmittel gibt es
+keine Linie (`reiseStrecken`). Flüge zeichnet der Browser als Großkreis, Zug, Schiff und
+„Anderes“ gerade. Auto und Bus (`driving`), Fahrrad und zu Fuß (`walking`) routet Azure Maps über
+`GET /api/intern/reisetagebuch/{id}/strecken` bzw. für Gäste `POST /api/reisetagebuch/strecken`
+(`reisetagebuch-strecken.ts`): die API nimmt die Strecken aus dem Tagebuch, wie die Person es
+sieht, routet höchstens 60 und nur bis 2500 km (Straße) bzw. 300 km (Weg), dünnt den Verlauf auf
+höchstens 400 Punkte aus und hält ihn sechs Stunden im Speicher; gespeichert wird nichts. Bis
+die Antwort da ist oder wenn Azure Maps keine Route findet, ist die Linie gerade. `land` (ISO-Code)
+kommt mit dem gewählten Ort aus Azure Maps und füllt den Überblick oben („Länder“); ältere
+Beiträge bekommen es, wenn ihr Ort neu gewählt wird. „Vollbild“ öffnet die Karte in einem
+`<dialog>` über den ganzen Bildschirm.
+
 Die Kacheln der Nikolauskarten (`/api/karte/…`) gibt es nur rund um den Startpunkt der Teams und
 nur, solange der Nikolausdienst Karten zeigt. Die Karte des Reisetagebuchs nutzt deshalb
 `/api/intern/karte/…` und `/api/intern/karte-quelle/…` (`api/endpoints/intern-karte.ts`,
@@ -151,5 +169,5 @@ Beiträge in der Reihenfolge des Zeitstrahls mit Typ und Größe, der Browser l�
 Titel des Beitrags. Dazu kommen `beitraege.csv` (eine Zeile je Beitrag, `;` für Excel),
 `canva.csv` (eine Zeile je Datei, `,` für den Massenimport in Canva) und `reisetagebuch.json`
 (Beiträge, Dateien und Kommentare, ohne Logins). Alle mit Zugang dürfen exportieren, Gäste nicht.
-Wie im Modul „Fotos“ ist ein ZIP höchstens 1 GB groß, weil Handys es im Speicher halten; ist es
+`reisetagebuch.json` enthält auch Land, Art des Ortes und Anreise. Wie im Modul „Fotos“ ist ein ZIP höchstens 1 GB groß, weil Handys es im Speicher halten; ist es
 mit Videos größer, bietet die Seite das ZIP ohne Videos an.

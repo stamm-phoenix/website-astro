@@ -20,6 +20,8 @@
     beitrag?: ReiseBeitrag;
     /** Reacting and commenting on each photo; without it the view only shows. */
     resonanz?: ResonanzAktionen;
+    /** Shows who reacted with which emoji; for the people who write. */
+    namenZeigen?: boolean;
     /** What the photos belong to, e.g. the title of the post. */
     titel: string;
     onclose: () => void;
@@ -31,6 +33,7 @@
     index,
     beitrag,
     resonanz,
+    namenZeigen = false,
     titel,
     onclose,
   }: Props = $props();
@@ -178,6 +181,8 @@
         <div class="max-h-[45dvh] space-y-2 overflow-y-auto border-t border-white/20 p-3">
           <ReaktionsLeiste
             dunkel
+            id={`foto-${bildFoto.id}-reaktionen`}
+            {namenZeigen}
             reaktionen={beitrag.reaktionen.filter((r) => r.fotoId === bildFoto.id)}
             onreagiere={(emoji) =>
               resonanz.reagiere({ beitragId: beitrag.id, fotoId: bildFoto.id, emoji })}

@@ -1,5 +1,6 @@
 import { formatDay } from './format';
 import type { ReiseBeitrag, ReiseRolle } from '../../../api/lib/reisetagebuch-model';
+import { beitragPosition, type ReiseKategorie } from '../../../api/lib/reisetagebuch-karte';
 
 /** Logic of the pages of the Reisetagebuch without the browser, tested in `test/reisetagebuch.test.ts`. */
 
@@ -55,7 +56,10 @@ export function zeitraumText(von: string | null, bis: string | null): string {
   if (gleichesJahr && von.slice(5, 7) === bis.slice(5, 7)) {
     return `${Number(von.slice(8))}.–${datum(bis, { day: 'numeric', month: 'long', year: 'numeric' })}`;
   }
-  const start = datum(von, gleichesJahr ? { day: 'numeric', month: 'short' } : { dateStyle: 'medium' });
+  const start = datum(
+    von,
+    gleichesJahr ? { day: 'numeric', month: 'short' } : { dateStyle: 'medium' }
+  );
   return `${start} – ${datum(bis, gleichesJahr ? { day: 'numeric', month: 'short', year: 'numeric' } : { dateStyle: 'medium' })}`;
 }
 
@@ -65,22 +69,21 @@ export interface KartenPunkt {
   lon: number;
   titel: string;
   datum: string;
+  kategorie: ReiseKategorie | null;
 }
 
 /** Where each post was: its place, else the first photo with a position. In timeline order. */
 export function kartenPunkte(beitraege: ReiseBeitrag[]): KartenPunkt[] {
   return beitraege.flatMap((beitrag) => {
-    const foto = beitrag.fotos.find((f) => f.lat !== null && f.lon !== null);
-    const lat = beitrag.lat ?? foto?.lat ?? null;
-    const lon = beitrag.lon ?? foto?.lon ?? null;
-    if (lat === null || lon === null) return [];
+    const position = beitragPosition(beitrag);
+    if (!position) return [];
     return [
       {
         beitragId: beitrag.id,
-        lat,
-        lon,
+        ...position,
         titel: beitrag.titel || beitrag.ort || tagText(beitrag.datum),
         datum: beitrag.datum,
+        kategorie: beitrag.kategorie,
       },
     ];
   });

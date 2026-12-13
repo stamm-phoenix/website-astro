@@ -81,6 +81,9 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
       ort: 'Stockholm, Schweden',
       lat: 59.3293,
       lon: 18.0686,
+      land: 'SE',
+      kategorie: 'sehenswert',
+      verkehrsmittel: null,
       fotos: [ankunft],
     },
     besitzer
@@ -96,6 +99,9 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
       ort: 'Uppsala, Schweden',
       lat: 59.8586,
       lon: 17.6389,
+      land: 'SE',
+      kategorie: 'zeltplatz',
+      verkehrsmittel: 'bus',
       fotos: [see, zelte],
     },
     AUTORIN
@@ -181,4 +187,33 @@ export async function seedPreviewReisetagebuchResonanz(): Promise<void> {
       text: 'Was für eine Fahrt! (Test)',
     })
     .execute();
+}
+
+/**
+ * Kind of place, country and means of travel for the posts of the invented diary seeded before
+ * these existed; only posts that have none of them get them.
+ */
+export async function seedPreviewReisetagebuchKarte(): Promise<void> {
+  const db = getDb();
+  const ohne = await db
+    .selectFrom('reise.beitrag')
+    .select(['id', 'lat'])
+    .where('kategorie', 'is', null)
+    .where('verkehrsmittel', 'is', null)
+    .where('land', 'is', null)
+    .where('lat', 'is not', null)
+    .orderBy('datum')
+    .orderBy('id')
+    .execute();
+  for (const [index, beitrag] of ohne.entries()) {
+    await db
+      .updateTable('reise.beitrag')
+      .set({
+        land: 'SE',
+        kategorie: index === 0 ? 'sehenswert' : 'zeltplatz',
+        verkehrsmittel: index === 0 ? null : 'bus',
+      })
+      .where('id', '=', beitrag.id)
+      .execute();
+  }
 }

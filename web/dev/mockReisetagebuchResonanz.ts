@@ -13,7 +13,8 @@ import {
   tagebuecher,
   type MockTagebuch,
 } from './mock-data/reisetagebuch';
-import { darfVerwalten } from '../../api/lib/reisetagebuch-model';
+import { REISE_REAKTIONEN_JE_PERSON, darfVerwalten } from '../../api/lib/reisetagebuch-model';
+import { ValidationError } from '../../api/lib/validation/errors';
 import type { ReiseKommentarInput, ReiseReaktionInput } from '../../api/lib/reisetagebuch-model';
 import {
   validateReiseKommentar,
@@ -39,8 +40,19 @@ function reagiere(input: ReiseReaktionInput, von: Absender): void {
       r.wer === von.wer &&
       r.emoji === input.emoji
   );
-  if (index >= 0) reaktionen.splice(index, 1);
-  else reaktionen.push({ ...input, ...von });
+  if (index >= 0) {
+    reaktionen.splice(index, 1);
+    return;
+  }
+  const eigene = reaktionen.filter(
+    (r) => r.beitragId === input.beitragId && r.fotoId === input.fotoId && r.wer === von.wer
+  );
+  if (eigene.length >= REISE_REAKTIONEN_JE_PERSON) {
+    throw new ValidationError({
+      emoji: `Du hast hier schon ${REISE_REAKTIONEN_JE_PERSON} Emojis vergeben. Nimm eins zurück, um ein anderes zu wählen.`,
+    });
+  }
+  reaktionen.push({ ...input, ...von });
 }
 
 function kommentiere(input: ReiseKommentarInput, von: Absender): void {

@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { dbTest } from './fixtures/database';
 import {
+  ReiseBeitraege,
   ReiseBeitrag,
   ReiseFotoItem,
   ReiseFotos,
   ReiseGesehen,
 } from '../endpoints/intern-reisetagebuch-beitraege';
+import { ReiseStrecken } from '../endpoints/reisetagebuch-strecken';
+import { CONFIG } from '../lib/config';
+import { overrideConfig } from './fixtures/config';
 import { loescheLiegengebliebeneFotos, LIEGENGEBLIEBEN_MS } from '../lib/reisetagebuch-schreiben';
 import {
   ANNA,
@@ -154,4 +158,54 @@ dbTest('who has seen a post is shown to writers, without the author', async (t) 
     ['carla']
   );
   assert.equal((await tagebuch(id, CARLA)).beitraege[0].gesehen, undefined);
+});
+
+dbTest('a post keeps the kind of its place, the means of travel and the country', async (t) => {
+  setup(t);
+  overrideConfig(t, CONFIG.azureMaps, { clientId: '' });
+  const id = await neuesTagebuch();
+  const schreibe = (body: object) =>
+    call(ReiseBeitraege, {
+      login: ANNA,
+      method: 'POST',
+      params: { id: String(id) },
+      body: { datum: '2026-07-24', text: 'Text', ...body },
+    });
+  assert.equal(
+    (await schreibe({ ort: 'Westernohe', lat: 50.61, lon: 8.03, land: 'DE' })).status,
+    201
+  );
+  assert.equal(
+    (
+      await schreibe({
+        datum: '2026-07-25',
+        ort: 'Uppsala',
+        lat: 59.86,
+        lon: 17.64,
+        land: 'SE',
+        kategorie: 'zeltplatz',
+        verkehrsmittel: 'bus',
+      })
+    ).status,
+    201
+  );
+  const [erster, zweiter] = (await tagebuch(id)).beitraege;
+  assert.deepEqual([erster.land, erster.kategorie, erster.verkehrsmittel], ['DE', null, null]);
+  assert.deepEqual(
+    [zweiter.land, zweiter.kategorie, zweiter.verkehrsmittel],
+    ['SE', 'zeltplatz', 'bus']
+  );
+  // Without Azure Maps no leg is routed; the map draws it straight
+  const strecken = await call(ReiseStrecken, {
+    login: ANNA,
+    method: 'GET',
+    params: { id: String(id) },
+  });
+  assert.equal(strecken.status, 200);
+  assert.deepEqual((strecken.jsonBody as { strecken: unknown[] }).strecken, []);
+  // Nobody without access learns of the diary
+  assert.equal(
+    (await call(ReiseStrecken, { login: BEN, method: 'GET', params: { id: String(id) } })).status,
+    404
+  );
 });
