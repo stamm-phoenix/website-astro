@@ -28,22 +28,27 @@ export function streckenLinie(
   ];
 }
 
+const RAD = Math.PI / 180;
+/** Latitude to the y of Web Mercator, in which Leaflet draws a straight segment. */
+const mercatorY = (lat: number): number => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
+const breiteAusY = (y: number): number => (2 * Math.atan(Math.exp(y * RAD)) - Math.PI / 2) / RAD;
+
 /**
- * The point halfway along a line, for the symbol of a leg. A straight leg has only its two ends,
- * so the middle is interpolated instead of taking a point of the line.
+ * The point halfway along a line as the map draws it, for the symbol of a leg. A straight leg has
+ * only its two ends, so the middle is interpolated instead of taking a point of the line; this
+ * happens in Web Mercator, so the symbol sits on the drawn line also on long legs.
  */
 export function linienMitte(punkte: readonly [number, number][]): [number, number] {
-  const laenge = (a: [number, number], b: [number, number]): number => {
-    const breite = Math.cos((((a[0] + b[0]) / 2) * Math.PI) / 180);
-    return Math.hypot(b[0] - a[0], (b[1] - a[1]) * breite);
-  };
-  const teile = punkte.slice(1).map((p, i) => laenge(punkte[i], p));
+  const projiziert = punkte.map(([lat, lon]) => [mercatorY(lat), lon] as const);
+  const teile = projiziert
+    .slice(1)
+    .map((p, i) => Math.hypot(p[0] - projiziert[i][0], p[1] - projiziert[i][1]));
   let rest = teile.reduce((summe, t) => summe + t, 0) / 2;
   for (const [i, teil] of teile.entries()) {
     if (rest <= teil && teil > 0) {
       const f = rest / teil;
-      const [a, b] = [punkte[i], punkte[i + 1]];
-      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      const [a, b] = [projiziert[i], projiziert[i + 1]];
+      return [breiteAusY(a[0] + (b[0] - a[0]) * f), a[1] + (b[1] - a[1]) * f];
     }
     rest -= teil;
   }
