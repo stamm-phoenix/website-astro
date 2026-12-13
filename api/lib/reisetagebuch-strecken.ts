@@ -20,7 +20,11 @@ import {
 
 const TIMEOUT_MS = 8000;
 const CACHE_TTL_MS = 6 * 60 * 60_000;
+/** A failure (timeout, overload, no route) is tried again after a minute. */
+const FEHLER_TTL_MS = 60_000;
 const CACHE_MAX = 500;
+/** The answer comes after this at the latest; legs not routed by then stay straight. */
+const FRIST_MS = 20_000;
 /** Most legs routed for one diary, so one request stays short. */
 export const MAX_GEROUTETE_STRECKEN = 60;
 /** Longer legs are not routed: by car across a continent, on foot or by bike a long day. */
@@ -127,7 +131,7 @@ async function route(
     const aeltester = cache.keys().next().value;
     if (aeltester !== undefined) cache.delete(aeltester);
   }
-  cache.set(key, { punkte, bis: Date.now() + CACHE_TTL_MS });
+  cache.set(key, { punkte, bis: Date.now() + (punkte ? CACHE_TTL_MS : FEHLER_TTL_MS) });
   return punkte;
 }
 
@@ -167,6 +171,15 @@ export async function routeReiseStrecken(
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(GLEICHZEITIG, offen.length) }, arbeite));
-  return ergebnis;
+  // Courses that finish later still land in the cache for the next visit
+  let frist: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all(Array.from({ length: Math.min(GLEICHZEITIG, offen.length) }, arbeite)),
+    new Promise<void>((resolve) => {
+      frist = setTimeout(resolve, FRIST_MS);
+    }),
+  ]);
+  clearTimeout(frist);
+  naechste = offen.length;
+  return [...ergebnis];
 }

@@ -16,6 +16,7 @@ import { neuerReiseToken } from './reisetagebuch-gaeste';
  * and two days with photos (drawn here, stored in the preview's blob container).
  */
 
+const SCHWEDENFAHRT = 'Schwedenfahrt (Test)';
 const AUTORIN = { login: 'reise-test@example.invalid', name: 'Anna Beispiel' };
 
 async function bild(farbe: string, text: string): Promise<Uint8Array> {
@@ -67,7 +68,7 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
     name: 'Vorschau Leitung',
   };
   const id = await erstelleReiseTagebuch(
-    { titel: 'Schwedenfahrt (Test)', beschreibung: 'Erfundene Fahrt für die Vorschau.' },
+    { titel: SCHWEDENFAHRT, beschreibung: 'Erfundene Fahrt für die Vorschau.' },
     besitzer
   );
   await fuegeReisePersonHinzu(id, { ...AUTORIN, rolle: 'autor' }, besitzer.login);
@@ -196,14 +197,17 @@ export async function seedPreviewReisetagebuchResonanz(): Promise<void> {
 export async function seedPreviewReisetagebuchKarte(): Promise<void> {
   const db = getDb();
   const ohne = await db
-    .selectFrom('reise.beitrag')
-    .select(['id', 'lat'])
-    .where('kategorie', 'is', null)
-    .where('verkehrsmittel', 'is', null)
-    .where('land', 'is', null)
-    .where('lat', 'is not', null)
-    .orderBy('datum')
-    .orderBy('id')
+    .selectFrom('reise.beitrag as b')
+    .innerJoin('reise.tagebuch as t', 't.id', 'b.tagebuch_id')
+    .select(['b.id'])
+    // Only the invented diary; posts testers wrote stay as they are
+    .where('t.titel', '=', SCHWEDENFAHRT)
+    .where('b.kategorie', 'is', null)
+    .where('b.verkehrsmittel', 'is', null)
+    .where('b.land', 'is', null)
+    .where('b.lat', 'is not', null)
+    .orderBy('b.datum')
+    .orderBy('b.id')
     .execute();
   for (const [index, beitrag] of ohne.entries()) {
     await db
