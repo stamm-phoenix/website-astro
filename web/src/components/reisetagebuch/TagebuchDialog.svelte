@@ -14,10 +14,8 @@
     onclose: () => void;
     /** After saving: the ID and, for a changed diary, its new view. */
     onsaved: (id: number, tagebuch?: ReiseTagebuch) => void;
-    /** Only for owners of an existing diary. */
-    ondeleted?: () => void;
   }
-  let { open, tagebuch, onclose, onsaved, ondeleted }: Props = $props();
+  let { open, tagebuch, onclose, onsaved }: Props = $props();
 
   const dialog = createDialogForm();
   let titel = $state('');
@@ -77,16 +75,6 @@
         : 'Das Reisetagebuch wurde nicht angelegt. Deine Eingaben bleiben stehen; versuche es noch einmal.'
     );
   }
-
-  async function remove(): Promise<void> {
-    if (!tagebuch) return;
-    const id = tagebuch.id;
-    const etag = tagebuch.etag;
-    await dialog.run(async () => {
-      await sendApi('DELETE', `/intern/reisetagebuch/${id}`, undefined, { etag });
-      ondeleted?.();
-    }, 'Das Reisetagebuch wurde nicht gelöscht. Lade die Seite neu und versuche es noch einmal.');
-  }
 </script>
 
 <EditDialog
@@ -99,11 +87,6 @@
   rescueKey={`reisetagebuch:${tagebuch?.id ?? 'neu'}`}
   rescueVersion={tagebuch?.etag}
   onreload={tagebuch && dialog.state.conflict ? neuLaden : undefined}
-  ondelete={tagebuch && ondeleted ? remove : undefined}
-  deleteLabel="Reisetagebuch löschen"
-  deleteDisclosure
-  deleteTitle={tagebuch ? `Reisetagebuch „${tagebuch.titel}“ löschen?` : undefined}
-  deleteQuestion="Alle Beiträge und Fotos werden für alle gelöscht. Das lässt sich nicht rückgängig machen."
   onsubmit={save}
   {onclose}
 >

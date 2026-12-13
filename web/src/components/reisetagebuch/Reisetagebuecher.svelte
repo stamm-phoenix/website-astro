@@ -4,14 +4,22 @@
   import LoadState from '../ui/LoadState.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import TagebuchDialog from './TagebuchDialog.svelte';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
   import { reiseTagebuecher } from '../../lib/reisetagebuchStore.svelte';
   import { umfangText, zeitraumText } from '../../lib/reisetagebuch';
   import { REISE_ROLLE_NAMEN, reiseFotoUrl } from '../../../../api/lib/reisetagebuch-model';
 
   const store = reiseTagebuecher.state;
   let neu = $state(false);
+  let message = $state<string | null>(null);
 
   onMount(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('geloescht')) {
+      message = 'Reisetagebuch gelöscht.';
+      url.searchParams.delete('geloescht');
+      history.replaceState(history.state, '', url);
+    }
     void reiseTagebuecher.load({ maxAge: 30_000 });
   });
 
@@ -30,6 +38,8 @@
       Neues Reisetagebuch
     </ActionButton>
   </div>
+
+  <StatusNotice {message} />
 
   <LoadState
     data={store.data}
