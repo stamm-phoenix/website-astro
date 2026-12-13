@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-13-05-reisetagebuch-unterwegs',
+  id: '2026-12-13-06-reisetagebuch-unterwegs',
   date: '2026-12-13',
   title: 'Reisetagebuch: Beiträge „Unterwegs“, Strecken ziehen, Orte auf der Karte wählen',
   changes: [
