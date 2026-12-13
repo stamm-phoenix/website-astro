@@ -97,12 +97,7 @@ function springe(video: HTMLVideoElement, zeit: number): Promise<void> {
   );
 }
 
-/** Draws the current frame and tells what it shows. */
-function zeichne(video: HTMLVideoElement, canvas: HTMLCanvasElement): 'leer' | 'dunkel' | 'bild' {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return 'leer';
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+function pruefe(canvas: HTMLCanvasElement): 'leer' | 'dunkel' | 'bild' {
   const probe = document.createElement('canvas');
   probe.width = 32;
   probe.height = 32;
@@ -110,6 +105,48 @@ function zeichne(video: HTMLVideoElement, canvas: HTMLCanvasElement): 'leer' | '
   if (!p) return 'bild';
   p.drawImage(canvas, 0, 0, 32, 32);
   return bildInhalt(p.getImageData(0, 0, 32, 32).data);
+}
+
+/**
+ * Draws the current frame and tells what it shows. Where drawing the video itself leaves the
+ * canvas empty (Safari with some iPhone videos), the frame is taken as an ImageBitmap instead.
+ */
+async function zeichne(
+  video: HTMLVideoElement,
+  canvas: HTMLCanvasElement
+): Promise<'leer' | 'dunkel' | 'bild'> {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return 'leer';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const inhalt = pruefe(canvas);
+  if (inhalt !== 'leer' || typeof createImageBitmap !== 'function') return inhalt;
+  const bitmap = await createImageBitmap(video).catch(() => null);
+  if (!bitmap) return inhalt;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return pruefe(canvas);
+}
+
+/**
+ * Safari shows frames only of a video in the page; one outside of it stays empty on the canvas
+ * (the earlier black still images). It sits in a corner, invisible and too small to notice.
+ */
+function versteckeImDokument(video: HTMLVideoElement): void {
+  video.setAttribute('aria-hidden', 'true');
+  video.tabIndex = -1;
+  Object.assign(video.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '2px',
+    height: '2px',
+    opacity: '0.01',
+    pointerEvents: 'none',
+    zIndex: '-1',
+  });
+  document.body.append(video);
 }
 
 /**
@@ -122,6 +159,7 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
+  versteckeImDokument(video);
   try {
     await mitFrist(
       new Promise<void>((resolve, reject) => {
@@ -152,7 +190,7 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
       );
       if (!gesprungen) continue;
       await frameGezeigt(video, 500);
-      const inhalt = zeichne(video, canvas);
+      const inhalt = await zeichne(video, canvas);
       if (inhalt === 'bild') return { standbild: await alsJpeg(), dauerMs };
       if (inhalt === 'dunkel' && !dunkel) dunkel = await alsJpeg();
     }
@@ -160,7 +198,7 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
       await mitFrist(video.play(), 3000).catch(() => undefined);
       await frameGezeigt(video, 1000);
       video.pause();
-      if (zeichne(video, canvas) !== 'leer') return { standbild: await alsJpeg(), dauerMs };
+      if ((await zeichne(video, canvas)) !== 'leer') return { standbild: await alsJpeg(), dauerMs };
     }
     return { standbild: dunkel, dauerMs };
   } catch {
@@ -170,6 +208,7 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
     video.pause();
     video.removeAttribute('src');
     video.load();
+    video.remove();
     URL.revokeObjectURL(url);
   }
 }

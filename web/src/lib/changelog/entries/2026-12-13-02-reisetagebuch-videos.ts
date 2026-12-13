@@ -11,5 +11,6 @@ export default {
     },
     'Videos stehen mit Standbild und Länge im Zeitstrahl und spielen in der Großansicht und in der Präsentation ab.',
     'Beginnt ein Video dunkel, nimmt das Standbild eine hellere Stelle. Zeigt ein schon hochgeladenes Video nur Schwarz, entferne es im Beitrag und lade es noch einmal hoch.',
+    'Auch Videos, die in Safari hochgeladen werden, bekommen jetzt ein Standbild statt einer dunklen Fläche. Steht bei einem Video nur eine dunkle Fläche, entferne es im Beitrag und lade es noch einmal hoch.',
   ],
 } satisfies ChangelogEntry;

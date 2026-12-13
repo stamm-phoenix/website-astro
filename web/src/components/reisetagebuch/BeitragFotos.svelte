@@ -102,12 +102,16 @@
     bilder = [...bilder, ...neue];
     // Proxies of the state, so the uploads update what is shown
     const eintraege = bilder.slice(bilder.length - neue.length);
+    // Videos one after another: phones decode only a few at once and then show no frame
+    let videoReihe: Promise<unknown> = Promise.resolve();
     await Promise.all(
       eintraege.map(async (bild) => {
         const file = bild.file!;
         if (istVideo(file)) {
           bild.angaben = videoAngaben(file);
-          bild.video = await videoInfo(file);
+          const info = videoReihe.then(() => videoInfo(file));
+          videoReihe = info;
+          bild.video = await info;
           if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
         } else {
           bild.angaben = await leseFotoAngaben(file);
