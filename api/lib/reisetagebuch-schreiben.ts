@@ -94,6 +94,12 @@ export async function loescheReiseTagebuch(id: number, etag: string): Promise<vo
       .execute();
     await loescheResonanz(trx, { tagebuchId: id });
     await trx.deleteFrom('reise.foto').where('tagebuch_id', '=', id).execute();
+    await trx
+      .deleteFrom('reise.beitrag_autor')
+      .where('beitrag_id', 'in', (eb) =>
+        eb.selectFrom('reise.beitrag').select('id').where('tagebuch_id', '=', id)
+      )
+      .execute();
     await trx.deleteFrom('reise.beitrag').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.gast').where('tagebuch_id', '=', id).execute();
     await trx.deleteFrom('reise.mitglied').where('tagebuch_id', '=', id).execute();
@@ -165,19 +171,40 @@ export async function erstelleReiseBeitrag(
       })
       .output('inserted.id')
       .executeTakeFirstOrThrow();
+    await merkeAutor(trx, id, autor);
     await ordneFotosZu(trx, tagebuchId, id, input.fotos, autor.login);
     return id;
   });
 }
 
-/** Changes a post; photos no longer in `input.fotos` are deleted. */
+/** Adds the person to the authors of the post, unless they are there already. */
+async function merkeAutor(trx: Db, beitragId: number, person: Person): Promise<void> {
+  const login = person.login.toLowerCase();
+  const da = await trx
+    .selectFrom('reise.beitrag_autor')
+    .select('login')
+    .where('beitrag_id', '=', beitragId)
+    .where('login', '=', login)
+    .executeTakeFirst();
+  if (da) return;
+  await trx
+    .insertInto('reise.beitrag_autor')
+    .values({ beitrag_id: beitragId, login, name: person.name })
+    .execute();
+}
+
+/**
+ * Changes a post; photos no longer in `input.fotos` are deleted. Whoever changes a post becomes
+ * one of its authors.
+ */
 export async function aendereReiseBeitrag(
   tagebuchId: number,
   beitragId: number,
   input: ReiseBeitragInput,
   etag: string,
-  login: string
+  person: Person
 ): Promise<void> {
+  const login = person.login;
   const entfernt = await inTransaction(async (trx) => {
     const result = await trx
       .updateTable('reise.beitrag')
@@ -187,6 +214,7 @@ export async function aendereReiseBeitrag(
       .where('version', '=', requireRowversion(etag))
       .executeTakeFirst();
     if (Number(result.numUpdatedRows) === 0) await nichtGeaendert(trx, 'reise.beitrag', beitragId);
+    await merkeAutor(trx, beitragId, person);
     const bisher = await trx
       .selectFrom('reise.foto')
       .select(['id', 'datei'])
@@ -232,6 +260,7 @@ export async function loescheReiseBeitrag(
     await trx.deleteFrom('reise.gesehen').where('beitrag_id', '=', beitragId).execute();
     await loescheResonanz(trx, { beitraege: [beitragId] });
     await trx.deleteFrom('reise.foto').where('beitrag_id', '=', beitragId).execute();
+    await trx.deleteFrom('reise.beitrag_autor').where('beitrag_id', '=', beitragId).execute();
     await trx.deleteFrom('reise.beitrag').where('id', '=', beitragId).execute();
     return fotos.map((foto) => foto.datei);
   });
@@ -364,7 +393,18 @@ export async function merkeGesehen(
     .select('b.id')
     .where('b.tagebuch_id', '=', tagebuchId)
     .where('b.id', 'in', beitraege)
-    .where('b.autor', '<>', login)
+    // Authors do not count as readers of their own post
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('reise.beitrag_autor as a')
+            .select('a.beitrag_id')
+            .whereRef('a.beitrag_id', '=', 'b.id')
+            .where('a.login', '=', login)
+        )
+      )
+    )
     .where((eb) =>
       eb.not(
         eb.exists(

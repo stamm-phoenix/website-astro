@@ -233,10 +233,10 @@
               />
             </p>
             <p class="text-sm text-neutral-700 [overflow-wrap:anywhere]">{gast.email}</p>
+            {#if gast.link}
+              <CopyCode code={`${basis}${gast.link}`} label={`Link von ${gast.name}`} wrap />
+            {/if}
             <div class="flex flex-wrap items-center gap-x-4">
-              {#if gast.link}
-                <CopyCode code={`${basis}${gast.link}`} label={`Link von ${gast.name}`} compact />
-              {/if}
               <button
                 type="button"
                 class="text-link min-h-11 underline"

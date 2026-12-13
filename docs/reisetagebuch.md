@@ -13,6 +13,11 @@ mit 404, damit niemand erfährt, welche Tagebücher es gibt.
 | ----------- | ----------------------------------------------------------------------- |
 | Besitzer:in | alles: Beiträge schreiben und ändern, Personen verwalten, Titel, Löschen |
 | Co-Autor:in | Beiträge schreiben, die eigenen ändern und löschen                      |
+
+Autor:in eines Beitrags ist, wer ihn geschrieben oder geändert hat (`reise.beitrag_autor`,
+Migration 0098): Ändert eine Besitzerin einen fremden Beitrag, steht sie danach mit darunter.
+„Die eigenen“ sind alle Beiträge, bei denen man Autor:in ist; `reise.beitrag.autor` bleibt die
+Person, die ihn angelegt hat. Was Autor:innen sehen, zählt nicht als „gesehen“.
 | Besucher:in | lesen                                                                   |
 
 Die Regeln stehen in `api/lib/reisetagebuch-model.ts` (auch im Browser genutzt). Jedes Tagebuch
@@ -54,8 +59,10 @@ dabei immer die Adresse: Zugang hat nur, wer die Mail lesen kann.
   dann nicht mehr. Ein neuer
   Einladungslink macht den alten ungültig, bestehende Gäste behalten ihren Zugang.
 - Höchstens 300 Gäste und 50 offene Anfragen je Tagebuch (`MAX_GAESTE`, `MAX_OFFENE_ANFRAGEN`).
-- Gäste lesen, reagieren und kommentieren; Beiträge schreiben sie nicht. Sie sehen die Namen der Personen, Autor:innen und Gäste mit Zugang, keine
-  Logins und keine Adressen. Was sie gesehen haben, steht wie bei Leitenden in `reise.gesehen` (Login `gast:<id>`).
+- Gäste lesen, reagieren und kommentieren; Beiträge schreiben sie nicht. Sie sehen die Namen der Besitzer:innen und
+  Co-Autor:innen, aber nicht, wer das Tagebuch sonst lesen darf: Besucher:innen und andere Gäste
+  fehlen in ihren Daten (nur wer reagiert oder kommentiert, steht dort mit Namen). Keine Logins und
+  keine Adressen. Was sie gesehen haben, steht wie bei Leitenden in `reise.gesehen` (Login `gast:<id>`).
 - Besitzer:innen sehen Adressen, den persönlichen Link (zum Weitergeben, wenn eine Mail nicht
   ankam) und wann ein Gast zuletzt da war (`zuletzt_da`, höchstens stündlich aktualisiert).
 
@@ -122,8 +129,9 @@ als Text ohne Punkt auf der Karte.
 
 ## Daten
 
-Schema `reise` (Migrationen 0093 bis 0096): `tagebuch`, `mitglied`, `beitrag`, `foto`, `gesehen`,
-`gast`, `reaktion`, `kommentar`. Die Vorschau bekommt ein erfundenes Tagebuch mit dem Testkonto als Besitzer
+Schema `reise` (Migrationen 0093 bis 0098): `tagebuch`, `mitglied`, `beitrag` (mit Art des Ortes,
+Anreise und Land, 0097), `beitrag_autor` (0098), `foto`, `gesehen`, `gast`, `reaktion`, `kommentar`.
+Die Vorschau bekommt ein erfundenes Tagebuch mit dem Testkonto als Besitzer
 (`db-preview-reisetagebuch.ts`).
 
 ## Karte

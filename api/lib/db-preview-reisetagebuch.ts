@@ -217,3 +217,33 @@ export async function seedPreviewReisetagebuchKarte(): Promise<void> {
       .execute();
   }
 }
+
+/**
+ * The owner of the invented diary as second author of the post of the co-author, as if they had
+ * changed it; only when that post has a single author.
+ */
+export async function seedPreviewReisetagebuchAutoren(): Promise<void> {
+  const db = getDb();
+  const beitrag = await db
+    .selectFrom('reise.beitrag')
+    .select('id')
+    .where('autor', '=', AUTORIN.login)
+    .orderBy('id')
+    .top(1)
+    .executeTakeFirst();
+  if (!beitrag) return;
+  const autoren = await db
+    .selectFrom('reise.beitrag_autor')
+    .select('login')
+    .where('beitrag_id', '=', beitrag.id)
+    .execute();
+  if (autoren.length !== 1) return;
+  await db
+    .insertInto('reise.beitrag_autor')
+    .values({
+      beitrag_id: beitrag.id,
+      login: (CONFIG.staff.previewOnlyLogins[0] ?? 'preview@example.invalid').toLowerCase(),
+      name: 'Vorschau Leitung',
+    })
+    .execute();
+}

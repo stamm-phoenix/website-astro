@@ -5,8 +5,10 @@
 
   interface Props {
     tagebuch: ReiseTagebuch;
+    /** Guests do not see with whom the diary is shared. */
+    gast?: boolean;
   }
-  let { tagebuch }: Props = $props();
+  let { tagebuch, gast = false }: Props = $props();
 
   const fotos = $derived(tagebuch.beitraege.reduce((n, b) => n + b.fotos.length, 0));
   const zeilen = $derived(
@@ -24,7 +26,7 @@
         text: tagebuch.beitraege.length > 0 ? umfangText(tagebuch.beitraege.length, fotos) : '',
       },
       { icon: 'autoren', text: autorenText(tagebuch) },
-      { icon: 'geteilt', text: geteiltText(tagebuch) },
+      { icon: 'geteilt', text: gast ? '' : geteiltText(tagebuch) },
     ].filter((zeile) => zeile.text)
   );
 </script>

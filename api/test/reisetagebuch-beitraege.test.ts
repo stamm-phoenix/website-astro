@@ -209,3 +209,46 @@ dbTest('a post keeps the kind of its place, the means of travel and the country'
     404
   );
 });
+
+dbTest('whoever changes a post of someone else becomes one of its authors', async (t) => {
+  setup(t);
+  const id = await neuesTagebuch();
+  await einladen(id, BEN, 'autor');
+  await einladen(id, CARLA, 'autor');
+  await beitrag(id, [], BEN);
+  const aendern = async (login: string) => {
+    const [eintrag] = (await tagebuch(id)).beitraege;
+    return call(ReiseBeitrag, {
+      login,
+      method: 'PATCH',
+      params: { id: String(id), beitragId: String(eintrag.id) },
+      body: { datum: '2026-07-24', text: `von ${login}`, etag: eintrag.etag },
+    });
+  };
+  assert.equal((await aendern(ANNA)).status, 200);
+  // A second change adds nobody twice
+  assert.equal((await aendern(ANNA)).status, 200);
+  const [eintrag] = (await tagebuch(id)).beitraege;
+  assert.equal(eintrag.autor, BEN);
+  assert.deepEqual(
+    eintrag.autoren.map((a) => a.login),
+    [BEN, ANNA]
+  );
+  assert.equal(eintrag.autoren[1].name, 'Anna Autorin');
+  // Carla neither wrote nor changed it
+  assert.equal((await aendern(CARLA)).status, 403);
+  // Authors do not count as readers of the post
+  const gesehen = (login: string) =>
+    call(ReiseGesehen, {
+      login,
+      method: 'POST',
+      params: { id: String(id) },
+      body: { beitraege: [eintrag.id] },
+    });
+  await gesehen(ANNA);
+  await gesehen(CARLA);
+  assert.deepEqual(
+    (await tagebuch(id)).beitraege[0].gesehen?.map((g) => g.name),
+    ['carla']
+  );
+});

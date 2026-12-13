@@ -9,8 +9,10 @@
   import { sendApi } from '../../lib/api';
   import { formatDateTime } from '../../lib/format';
   import { gesehenText, gruppiereNachTag, tagText } from '../../lib/reisetagebuch';
+  import { beitragAutorenText } from '../../lib/reiseUebersicht';
   import {
     darfBeitragAendern,
+    istBeitragAutor,
     reiseFotoUrl,
     siehtGesehen,
     type ReiseFotoGroesse,
@@ -67,7 +69,9 @@
   }
 
   function beobachte(element: HTMLElement, beitrag: ReiseBeitrag) {
-    if (beitrag.autor === tagebuch.login || typeof IntersectionObserver === 'undefined') return;
+    if (istBeitragAutor(beitrag, tagebuch.login) || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
     observer ??= new IntersectionObserver(
       (eintraege) => {
         for (const eintrag of eintraege) {
@@ -92,7 +96,7 @@
   });
 
   function autorText(beitrag: ReiseBeitrag): string {
-    return beitrag.autor === tagebuch.login ? 'Von dir' : `Von ${beitrag.autorName}`;
+    return beitragAutorenText(beitrag, tagebuch.login);
   }
 </script>
 

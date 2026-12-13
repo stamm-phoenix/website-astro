@@ -125,6 +125,7 @@ import type {
   PostfachZustaendigkeitTable,
 } from './db-schema-postfach';
 import type {
+  ReiseBeitragAutorTable,
   ReiseBeitragTable,
   ReiseFotoTable,
   ReiseGastTable,
@@ -140,6 +141,7 @@ export interface Database {
   'reise.tagebuch': ReiseTagebuchTable;
   'reise.mitglied': ReiseMitgliedTable;
   'reise.beitrag': ReiseBeitragTable;
+  'reise.beitrag_autor': ReiseBeitragAutorTable;
   'reise.foto': ReiseFotoTable;
   'reise.gesehen': ReiseGesehenTable;
   'reise.gast': ReiseGastTable;

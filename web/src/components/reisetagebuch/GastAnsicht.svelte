@@ -20,14 +20,6 @@
 
   const tagebuch = $derived(ansicht?.tagebuch ?? null);
   const punkte = $derived(tagebuch ? kartenPunkte(tagebuch.beitraege) : []);
-  const leser = $derived(
-    tagebuch
-      ? [...tagebuch.personen.map((p) => p.name), ...tagebuch.gaeste.map((g) => g.name)].sort(
-          (a, b) => a.localeCompare(b, 'de')
-        )
-      : []
-  );
-
   async function laden(): Promise<void> {
     fehler = null;
     try {
@@ -63,18 +55,12 @@
       >
         {tagebuch.titel}
       </h2>
-      <ReiseUebersicht {tagebuch} />
+      <ReiseUebersicht {tagebuch} gast />
       {#if tagebuch.beschreibung}
         <p class="mt-3 whitespace-pre-line text-neutral-800 [overflow-wrap:anywhere]">
           {tagebuch.beschreibung}
         </p>
       {/if}
-      <details class="mt-3 text-sm text-neutral-700">
-        <summary class="min-h-11 cursor-pointer py-2">
-          Wer das Reisetagebuch sieht ({leser.length})
-        </summary>
-        <p>{leser.join(', ')}</p>
-      </details>
     </section>
 
     {#if punkte.length > 0}

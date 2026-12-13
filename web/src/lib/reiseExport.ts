@@ -1,4 +1,5 @@
 import { gruppiereNachTag } from './reisetagebuch';
+import { autorenNamen } from './reiseUebersicht';
 import { reiseKategorie, reiseVerkehrsmittel } from '../../../api/lib/reisetagebuch-karte';
 import type { ReiseExportDatei, ReiseTagebuch } from '../../../api/lib/reisetagebuch-model';
 
@@ -79,7 +80,7 @@ export function beitraegeCsv(tagebuch: ReiseTagebuch, namen: Map<number, string>
         b.ort,
         b.lat,
         b.lon,
-        b.autorName,
+        autorenNamen(b),
         b.fotos
           .map((f) => namen.get(f.id) ?? '')
           .filter(Boolean)
@@ -132,7 +133,7 @@ export function rohdaten(tagebuch: ReiseTagebuch, namen: Map<number, string>): s
         land: b.land,
         artDesOrtes: reiseKategorie(b.kategorie)?.name ?? null,
         anreise: reiseVerkehrsmittel(b.verkehrsmittel)?.name ?? null,
-        von: b.autorName,
+        von: autorenNamen(b),
         dateien: b.fotos.map((f) => ({
           datei: namen.get(f.id) ?? null,
           aufgenommenAm: f.aufgenommenAm,

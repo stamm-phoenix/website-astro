@@ -91,6 +91,7 @@ dbTest(
     useAltcha(t);
     const gesendet = mails(t);
     const id = await neuesTagebuch();
+    await einladen(id, BEN, 'besucher');
     const foto = await hochladen(id, ANNA, '?aufgenommen=2026-07-24T10:00:00&lat=59.3&lon=18.1');
     await beitrag(id, [foto.id]);
     const link = geheimnis(
@@ -135,12 +136,15 @@ dbTest(
     );
     // Logins are addresses: guests see only names
     assert.deepEqual(
-      ansicht.tagebuch.beitraege.map((b) => [b.autor, b.autorName]),
-      [['', 'Anna Autorin']]
+      ansicht.tagebuch.beitraege.map((b) => [b.autor, b.autorName, b.autoren]),
+      [['', 'Anna Autorin', [{ login: '', name: 'Anna Autorin' }]]]
     );
-    assert.deepEqual(ansicht.tagebuch.gaeste, [
-      { id: gast.id, name: 'Oma Erika', status: 'freigegeben' },
-    ]);
+    // Guests see who writes, but not who else reads: no readers, no other guests
+    assert.deepEqual(
+      ansicht.tagebuch.personen.map((p) => p.rolle),
+      ['besitzer']
+    );
+    assert.deepEqual(ansicht.tagebuch.gaeste, []);
     const bild = (g: string) =>
       call(ReiseGastFoto, {
         login: ANNA,

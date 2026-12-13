@@ -4,6 +4,7 @@
   import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
   import { folienDauer, praesentationsFolien, type Folie } from '../../lib/reisePraesentation';
   import { tagText } from '../../lib/reisetagebuch';
+  import { autorenNamen } from '../../lib/reiseUebersicht';
   import { reiseFotoUrl } from '../../../../api/lib/reisetagebuch-model';
 
   /**
@@ -167,7 +168,7 @@
             </h2>
           {/if}
           <p class="mt-2 text-lg text-white/70 md:text-2xl">
-            {[folie.beitrag.ort, folie.beitrag.autorName].filter(Boolean).join(' · ')}
+            {[folie.beitrag.ort, autorenNamen(folie.beitrag)].filter(Boolean).join(' · ')}
           </p>
           {#if folie.beitrag.text}
             <p class="mt-6 text-xl whitespace-pre-line md:text-3xl [overflow-wrap:anywhere]">

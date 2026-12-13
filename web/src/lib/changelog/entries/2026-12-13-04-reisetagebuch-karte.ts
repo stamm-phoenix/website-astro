@@ -14,5 +14,8 @@ export default {
     'Du reagierst jetzt mit jedem Emoji: aus der Auswahl oder über „Anderes Emoji“ von der Tastatur deines Handys.',
     'Wer Beiträge schreibt, sieht unter „Wer hat reagiert?“, wer mit welchem Emoji reagiert hat.',
     'Oben im Reisetagebuch steht ein Überblick: besuchte Länder, wie viele Tage, Beiträge und Fotos, wer schreibt und mit wem es geteilt ist.',
+    'Wer einen Beitrag einer anderen Person bearbeitet, steht danach mit als Autor:in darunter, zum Beispiel „Von Anna und Ben“.',
+    'Gäste sehen nicht mehr, wer das Reisetagebuch sonst noch lesen darf.',
+    'Das Fenster „Wer das Reisetagebuch sieht“ lässt sich auf dem Handy wieder scrollen, und die Links der Gäste passen in die Breite.',
   ],
 } satisfies ChangelogEntry;

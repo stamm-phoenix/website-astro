@@ -5,10 +5,12 @@ import { listeReiseGaeste, reiseGastLogin, type ReiseGastSicht } from './reiseta
 import {
   istReiseVideo,
   REISE_ROLLEN,
+  darfSchreiben,
   darfVerwalten,
   reiseGastLink,
   siehtGesehen,
   sortiereBeitraege,
+  type ReiseAutor,
   type ReiseBeitrag,
   type ReiseFoto,
   type ReiseFotoTyp,
@@ -131,66 +133,76 @@ async function ladeTagebuch(
   sicht: ReiseGastSicht
 ): Promise<ReiseTagebuch | undefined> {
   const db = getDb();
-  const [tagebuch, personen, beitraege, fotos, gesehen, gaeste, resonanz] = await Promise.all([
-    db
-      .selectFrom('reise.tagebuch')
-      .select(['id', 'version', 'titel', 'beschreibung', 'gast_link', 'gast_auto_freigabe'])
-      .where('id', '=', tagebuchId)
-      .executeTakeFirst(),
-    db
-      .selectFrom('reise.mitglied')
-      .select(['id', 'login', 'name', 'rolle'])
-      .where('tagebuch_id', '=', tagebuchId)
-      .execute(),
-    db
-      .selectFrom('reise.beitrag')
-      .select([
-        'id',
-        'version',
-        'datum',
-        'titel',
-        'text',
-        'ort',
-        'lat',
-        'lon',
-        'land',
-        'kategorie',
-        'verkehrsmittel',
-        'autor',
-        'autor_name',
-      ])
-      .where('tagebuch_id', '=', tagebuchId)
-      .execute(),
-    db
-      .selectFrom('reise.foto')
-      .select([
-        'id',
-        'beitrag_id',
-        'breite',
-        'hoehe',
-        'aufgenommen_am',
-        'lat',
-        'lon',
-        'original_typ',
-        'dauer_ms',
-      ])
-      .where('tagebuch_id', '=', tagebuchId)
-      .where('beitrag_id', 'is not', null)
-      .orderBy('position')
-      .orderBy('id')
-      .execute(),
-    siehtGesehen(rolle)
-      ? db
-          .selectFrom('reise.gesehen as g')
-          .innerJoin('reise.beitrag as b', 'b.id', 'g.beitrag_id')
-          .select(['g.beitrag_id', 'g.login', 'g.name', 'g.am'])
-          .where('b.tagebuch_id', '=', tagebuchId)
-          .orderBy('g.am')
-          .execute()
-      : Promise.resolve(undefined),
-    listeReiseGaeste(db, tagebuchId, sicht),
-    ladeReiseResonanz(db, tagebuchId, eigeneLogin, sicht === 'verwalten'),
-  ]);
+  const [tagebuch, personen, beitraege, fotos, gesehen, gaeste, resonanz, autoren] =
+    await Promise.all([
+      db
+        .selectFrom('reise.tagebuch')
+        .select(['id', 'version', 'titel', 'beschreibung', 'gast_link', 'gast_auto_freigabe'])
+        .where('id', '=', tagebuchId)
+        .executeTakeFirst(),
+      db
+        .selectFrom('reise.mitglied')
+        .select(['id', 'login', 'name', 'rolle'])
+        .where('tagebuch_id', '=', tagebuchId)
+        .execute(),
+      db
+        .selectFrom('reise.beitrag')
+        .select([
+          'id',
+          'version',
+          'datum',
+          'titel',
+          'text',
+          'ort',
+          'lat',
+          'lon',
+          'land',
+          'kategorie',
+          'verkehrsmittel',
+          'autor',
+          'autor_name',
+        ])
+        .where('tagebuch_id', '=', tagebuchId)
+        .execute(),
+      db
+        .selectFrom('reise.foto')
+        .select([
+          'id',
+          'beitrag_id',
+          'breite',
+          'hoehe',
+          'aufgenommen_am',
+          'lat',
+          'lon',
+          'original_typ',
+          'dauer_ms',
+        ])
+        .where('tagebuch_id', '=', tagebuchId)
+        .where('beitrag_id', 'is not', null)
+        .orderBy('position')
+        .orderBy('id')
+        .execute(),
+      siehtGesehen(rolle)
+        ? db
+            .selectFrom('reise.gesehen as g')
+            .innerJoin('reise.beitrag as b', 'b.id', 'g.beitrag_id')
+            .select(['g.beitrag_id', 'g.login', 'g.name', 'g.am'])
+            .where('b.tagebuch_id', '=', tagebuchId)
+            .orderBy('g.am')
+            .execute()
+        : Promise.resolve(undefined),
+      // Guests do not learn who else may read the diary
+      sicht === 'gast' ? Promise.resolve([]) : listeReiseGaeste(db, tagebuchId, sicht),
+      ladeReiseResonanz(db, tagebuchId, eigeneLogin, sicht === 'verwalten'),
+      db
+        .selectFrom('reise.beitrag_autor as a')
+        .innerJoin('reise.beitrag as b', 'b.id', 'a.beitrag_id')
+        .select(['a.beitrag_id', 'a.login', 'a.name'])
+        .where('b.tagebuch_id', '=', tagebuchId)
+        .orderBy('a.seit')
+        .orderBy('a.login')
+        .execute(),
+    ]);
   if (!tagebuch) return undefined;
   const fotosJeBeitrag = new Map<number, ReiseFoto[]>();
   for (const foto of fotos) {
@@ -215,6 +227,12 @@ async function ladeTagebuch(
     liste.push({ name, am: eintrag.am.toISOString() });
     gesehenJeBeitrag.set(eintrag.beitrag_id, liste);
   }
+  const autorenJeBeitrag = new Map<number, ReiseAutor[]>();
+  for (const a of autoren) {
+    const liste = autorenJeBeitrag.get(a.beitrag_id) ?? [];
+    liste.push({ login: sicht === 'gast' ? '' : a.login, name: a.name });
+    autorenJeBeitrag.set(a.beitrag_id, liste);
+  }
   const rang = (rolle: ReiseRolle): number => REISE_ROLLEN.indexOf(rolle);
   return {
     id: tagebuch.id,
@@ -224,6 +242,8 @@ async function ladeTagebuch(
     rolle,
     login: eigeneLogin,
     personen: personen
+      // Guests see who writes, not who else reads
+      .filter((p) => sicht !== 'gast' || darfSchreiben(p.rolle))
       .map((p) => (sicht === 'gast' ? { ...p, login: '' } : p))
       .sort((a, b) => rang(a.rolle) - rang(b.rolle) || a.name.localeCompare(b.name, 'de')),
     beitraege: sortiereBeitraege(
@@ -242,6 +262,9 @@ async function ladeTagebuch(
         // Logins are addresses; guests see only the names
         autor: sicht === 'gast' ? '' : b.autor,
         autorName: b.autor_name,
+        autoren: autorenJeBeitrag.get(b.id) ?? [
+          { login: sicht === 'gast' ? '' : b.autor, name: b.autor_name },
+        ],
         fotos: fotosJeBeitrag.get(b.id) ?? [],
         reaktionen: resonanz.reaktionen.get(b.id) ?? [],
         kommentare: resonanz.kommentare.get(b.id) ?? [],
@@ -260,18 +283,25 @@ async function ladeTagebuch(
   };
 }
 
-/** Author of a post of the diary, or `undefined` if the diary has no such post. */
-export async function leseBeitragAutor(
+/** Authors of a post of the diary, or `undefined` if the diary has no such post. */
+export async function leseBeitragAutoren(
   tagebuchId: number,
   beitragId: number
-): Promise<string | undefined> {
-  const row = await getDb()
+): Promise<{ login: string }[] | undefined> {
+  const db = getDb();
+  const row = await db
     .selectFrom('reise.beitrag')
     .select('autor')
     .where('id', '=', beitragId)
     .where('tagebuch_id', '=', tagebuchId)
     .executeTakeFirst();
-  return row?.autor;
+  if (!row) return undefined;
+  const autoren = await db
+    .selectFrom('reise.beitrag_autor')
+    .select('login')
+    .where('beitrag_id', '=', beitragId)
+    .execute();
+  return [{ login: row.autor }, ...autoren];
 }
 
 export interface ReiseFotoDatei {

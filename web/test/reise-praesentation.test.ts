@@ -18,6 +18,7 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag> = {}): 
     verkehrsmittel: null,
     autor: '',
     autorName: 'A',
+    autoren: [],
     fotos: [],
     reaktionen: [],
     kommentare: [],

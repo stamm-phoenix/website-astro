@@ -109,6 +109,7 @@ export const beitraege: MockBeitrag[] = [
     verkehrsmittel: null,
     autor: ICH,
     autorName: ICH_NAME,
+    autoren: [{ login: ICH, name: ICH_NAME }],
     gesehen: [{ login: 'anna@example.test', name: 'Anna Beispiel', am: '2026-07-24T20:15:00Z' }],
   },
   {
@@ -126,6 +127,11 @@ export const beitraege: MockBeitrag[] = [
     verkehrsmittel: 'bus',
     autor: 'anna@example.test',
     autorName: 'Anna Beispiel',
+    // The demo login changed Anna's post, so both are its authors
+    autoren: [
+      { login: 'anna@example.test', name: 'Anna Beispiel' },
+      { login: ICH, name: ICH_NAME },
+    ],
     gesehen: [],
   },
   {
@@ -143,6 +149,7 @@ export const beitraege: MockBeitrag[] = [
     verkehrsmittel: null,
     autor: 'anna@example.test',
     autorName: 'Anna Beispiel',
+    autoren: [{ login: 'anna@example.test', name: 'Anna Beispiel' }],
     gesehen: [],
   },
 ];
