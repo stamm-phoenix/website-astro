@@ -4,9 +4,17 @@ set -euo pipefail
 rg=website-astro-previews
 app=stamm-phoenix-pr-$PR
 args=(-g "$rg" -n "$app" --only-show-errors)
-existing=$(az containerapp list -g "$rg" --query "[?name=='$app'].name" -o tsv)
+lookup() { az containerapp list -g "$rg" --query "[?name=='$app'].name" -o tsv; }
+existing=$(lookup)
 if [[ $MODE == close ]]; then
-  if [[ $existing == "$app" ]]; then az containerapp delete "${args[@]}" --yes -o none; fi
+  if [[ $existing == "$app" ]]; then
+    az containerapp delete "${args[@]}" --yes -o none
+    remaining=$(lookup)
+    if [[ -n $remaining ]]; then
+      echo "Preview $app still exists after deletion" >&2
+      exit 1
+    fi
+  fi
   exit 0
 fi
 [[ $MODE == preview && $IMAGE =~ ^stammphoenixpreviewacr\.azurecr\.io/website@sha256:[a-f0-9]{64}$ ]]
@@ -27,9 +35,22 @@ else
   az containerapp update "${args[@]}" --image "$IMAGE" --replace-env-vars "${vars[@]}" -o none
 fi
 host="$app.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io"
-az containerapp show "${args[@]}" -o json | jq -e --arg id "$id" --arg host "$host" --arg image "$IMAGE" '
+# During an update the old revision can still answer /healthz.
+for attempt in {1..60}; do
+  snapshot=$(az containerapp show "${args[@]}" -o json)
+  if jq -e '.properties | (.latestRevisionName | length) > 0 and
+    .latestReadyRevisionName == .latestRevisionName' <<<"$snapshot" >/dev/null; then
+    break
+  fi
+  if (( attempt == 60 )); then
+    echo "Preview $app did not switch to the new revision" >&2
+    exit 1
+  fi
+  sleep 5
+done
+jq -e --arg id "$id" --arg host "$host" --arg image "$IMAGE" '
   (.identity.userAssignedIdentities | keys | map(ascii_downcase)) == [($id|ascii_downcase)] and
   .properties.configuration.ingress.fqdn==$host and .properties.template.containers[0].image==$image and
   (.properties.template.containers[0].env | map({key:.name,value:.value}) | from_entries |
-    .APP_ENVIRONMENT=="preview" and .PREVIEW_DATABASE==("website-pr-"+env.PR) and .PREVIEW_CONTAINER==("pr-"+env.PR))' >/dev/null
+    .APP_ENVIRONMENT=="preview" and .PREVIEW_DATABASE==("website-pr-"+env.PR) and .PREVIEW_CONTAINER==("pr-"+env.PR))' <<<"$snapshot" >/dev/null
 curl -fsS --retry 12 --retry-all-errors --retry-delay 5 --max-time 60 "https://$host/healthz" | grep -qx ok
