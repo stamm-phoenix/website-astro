@@ -2,14 +2,21 @@ import { z } from 'zod';
 import { choice, labeledText, lenientObject, parseWith } from './zod';
 import { ValidationError } from './errors';
 import {
+  REISE_BEITRAG_ARTEN,
   REISE_FOTOS_PRO_BEITRAG,
   REISE_ROLLEN,
+  type ReiseBeitragArt,
   type ReiseBeitragInput,
   type ReisePersonInput,
   type ReiseRolle,
   type ReiseTagebuchInput,
 } from '../reisetagebuch-model';
-import { REISE_KATEGORIE_IDS, REISE_VERKEHRSMITTEL_IDS } from '../reisetagebuch-karte';
+import {
+  REISE_KATEGORIE_IDS,
+  REISE_MAX_WEGPUNKTE,
+  REISE_VERKEHRSMITTEL_IDS,
+  type ReiseWegpunkt,
+} from '../reisetagebuch-karte';
 
 /** Validators of the Reisetagebuch; the rules of access are in `reisetagebuch-model.ts`. */
 
@@ -69,8 +76,41 @@ export function validateReiseTagebuch(body: unknown): ReiseTagebuchInput {
 /** An empty choice means none. */
 const leerIstNull = (value: unknown) => (value === '' || value === undefined ? null : value);
 
+const WEGPUNKT_FEHLER = 'Die Strecke ist ungültig. Bitte setz sie zurück und zieh sie neu.';
+
+const wegpunkt = z
+  .tuple(
+    [
+      z.number({ error: WEGPUNKT_FEHLER }).min(-90, { error: WEGPUNKT_FEHLER }).max(90, {
+        error: WEGPUNKT_FEHLER,
+      }),
+      // Lines may run past ±180° (over the date line), as the map draws them
+      z.number({ error: WEGPUNKT_FEHLER }).min(-540, { error: WEGPUNKT_FEHLER }).max(540, {
+        error: WEGPUNKT_FEHLER,
+      }),
+    ],
+    { error: WEGPUNKT_FEHLER }
+  )
+  .transform(([lat, lon]): ReiseWegpunkt => [
+    Math.round(lat * 1e5) / 1e5,
+    Math.round(lon * 1e5) / 1e5,
+  ]);
+
 const beitragSchema = lenientObject({
+  art: z.preprocess(
+    (value) => (value === undefined || value === null || value === '' ? 'ort' : value),
+    choice(
+      'die Art des Beitrags',
+      REISE_BEITRAG_ARTEN as unknown as readonly [ReiseBeitragArt, ...ReiseBeitragArt[]]
+    )
+  ),
   datum,
+  nach: z
+    .number({ error: 'Die Reihenfolge ist ungültig. Bitte wähle sie erneut.' })
+    .int({ error: 'Die Reihenfolge ist ungültig. Bitte wähle sie erneut.' })
+    .positive({ error: 'Die Reihenfolge ist ungültig. Bitte wähle sie erneut.' })
+    .nullable()
+    .optional(),
   titel: labeledText('den Titel', 200),
   text: mehrzeilig,
   ort: labeledText('den Ort', 200),
@@ -88,8 +128,16 @@ const beitragSchema = lenientObject({
   kategorie: z.preprocess(leerIstNull, choice('die Art des Ortes', REISE_KATEGORIE_IDS).nullable()),
   verkehrsmittel: z.preprocess(
     leerIstNull,
-    choice('die Anreise', REISE_VERKEHRSMITTEL_IDS).nullable()
+    choice('das Verkehrsmittel', REISE_VERKEHRSMITTEL_IDS).nullable()
   ),
+  wegpunkte: z
+    .array(wegpunkt, { error: WEGPUNKT_FEHLER })
+    .max(REISE_MAX_WEGPUNKTE, {
+      error: `Eine Strecke hat höchstens ${REISE_MAX_WEGPUNKTE} Zwischenpunkte. Entferne einige.`,
+    })
+    .nullable()
+    .default([])
+    .transform((value) => value ?? []),
   fotos: z
     .array(fotoId, { error: 'Die Fotos sind ungültig. Bitte lade sie erneut hoch.' })
     .max(REISE_FOTOS_PRO_BEITRAG, {
@@ -104,7 +152,14 @@ const beitragSchema = lenientObject({
     if (new Set(value.fotos).size !== value.fotos.length) {
       ctx.addIssue({ code: 'custom', path: ['fotos'], message: 'Ein Foto ist doppelt.' });
     }
-    if (!value.titel && !value.text && value.fotos.length === 0) {
+    if (value.art === 'unterwegs' && !value.verkehrsmittel) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['verkehrsmittel'],
+        message: 'Bitte wähle, wie ihr unterwegs wart.',
+      });
+    }
+    if (value.art === 'ort' && !value.titel && !value.text && value.fotos.length === 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['text'],
@@ -112,8 +167,18 @@ const beitragSchema = lenientObject({
       });
     }
   })
-  // The country belongs to the point on the map
-  .transform((value) => (value.lat === null ? { ...value, land: null } : value));
+  // A post on the way has no place, a post at a place no line; the country belongs to the point
+  .transform((value): ReiseBeitragInput => {
+    if (value.art === 'unterwegs') {
+      return { ...value, ort: '', lat: null, lon: null, land: null, kategorie: null };
+    }
+    return {
+      ...value,
+      verkehrsmittel: null,
+      wegpunkte: [],
+      land: value.lat === null ? null : value.land,
+    };
+  });
 
 export function validateReiseBeitrag(body: unknown): ReiseBeitragInput {
   return parseWith(beitragSchema, body);
@@ -216,4 +281,34 @@ export function readReiseOrtAnfrage(query: URLSearchParams): ReiseOrtAnfrage {
     throw new ValidationError({ suche: 'Bitte gib einen Ort ein.' });
   }
   return { lat, lon };
+}
+
+/** A course to route while a leg is pulled on the map: start, points pulled to, end. */
+export interface ReiseRoutenAnfrage {
+  art: 'strasse' | 'weg';
+  punkte: { lat: number; lon: number }[];
+}
+
+/** Reads `?art=strasse|weg&punkte=lat,lon;lat,lon;…`. */
+export function readReiseRoutenAnfrage(query: URLSearchParams): ReiseRoutenAnfrage {
+  const art = query.get('art');
+  if (art !== 'strasse' && art !== 'weg') {
+    throw new ValidationError({ art: 'Bitte wähle ein Verkehrsmittel mit Straßen oder Wegen.' });
+  }
+  const punkte = (query.get('punkte') ?? '').split(';').map((paar) => {
+    const [lat, lon] = paar.split(',').map(Number);
+    return { lat, lon };
+  });
+  const gueltig =
+    punkte.length >= 2 &&
+    punkte.length <= REISE_MAX_WEGPUNKTE + 2 &&
+    punkte.every(
+      (p) =>
+        Number.isFinite(p.lat) &&
+        Number.isFinite(p.lon) &&
+        Math.abs(p.lat) <= 90 &&
+        Math.abs(p.lon) <= 540
+    );
+  if (!gueltig) throw new ValidationError({ punkte: WEGPUNKT_FEHLER });
+  return { art, punkte };
 }

@@ -188,6 +188,12 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     route: 'intern/reisetagebuch/{id:int}/export',
   },
   {
+    name: 'internReisetagebuchRoute',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/route',
+  },
+  {
     name: 'internReisetagebuchStrecken',
     methods: ['GET'],
     authLevel: 'anonymous',

@@ -58,7 +58,7 @@ export function reiseKategorie(id: ReiseKategorie | null): ReiseKategorieInfo | 
   return REISE_KATEGORIEN.find((k) => k.id === id);
 }
 
-/** How the travellers came to the place of a post from the place before. */
+/** How the travellers went on a post `unterwegs`. */
 export type ReiseVerkehrsmittel =
   'flugzeug' | 'zug' | 'bus' | 'auto' | 'schiff' | 'fahrrad' | 'zu_fuss' | 'anderes';
 
@@ -72,7 +72,7 @@ export interface ReiseVerkehrsmittelInfo {
   id: ReiseVerkehrsmittel;
   name: string;
   icon: string;
-  /** „Mit dem Bus“, shown on the leg. */
+  /** „Mit dem Bus“, shown on the leg and in the timeline. */
   text: string;
   art: ReiseStreckenArt;
 }
@@ -104,69 +104,91 @@ export interface ReisePosition {
   lon: number;
 }
 
+/** A point a leg was pulled through on the map, `[lat, lon]`. */
+export type ReiseWegpunkt = [number, number];
+
+/** Most points one leg can be pulled through. */
+export const REISE_MAX_WEGPUNKTE = 20;
+
 /** What the map needs of a post. */
 export interface ReiseKartenBeitrag {
   id: number;
+  art: 'ort' | 'unterwegs';
   lat: number | null;
   lon: number | null;
   verkehrsmittel: ReiseVerkehrsmittel | null;
+  wegpunkte: readonly ReiseWegpunkt[];
   fotos: { lat: number | null; lon: number | null }[];
 }
 
-/** Where a post was: its place, else the first photo with a position. */
+/**
+ * Where a post at a place was: its place, else the first photo with a position. Posts
+ * `unterwegs` are no place; their photos were taken on the way.
+ */
 export function beitragPosition(beitrag: ReiseKartenBeitrag): ReisePosition | null {
+  if (beitrag.art === 'unterwegs') return null;
   if (beitrag.lat !== null && beitrag.lon !== null) return { lat: beitrag.lat, lon: beitrag.lon };
   const foto = beitrag.fotos.find((f) => f.lat !== null && f.lon !== null);
   return foto && foto.lat !== null && foto.lon !== null ? { lat: foto.lat, lon: foto.lon } : null;
 }
 
-/** A leg from the place of the post before to the place of `beitragId`. */
+/** The leg of the post `unterwegs` `beitragId`, from the place before it to the place after it. */
 export interface ReiseStrecke {
   beitragId: number;
   verkehrsmittel: ReiseVerkehrsmittel;
   von: ReisePosition;
   nach: ReisePosition;
+  wegpunkte: readonly ReiseWegpunkt[];
 }
 
 /**
- * The legs of the trip, in the order of the timeline: one to every post with a place and a
- * means of travel, from the last post before it that has a place. Posts without a means of
- * travel get no line; posts in the same place neither.
+ * The leg of the post at `index`: from the last place before it to the first place after it.
+ * None for posts at a place, without a place on either side, or between two posts in the same
+ * place (unless the line was pulled somewhere).
  */
+export function streckeVon(
+  beitraege: readonly ReiseKartenBeitrag[],
+  index: number
+): ReiseStrecke | null {
+  const beitrag = beitraege[index];
+  if (!beitrag || beitrag.art !== 'unterwegs' || !beitrag.verkehrsmittel) return null;
+  let von: ReisePosition | null = null;
+  for (let i = index - 1; i >= 0 && !von; i--) von = beitragPosition(beitraege[i]);
+  let nach: ReisePosition | null = null;
+  for (let i = index + 1; i < beitraege.length && !nach; i++) nach = beitragPosition(beitraege[i]);
+  if (!von || !nach) return null;
+  if (von.lat === nach.lat && von.lon === nach.lon && beitrag.wegpunkte.length === 0) return null;
+  return {
+    beitragId: beitrag.id,
+    verkehrsmittel: beitrag.verkehrsmittel,
+    von,
+    nach,
+    wegpunkte: beitrag.wegpunkte,
+  };
+}
+
+/** The legs of the trip in the order of the timeline, one per post `unterwegs` that has one. */
 export function reiseStrecken(beitraege: readonly ReiseKartenBeitrag[]): ReiseStrecke[] {
-  const strecken: ReiseStrecke[] = [];
-  let vorher: ReisePosition | null = null;
-  for (const beitrag of beitraege) {
-    const position = beitragPosition(beitrag);
-    if (!position) continue;
-    if (
-      vorher &&
-      beitrag.verkehrsmittel &&
-      (vorher.lat !== position.lat || vorher.lon !== position.lon)
-    ) {
-      strecken.push({
-        beitragId: beitrag.id,
-        verkehrsmittel: beitrag.verkehrsmittel,
-        von: vorher,
-        nach: position,
-      });
-    }
-    vorher = position;
-  }
-  return strecken;
+  return beitraege.flatMap((_, index) => streckeVon(beitraege, index) ?? []);
+}
+
+/** The points a leg goes through: its start, the points it was pulled through, its end. */
+export function streckenEckpunkte(strecke: {
+  von: ReisePosition;
+  nach: ReisePosition;
+  wegpunkte: readonly ReiseWegpunkt[];
+}): ReisePosition[] {
+  return [strecke.von, ...strecke.wegpunkte.map(([lat, lon]) => ({ lat, lon })), strecke.nach];
 }
 
 /** Whether a routed course still belongs to the leg (the posts may have changed since). */
 export function gleicheStrecke(
-  a: { von: ReisePosition; nach: ReisePosition },
+  a: { von: ReisePosition; nach: ReisePosition; wegpunkte: readonly ReiseWegpunkt[] },
   b: typeof a
 ): boolean {
-  return (
-    a.von.lat === b.von.lat &&
-    a.von.lon === b.von.lon &&
-    a.nach.lat === b.nach.lat &&
-    a.nach.lon === b.nach.lon
-  );
+  const pa = streckenEckpunkte(a);
+  const pb = streckenEckpunkte(b);
+  return pa.length === pb.length && pa.every((p, i) => p.lat === pb[i].lat && p.lon === pb[i].lon);
 }
 
 /** The course of a leg along roads or paths, as `[lat, lon]` pairs. */
@@ -174,6 +196,7 @@ export interface ReiseStreckenVerlauf {
   beitragId: number;
   von: ReisePosition;
   nach: ReisePosition;
+  wegpunkte: ReiseWegpunkt[];
   punkte: [number, number][];
 }
 

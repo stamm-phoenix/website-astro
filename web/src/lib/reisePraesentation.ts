@@ -10,8 +10,8 @@ export type Folie =
   | { art: 'ende'; titel: string };
 
 /**
- * Title, then per day a day slide, per post a text slide (if it has a title or text) and one
- * slide per photo, and an end slide.
+ * Title, then per day a day slide, per post a text slide (if it has a title or text, and always
+ * for a post „Unterwegs“) and one slide per photo, and an end slide.
  */
 export function praesentationsFolien(tagebuch: ReiseTagebuch): Folie[] {
   const beitraege = tagebuch.beitraege;
@@ -26,7 +26,9 @@ export function praesentationsFolien(tagebuch: ReiseTagebuch): Folie[] {
   for (const tag of gruppiereNachTag(beitraege)) {
     folien.push({ art: 'tag', nummer: tag.nummer, datum: tag.datum, text: tagText(tag.datum) });
     for (const beitrag of tag.beitraege) {
-      if (beitrag.titel || beitrag.text) folien.push({ art: 'beitrag', beitrag });
+      if (beitrag.titel || beitrag.text || beitrag.art === 'unterwegs') {
+        folien.push({ art: 'beitrag', beitrag });
+      }
       beitrag.fotos.forEach((foto, index) =>
         folien.push({ art: 'foto', beitrag, foto, nummer: index + 1, anzahl: beitrag.fotos.length })
       );
@@ -39,7 +41,7 @@ export function praesentationsFolien(tagebuch: ReiseTagebuch): Folie[] {
 /** Seconds a slide stays with „Automatisch weiter“; photos shorter than text. */
 export function folienDauer(folie: Folie): number {
   if (folie.art === 'beitrag') {
-    const woerter = `${folie.beitrag.titel} ${folie.beitrag.text}`.split(/\s+/).length;
+    const woerter = `${folie.beitrag.titel} ${folie.beitrag.text}`.trim().split(/\s+/).length;
     return Math.min(20, Math.max(6, Math.round(woerter / 3)));
   }
   // A video plays to its end (at most two minutes) before the next slide

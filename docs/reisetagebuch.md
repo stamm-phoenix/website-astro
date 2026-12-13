@@ -131,23 +131,53 @@ Die Ortssuche und der Name zu einer Position laufen über Azure Maps
 nichts zwischengespeichert; der Beitrag behält Namen und Position. Ohne Azure Maps bleibt der Ort
 als Text ohne Punkt auf der Karte.
 
+Gewählt wird der Ort in einer Karte über den ganzen Bildschirm (`OrtKarteDialog.svelte`, ein
+`<dialog>` direkt unter `<body>`, damit Ziehen auf der Karte nie das Formular dahinter bewegt):
+oben die Suche, darunter die Karte mit einem verschiebbaren Pin, ein Tipp auf die Karte setzt ihn,
+„Mein Standort“ nimmt die Position des Geräts. Nach dem Verschieben fragt die Seite nach dem Namen
+der Position; er ersetzt den Namen nur, solange die Person keinen eigenen getippt hat, das Land
+folgt immer dem Punkt. Ohne Punkt startet die Karte am letzten Ort vor dem Beitrag.
+
+## Beiträge „Unterwegs“ und Reihenfolge
+
+Ein Beitrag ist an einem Ort (`art = 'ort'`) oder unterwegs (`art = 'unterwegs'`, Migration
+0099). Ein Beitrag „Unterwegs“ hat ein Verkehrsmittel (Pflicht), Titel, Text und Fotos wie jeder
+Beitrag, aber keinen Ort, keine Art des Ortes und kein Land; Fotos darin werden keine Pins.
+Migration 0099 hat jede bisherige Anreise (`verkehrsmittel` eines Ortes) in einen eigenen Beitrag
+„Unterwegs“ direkt davor verschoben, mit denselben Autor:innen und Leser:innen; Beiträge an einem
+Ort haben seitdem kein Verkehrsmittel mehr.
+
+`reihenfolge` ordnet die Beiträge eines Tages (Zeitstrahl: Tag, dann `reihenfolge`, dann ID). Das
+Formular schickt `nach` (ID eines Beitrags desselben Tages, `null` für den Anfang) nur, wenn die
+Person „Reihenfolge am Tag“ geändert hat; sonst kommt ein neuer oder auf einen anderen Tag
+verschobener Beitrag ans Ende seines Tages, und ein geänderter bleibt, wo er ist. Die Werte haben
+Lücken von 1024 (`REIHENFOLGE_ABSTAND`); erst wenn keine Lücke mehr frei ist, nummeriert
+`platziere` (`reisetagebuch-schreiben.ts`) den Tag neu, unter einer Sperre je Tagebuch.
+
 ## Daten
 
-Schema `reise` (Migrationen 0093 bis 0098): `tagebuch`, `mitglied`, `beitrag` (mit Art des Ortes,
-Anreise und Land, 0097), `beitrag_autor` (0098), `foto`, `gesehen`, `gast`, `reaktion`, `kommentar`.
+Schema `reise` (Migrationen 0093 bis 0099): `tagebuch`, `mitglied`, `beitrag` (mit Art des Ortes,
+Verkehrsmittel und Land, 0097; Art des Beitrags, Reihenfolge und gezogene Punkte, 0099),
+`beitrag_autor` (0098), `foto`, `gesehen`, `gast`, `reaktion`, `kommentar`.
 Die Vorschau bekommt ein erfundenes Tagebuch mit dem Testkonto als Besitzer
 (`db-preview-reisetagebuch.ts`).
 
 ## Karte
 
-Jeder Beitrag mit Position ist ein Pin; sein Symbol zeigt die Art des Ortes (`kategorie`,
-`REISE_KATEGORIEN` in `api/lib/reisetagebuch-karte.ts`, Migration 0097). `verkehrsmittel` sagt,
-wie die Reise vom letzten Beitrag mit Position davor hierher ging; ohne Verkehrsmittel gibt es
-keine Linie (`reiseStrecken`). Flüge zeichnet der Browser als Großkreis, Zug, Schiff und
-„Anderes“ gerade. Auto und Bus (`driving`), Fahrrad und zu Fuß (`walking`) routet Azure Maps über
+Jeder Beitrag an einem Ort mit Position ist ein Pin; sein Symbol zeigt die Art des Ortes
+(`kategorie`, `REISE_KATEGORIEN` in `api/lib/reisetagebuch-karte.ts`, Migration 0097). Jeder
+Beitrag „Unterwegs“ ist eine Linie vom letzten Ort davor zum ersten Ort danach (`streckeVon`,
+`reiseStrecken`); fehlt einer der beiden, gibt es keine Linie. Ein Tipp auf die Linie springt
+zum Beitrag. Die Linie geht durch die gezogenen Punkte (`wegpunkte`, JSON `[[lat, lon], …]`,
+höchstens 20, `REISE_MAX_WEGPUNKTE`): Im Formular (`StreckenEditor.svelte`) hat jeder Abschnitt
+in der Mitte einen weißen Griff, der beim Ziehen einen Punkt einfügt; gezogene Punkte lassen sich
+verschieben und mit einem Tipp entfernen. Während des Ziehens routet
+`GET /api/intern/reisetagebuch/route?art=strasse|weg&punkte=lat,lon;…` die Strecke (nur Leitende,
+dieselben Grenzen und derselbe Speicher wie unten). Flüge zeichnet der Browser als Großkreis je
+Abschnitt, Zug, Schiff und „Anderes“ gerade von Punkt zu Punkt. Auto und Bus (`driving`), Fahrrad und zu Fuß (`walking`) routet Azure Maps über
 `GET /api/intern/reisetagebuch/{id}/strecken` bzw. für Gäste `POST /api/reisetagebuch/strecken`
 (`reisetagebuch-strecken.ts`): die API nimmt die Strecken aus dem Tagebuch, wie die Person es
-sieht, routet höchstens 60 und nur bis 2500 km (Straße) bzw. 300 km (Weg), dünnt den Verlauf auf
+sieht, routet höchstens 60 und nur bis 2500 km (Straße) bzw. 300 km (Weg) über alle gezogenen Punkte, dünnt den Verlauf auf
 höchstens 400 Punkte aus und hält ihn sechs Stunden im Speicher; gespeichert wird nichts. Bis
 die Antwort da ist oder wenn Azure Maps keine Route findet, ist die Linie gerade. `land` (ISO-Code)
 kommt mit dem gewählten Ort aus Azure Maps und füllt den Überblick oben („Länder“); ältere
@@ -167,7 +197,7 @@ aufbrauchen. Im Browser wählt `createMap(…, { source: 'welt' })` bzw. `'gast'
 
 `/leitendenbereich/reisetagebuch/praesentation?id=` zeigt ein Tagebuch als Diashow für Fernseher
 und Beamer (`ReisePraesentation.svelte`, Folien aus `web/src/lib/reisePraesentation.ts`): Titel,
-je Tag eine Folie, je Beitrag eine Textfolie (wenn er Titel oder Text hat) und je Foto eine
+je Tag eine Folie, je Beitrag eine Textfolie (wenn er Titel oder Text hat oder ein Beitrag „Unterwegs“ ist) und je Foto eine
 Folie, am Ende „Ende“. Pfeiltasten, Bild auf/ab, Leertaste und Wischen blättern; „Automatisch
 weiter“ wechselt nach einer Zeit, die von der Textlänge abhängt (`folienDauer`). Vollbild nutzt die
 Fullscreen-API, wo der Browser sie für Seiten anbietet (nicht auf dem iPhone).
@@ -181,5 +211,5 @@ Beiträge in der Reihenfolge des Zeitstrahls mit Typ und Größe, der Browser l�
 Titel des Beitrags. Dazu kommen `beitraege.csv` (eine Zeile je Beitrag, `;` für Excel),
 `canva.csv` (eine Zeile je Datei, `,` für den Massenimport in Canva) und `reisetagebuch.json`
 (Beiträge, Dateien und Kommentare, ohne Logins). Alle mit Zugang dürfen exportieren, Gäste nicht.
-`reisetagebuch.json` enthält auch Land, Art des Ortes und Anreise. Wie im Modul „Fotos“ ist ein ZIP höchstens 1 GB groß, weil Handys es im Speicher halten; ist es
+`reisetagebuch.json` enthält auch Art des Beitrags, Land, Art des Ortes, Verkehrsmittel und die gezogenen Punkte. Wie im Modul „Fotos“ ist ein ZIP höchstens 1 GB groß, weil Handys es im Speicher halten; ist es
 mit Videos größer, bietet die Seite das ZIP ohne Videos an.

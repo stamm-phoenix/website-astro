@@ -76,6 +76,7 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
   await erstelleReiseBeitrag(
     id,
     {
+      art: 'ort',
       datum: '2026-07-24',
       titel: 'Angekommen in Stockholm',
       text: 'Nach der langen Fahrt sind alle müde, aber glücklich.',
@@ -85,6 +86,7 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
       land: 'SE',
       kategorie: 'sehenswert',
       verkehrsmittel: null,
+      wegpunkte: [],
       fotos: [ankunft],
     },
     besitzer
@@ -94,6 +96,7 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
   const beitrag = await erstelleReiseBeitrag(
     id,
     {
+      art: 'ort',
       datum: '2026-07-25',
       titel: 'Zeltplatz am See',
       text: 'Die Kohten stehen, das Wasser ist kalt.\n\nAbends gab es Stockbrot.',
@@ -102,7 +105,8 @@ export async function seedPreviewReisetagebuch(): Promise<void> {
       lon: 17.6389,
       land: 'SE',
       kategorie: 'zeltplatz',
-      verkehrsmittel: 'bus',
+      verkehrsmittel: null,
+      wegpunkte: [],
       fotos: [see, zelte],
     },
     AUTORIN
@@ -215,7 +219,6 @@ export async function seedPreviewReisetagebuchKarte(): Promise<void> {
       .set({
         land: 'SE',
         kategorie: index === 0 ? 'sehenswert' : 'zeltplatz',
-        verkehrsmittel: index === 0 ? null : 'bus',
       })
       .where('id', '=', beitrag.id)
       .execute();
@@ -250,4 +253,44 @@ export async function seedPreviewReisetagebuchAutoren(): Promise<void> {
       name: 'Vorschau Leitung',
     })
     .execute();
+}
+
+/**
+ * A post „Unterwegs“ by bus from Stockholm to Uppsala, pulled through Sigtuna, first on the day of
+ * the arrival in Uppsala; only when the invented diary has none yet.
+ */
+export async function seedPreviewReisetagebuchUnterwegs(): Promise<void> {
+  const db = getDb();
+  const tagebuch = await db
+    .selectFrom('reise.tagebuch')
+    .select('id')
+    .where('titel', '=', SCHWEDENFAHRT)
+    .executeTakeFirst();
+  if (!tagebuch) return;
+  const da = await db
+    .selectFrom('reise.beitrag')
+    .select('id')
+    .where('tagebuch_id', '=', tagebuch.id)
+    .where('art', '=', 'unterwegs')
+    .executeTakeFirst();
+  if (da) return;
+  await erstelleReiseBeitrag(
+    tagebuch.id,
+    {
+      art: 'unterwegs',
+      datum: '2026-07-25',
+      nach: null,
+      titel: 'Mit dem Bus nach Uppsala',
+      text: 'Kurzer Halt in Sigtuna.',
+      ort: '',
+      lat: null,
+      lon: null,
+      land: null,
+      kategorie: null,
+      verkehrsmittel: 'bus',
+      wegpunkte: [[59.6173, 17.7236]],
+      fotos: [],
+    },
+    AUTORIN
+  );
 }

@@ -2,6 +2,7 @@ import {
   getDb,
   getSqlErrorNumber,
   inTransaction,
+  lockResource,
   RecordNotFoundError,
   requireRowversion,
   VersionConflictError,
@@ -10,7 +11,7 @@ import {
 import { ValidationError } from './validation/errors';
 import { loescheReiseFoto, loescheReiseTagebuchFotos } from './reisetagebuch-fotos';
 import { loescheResonanz } from './reisetagebuch-reaktionen';
-import { istReiseVideo } from './reisetagebuch-model';
+import { istReiseVideo, REIHENFOLGE_ABSTAND, reihenfolgeZwischen } from './reisetagebuch-model';
 import type {
   ReiseBeitragInput,
   ReiseFoto,
@@ -143,6 +144,7 @@ async function ordneFotosZu(
 
 function beitragWerte(input: ReiseBeitragInput) {
   return {
+    art: input.art,
     datum: input.datum,
     titel: input.titel,
     text: input.text,
@@ -152,7 +154,53 @@ function beitragWerte(input: ReiseBeitragInput) {
     land: input.land,
     kategorie: input.kategorie,
     verkehrsmittel: input.verkehrsmittel,
+    wegpunkte: input.wegpunkte.length > 0 ? JSON.stringify(input.wegpunkte) : null,
   };
+}
+
+/**
+ * Puts the post at its place within its day: after the post `nach` of the same day (`null`:
+ * first), else at the end of the day, unless `behalten` keeps a changed post where it is.
+ * Other posts of the day are numbered anew only when there is no gap left between the two.
+ * Runs under the lock of the diary, so two posts never get the same place.
+ */
+async function platziere(
+  trx: Parameters<typeof lockResource>[0],
+  tagebuchId: number,
+  beitragId: number,
+  datum: string,
+  nach: number | null | undefined,
+  behalten: boolean
+): Promise<void> {
+  if (nach === undefined && behalten) return;
+  await lockResource(trx, `reise.reihenfolge.${tagebuchId}`);
+  const tag = await trx
+    .selectFrom('reise.beitrag')
+    .select(['id', 'reihenfolge'])
+    .where('tagebuch_id', '=', tagebuchId)
+    .where('datum', '=', datum)
+    .where('id', '<>', beitragId)
+    .orderBy('reihenfolge')
+    .orderBy('id')
+    .execute();
+  // After a post of another day (moved meanwhile) or an unknown one: the end of the day
+  const index = tag.findIndex((b) => b.id === nach);
+  const stelle = nach === null ? 0 : index < 0 ? tag.length : index + 1;
+  const wert = reihenfolgeZwischen(tag[stelle - 1]?.reihenfolge, tag[stelle]?.reihenfolge);
+  if (wert !== null) {
+    await trx
+      .updateTable('reise.beitrag')
+      .set({ reihenfolge: wert })
+      .where('id', '=', beitragId)
+      .execute();
+    return;
+  }
+  const neu = [...tag.slice(0, stelle), { id: beitragId, reihenfolge: NaN }, ...tag.slice(stelle)];
+  for (const [i, b] of neu.entries()) {
+    const reihenfolge = (i + 1) * REIHENFOLGE_ABSTAND;
+    if (b.reihenfolge === reihenfolge) continue;
+    await trx.updateTable('reise.beitrag').set({ reihenfolge }).where('id', '=', b.id).execute();
+  }
 }
 
 export async function erstelleReiseBeitrag(
@@ -171,6 +219,7 @@ export async function erstelleReiseBeitrag(
       })
       .output('inserted.id')
       .executeTakeFirstOrThrow();
+    await platziere(trx, tagebuchId, id, input.datum, input.nach, false);
     await merkeAutor(trx, id, autor);
     await ordneFotosZu(trx, tagebuchId, id, input.fotos, autor.login);
     return id;
@@ -212,6 +261,12 @@ export async function aendereReiseBeitrag(
 ): Promise<void> {
   const login = person.login;
   const entfernt = await inTransaction(async (trx) => {
+    const vorher = await trx
+      .selectFrom('reise.beitrag')
+      .select('datum')
+      .where('id', '=', beitragId)
+      .where('tagebuch_id', '=', tagebuchId)
+      .executeTakeFirst();
     const result = await trx
       .updateTable('reise.beitrag')
       .set({ ...beitragWerte(input), geaendert_am: new Date() })
@@ -220,6 +275,14 @@ export async function aendereReiseBeitrag(
       .where('version', '=', requireRowversion(etag))
       .executeTakeFirst();
     if (Number(result.numUpdatedRows) === 0) await nichtGeaendert(trx, 'reise.beitrag', beitragId);
+    await platziere(
+      trx,
+      tagebuchId,
+      beitragId,
+      input.datum,
+      input.nach,
+      vorher?.datum === input.datum
+    );
     await merkeAutor(trx, beitragId, person);
     const bisher = await trx
       .selectFrom('reise.foto')

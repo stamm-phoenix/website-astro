@@ -24,7 +24,9 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag>): Reise
   return {
     id,
     etag: '"1"',
+    art: 'ort',
     datum,
+    reihenfolge: id,
     titel: '',
     text: '',
     ort: '',
@@ -33,6 +35,7 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag>): Reise
     land: null,
     kategorie: null,
     verkehrsmittel: null,
+    wegpunkte: [],
     autor: 'anna@example.test',
     autorName: 'Anna',
     autoren: [{ login: 'anna@example.test', name: 'Anna' }],
@@ -83,10 +86,10 @@ test('the tables quote what needs it; Canva gets one line per file', () => {
   const beitraege = beitraegeCsv(tagebuch, namen)
     .replace(String.fromCharCode(0xfeff), '')
     .split('\r\n');
-  assert.equal(beitraege[0], 'Datum;Tag;Titel;Text;Ort;Breite;Länge;Von;Dateien');
+  assert.equal(beitraege[0], 'Datum;Tag;Titel;Text;Ort;Unterwegs mit;Breite;Länge;Von;Dateien');
   assert.equal(
     beitraege[2],
-    '2026-07-26;3;;"Kanus, ""nass"" und Regen; schön";Klarälven;;;Anna;003_2026-07-26_Klarälven.jpg'
+    '2026-07-26;3;;"Kanus, ""nass"" und Regen; schön";Klarälven;;;;Anna;003_2026-07-26_Klarälven.jpg'
   );
   const canva = canvaCsv(tagebuch, namen).replace(String.fromCharCode(0xfeff), '').split('\r\n');
   assert.equal(canva.length, 5);

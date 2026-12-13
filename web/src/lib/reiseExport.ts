@@ -71,13 +71,25 @@ export function beitraegeCsv(tagebuch: ReiseTagebuch, namen: Map<number, string>
   const tage = tagNummern(tagebuch);
   return csv(
     [
-      ['Datum', 'Tag', 'Titel', 'Text', 'Ort', 'Breite', 'Länge', 'Von', 'Dateien'],
+      [
+        'Datum',
+        'Tag',
+        'Titel',
+        'Text',
+        'Ort',
+        'Unterwegs mit',
+        'Breite',
+        'Länge',
+        'Von',
+        'Dateien',
+      ],
       ...tagebuch.beitraege.map((b) => [
         b.datum,
         tage.get(b.datum) ?? null,
         b.titel,
         b.text,
         b.ort,
+        reiseVerkehrsmittel(b.verkehrsmittel)?.name ?? '',
         b.lat,
         b.lon,
         autorenNamen(b),
@@ -123,6 +135,7 @@ export function rohdaten(tagebuch: ReiseTagebuch, namen: Map<number, string>): s
       titel: tagebuch.titel,
       beschreibung: tagebuch.beschreibung,
       beitraege: tagebuch.beitraege.map((b) => ({
+        art: b.art === 'unterwegs' ? 'Unterwegs' : 'Ort',
         datum: b.datum,
         tag: tage.get(b.datum) ?? null,
         titel: b.titel,
@@ -132,7 +145,8 @@ export function rohdaten(tagebuch: ReiseTagebuch, namen: Map<number, string>): s
         lon: b.lon,
         land: b.land,
         artDesOrtes: reiseKategorie(b.kategorie)?.name ?? null,
-        anreise: reiseVerkehrsmittel(b.verkehrsmittel)?.name ?? null,
+        unterwegsMit: reiseVerkehrsmittel(b.verkehrsmittel)?.name ?? null,
+        gezogenUeber: b.wegpunkte.map(([lat, lon]) => ({ lat, lon })),
         von: autorenNamen(b),
         dateien: b.fotos.map((f) => ({
           datei: namen.get(f.id) ?? null,
