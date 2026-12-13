@@ -11,7 +11,7 @@ import { ValidationError } from './validation/errors';
 import { loescheReiseFoto, loescheReiseTagebuchFotos } from './reisetagebuch-fotos';
 import { loescheResonanz } from './reisetagebuch-reaktionen';
 import { istReiseVideo } from './reisetagebuch-model';
-import { platziere } from './reisetagebuch-reihenfolge';
+import { platziere, sperreReihenfolge } from './reisetagebuch-reihenfolge';
 import type {
   ReiseBeitragInput,
   ReiseFoto,
@@ -164,6 +164,7 @@ export async function erstelleReiseBeitrag(
   autor: Person
 ): Promise<number> {
   return inTransaction(async (trx) => {
+    await sperreReihenfolge(trx, tagebuchId);
     const { id } = await trx
       .insertInto('reise.beitrag')
       .values({
@@ -216,6 +217,7 @@ export async function aendereReiseBeitrag(
 ): Promise<void> {
   const login = person.login;
   const entfernt = await inTransaction(async (trx) => {
+    await sperreReihenfolge(trx, tagebuchId);
     const vorher = await trx
       .selectFrom('reise.beitrag')
       .select('datum')

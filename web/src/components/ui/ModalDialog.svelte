@@ -154,6 +154,8 @@
     track = null;
     if (event.touches.length !== 1 || !pullable()) return;
     const target = event.target;
+    // Content that is dragged itself, such as a map, never pulls the sheet
+    if (target instanceof Element && target.closest('[data-kein-sheet-zug]')) return;
     fromHeader = target instanceof Node && !!header?.contains(target);
     if (!fromHeader && scrolledBelowTop(target)) return;
     const touch = event.touches[0];
