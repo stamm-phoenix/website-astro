@@ -27,8 +27,10 @@
   let { beitraege, kacheln = { source: 'welt' }, ladeStrecken, vollbild }: Props = $props();
 
   const punkte = $derived(kartenPunkte(beitraege));
-  const strecken = $derived(
-    reiseStrecken(beitraege).map((s) => ({
+  const strecken = $derived(reiseStrecken(beitraege));
+  /** Titles only for the tooltips; the routed legs and the view depend on the legs alone. */
+  const streckenMitTitel = $derived(
+    strecken.map((s) => ({
       ...s,
       titel: beitraege.find((b) => b.id === s.beitragId)?.titel ?? '',
     }))
@@ -78,7 +80,7 @@
   function zeichne(): void {
     if (!L || !map) return;
     ebene?.remove();
-    const zeichnung = zeichneReise(L, map, punkte, strecken, verlaeufe, zumBeitrag);
+    const zeichnung = zeichneReise(L, map, punkte, streckenMitTitel, verlaeufe, zumBeitrag);
     ebene = zeichnung.ebene;
     // Routed legs arriving later keep the view the person may have zoomed to
     const ausschnitt = JSON.stringify([punkte, strecken]);
@@ -111,7 +113,7 @@
 
   $effect(() => {
     // Redraws when the posts, the routed legs or the map change
-    void [punkte, strecken, verlaeufe, map];
+    void [punkte, streckenMitTitel, verlaeufe, map];
     zeichne();
   });
 
