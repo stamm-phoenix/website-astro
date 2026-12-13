@@ -4,21 +4,35 @@ on:
     - cron: "0 2 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency: update-flake-lock
 jobs:
   update-lockfiles:
+    if: github.ref == 'refs/heads/main'
+    environment: aca-main
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
       - name: Update flake lockfile
         run: nix flake update
-      - name: Commit changes
-        uses: stefanzweifel/git-auto-commit-action@v7
+      # Like prepare-release.yml, use a token that triggers the required PR checks.
+      - name: Open or update the lockfile pull request
+        uses: peter-evans/create-pull-request@v7
         with:
-          commit_message: "chore: update flake lockfile [skip ci]"
-          branch: main
-          file_pattern: |
-            flake.lock
+          token: ${{ secrets.RELEASE_PR_TOKEN }}
+          branch: automation/update-flake-lock
+          base: main
+          delete-branch: true
+          add-paths: flake.lock
+          commit-message: "chore: update flake lockfile"
+          title: Nix-Abhängigkeiten aktualisieren
+          body: |
+            Aktualisiert die in `flake.lock` festgeschriebenen Versionen mit `nix flake update`.
+
+            > [!NOTE]
+            > Written by `gpt-6.3-astra` on behalf of Hugo
