@@ -238,7 +238,8 @@ dbTest('a removed guest loses access; what guests saw is shown to the writers', 
   assert.equal(gesehen.status, 204);
   assert.deepEqual(
     (await tagebuch(id)).beitraege[0].gesehen?.map((g) => g.name),
-    ['Opa Kurt']
+    // Guests choose their names, so they are marked
+    ['Opa Kurt (Gast)']
   );
 
   const weg = await call(ReiseGastItem, {

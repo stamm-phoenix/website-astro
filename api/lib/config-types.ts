@@ -92,6 +92,8 @@ export interface ApiConfig {
     areaRadiusKm: number;
     /** Requests to Azure Maps per day and Function instance, as a safety net for the costs. */
     maxRequestsPerDay: number;
+    /** Share of `maxRequestsPerDay` for the guests of the Reisetagebuch. */
+    maxGuestRequestsPerDay: number;
   };
   nikolaus: {
     /** Shared budget of Nikolaus mails per sender; resends may use a fifth of it. */

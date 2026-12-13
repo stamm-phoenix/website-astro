@@ -8,7 +8,7 @@ import { isAltchaConfigured, verifyAltchaPayload } from '../lib/altcha';
 import { parseId } from '../lib/db';
 import { publicHandler } from '../lib/handler';
 import { isTileStyle, parseTileAddress } from '../lib/map-tiles';
-import { getWorldMapAttribution, getWorldMapTile } from '../lib/map-tiles-welt';
+import { getGuestWorldMapTile, getWorldMapAttribution } from '../lib/map-tiles-welt';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { getSiteUrl } from '../lib/site-url';
 import { ValidationError } from '../lib/validation/errors';
@@ -160,8 +160,10 @@ export async function ReiseAnfrageEndpoint(
       context.warn('Reisetagebuch: Hinweis an Besitzer nicht verschickt', error);
     }
   }
-  // Without automatic approval every request gets the same answer, so it never tells whether an
-  // address has access; one that has gets its link again by mail
+  // Without automatic approval every request gets the same answer, so its content never tells
+  // whether an address has access; one that has gets its link again by mail. The time of the
+  // answer may (the mail is sent first), which needs the secret invitation link, an ALTCHA per
+  // try and works once in `LINK_ERNEUT_MS` per address; accepted.
   return ziel.autoFreigabe ? ergebnis('freigegeben', mailGesendet) : ergebnis('angefragt', true);
 }
 
@@ -229,7 +231,7 @@ export async function ReiseGastKachelEndpoint(request: HttpRequest): Promise<Htt
   if (!address || (await bildZugang(request)) === undefined) {
     return { status: 404, headers: NO_STORE_HEADERS };
   }
-  const result = await getWorldMapTile(address);
+  const result = await getGuestWorldMapTile(address);
   if (result.status !== 'ok') return { status: 503, headers: NO_STORE_HEADERS };
   return {
     status: 200,

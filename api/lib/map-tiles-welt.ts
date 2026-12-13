@@ -6,11 +6,14 @@ import {
   type TileStyle,
 } from './map-tiles';
 import { CONFIG } from './config';
+import { dailyLimit } from './azure-openai';
 
 /**
- * Map tiles anywhere in the world for the Leitendenbereich, e.g. the trips of the Reisetagebuch.
- * Unlike the Nikolaus maps they are not limited to an area, so only logged-in Leitende get them
- * (`/api/intern/karte/…`); the daily limit of all maps still caps the costs.
+ * Map tiles anywhere in the world for the trips of the Reisetagebuch. Unlike the Nikolaus maps
+ * they are not limited to an area: logged-in Leitende get them (`/api/intern/karte/…`), guests
+ * of a diary with their picture key (`/api/reisetagebuch/karte/…`). The daily limit of all maps
+ * caps the costs; guests have a smaller share of it (`maxGuestRequestsPerDay`), so they can never
+ * use up the maps of the Nikolausdienst and the Leitende.
  */
 
 const ATTRIBUTION_TTL_MS = 60 * 60_000;
@@ -18,6 +21,14 @@ const WELT = [-180, -85, 180, 85];
 const attributions = new Map<string, { value: Promise<string[]>; expires: number }>();
 
 export function getWorldMapTile(address: TileAddress): Promise<TileResult> {
+  return requestTile(address);
+}
+
+const admitGuest = dailyLimit(() => CONFIG.mapTiles.maxGuestRequestsPerDay);
+
+/** A tile for a guest of a diary; `unavailable` once the guests' share of the day is used. */
+export function getGuestWorldMapTile(address: TileAddress): Promise<TileResult> {
+  if (!admitGuest()) return Promise.resolve({ status: 'unavailable' });
   return requestTile(address);
 }
 

@@ -100,6 +100,8 @@ export const CONFIG: ApiConfig = {
     maxZoom: 19,
     areaRadiusKm: 40,
     maxRequestsPerDay: 5000,
+    /** Share of it for the guests of the Reisetagebuch (`map-tiles-welt.ts`). */
+    maxGuestRequestsPerDay: 1000,
   },
   nikolaus: {
     mailHourlyLimit: 100,
