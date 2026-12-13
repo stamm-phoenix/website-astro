@@ -17,6 +17,7 @@ const sessionSchema = z.object({
   login: z.string().min(1),
   name: z.string().optional(),
   givenName: z.string().optional(),
+  previewGroups: z.array(z.string()).optional(),
 });
 
 export type Session = z.infer<typeof sessionSchema>;

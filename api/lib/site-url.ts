@@ -1,6 +1,7 @@
 import type { HttpRequest } from '@azure/functions';
 
 import { PRODUCTION_SITE_URL } from './public-site';
+import { previewNumber } from './preview-config';
 import { DEV_HOST } from './dev-deployment';
 export { PRODUCTION_SITE_URL } from './public-site';
 
@@ -12,8 +13,8 @@ export { PRODUCTION_SITE_URL } from './public-site';
  */
 const ALLOWED_HOSTS = [
   /^neu\.stamm-phoenix\.de$/,
-  /^(?:stamm-phoenix-web(?:---pr-[1-9]\d{0,5})?)\.proudfield-37525178\.germanywestcentral\.azurecontainerapps\.io$/,
-  new RegExp(`^${DEV_HOST.replaceAll(".", "\\.")}$`),
+  /^stamm-phoenix-web\.proudfield-37525178\.germanywestcentral\.azurecontainerapps\.io$/,
+  new RegExp(`^${DEV_HOST.replaceAll('.', '\\.')}$`),
   /^(www\.)?stamm-phoenix\.de$/,
   /^zealous-water-04f606303(-[a-z0-9-]+)?(\.[a-z0-9-]+)*\.azurestaticapps\.net$/,
 ];
@@ -29,7 +30,11 @@ function allowedOrigin(value: string | null | undefined): string | undefined {
     return undefined;
   }
   if (LOCAL_HOSTS.includes(url.hostname)) return `http://${url.host}`;
-  if (url.port || !ALLOWED_HOSTS.some((host) => host.test(url.hostname))) return undefined;
+  if (
+    url.port ||
+    (!previewNumber(url.hostname) && !ALLOWED_HOSTS.some((host) => host.test(url.hostname)))
+  )
+    return undefined;
   return `https://${url.hostname}`;
 }
 

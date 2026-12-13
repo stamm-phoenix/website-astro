@@ -409,9 +409,8 @@ jobs:
       cancel-in-progress: false
       queue: max
     permissions:
-      id-token: write
       contents: read
-      pull-requests: write
+      pull-requests: read
       actions: read
     steps:
       # Runs no longer wait for each other, so a run can reach this group after a newer one. The
@@ -441,15 +440,6 @@ jobs:
           fi
       - uses: actions/checkout@v7
         if: steps.current.outputs.deploy == 'true'
-      - name: Download build artifact
-        if: steps.current.outputs.deploy == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: dist
-          path: dist
-      # Each PR preview gets a database of its own with test data (website-pr-<number>); without
-      # SQL_PREVIEW_CLIENT_ID the preview is not deployed rather than falling back to the
-      # production data (docs/azure-sql.md).
       - name: Setup Bun (database)
         if: steps.current.outputs.deploy == 'true'
         uses: oven-sh/setup-bun@v2
@@ -467,7 +457,7 @@ jobs:
           path: api/lib
       # A playwright-api PR named in the description (playwright-api#12) lends its preview to
       # this one, so both can be tried together; otherwise, or while its preview does not
-      # answer, the preview uses the production Playwright API. Never fails the deploy.
+      # answer, no Playwright credential is supplied. Never fails the deploy.
       - name: Link playwright-api preview
         if: steps.current.outputs.deploy == 'true'
         working-directory: api
@@ -477,36 +467,9 @@ jobs:
         run: |
           bun scripts/playwright-preview.ts "${{ github.event.pull_request.number }}"
           bun -e 'import { PREVIEW_PLAYWRIGHT_API } from "./lib/deployment"; console.log("url="+(PREVIEW_PLAYWRIGHT_API ?? ""))' >> "$GITHUB_OUTPUT"
-      - name: Upload to Azure Static Web Apps
-        if: steps.current.outputs.deploy == 'true'
-        id: upload
-        uses: ./.github/actions/swa-upload
-        with:
-          pr-number: ${{ github.event.pull_request.number }}
-          api-token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_WATER_04F606303 }}
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      # Previews get their login callback registered in Entra, see docs/entra-preview-login.md.
-      # Skipped until the repository variables are set.
-      - name: Azure login (Entra)
-        if: steps.current.outputs.deploy == 'true' && vars.ENTRA_DEPLOY_CLIENT_ID != ''
-        uses: azure/login@v3
-        with:
-          client-id: ${{ vars.ENTRA_DEPLOY_CLIENT_ID }}
-          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
-          allow-no-subscriptions: true
-      - name: Register preview login callback
-        if: steps.current.outputs.deploy == 'true' && vars.ENTRA_DEPLOY_CLIENT_ID != ''
-        env:
-          ACA_PR: ${{ (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && github.event.pull_request.number || '' }}
-          ENTRA_WEBSITE_APP_OBJECT_ID: ${{ vars.ENTRA_WEBSITE_APP_OBJECT_ID }}
-          PREVIEW_URL: ${{ steps.upload.outputs.static-web-app-url }}
-          FALLBACK_HOST: zealous-water-04f606303-${{ github.event.pull_request.number }}.westeurope.1.azurestaticapps.net
-        run: |
-          host="${PREVIEW_URL#https://}"
-          host="${host%%/*}"
-          .github/scripts/entra-preview-redirect.sh add "${host:-$FALLBACK_HOST}"
 
   deploy:
+    environment: swa-main
     # Production: a push to main deploys only after Build and all Browser tests passed. Skipped
     # Browser tests count only when the plan deselected them because the merge queue tested
     # exactly this commit (#568).
@@ -622,23 +585,9 @@ jobs:
     permissions:
       id-token: write
       contents: read
-      pull-requests: write
+      pull-requests: read
       issues: read
     steps:
-      - name: Get Id Token
-        uses: actions/github-script@v9
-        id: idtoken
-        with:
-          script: |
-            return await core.getIDToken()
-          result-encoding: string
-      - name: Close Pull Request
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_WATER_04F606303 }}
-          action: "close"
-          github_id_token: ${{ steps.idtoken.outputs.result }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
       # The base branch, not the PR: the merge ref of a PR closed with conflicts may not exist,
       # and the cleanup should run code that was reviewed
       - uses: actions/checkout@v7
@@ -666,21 +615,8 @@ jobs:
       - name: Close the preview server's firewall again
         if: always() && steps.firewall.outcome == 'success'
         run: .github/scripts/sql-firewall.sh close stamm-phoenix-previews
-      - name: Azure login (Entra)
-        if: vars.ENTRA_DEPLOY_CLIENT_ID != ''
-        uses: azure/login@v3
-        with:
-          client-id: ${{ vars.ENTRA_DEPLOY_CLIENT_ID }}
-          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
-          allow-no-subscriptions: true
-      - name: Remove preview login callback
-        if: vars.ENTRA_DEPLOY_CLIENT_ID != ''
-        env:
-          ENTRA_WEBSITE_APP_OBJECT_ID: ${{ vars.ENTRA_WEBSITE_APP_OBJECT_ID }}
-        run: .github/scripts/entra-preview-redirect.sh remove "${{ github.event.pull_request.number }}"
-
       # A removed label can still have a live revision. Check the history before
-      # requesting approval and occupying the shared deployment queue.
+      # requesting cleanup in the separate preview environment.
       - id: preview
         if: always() && !cancelled() && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
         uses: actions/github-script@v9
@@ -885,6 +821,7 @@ jobs:
           retention-days: 1
 
   content-deploy:
+    environment: swa-main
     if: vars.ACA_RELEASES != 'true'
     outputs:
       deployed: ${{ steps.current.outputs.deploy }}

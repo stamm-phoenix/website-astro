@@ -1,4 +1,4 @@
-# Only single-line, bounded values from the reviewed run may enter GITHUB_OUTPUT.
+# Only single-line, bounded values from the untrusted PR run may enter GITHUB_OUTPUT.
 select(length == 1) | .[0] |
 select(.pr | test("\\A[1-9][0-9]{0,5}\\z")) |
 select((.mode == "close" and .artifact == "" and .playwright == "") or

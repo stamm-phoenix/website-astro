@@ -1,4 +1,4 @@
-name: Publish approved container preview
+name: Publish isolated container preview
 on:
   workflow_run:
     workflows: ['Azure Static Web Apps CI/CD']
@@ -10,7 +10,7 @@ jobs:
   request:
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion) &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
       (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
@@ -21,43 +21,98 @@ jobs:
       artifact: ${{ steps.request.outputs.artifact }}
       playwright: ${{ steps.request.outputs.playwright }}
     steps:
-      # An artifact alone cannot authorize a privileged workflow_run.
-      - id: approval
+      - id: artifact
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          reviews=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/approvals")
-          if jq -e 'any(.[]; .state=="approved" and any(.environments[]; .name=="aca-preview"))' <<<"$reviews" >/dev/null; then
-            echo "approved=true" >> "$GITHUB_OUTPUT"
-          fi
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?name=isolated-preview-$ATTEMPT" --jq '.total_count')
+          if [[ $found == 1 ]]; then echo 'found=true' >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v7
-        if: steps.approval.outputs.approved == 'true'
+        if: steps.artifact.outputs.found == 'true'
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - uses: actions/download-artifact@v8
-        if: steps.approval.outputs.approved == 'true'
+        if: steps.artifact.outputs.found == 'true'
         with:
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
-          name: approved-preview-${{ github.event.workflow_run.run_attempt }}
+          name: isolated-preview-${{ github.event.workflow_run.run_attempt }}
           path: ${{ runner.temp }}/request
       - id: request
-        if: steps.approval.outputs.approved == 'true'
+        if: steps.artifact.outputs.found == 'true'
         run: jq -serf .github/scripts/preview-request.jq "$RUNNER_TEMP/request/request.json" >> "$GITHUB_OUTPUT"
   publish:
     needs: request
-    if: needs.request.outputs.number != ''
+    # A failed database cleanup must not keep the app and its callback alive.
+    if: needs.request.outputs.number != '' && (needs.request.outputs.mode == 'close' || github.event.workflow_run.conclusion == 'success')
     permissions:
       contents: read
       actions: read
       pull-requests: read
       id-token: write
-    uses: ./.github/workflows/container-deploy.yml
-    with:
-      mode: ${{ needs.request.outputs.mode }}
-      commit: ${{ github.event.workflow_run.head_sha }}
-      preview-number: ${{ needs.request.outputs.number }}
-      artifact: ${{ needs.request.outputs.artifact }}
-      playwright: ${{ needs.request.outputs.playwright }}
+    environment: aca-preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Graph replaces the callback list as a whole. Serialize only preview writes.
+    concurrency:
+      group: website-isolated-previews
+      cancel-in-progress: false
+      queue: max
+    env:
+      MODE: ${{ needs.request.outputs.mode }}
+      PR: ${{ needs.request.outputs.number }}
+      PLAYWRIGHT_URL: ${{ needs.request.outputs.playwright }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          if [[ $MODE == close ]]; then
+            [[ $(jq -r .state <<<"$pr") == closed ]] || exit 0
+          else
+            jq -e '.state=="open" and .head.repo.full_name==env.GITHUB_REPOSITORY and
+              .head.sha==env.HEAD and .base.ref=="main" and any(.labels[]; .name=="preview")' <<<"$pr" >/dev/null || exit 0
+          fi
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
+        with:
+          name: ${{ needs.request.outputs.artifact }}
+          path: ${{ runner.temp }}/image
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: azure/login@v3
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          client-id: ${{ vars.ACA_PREVIEW_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
+        run: |
+          az acr login -n stammphoenixpreviewacr
+          repo=stammphoenixpreviewacr.azurecr.io/website
+          tag="pr-$PR-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker load -i "$RUNNER_TEMP/image/website.tar"
+          docker tag website:build "$repo:$tag"
+          docker push "$repo:$tag"
+          digest=$(az acr repository show -n stammphoenixpreviewacr --image "website:$tag" --query digest -o tsv)
+          echo "IMAGE=$repo@$digest" >> "$GITHUB_ENV"
+      - if: steps.current.outputs.deploy == 'true'
+        run: .github/scripts/isolated-preview.sh
+      - uses: azure/login@v3
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          client-id: ${{ vars.ENTRA_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          allow-no-subscriptions: true
+      - if: steps.current.outputs.deploy == 'true'
+        run: .github/scripts/entra-preview-redirect.sh

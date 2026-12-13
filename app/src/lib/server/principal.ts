@@ -5,6 +5,7 @@
  * login, but on every request (cached for a few minutes), so a team change needs no new login.
  */
 import type { ClientPrincipal } from '../../../../api/lib/staff-auth';
+import { IS_PR_PREVIEW } from '../../../../api/lib/runtime-deployment';
 import { getTeamRoles } from '../../../../api/lib/staff-roles';
 import type { ReadMemberGroups } from '../../../../api/lib/staff-roles';
 import { APP_CONFIG } from './config';
@@ -47,6 +48,9 @@ export async function teamRoles(
   read?: ReadMemberGroups,
   now = Date.now()
 ): Promise<string[]> {
+  // The isolated app has no directory access. Membership comes from this login only.
+  if (IS_PR_PREVIEW)
+    return getTeamRoles(basePrincipal(session), async () => session.previewGroups ?? []);
   const cached = cache.get(session.oid);
   if (cached && now - cached.at < APP_CONFIG.roleCacheMs) return cached.roles;
   let request = pending.get(session.oid);

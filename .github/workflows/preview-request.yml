@@ -58,10 +58,10 @@ jobs:
               exit 0
             fi
             read -r id status <<< "$run"
-            # Container approval can keep the run waiting long after the preview is live.
+            # Once requested, the trusted workflow on main handles publication.
             jobs="$(gh api "$api/actions/runs/$id/jobs?per_page=100")"
             if jq -e 'any(.jobs[]; .name == "Deploy preview" and .conclusion == "success")' <<< "$jobs" >/dev/null; then
-              echo "::notice::Run $id already deployed the preview."
+              echo "::notice::Run $id already requested the container preview."
               exit 0
             fi
             [ "$status" = completed ] && break

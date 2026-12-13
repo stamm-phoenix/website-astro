@@ -1,6 +1,6 @@
 targetScope = 'resourceGroup'
 
-// Reviewed pull requests can inspect the plan, but cannot apply a deployment.
+// Pull requests can inspect the plan, but cannot apply a deployment.
 resource planner 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: 'website-what-if'
   location: resourceGroup().location

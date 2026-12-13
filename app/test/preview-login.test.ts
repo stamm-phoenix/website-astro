@@ -16,12 +16,17 @@ interface LoginResult {
 }
 
 /** `finishLogin` for the account `login` in a process with `PREVIEW_DATABASE` (test/fixtures). */
-function finishLoginAs(login: string, previewDatabase: string): LoginResult {
+function finishLoginAs(
+  login: string,
+  previewDatabase: string,
+  groups = [Object.values(CONFIG.staff.teams)[0].groupId]
+): LoginResult {
   const claims = {
     oid: '00000000-0000-0000-0000-00000000000a',
     tid: APP_CONFIG.azure.tenantId,
     preferred_username: login,
     nonce: 'nonce',
+    groups,
   };
   const run = Bun.spawnSync(
     [process.execPath, fileURLToPath(new URL('fixtures/login-run.ts', import.meta.url))],
@@ -31,7 +36,8 @@ function finishLoginAs(login: string, previewDatabase: string): LoginResult {
         SESSION_SECRET: 'test-secret-test-secret-test-secret-1234',
         PREVIEW_DATABASE: previewDatabase,
         PREVIEW_CONTAINER: previewDatabase ? 'pr-6' : '',
-        CONTAINER_APP_NAME: 'stamm-phoenix-web',
+        APP_ENVIRONMENT: previewDatabase ? 'preview' : 'production',
+        CONTAINER_APP_NAME: previewDatabase ? 'stamm-phoenix-pr-6' : 'stamm-phoenix-web',
         LOGIN_CLAIMS: JSON.stringify(claims),
       },
     }
@@ -74,4 +80,11 @@ test('outside a preview a session of the test account counts as none', () => {
   expect(mayLogInHere(TEST_ACCOUNT, false)).toBe(false);
   expect(mayLogInHere(TEST_ACCOUNT, true)).toBe(true);
   expect(mayLogInHere('vorname.nachname@stamm-phoenix.de', false)).toBe(true);
+});
+
+test('a preview never falls back to directory access when no group matches', () => {
+  expect(finishLoginAs('test@stamm-phoenix.de', 'website-pr-6', []).roles).toEqual([
+    'anonymous',
+    'authenticated',
+  ]);
 });

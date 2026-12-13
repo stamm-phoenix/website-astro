@@ -9,6 +9,8 @@ import type { AuthenticationResult, AuthorizationCodeRequest } from '@azure/msal
 import { error, redirect } from '@sveltejs/kit';
 import type { Cookies } from '@sveltejs/kit';
 import { z } from 'zod';
+import { CONFIG } from '../../../../api/lib/config';
+import { IS_PR_PREVIEW } from '../../../../api/lib/runtime-deployment';
 import { APP_CONFIG } from './config';
 import { env } from './env';
 import { mayLogInHere } from './previewLogin';
@@ -196,9 +198,24 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
     console.error('[anmeldung] Testkonto außerhalb einer Vorschau abgelehnt', { oid });
     failed(returnTo);
   }
+  // Only keep the configured Teams in the cookie. Missing/overage claims grant no roles.
+  const groups = claims.groups;
+  const previewGroups =
+    IS_PR_PREVIEW && Array.isArray(groups)
+      ? Object.values(CONFIG.staff.teams)
+          .map((team) => team.groupId)
+          .filter((id) => groups.includes(id))
+      : undefined;
   writeSession(
     cookies,
-    { oid, tid, login, name: claim(claims, 'name'), givenName: claim(claims, 'given_name') },
+    {
+      oid,
+      tid,
+      login,
+      previewGroups,
+      name: claim(claims, 'name'),
+      givenName: claim(claims, 'given_name'),
+    },
     secure(url)
   );
   redirect(302, returnTo);
