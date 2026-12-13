@@ -1,5 +1,9 @@
 import { zeitraumText } from './reisetagebuch';
-import { darfSchreiben, type ReiseTagebuch } from '../../../api/lib/reisetagebuch-model';
+import {
+  darfSchreiben,
+  type ReiseBeitrag,
+  type ReiseTagebuch,
+} from '../../../api/lib/reisetagebuch-model';
 
 /** The overview at the top of a diary, tested in `test/reise-uebersicht.test.ts`. */
 
@@ -71,4 +75,23 @@ export function geteiltText(
     ...tagebuch.gaeste.filter((g) => g.status === 'freigegeben').map((g) => g.name),
   ];
   return namen.length > 0 ? `Geteilt mit ${namenText(namen)}` : 'Mit niemandem geteilt';
+}
+
+/** „Von dir und Anna“: everyone who wrote or changed a post, the person asking as „dir“. */
+export function beitragAutorenText(
+  beitrag: Pick<ReiseBeitrag, 'autoren' | 'autorName'>,
+  login: string
+): string {
+  const autoren =
+    beitrag.autoren.length > 0 ? beitrag.autoren : [{ login: '', name: beitrag.autorName }];
+  const ich = autoren.some((a) => a.login && a.login === login);
+  const andere = autoren.filter((a) => !(a.login && a.login === login)).map((a) => a.name);
+  return `Von ${namenText(ich ? ['dir', ...andere] : andere, 3)}`;
+}
+
+/** „Anna und Ben“ for the export and the presentation. */
+export function autorenNamen(beitrag: Pick<ReiseBeitrag, 'autoren' | 'autorName'>): string {
+  return beitrag.autoren.length > 0
+    ? beitrag.autoren.map((a) => a.name).join(', ')
+    : beitrag.autorName;
 }

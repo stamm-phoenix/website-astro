@@ -35,6 +35,7 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag>): Reise
     verkehrsmittel: null,
     autor: 'anna@example.test',
     autorName: 'Anna',
+    autoren: [{ login: 'anna@example.test', name: 'Anna' }],
     fotos: [],
     reaktionen: [],
     kommentare: [],

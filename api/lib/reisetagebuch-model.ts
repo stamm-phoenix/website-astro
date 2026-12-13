@@ -51,14 +51,29 @@ export function darfVerwalten(rolle: ReiseRolle): boolean {
   return rolle === 'besitzer';
 }
 
-/** Owners may change every post, co-authors only their own. */
+/** Owners may change every post, co-authors the posts they wrote or changed. */
 export function darfBeitragAendern(
   rolle: ReiseRolle,
-  beitrag: { autor: string },
+  beitrag: { autoren: readonly { login: string }[] },
   login: string
 ): boolean {
   if (rolle === 'besitzer') return true;
-  return rolle === 'autor' && beitrag.autor.toLowerCase() === login.toLowerCase();
+  return rolle === 'autor' && istBeitragAutor(beitrag, login);
+}
+
+/** Whether `login` wrote the post or changed it. */
+export function istBeitragAutor(
+  beitrag: { autoren: readonly { login: string }[] },
+  login: string
+): boolean {
+  const eigene = login.toLowerCase();
+  return !!eigene && beitrag.autoren.some((a) => a.login.toLowerCase() === eigene);
+}
+
+/** A person who wrote a post or changed it; guests get no logins. */
+export interface ReiseAutor {
+  login: string;
+  name: string;
 }
 
 /** Who has seen a post is shown to the people who write, not to visitors. */
@@ -163,8 +178,11 @@ export interface ReiseBeitrag {
   kategorie: ReiseKategorie | null;
   /** How the travellers came here from the place before; without it the map draws no line. */
   verkehrsmittel: ReiseVerkehrsmittel | null;
+  /** The person who created the post. */
   autor: string;
   autorName: string;
+  /** Everyone who wrote or changed the post, the creator first. */
+  autoren: ReiseAutor[];
   fotos: ReiseFoto[];
   /** Who has seen the post, without its author; only for roles that write. */
   gesehen?: ReiseGesehen[];

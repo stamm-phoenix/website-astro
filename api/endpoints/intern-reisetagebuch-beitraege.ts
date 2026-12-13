@@ -8,7 +8,7 @@ import {
   darfBeitragAendern,
   darfSchreiben,
 } from '../lib/reisetagebuch-model';
-import { leseBeitragAutor, leseReiseTagebuch } from '../lib/reisetagebuch-lesen';
+import { leseBeitragAutoren, leseReiseTagebuch } from '../lib/reisetagebuch-lesen';
 import {
   aendereReiseBeitrag,
   erstelleReiseBeitrag,
@@ -58,9 +58,9 @@ export const ReiseBeitrag = staffHandler(AREA, async (request, _context, princip
   if (!istZugang(z)) return z;
   const beitragId = parseId(request.params.beitragId ?? '');
   if (beitragId === undefined) return NOT_FOUND;
-  const autor = await leseBeitragAutor(z.tagebuchId, beitragId);
-  if (autor === undefined) return NOT_FOUND;
-  if (!darfBeitragAendern(z.rolle, { autor }, z.login)) return REISE_FORBIDDEN;
+  const autoren = await leseBeitragAutoren(z.tagebuchId, beitragId);
+  if (autoren === undefined) return NOT_FOUND;
+  if (!darfBeitragAendern(z.rolle, { autoren }, z.login)) return REISE_FORBIDDEN;
   if (request.method === 'DELETE') {
     await loescheReiseBeitrag(z.tagebuchId, beitragId, requireEtag(readIfMatch(request)));
   } else {
@@ -70,7 +70,7 @@ export const ReiseBeitrag = staffHandler(AREA, async (request, _context, princip
       beitragId,
       validateReiseBeitrag(body),
       requireEtag(readEtag(body)),
-      z.login
+      await personVon(principal)
     );
   }
   return ok(await leseReiseTagebuch(z.tagebuchId, z.login));

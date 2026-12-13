@@ -149,7 +149,7 @@
     onclose();
   }}
 >
-  <div class="space-y-6 px-5 py-4">
+  <div class="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-4">
     <ul class="divide-y divide-neutral-200" aria-label="Personen mit Zugang">
       {#each tagebuch.personen as person (person.id)}
         <li class="flex flex-wrap items-center justify-between gap-2 py-3">

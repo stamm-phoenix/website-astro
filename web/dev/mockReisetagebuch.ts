@@ -66,7 +66,9 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
     beschreibung: t.beschreibung,
     rolle: r,
     login: gast ? `gast:${gast.id}` : ICH,
-    personen: gast ? t.personen.map((p) => ({ ...p, login: '' })) : t.personen,
+    personen: gast
+      ? t.personen.filter((p) => darfSchreiben(p.rolle)).map((p) => ({ ...p, login: '' }))
+      : t.personen,
     beitraege: sortiereBeitraege(
       beitraege
         .filter((b) => b.tagebuchId === t.id)
@@ -85,6 +87,7 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
             verkehrsmittel: b.verkehrsmittel,
             autor: gast ? '' : b.autor,
             autorName: b.autorName,
+            autoren: gast ? b.autoren.map((a) => ({ ...a, login: '' })) : b.autoren,
             fotos: fotos
               .filter((f) => f.beitragId === b.id)
               .map(zuFoto)
@@ -97,7 +100,8 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
         )
     ),
     gaeste: gaeste
-      .filter((g) => g.tagebuchId === t.id && (verwaltet || g.status === 'freigegeben'))
+      // Guests do not learn who else reads
+      .filter((g) => !gast && g.tagebuchId === t.id && (verwaltet || g.status === 'freigegeben'))
       .map((g): ReiseGast =>
         verwaltet
           ? {
@@ -297,6 +301,7 @@ route('POST', '/api/intern/reisetagebuch/:id/beitraege', (req) => {
       ...werte,
       autor: ICH,
       autorName: ICH_NAME,
+      autoren: [{ login: ICH, name: ICH_NAME }],
       gesehen: [],
     });
     ordneZu(t.id, id, ids);
@@ -318,6 +323,7 @@ route(['PATCH', 'DELETE'], '/api/intern/reisetagebuch/:id/beitraege/:beitragId',
   return pruefe(() => {
     const { fotos: ids, ...werte } = validateReiseBeitrag(req.json);
     Object.assign(b, werte);
+    if (!b.autoren.some((a) => a.login === ICH)) b.autoren.push({ login: ICH, name: ICH_NAME });
     b.version++;
     for (const f of fotos.filter((x) => x.beitragId === b.id && !ids.includes(x.id))) {
       fotos.splice(fotos.indexOf(f), 1);
@@ -382,7 +388,7 @@ route('POST', '/api/intern/reisetagebuch/:id/gesehen', (req) => {
   return pruefe(() => {
     for (const id of validateReiseGesehen(req.json)) {
       const b = beitraege.find((x) => x.id === id && x.tagebuchId === t.id);
-      if (b && b.autor !== ICH && !b.gesehen.some((g) => g.login === ICH)) {
+      if (b && !b.autoren.some((a) => a.login === ICH) && !b.gesehen.some((g) => g.login === ICH)) {
         b.gesehen.push({ login: ICH, name: ICH_NAME, am: new Date().toISOString() });
       }
     }

@@ -2,6 +2,7 @@ import {
   seedPreviewReisetagebuch,
   seedPreviewReisetagebuchGaeste,
   seedPreviewReisetagebuchKarte,
+  seedPreviewReisetagebuchAutoren,
   seedPreviewReisetagebuchResonanz,
 } from '../lib/db-preview-reisetagebuch';
 import { seedPreviewVerleih } from '../lib/db-preview-verleih';
@@ -100,6 +101,7 @@ export async function seedPreviewData(): Promise<void> {
           await seedPreviewReisetagebuchGaeste();
           await seedPreviewReisetagebuchResonanz();
           await seedPreviewReisetagebuchKarte();
+          await seedPreviewReisetagebuchAutoren();
         },
       },
       { name: 'seedPreviewSchnupperanfragen', run: () => seedPreviewSchnupperanfragen() },

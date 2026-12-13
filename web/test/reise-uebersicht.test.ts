@@ -1,7 +1,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  autorenNamen,
   autorenText,
+  beitragAutorenText,
   dauerText,
   geteiltText,
   laender,
@@ -74,5 +76,26 @@ describe('Karte', () => {
     ]);
     assert.equal(streckenLinie(strecke('zug'), []).length, 2);
     assert.ok(streckenLinie(strecke('flugzeug'), []).length > 2);
+  });
+});
+
+describe('Autor:innen eines Beitrags', () => {
+  test('everyone who wrote or changed a post is named, the person asking as „dir“', () => {
+    const autoren = [
+      { login: 'anna@example.test', name: 'Anna' },
+      { login: 'ich@example.test', name: 'Ich' },
+    ];
+    assert.equal(
+      beitragAutorenText({ autoren, autorName: 'Anna' }, 'ich@example.test'),
+      'Von dir und Anna'
+    );
+    assert.equal(beitragAutorenText({ autoren, autorName: 'Anna' }, 'gast:1'), 'Von Anna und Ich');
+    // Guests get no logins; nobody is „dir“ then
+    const ohneLogin = autoren.map((a) => ({ ...a, login: '' }));
+    assert.equal(
+      beitragAutorenText({ autoren: ohneLogin, autorName: 'Anna' }, ''),
+      'Von Anna und Ich'
+    );
+    assert.equal(autorenNamen({ autoren, autorName: 'Anna' }), 'Anna, Ich');
   });
 });

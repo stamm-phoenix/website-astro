@@ -17,10 +17,24 @@ test('roles: owners manage, co-authors write and change their own posts, visitor
   assert.equal(darfVerwalten('autor'), false);
   assert.equal(darfSchreiben('autor'), true);
   assert.equal(darfSchreiben('besucher'), false);
-  assert.equal(darfBeitragAendern('besitzer', { autor: 'b@x.test' }, 'a@x.test'), true);
-  assert.equal(darfBeitragAendern('autor', { autor: 'A@x.test' }, 'a@x.test'), true);
-  assert.equal(darfBeitragAendern('autor', { autor: 'b@x.test' }, 'a@x.test'), false);
-  assert.equal(darfBeitragAendern('besucher', { autor: 'a@x.test' }, 'a@x.test'), false);
+  assert.equal(
+    darfBeitragAendern('besitzer', { autoren: [{ login: 'b@x.test' }] }, 'a@x.test'),
+    true
+  );
+  assert.equal(darfBeitragAendern('autor', { autoren: [{ login: 'A@x.test' }] }, 'a@x.test'), true);
+  assert.equal(
+    darfBeitragAendern('autor', { autoren: [{ login: 'b@x.test' }] }, 'a@x.test'),
+    false
+  );
+  assert.equal(
+    darfBeitragAendern('besucher', { autoren: [{ login: 'a@x.test' }] }, 'a@x.test'),
+    false
+  );
+  // A co-author who changed a post of someone else is one of its authors
+  const zwei = { autoren: [{ login: 'b@x.test' }, { login: 'a@x.test' }] };
+  assert.equal(darfBeitragAendern('autor', zwei, 'a@x.test'), true);
+  // Guests get no logins, so an empty login is nobody
+  assert.equal(darfBeitragAendern('autor', { autoren: [{ login: '' }] }, ''), false);
   assert.equal(siehtGesehen('besucher'), false);
   assert.equal(siehtGesehen('autor'), true);
 });

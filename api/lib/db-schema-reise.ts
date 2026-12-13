@@ -65,6 +65,13 @@ export interface ReiseFotoTable {
   hochgeladen_am: Generated<Date>;
 }
 
+export interface ReiseBeitragAutorTable {
+  beitrag_id: number;
+  login: string;
+  name: string;
+  seit: Generated<Date>;
+}
+
 export interface ReiseGesehenTable {
   beitrag_id: number;
   login: string;
