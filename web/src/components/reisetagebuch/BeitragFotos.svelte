@@ -53,6 +53,22 @@
   let hinweis = $state<string | null>(null);
   let zaehler = 0;
 
+  // Two uploads at a time: fast on Wi-Fi, without choking a weak mobile connection
+  let freieUploads = 2;
+  const wartendeUploads: (() => void)[] = [];
+
+  async function imTakt(arbeit: () => Promise<void>): Promise<void> {
+    if (freieUploads > 0) freieUploads--;
+    else await new Promise<void>((resolve) => wartendeUploads.push(resolve));
+    try {
+      await arbeit();
+    } finally {
+      const naechster = wartendeUploads.shift();
+      if (naechster) naechster();
+      else freieUploads++;
+    }
+  }
+
   async function ladeHoch(bild: Bild): Promise<void> {
     if (!bild.file || !bild.angaben) return;
     bild.status = 'hochladen';
@@ -102,31 +118,26 @@
     bilder = [...bilder, ...neue];
     // Proxies of the state, so the uploads update what is shown
     const eintraege = bilder.slice(bilder.length - neue.length);
-    // Videos one after another: phones decode only a few at once and then show no frame
-    let videoReihe: Promise<unknown> = Promise.resolve();
-    await Promise.all(
-      eintraege.map(async (bild) => {
-        const file = bild.file!;
-        if (istVideo(file)) {
-          bild.angaben = videoAngaben(file);
-          const info = videoReihe.then(() => videoInfo(file));
-          videoReihe = info;
-          bild.video = await info;
-          if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
-        } else {
-          bild.angaben = await leseFotoAngaben(file);
-        }
-      })
-    );
-    onangaben();
-    // Two at a time: fast on Wi-Fi, without choking a weak mobile connection
-    const warteschlange = [...eintraege];
-    const arbeiter = async () => {
-      for (let bild = warteschlange.shift(); bild; bild = warteschlange.shift()) {
-        if (bilder.includes(bild)) await ladeHoch(bild);
+    const bereit = eintraege.map(async (bild) => {
+      const file = bild.file!;
+      if (istVideo(file)) {
+        bild.angaben = videoAngaben(file);
+        bild.video = await videoInfo(file);
+        if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
+      } else {
+        bild.angaben = await leseFotoAngaben(file);
       }
-    };
-    await Promise.all([arbeiter(), arbeiter()]);
+    });
+    // Each file goes up as soon as it is ready; photos need not wait for the videos
+    const hoch = eintraege.map(async (bild, index) => {
+      await bereit[index];
+      await imTakt(async () => {
+        if (bilder.includes(bild)) await ladeHoch(bild);
+      });
+    });
+    await Promise.all(bereit);
+    onangaben();
+    await Promise.all(hoch);
   }
 
   function verwerfe(bild: Bild): void {

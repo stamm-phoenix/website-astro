@@ -149,11 +149,20 @@ function versteckeImDokument(video: HTMLVideoElement): void {
   document.body.append(video);
 }
 
+/** Videos are read one after another: phones decode only a few at once and then show no frame. */
+let videoReihe: Promise<unknown> = Promise.resolve();
+
 /**
  * Takes a still image about a second in; if that frame is empty or black, further into the video,
  * and at last after playing it silently for a moment (Safari decodes some videos only then).
  */
-export async function videoInfo(file: File): Promise<VideoInfo> {
+export function videoInfo(file: File): Promise<VideoInfo> {
+  const info = videoReihe.then(() => leseVideoInfo(file));
+  videoReihe = info.catch(() => undefined);
+  return info;
+}
+
+async function leseVideoInfo(file: File): Promise<VideoInfo> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true;
