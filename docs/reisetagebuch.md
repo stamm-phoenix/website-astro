@@ -115,8 +115,8 @@ nach kurzem stummem Abspielen, weil Safari manche Videos erst dann dekodiert);
 daraus macht die API `gross.webp` und `klein.webp`. Kann der Browser das Video nicht abspielen
 (z. B. HEVC in Firefox: er liest die Länge aus dem Ton, meldet aber keine Bildgröße), steht ein
 dunkles Bild darin, und das Formular zeigt „Kein Standbild“ mit einem Hinweis, das Video in einem
-anderen Browser hochzuladen. Videos werden nacheinander gelesen; jede Datei geht hoch, sobald sie
-bereit ist. Die Aufnahmezeit ist die Zeit der Datei.
+anderen Browser hochzuladen (nur wenn das Video lud, aber keine Bildgröße hat, `keinBild`). Videos
+werden nacheinander gelesen, höchstens 20 Sekunden je Video; jede Datei geht hoch, sobald sie bereit ist. Die Aufnahmezeit ist die Zeit der Datei.
 
 Gespeichert wird das Video so, wie es hochgeladen wurde: Es wird nicht umgewandelt, und auch
 seine Metadaten bleiben drin (Handys schreiben oft den Ort hinein). Abgespielt wird es über
