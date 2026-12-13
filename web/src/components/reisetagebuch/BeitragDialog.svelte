@@ -17,6 +17,7 @@
     letzterAmTag,
     mitEntwurf,
     reihenfolgeOptionen,
+    teiltStrecke,
     vorgaengerAmTag,
   } from '../../lib/reiseUnterwegs';
   import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
@@ -339,6 +340,7 @@
       bind:verkehrsmittel
       bind:wegpunkte
       {strecke}
+      geteilt={!!strecke && teiltStrecke(tagebuch.beitraege, entwurf, nach)}
       fields={dialog.state.fields}
       onchange={() => dialog.clearField('verkehrsmittel')}
     />

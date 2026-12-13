@@ -13,6 +13,7 @@
     verkehrsmittel: ReiseVerkehrsmittel | '';
     wegpunkte: ReiseWegpunkt[];
     strecke: ReiseStrecke | null;
+    geteilt: boolean;
     fields: Record<string, string>;
     onchange: () => void;
   }
@@ -20,6 +21,7 @@
     verkehrsmittel = $bindable(),
     wegpunkte = $bindable(),
     strecke,
+    geteilt,
     fields,
     onchange,
   }: Props = $props();
@@ -41,5 +43,6 @@
   {strecke}
   bind:wegpunkte
   ohneVerkehrsmittel={!verkehrsmittel}
+  {geteilt}
   error={fields.wegpunkte}
 />
