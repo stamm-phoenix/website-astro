@@ -55,7 +55,16 @@ jobs:
         run: bun run build
       - name: Test API (shard ${{ matrix.shard }}/3)
         working-directory: api
-        run: node scripts/ci/test-shard.mjs "$SHARD" 3 | xargs node --test
+        shell: bash
+        run: |
+          node scripts/ci/test-shard.mjs "$SHARD" 3 > "$RUNNER_TEMP/tests.txt"
+          mapfile -t tests < "$RUNNER_TEMP/tests.txt"
+          # Without explicit files, node --test would discover tests outside this shard.
+          if (( ${#tests[@]} == 0 )); then
+            echo "::error::API shard $SHARD selected no tests."
+            exit 1
+          fi
+          node --test "${tests[@]}"
         env:
           TEST_SQL_PASSWORD: "Test_Passw0rd!"
           SHARD: ${{ matrix.shard }}

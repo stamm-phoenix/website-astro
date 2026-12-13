@@ -167,7 +167,8 @@ jobs:
           LABEL: ${{ matrix.label }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          export SHA="$(git rev-parse HEAD)"
+          SHA=$(git rev-parse HEAD)
+          export SHA
           node <<'JS'
           const fs = require('node:fs');
           const file = 'test-results/repeat.json';
@@ -253,7 +254,8 @@ jobs:
           LABEL: ${{ matrix.label }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          export SHA="$(git rev-parse HEAD)"
+          SHA=$(git rev-parse HEAD)
+          export SHA
           node <<'JS'
           const fs = require('node:fs');
           const file = 'test-results/suite.json';

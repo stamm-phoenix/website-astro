@@ -6,6 +6,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  # Supersede only older checks of the same PR. Each push and merge group keeps its own run.
+  group: container-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04
