@@ -12,7 +12,6 @@
     cancelLabel = 'Abbrechen',
     busyLabel = 'Wird gelöscht …',
     tone = 'danger',
-    confirmDisabled = false,
     onclose,
     onconfirm,
     onreload,
@@ -27,8 +26,6 @@
     busyLabel?: string;
     /** `neutral` for confirmations that remove or discard nothing, such as handing in. */
     tone?: 'danger' | 'neutral';
-    /** Keeps the confirming button off, e.g. until the name of the object was typed. */
-    confirmDisabled?: boolean;
     onclose: () => void;
     onconfirm: () => void;
     /** Offered next to an error, e.g. after a conflict, to load the current version. */
@@ -66,7 +63,7 @@
         {cancelLabel}
       </ActionButton><ActionButton
         variant={tone === 'danger' ? 'danger-filled' : 'primary'}
-        disabled={busy || confirmDisabled}
+        disabled={busy}
         aria-busy={busy}
         onclick={onconfirm}
       >

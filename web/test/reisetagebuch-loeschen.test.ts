@@ -14,3 +14,15 @@ describe('nameStimmt', () => {
     assert.equal(nameStimmt('   ', '  '), false);
   });
 });
+
+describe('nameStimmt with phone punctuation', () => {
+  test('treats typographic quotes, apostrophes and dashes as plain ones', () => {
+    assert.equal(nameStimmt('Rover’s Tour', "Rover's Tour"), true);
+    assert.equal(nameStimmt('Lager „Nord“', 'Lager "Nord"'), true);
+    assert.equal(nameStimmt('Lager 2026 – Nord', 'Lager 2026 - Nord'), true);
+  });
+
+  test('matches composed and decomposed umlauts', () => {
+    assert.equal(nameStimmt('Fahrt nach München', 'Fahrt nach München'), true);
+  });
+});
