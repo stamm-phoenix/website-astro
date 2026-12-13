@@ -91,14 +91,14 @@ function frameGezeigt(video: HTMLVideoElement, ms: number): Promise<void> {
   });
 }
 
-function springe(video: HTMLVideoElement, zeit: number): Promise<void> {
+function springe(video: HTMLVideoElement, zeit: number, ms: number): Promise<void> {
   return mitFrist(
     new Promise<void>((resolve, reject) => {
       video.onseeked = () => resolve();
       video.onerror = () => reject(new Error('Video nicht lesbar'));
       video.currentTime = zeit;
     }),
-    8000
+    ms
   );
 }
 
@@ -132,14 +132,16 @@ const VIDEO_FRIST_MS = 20_000;
 export function videoInfo(file: File, aktiv: () => boolean = () => true): Promise<VideoInfo> {
   const info = videoReihe.then(() => {
     if (!aktiv()) return OHNE_INFO;
-    const frist = Date.now() + VIDEO_FRIST_MS;
-    return mitFrist(leseVideoInfo(file, frist), VIDEO_FRIST_MS + 1000).catch(() => OHNE_INFO);
+    return leseVideoInfo(file, Date.now() + VIDEO_FRIST_MS);
   });
   videoReihe = info;
   return info;
 }
 
+/** Reads the video; every step gets at most the time left until `frist`, so it ends then. */
 async function leseVideoInfo(file: File, frist: number): Promise<VideoInfo> {
+  const rest = (hoechstens: number): number =>
+    Math.max(0, Math.min(hoechstens, frist - Date.now()));
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true;
@@ -152,7 +154,7 @@ async function leseVideoInfo(file: File, frist: number): Promise<VideoInfo> {
         video.onerror = () => reject(new Error('Video nicht lesbar'));
         video.src = url;
       }),
-      8000
+      rest(8000)
     );
     const dauer = Number.isFinite(video.duration) ? video.duration : 0;
     const dauerMs = dauer > 0 ? Math.round(dauer * 1000) : null;
@@ -170,7 +172,7 @@ async function leseVideoInfo(file: File, frist: number): Promise<VideoInfo> {
     let dunkel: Blob | null = null;
     for (const zeit of standbildZeiten(dauer)) {
       if (Date.now() > frist) break;
-      const gesprungen = await springe(video, zeit).then(
+      const gesprungen = await springe(video, zeit, rest(8000)).then(
         () => true,
         () => false
       );
@@ -181,7 +183,7 @@ async function leseVideoInfo(file: File, frist: number): Promise<VideoInfo> {
       if (inhalt === 'dunkel' && !dunkel) dunkel = await alsJpeg();
     }
     if (!dunkel && Date.now() < frist) {
-      await mitFrist(video.play(), 3000).catch(() => undefined);
+      await mitFrist(video.play(), rest(3000)).catch(() => undefined);
       await frameGezeigt(video, 1000);
       video.pause();
       if (zeichne(video, canvas) !== 'leer')

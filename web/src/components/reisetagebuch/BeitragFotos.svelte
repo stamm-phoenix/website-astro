@@ -120,26 +120,28 @@
     bilder = [...bilder, ...neue];
     // Proxies of the state, so the uploads update what is shown
     const eintraege = bilder.slice(bilder.length - neue.length);
-    const bereit = eintraege.map(async (bild) => {
+    // Camera data first: day and place are suggested without waiting for the videos' stills
+    const angaben = eintraege.map(async (bild) => {
       const file = bild.file!;
-      if (istVideo(file)) {
-        bild.angaben = videoAngaben(file);
-        bild.video = await videoInfo(file, () => bilder.includes(bild));
-        if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
-      } else {
-        bild.angaben = await leseFotoAngaben(file);
-      }
+      bild.angaben = istVideo(file) ? videoAngaben(file) : await leseFotoAngaben(file);
+    });
+    void Promise.all(angaben).then(() => onangaben());
+    const bereit = eintraege.map(async (bild, index) => {
+      await angaben[index];
+      const file = bild.file!;
+      if (!istVideo(file)) return;
+      bild.video = await videoInfo(file, () => bilder.includes(bild));
+      if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
     });
     // Each file goes up as soon as it is ready; photos need not wait for the videos
-    const hoch = eintraege.map(async (bild, index) => {
-      await bereit[index];
-      await imTakt(async () => {
-        if (bilder.includes(bild)) await ladeHoch(bild);
-      });
-    });
-    await Promise.all(bereit);
-    onangaben();
-    await Promise.all(hoch);
+    await Promise.all(
+      eintraege.map(async (bild, index) => {
+        await bereit[index];
+        await imTakt(async () => {
+          if (bilder.includes(bild)) await ladeHoch(bild);
+        });
+      })
+    );
   }
 
   function verwerfe(bild: Bild): void {
