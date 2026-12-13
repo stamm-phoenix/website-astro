@@ -8,7 +8,13 @@ import { PRODUCTION_SITE_URL } from './public-site';
  * The one exception is the database, blob container and Playwright API of PR previews, written
  * into `deployment.ts` at deploy time.
  */
-import { PREVIEW_CONTAINER, PREVIEW_DATABASE, PREVIEW_PLAYWRIGHT_API } from './runtime-deployment';
+import { PREVIEW_CLIENT_ID } from './preview-config';
+import {
+  IS_PR_PREVIEW,
+  PREVIEW_CONTAINER,
+  PREVIEW_DATABASE,
+  PREVIEW_PLAYWRIGHT_API,
+} from './runtime-deployment';
 import type { ApiConfig } from './config-types';
 
 /** Logical server of the PR preview databases (`CONFIG.database.previewServer`). */
@@ -31,7 +37,7 @@ const AZURE_OPENAI = {
 export const CONFIG: ApiConfig = {
   azure: {
     tenantId: '0e650e3e-3da0-4a47-bf6c-df3dd3980caa',
-    clientId: '5dd5864b-e2c3-4c21-9ef2-8bb3290cd374',
+    clientId: IS_PR_PREVIEW ? PREVIEW_CLIENT_ID : '5dd5864b-e2c3-4c21-9ef2-8bb3290cd374',
   },
   database: {
     // PR previews have a database of their own on the preview server, written by the deploy

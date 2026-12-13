@@ -1,3 +1,4 @@
+import { previewNumber } from '../../../../api/lib/preview-config';
 import {
   APP_ENVIRONMENT,
   IS_DEV_DEPLOYMENT,
@@ -34,10 +35,7 @@ export const env = {
 
 /** Never let a label or revision mix-up expose real data on a preview host. */
 export function matchesDeployment(host: string): boolean {
-  const pr =
-    /^stamm-phoenix-web---pr-([1-9]\d{0,5})\.proudfield-37525178\.germanywestcentral\.azurecontainerapps\.io$/.exec(
-      host
-    )?.[1];
+  const pr = previewNumber(host);
   if (pr) return PREVIEW_DATABASE === `website-pr-${pr}`;
   if (host === DEV_HOST) return env.dev;
   if (env.dev) return false;

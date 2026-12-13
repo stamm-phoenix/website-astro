@@ -95,9 +95,12 @@ export async function grantWebsiteAccess(db: Kysely<Database>, clientId: string)
     throw new Error('Invalid client ID');
   }
   await sql`
+    DECLARE @sid varbinary(16) = CAST(CAST(${clientId} AS uniqueidentifier) AS varbinary(16));
+    -- Replace the legacy SWA principal on existing PR databases, keeping their test data.
+    IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'website' AND type = 'E' AND sid <> @sid)
+      DROP USER [website];
     IF DATABASE_PRINCIPAL_ID('website') IS NULL
     BEGIN
-      DECLARE @sid varbinary(16) = CAST(CAST(${clientId} AS uniqueidentifier) AS varbinary(16));
       -- EXEC (…) takes only strings and variables, no function calls
       DECLARE @create nvarchar(200) =
         N'CREATE USER [website] WITH SID = ' + CONVERT(nvarchar(64), @sid, 1) + N', TYPE = E';

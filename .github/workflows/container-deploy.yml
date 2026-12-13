@@ -6,7 +6,6 @@ on:
       commit: {type: string, required: true}
       artifact: {type: string, default: dist}
       playwright: {type: string, default: ''}
-      preview-number: {type: string, default: ''}
 permissions:
   contents: read
 jobs:
@@ -36,19 +35,16 @@ jobs:
           name: container-${{ inputs.mode }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/website.tar
           retention-days: 1
-  # Wait for the reviewer outside the queue. The trusted workflow on main
-  # verifies the approval and publishes only this run's image.
-  approve:
+  request:
     needs: image
     if: >-
       !cancelled() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (inputs.mode == 'close' || (inputs.mode == 'preview' && needs.image.result == 'success'))
-    environment: aca-preview
     permissions: {}
     runs-on: ubuntu-24.04
     steps:
-      - name: Record approved preview request
+      - name: Record isolated preview request
         env:
           MODE: ${{ inputs.mode }}
           PR: ${{ github.event.pull_request.number }}
@@ -58,17 +54,15 @@ jobs:
           jq -n '{mode:env.MODE,pr:env.PR,artifact:env.IMAGE_ARTIFACT,playwright:env.PLAYWRIGHT}' > "$RUNNER_TEMP/request.json"
       - uses: actions/upload-artifact@v7
         with:
-          name: approved-preview-${{ github.run_attempt }}
+          name: isolated-preview-${{ github.run_attempt }}
           path: ${{ runner.temp }}/request.json
           retention-days: 1
   publish:
     needs: image
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'workflow_run' && inputs.preview-number != '' &&
-        (inputs.mode == 'preview' || inputs.mode == 'close')) ||
-       (github.event_name != 'workflow_run' && needs.image.result == 'success' &&
-        contains(fromJSON('["main","dev","content"]'), inputs.mode)))
+      github.event_name != 'workflow_run' && needs.image.result == 'success' &&
+      contains(fromJSON('["main","dev","content"]'), inputs.mode)
     environment: aca-main
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -84,7 +78,6 @@ jobs:
     env:
       RESOURCE_GROUP: ${{ vars.ACA_RESOURCE_GROUP }}
       MODE: ${{ inputs.mode }}
-      PR: ${{ inputs.preview-number }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -93,41 +86,31 @@ jobs:
       - id: current
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD: ${{ inputs.commit }}
           COMMIT: ${{ inputs.commit }}
         run: |
           if [[ $MODE == content ]]; then
             [[ $COMMIT =~ ^[0-9a-f]{40}$ ]]
-          elif [[ $MODE == main || $MODE == dev ]]; then
+          else
             sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
             [[ $sha == "$COMMIT" ]] || exit 0
-          else
-            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
-            if [[ $MODE == close ]]; then
-              [[ $(jq -r .state <<<"$pr") == closed ]] || exit 0
-            else
-              jq -e --arg head "$HEAD" '.state=="open" and .head.repo.full_name==env.GITHUB_REPOSITORY and .head.sha==$head and any(.labels[]; .name=="preview")' <<<"$pr" >/dev/null || exit 0
-            fi
           fi
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
-        if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
+        if: steps.current.outputs.deploy == 'true'
         with:
-          name: ${{ needs.image.outputs.artifact || inputs.artifact }}
+          name: ${{ needs.image.outputs.artifact }}
           path: ${{ runner.temp }}/image
-          run-id: ${{ github.event.workflow_run.id || github.run_id }}
-          github-token: ${{ github.event_name == 'workflow_run' && github.token || '' }}
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
         with:
           client-id: ${{ vars.ACA_DEPLOY_CLIENT_ID }}
           tenant-id: ${{ vars.ENTRA_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - if: steps.current.outputs.deploy == 'true' && inputs.mode != 'close'
+      - if: steps.current.outputs.deploy == 'true'
         run: |
           az acr login -n websiteastroacr
           repo=websiteastroacr.azurecr.io/stamm-phoenix-web
-          tag="${MODE}${PR}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          tag="${MODE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           docker load -i "$RUNNER_TEMP/image/website.tar"
           docker tag website:build "$repo:$tag"
           docker push "$repo:$tag"
@@ -137,19 +120,14 @@ jobs:
       - if: steps.current.outputs.deploy == 'true' && (inputs.mode != 'main' || vars.ACA_BOOTSTRAP_IMAGE_ONLY != 'true')
         env:
           COMMIT: ${{ inputs.commit }}
-          PLAYWRIGHT_URL: ${{ inputs.playwright }}
         run: |
           if [[ $MODE == dev ]]; then
             .github/scripts/dev-deploy.sh
             exit 0
           elif [[ $MODE == content ]]; then
             .github/scripts/release-state.sh verify "$COMMIT"
-            MODE=main
           fi
-          .github/scripts/container-app.sh "$MODE" "$PR"
-          if [[ $MODE == preview ]]; then
-            echo "[Container-Preview](https://stamm-phoenix-web---pr-$PR.proudfield-37525178.germanywestcentral.azurecontainerapps.io/)" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          .github/scripts/container-app.sh main
       - uses: actions/upload-artifact@v7
         if: steps.current.outputs.deploy == 'true' && inputs.mode == 'dev'
         with:

@@ -40,7 +40,7 @@ var secretNames = [
   'USAGE_INSIGHTS_CONNECTION_STRING'
   'USAGE_PSEUDONYM_SECRET'
 ]
-var secrets = [for name in concat(secretNames, ['PREVIEW_SESSION_SECRET']): {
+var secrets = [for name in secretNames: {
   name: replace(toLower(name), '_', '-')
   keyVaultUrl: '${vaultUri}secrets/${replace(toLower(name), '_', '-')}'
   identity: runtimeIdentityId

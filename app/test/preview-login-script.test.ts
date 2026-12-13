@@ -2,17 +2,17 @@ import { expect, test } from 'bun:test';
 import { isPreviewUrl, shotUrl, totp } from '../scripts/preview-login';
 import { APP_CONFIG } from '../src/lib/server/config';
 
-const DOMAIN = APP_CONFIG.hosts.production.replace(/^stamm-phoenix-web\./, '');
+import { PREVIEW_DOMAIN as DOMAIN } from '../../api/lib/preview-config';
 
 test('the script only signs in on PR previews of this app', () => {
-  expect(isPreviewUrl(new URL(`https://stamm-phoenix-web---pr-6.${DOMAIN}/`))).toBe(true);
+  expect(isPreviewUrl(new URL(`https://stamm-phoenix-pr-6.${DOMAIN}/`))).toBe(true);
   for (const url of [
     `https://${APP_CONFIG.hosts.production}/`,
-    `http://stamm-phoenix-web---pr-6.${DOMAIN}/`,
-    `https://stamm-phoenix-web---pr-6.${DOMAIN}:8443/`,
-    `https://stamm-phoenix-web---pr-6.${DOMAIN}.evil.example/`,
-    `https://stamm-phoenix-web---pr-6.${DOMAIN.replaceAll('.', 'x')}/`,
-    `https://stamm-phoenix-web---pr-0.${DOMAIN}/`,
+    `http://stamm-phoenix-pr-6.${DOMAIN}/`,
+    `https://stamm-phoenix-pr-6.${DOMAIN}:8443/`,
+    `https://stamm-phoenix-pr-6.${DOMAIN}.evil.example/`,
+    `https://stamm-phoenix-pr-6.${DOMAIN.replaceAll('.', 'x')}/`,
+    `https://stamm-phoenix-pr-0.${DOMAIN}/`,
     `https://other-app---pr-6.${DOMAIN}/`,
     'https://zealous-water-04f606303-6.westeurope.1.azurestaticapps.net/',
     'https://www.stamm-phoenix.de/',
@@ -30,7 +30,7 @@ test('the code is the one of an authenticator app', () => {
 });
 
 test('screenshots only open paths of the preview', () => {
-  const base = new URL(`https://stamm-phoenix-web---pr-6.${DOMAIN}`);
+  const base = new URL(`https://stamm-phoenix-pr-6.${DOMAIN}`);
   expect(shotUrl(base, '/leitendenbereich/aufgaben?id=1')?.href).toBe(
     `${base.origin}/leitendenbereich/aufgaben?id=1`
   );

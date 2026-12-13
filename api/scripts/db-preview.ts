@@ -24,6 +24,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sql } from 'kysely';
 import { AzureCliCredential } from '@azure/identity';
+import { PREVIEW_CLIENT_ID } from '../lib/preview-config';
 import { CONFIG } from '../lib/config';
 import { createContainerClient, useBlobStorage } from '../lib/blob-storage';
 import type { BlobTarget } from '../lib/blob-storage';
@@ -110,7 +111,7 @@ async function create(pr: string, writeDeployment: boolean): Promise<void> {
   const db = createDatabase(target(name));
   let seeded: boolean;
   try {
-    await timed(phases, 'grantMilliseconds', () => grantWebsiteAccess(db, CONFIG.azure.clientId));
+    await timed(phases, 'grantMilliseconds', () => grantWebsiteAccess(db, PREVIEW_CLIENT_ID));
     const result = await timed(phases, 'migrateMilliseconds', () =>
       migrate(db, readMigrations(resolve(__dirname, '../migrations')))
     );

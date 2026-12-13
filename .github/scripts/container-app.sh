@@ -5,26 +5,9 @@ app=stamm-phoenix-web
 args=(-g "${RESOURCE_GROUP:?}" -n "$app" --only-show-errors)
 traffic() { az containerapp ingress traffic show "${args[@]}" -o json; }
 revision() { az containerapp revision show "${args[@]}" --revision "$1" -o json; }
-retire_previews() {
-  local active old
-  active=$(az containerapp revision list "${args[@]}" --query '[?properties.active].name' -o tsv)
-  for old in $active; do
-    if [[ $old == "$app--pr$pr-"* && $old != "${new:-}" ]]; then
-      az containerapp revision deactivate "${args[@]}" --revision "$old" -o none
-    fi
-  done
-}
-mode=${1:?}; pr=${2:-}
-if [[ $mode != main ]]; then [[ $pr =~ ^[1-9][0-9]{0,5}$ ]]; fi
-current=$(traffic)
-if [[ $mode == close ]]; then
-  if jq -e --arg label "pr-$pr" 'any(.[]; .label==$label)' <<<"$current" >/dev/null; then
-    az containerapp revision label remove "${args[@]}" --label "pr-$pr" -o none
-  fi
-  retire_previews
-  exit 0
-fi
+[[ ${1:?} == main && -z ${2:-} ]]
 [[ $IMAGE =~ ^websiteastroacr\.azurecr\.io/stamm-phoenix-web@sha256:[a-f0-9]{64}$ ]]
+current=$(traffic)
 if jq -e 'any(.[]; .latestRevision)' <<<"$current" >/dev/null; then
   # Only the very first Bicep provisioning may route to latest.
   ready=$(az containerapp show "${args[@]}" --query properties.latestReadyRevisionName -o tsv)
@@ -42,33 +25,19 @@ environment=$(revision "$stable" | jq -er '
   else error("Unexpected production environment") end')
 mapfile -t variables <<<"$environment"
 if [[ -n ${RELEASE_COMMIT:-} ]]; then
-  [[ $mode == main && $RELEASE_COMMIT =~ ^[a-f0-9]{40}$ ]]
+  [[ $RELEASE_COMMIT =~ ^[a-f0-9]{40}$ ]]
   mapfile -t variables < <(printf "%s\n" "${variables[@]}" | grep -Ev "^(RELEASE_COMMIT|RELEASE_BASE)=")
   [[ ${RELEASE_BASE:?} =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[1-9][0-9]*$ ]]
   variables+=("RELEASE_COMMIT=$RELEASE_COMMIT" "RELEASE_BASE=$RELEASE_BASE")
 fi
 suffix="r${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
-case $mode in
-  main) options=(--min-replicas 1 --replace-env-vars "${variables[@]}" SESSION_SECRET=secretref:session-secret);;
-  preview)
-    suffix="pr$pr-$suffix"
-    options=(--min-replicas 0 --replace-env-vars "${variables[@]}" SESSION_SECRET=secretref:preview-session-secret "PREVIEW_DATABASE=website-pr-$pr" "PREVIEW_CONTAINER=pr-$pr" "PREVIEW_PLAYWRIGHT_API=${PLAYWRIGHT_URL:-}");;
-  *) exit 2;;
-esac
+options=(--min-replicas 1 --replace-env-vars "${variables[@]}" SESSION_SECRET=secretref:session-secret)
 new="$app--$suffix"
 az containerapp update "${args[@]}" --image "$IMAGE" --revision-suffix "$suffix" "${options[@]}" -o none
-revision "$new" | jq -e --arg image "$IMAGE" --arg pr "$pr" --arg mode "$mode" '
-  .properties.template | .containers[0].image==$image and
-  any(.containers[0].env[]; .name=="SESSION_SECRET" and .secretRef==(if $mode=="main" then "session-secret" else "preview-session-secret" end)) and
-  (.containers[0].env | map({key:.name,value:.value}) | from_entries |
-    if $mode=="main" then all(keys[]; startswith("PREVIEW_")|not)
-    else .PREVIEW_DATABASE==("website-pr-"+$pr) and .PREVIEW_CONTAINER==("pr-"+$pr) end)' >/dev/null
-if [[ $mode == preview ]]; then
-  az containerapp revision label add "${args[@]}" --label "pr-$pr" --revision "$new" --yes -o none
-  traffic | jq -e --arg new "$new" --arg label "pr-$pr" 'any(.[]; .revisionName==$new and .label==$label and (.weight//0)==0)' >/dev/null
-  retire_previews
-  exit 0
-fi
+revision "$new" | jq -e --arg image "$IMAGE" '
+  .properties.template.containers[0] | .image==$image and
+  any(.env[]; .name=="SESSION_SECRET" and .secretRef=="session-secret") and
+  all(.env[]; .name|startswith("PREVIEW_")|not)' >/dev/null
 for attempt in {1..60}; do
   health=$(revision "$new" | jq -r '.properties.healthState')
   if [[ $health == Healthy ]]; then break; fi

@@ -10,7 +10,8 @@ function requestTo(url: string, headers: Record<string, string> = {}): HttpReque
 }
 
 const PRODUCTION = `https://${APP_CONFIG.hosts.production}`;
-const PREVIEW = PRODUCTION.replace('stamm-phoenix-web.', 'stamm-phoenix-web---pr-12.');
+const PREVIEW =
+  'https://stamm-phoenix-pr-12.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io';
 
 test('private links stay on their own deployment', () => {
   expect(getSiteUrl(requestTo(PREVIEW))).toBe(PREVIEW);

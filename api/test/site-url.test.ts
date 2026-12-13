@@ -44,10 +44,18 @@ test('ignores foreign hosts and falls back to production', () => {
 
 test('container links stay on the test or exact PR host, never on a sibling app', () => {
   const domain = 'proudfield-37525178.germanywestcentral.azurecontainerapps.io';
-  for (const host of ['neu.stamm-phoenix.de', `stamm-phoenix-web.${domain}`, `stamm-phoenix-web---pr-123.${domain}`]) {
+  for (const host of [
+    'neu.stamm-phoenix.de',
+    `stamm-phoenix-web.${domain}`,
+    'stamm-phoenix-pr-123.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io',
+  ]) {
     assert.equal(getSiteUrl(request(`https://${host}/api/x`)), `https://${host}`);
   }
-  for (const host of [`other.${domain}`, `stamm-phoenix-web---pr-1.${domain}.example`]) {
+  for (const host of [
+    `other.${domain}`,
+    `stamm-phoenix-web---pr-123.${domain}`,
+    `stamm-phoenix-web---pr-1.${domain}.example`,
+  ]) {
     assert.equal(getSiteUrl(request(`https://${host}/api/x`)), PRODUCTION_SITE_URL);
   }
 });
