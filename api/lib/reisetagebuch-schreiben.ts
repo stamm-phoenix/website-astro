@@ -191,6 +191,12 @@ async function merkeAutor(trx: Db, beitragId: number, person: Person): Promise<v
     .insertInto('reise.beitrag_autor')
     .values({ beitrag_id: beitragId, login, name: person.name })
     .execute();
+  // Authors are no readers of the post, also when they read it before changing it
+  await trx
+    .deleteFrom('reise.gesehen')
+    .where('beitrag_id', '=', beitragId)
+    .where('login', '=', login)
+    .execute();
 }
 
 /**
@@ -393,7 +399,9 @@ export async function merkeGesehen(
     .select('b.id')
     .where('b.tagebuch_id', '=', tagebuchId)
     .where('b.id', 'in', beitraege)
-    // Authors do not count as readers of their own post
+    // Authors do not count as readers of their own post; the creator also for posts written
+    // before reise.beitrag_autor existed
+    .where('b.autor', '<>', login)
     .where((eb) =>
       eb.not(
         eb.exists(

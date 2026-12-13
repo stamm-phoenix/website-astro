@@ -251,4 +251,25 @@ dbTest('whoever changes a post of someone else becomes one of its authors', asyn
     (await tagebuch(id)).beitraege[0].gesehen?.map((g) => g.name),
     ['carla']
   );
+  // Read first, changed afterwards: the new author is no reader any more
+  await beitrag(id, [], CARLA, '2026-07-25');
+  const zweiter = (await tagebuch(id)).beitraege[1];
+  await call(ReiseGesehen, {
+    login: ANNA,
+    method: 'POST',
+    params: { id: String(id) },
+    body: { beitraege: [zweiter.id] },
+  });
+  assert.deepEqual(
+    (await tagebuch(id)).beitraege[1].gesehen?.map((g) => g.name),
+    ['Anna Autorin']
+  );
+  const geaendert = await call(ReiseBeitrag, {
+    login: ANNA,
+    method: 'PATCH',
+    params: { id: String(id), beitragId: String(zweiter.id) },
+    body: { datum: '2026-07-25', text: 'neu', etag: zweiter.etag },
+  });
+  assert.equal(geaendert.status, 200);
+  assert.deepEqual((await tagebuch(id)).beitraege[1].gesehen, []);
 });

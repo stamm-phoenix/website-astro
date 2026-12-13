@@ -2,7 +2,8 @@
 -- schreibt oder einen fremden Beitrag ändert, steht hier; reise.beitrag.autor bleibt die Person,
 -- die ihn angelegt hat.
 CREATE TABLE reise.beitrag_autor (
-  beitrag_id  int            NOT NULL CONSTRAINT fk_reise_beitrag_autor_beitrag REFERENCES reise.beitrag (id),
+  -- CASCADE: code from before this table deletes posts without knowing it (deploy window)
+  beitrag_id  int            NOT NULL CONSTRAINT fk_reise_beitrag_autor_beitrag REFERENCES reise.beitrag (id) ON DELETE CASCADE,
   login       nvarchar(254)  NOT NULL,
   name        nvarchar(200)  NOT NULL,
   seit        datetime2      NOT NULL CONSTRAINT df_reise_beitrag_autor_seit DEFAULT SYSUTCDATETIME(),

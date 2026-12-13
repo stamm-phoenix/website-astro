@@ -13,12 +13,13 @@ mit 404, damit niemand erfährt, welche Tagebücher es gibt.
 | ----------- | ----------------------------------------------------------------------- |
 | Besitzer:in | alles: Beiträge schreiben und ändern, Personen verwalten, Titel, Löschen |
 | Co-Autor:in | Beiträge schreiben, die eigenen ändern und löschen                      |
+| Besucher:in | lesen                                                                   |
 
 Autor:in eines Beitrags ist, wer ihn geschrieben oder geändert hat (`reise.beitrag_autor`,
 Migration 0098): Ändert eine Besitzerin einen fremden Beitrag, steht sie danach mit darunter.
 „Die eigenen“ sind alle Beiträge, bei denen man Autor:in ist; `reise.beitrag.autor` bleibt die
-Person, die ihn angelegt hat. Was Autor:innen sehen, zählt nicht als „gesehen“.
-| Besucher:in | lesen                                                                   |
+Person, die ihn angelegt hat. Was Autor:innen sehen, zählt nicht als „gesehen“, auch wenn sie den Beitrag vor
+dem Ändern gelesen haben.
 
 Die Regeln stehen in `api/lib/reisetagebuch-model.ts` (auch im Browser genutzt). Jedes Tagebuch
 behält mindestens eine Besitzerin oder einen Besitzer; Änderungen an den Personen eines

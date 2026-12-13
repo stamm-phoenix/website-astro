@@ -230,7 +230,7 @@ async function ladeTagebuch(
   const autorenJeBeitrag = new Map<number, ReiseAutor[]>();
   for (const a of autoren) {
     const liste = autorenJeBeitrag.get(a.beitrag_id) ?? [];
-    liste.push({ login: sicht === 'gast' ? '' : a.login, name: a.name });
+    liste.push({ login: a.login, name: a.name });
     autorenJeBeitrag.set(a.beitrag_id, liste);
   }
   const rang = (rolle: ReiseRolle): number => REISE_ROLLEN.indexOf(rolle);
@@ -262,9 +262,7 @@ async function ladeTagebuch(
         // Logins are addresses; guests see only the names
         autor: sicht === 'gast' ? '' : b.autor,
         autorName: b.autor_name,
-        autoren: autorenJeBeitrag.get(b.id) ?? [
-          { login: sicht === 'gast' ? '' : b.autor, name: b.autor_name },
-        ],
+        autoren: mitErsteller(autorenJeBeitrag.get(b.id) ?? [], b, sicht === 'gast'),
         fotos: fotosJeBeitrag.get(b.id) ?? [],
         reaktionen: resonanz.reaktionen.get(b.id) ?? [],
         kommentare: resonanz.kommentare.get(b.id) ?? [],
@@ -281,6 +279,22 @@ async function ladeTagebuch(
         }
       : {}),
   };
+}
+
+/**
+ * The authors with the creator first, also for a post written before reise.beitrag_autor existed
+ * (deploy window) that has no row for them.
+ */
+function mitErsteller(
+  autoren: ReiseAutor[],
+  beitrag: { autor: string; autor_name: string },
+  gast: boolean
+): ReiseAutor[] {
+  const alle = autoren.some((a) => a.login === beitrag.autor)
+    ? autoren
+    : [{ login: beitrag.autor, name: beitrag.autor_name }, ...autoren];
+  // Logins are addresses; guests see only the names
+  return gast ? alle.map((a) => ({ ...a, login: '' })) : alle;
 }
 
 /** Authors of a post of the diary, or `undefined` if the diary has no such post. */
