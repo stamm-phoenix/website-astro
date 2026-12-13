@@ -74,8 +74,8 @@ if (base) {
   console.log('Whole suite: no base given');
 }
 
-// Mean of the full runs 42920295941, 42946213010 and 42947457925; a new project/file uses the
-// median known duration
+// Median first-attempt seconds per project/file from 49099363103, 49098044196 and 49097791126.
+// A new project/file uses the median known duration.
 const durations = parseDurations(
   readFileSync(new URL('./browser-durations.tsv', import.meta.url), 'utf8')
 );
