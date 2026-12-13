@@ -84,7 +84,15 @@ describe('Karte', () => {
       [49.45, 11.08],
       [53.55, 9.99],
     ]);
-    assert.ok(Math.abs(lat - 51.5) < 0.01 && Math.abs(lon - 10.535) < 0.01);
+    // Halfway on the map, where the line crosses this longitude (a bit north of 51.5° in Mercator)
+    assert.ok(Math.abs(lon - 10.535) < 0.01 && lat > 51.5 && lat < 51.7);
+    // A long leg: the symbol lies on the line as Leaflet draws it in Web Mercator
+    const [mLat, mLon] = linienMitte([
+      [40, 0],
+      [60, 30],
+    ]);
+    assert.equal(mLon, 15);
+    assert.ok(Math.abs(mLat - 51.2) < 0.2);
     // A routed course: the middle by length, not the middle point of the list
     const mitte = linienMitte([
       [0, 0],
