@@ -97,7 +97,12 @@ function springe(video: HTMLVideoElement, zeit: number): Promise<void> {
   );
 }
 
-function pruefe(canvas: HTMLCanvasElement): 'leer' | 'dunkel' | 'bild' {
+/** Draws the current frame and tells what it shows. */
+function zeichne(video: HTMLVideoElement, canvas: HTMLCanvasElement): 'leer' | 'dunkel' | 'bild' {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return 'leer';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   const probe = document.createElement('canvas');
   probe.width = 32;
   probe.height = 32;
@@ -107,54 +112,14 @@ function pruefe(canvas: HTMLCanvasElement): 'leer' | 'dunkel' | 'bild' {
   return bildInhalt(p.getImageData(0, 0, 32, 32).data);
 }
 
-/**
- * Draws the current frame and tells what it shows. Where drawing the video itself leaves the
- * canvas empty (Safari with some iPhone videos), the frame is taken as an ImageBitmap instead.
- */
-async function zeichne(
-  video: HTMLVideoElement,
-  canvas: HTMLCanvasElement
-): Promise<'leer' | 'dunkel' | 'bild'> {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return 'leer';
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const inhalt = pruefe(canvas);
-  if (inhalt !== 'leer' || typeof createImageBitmap !== 'function') return inhalt;
-  const bitmap = await createImageBitmap(video).catch(() => null);
-  if (!bitmap) return inhalt;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return pruefe(canvas);
-}
-
-/**
- * Safari shows frames only of a video in the page; one outside of it stays empty on the canvas
- * (the earlier black still images). It sits in a corner, invisible and too small to notice.
- */
-function versteckeImDokument(video: HTMLVideoElement): void {
-  video.setAttribute('aria-hidden', 'true');
-  video.tabIndex = -1;
-  Object.assign(video.style, {
-    position: 'fixed',
-    left: '0',
-    top: '0',
-    width: '2px',
-    height: '2px',
-    opacity: '0.01',
-    pointerEvents: 'none',
-    zIndex: '-1',
-  });
-  document.body.append(video);
-}
-
-/** Videos are read one after another: phones decode only a few at once and then show no frame. */
+/** Videos are read one after another: phones decode only a few at once. */
 let videoReihe: Promise<unknown> = Promise.resolve();
 
 /**
  * Takes a still image about a second in; if that frame is empty or black, further into the video,
  * and at last after playing it silently for a moment (Safari decodes some videos only then).
+ * Without a still image (`standbild` null) the browser cannot show the video, e.g. Firefox with
+ * HEVC from an iPhone: it reads the length from the sound but reports no picture size.
  */
 export function videoInfo(file: File): Promise<VideoInfo> {
   const info = videoReihe.then(() => leseVideoInfo(file));
@@ -168,7 +133,6 @@ async function leseVideoInfo(file: File): Promise<VideoInfo> {
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
-  versteckeImDokument(video);
   try {
     await mitFrist(
       new Promise<void>((resolve, reject) => {
@@ -199,7 +163,7 @@ async function leseVideoInfo(file: File): Promise<VideoInfo> {
       );
       if (!gesprungen) continue;
       await frameGezeigt(video, 500);
-      const inhalt = await zeichne(video, canvas);
+      const inhalt = zeichne(video, canvas);
       if (inhalt === 'bild') return { standbild: await alsJpeg(), dauerMs };
       if (inhalt === 'dunkel' && !dunkel) dunkel = await alsJpeg();
     }
@@ -207,7 +171,7 @@ async function leseVideoInfo(file: File): Promise<VideoInfo> {
       await mitFrist(video.play(), 3000).catch(() => undefined);
       await frameGezeigt(video, 1000);
       video.pause();
-      if ((await zeichne(video, canvas)) !== 'leer') return { standbild: await alsJpeg(), dauerMs };
+      if (zeichne(video, canvas) !== 'leer') return { standbild: await alsJpeg(), dauerMs };
     }
     return { standbild: dunkel, dauerMs };
   } catch {
@@ -217,7 +181,6 @@ async function leseVideoInfo(file: File): Promise<VideoInfo> {
     video.pause();
     video.removeAttribute('src');
     video.load();
-    video.remove();
     URL.revokeObjectURL(url);
   }
 }

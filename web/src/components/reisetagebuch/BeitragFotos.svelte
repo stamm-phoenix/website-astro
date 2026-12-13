@@ -52,6 +52,8 @@
   let input = $state<HTMLInputElement | null>(null);
   let hinweis = $state<string | null>(null);
   let zaehler = 0;
+  /** A chosen video the browser could take no still image of, because it cannot show it. */
+  const ohneStandbild = $derived(bilder.some((bild) => bild.video && !bild.video.standbild));
 
   // Two uploads at a time: fast on Wi-Fi, without choking a weak mobile connection
   let freieUploads = 2;
@@ -211,7 +213,7 @@
               <div
                 class="flex aspect-square w-full items-center justify-center rounded bg-neutral-800 text-sm text-white"
               >
-                Video {index + 1}
+                {bild.video ? 'Kein Standbild' : `Video ${index + 1}`}
               </div>
             {/if}
             {#if bild.video || bild.foto?.video}
@@ -303,5 +305,11 @@
     {bilder.length === 0 ? 'Fotos oder Videos hinzufügen' : 'Weitere hinzufügen'}
   </button>
   {#if hinweis}<p class="text-sm text-neutral-800" role="status">{hinweis}</p>{/if}
+  {#if ohneStandbild}
+    <p class="text-sm text-neutral-800" role="status">
+      Ein Video mit „Kein Standbild“ kann dein Browser nicht zeigen. Entferne es und lade es in
+      Chrome, Safari oder vom Handy hoch, dann bekommt es ein Standbild.
+    </p>
+  {/if}
   {#if error}<p class="text-sm text-danger">{error}</p>{/if}
 </fieldset>

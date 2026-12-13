@@ -111,11 +111,12 @@ und ihrer Länge (`dauer_ms`). Sie gehen in Teilen zu 4 MB hoch (`POST …/video
 Anfrage höchstens 40 MB groß sein darf. Beim Abschluss prüft die API, dass alle Teile da sind und
 die Datei ein Video ist. Das Standbild zieht der Browser aus dem Video (nach etwa einer
 Sekunde; ist das Bild leer oder fast schwarz, bei einem Viertel und der Hälfte des Videos, zuletzt
-nach kurzem stummem Abspielen, weil Safari manche Videos erst dann dekodiert). Das Video hängt dafür
-unsichtbar in der Seite, weil Safari von einem Video außerhalb der Seite nichts auf das Canvas
-zeichnet; bleibt das Canvas trotzdem leer, geht das Bild über `createImageBitmap`. Mehrere Videos werden
-nacheinander gelesen (eine Warteschlange im Modul), jede Datei geht hoch, sobald sie bereit ist. Daraus macht die API `gross.webp` und `klein.webp`. Kann der Browser das Video nicht abspielen
-(z. B. HEVC in Chrome), steht ein dunkles Bild darin. Die Aufnahmezeit ist die Zeit der Datei.
+nach kurzem stummem Abspielen, weil Safari manche Videos erst dann dekodiert);
+daraus macht die API `gross.webp` und `klein.webp`. Kann der Browser das Video nicht abspielen
+(z. B. HEVC in Firefox: er liest die Länge aus dem Ton, meldet aber keine Bildgröße), steht ein
+dunkles Bild darin, und das Formular zeigt „Kein Standbild“ mit einem Hinweis, das Video in einem
+anderen Browser hochzuladen. Videos werden nacheinander gelesen; jede Datei geht hoch, sobald sie
+bereit ist. Die Aufnahmezeit ist die Zeit der Datei.
 
 Gespeichert wird das Video so, wie es hochgeladen wurde: Es wird nicht umgewandelt, und auch
 seine Metadaten bleiben drin (Handys schreiben oft den Ort hinein). Abgespielt wird es über

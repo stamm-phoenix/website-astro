@@ -11,6 +11,6 @@ export default {
     },
     'Videos stehen mit Standbild und Länge im Zeitstrahl und spielen in der Großansicht und in der Präsentation ab.',
     'Beginnt ein Video dunkel, nimmt das Standbild eine hellere Stelle. Zeigt ein schon hochgeladenes Video nur Schwarz, entferne es im Beitrag und lade es noch einmal hoch.',
-    'Auch Videos, die in Safari hochgeladen werden, bekommen jetzt ein Standbild statt einer dunklen Fläche.',
+    'Kann dein Browser ein Video nicht zeigen (zum Beispiel Firefox bei manchen iPhone-Videos), steht beim Hochladen „Kein Standbild“ und ein Hinweis. Lade das Video dann in Chrome, Safari oder vom Handy hoch. Fotos laden jetzt sofort hoch, ohne auf die Videos zu warten.',
   ],
 } satisfies ChangelogEntry;
