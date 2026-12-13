@@ -19,4 +19,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_REF: refs/pull/${{ github.event.pull_request.number }}/merge
         run: |
-          gh cache delete --all --ref "$PR_REF" || echo "No caches to delete for $PR_REF."
+          gh cache delete --all --ref "$PR_REF" --succeed-on-no-caches
