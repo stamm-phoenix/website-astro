@@ -61,7 +61,8 @@ dbTest('reactions toggle per person and count apart for the post and each photo'
       [null, '😂', 1, true, ['Anna Autorin']],
     ]
   );
-  assert.equal((await reagiere(id, ANNA, { beitragId: b.id, emoji: '🍕' })).status, 400);
+  // Any single emoji, but no text
+  assert.equal((await reagiere(id, ANNA, { beitragId: b.id, emoji: 'super' })).status, 400);
   assert.equal(
     (await reagiere(id, ANNA, { beitragId: b.id, fotoId: 999999, emoji: '❤️' })).status,
     404
