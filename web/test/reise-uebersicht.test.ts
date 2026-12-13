@@ -9,7 +9,7 @@ import {
   laender,
   namenText,
 } from '../src/lib/reiseUebersicht';
-import { streckenLinie } from '../src/lib/reiseKarteZeichnen';
+import { linienMitte, streckenLinie } from '../src/lib/reiseKarteZeichnen';
 import type { ReiseBeitrag, ReiseTagebuch } from '../../api/lib/reisetagebuch-model';
 
 function person(id: number, name: string, rolle: 'besitzer' | 'autor' | 'besucher', login = '') {
@@ -76,6 +76,23 @@ describe('Karte', () => {
     ]);
     assert.equal(streckenLinie(strecke('zug'), []).length, 2);
     assert.ok(streckenLinie(strecke('flugzeug'), []).length > 2);
+  });
+
+  test('the symbol of a leg sits halfway along it, also on a straight leg', () => {
+    // Nürnberg to Hamburg by train: only the two ends
+    const [lat, lon] = linienMitte([
+      [49.45, 11.08],
+      [53.55, 9.99],
+    ]);
+    assert.ok(Math.abs(lat - 51.5) < 0.01 && Math.abs(lon - 10.535) < 0.01);
+    // A routed course: the middle by length, not the middle point of the list
+    const mitte = linienMitte([
+      [0, 0],
+      [0, 0.1],
+      [0, 0.2],
+      [0, 4],
+    ]);
+    assert.ok(Math.abs(mitte[0]) < 1e-9 && Math.abs(mitte[1] - 2) < 1e-9);
   });
 });
 

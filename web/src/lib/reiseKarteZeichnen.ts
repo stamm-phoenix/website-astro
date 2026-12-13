@@ -28,6 +28,28 @@ export function streckenLinie(
   ];
 }
 
+/**
+ * The point halfway along a line, for the symbol of a leg. A straight leg has only its two ends,
+ * so the middle is interpolated instead of taking a point of the line.
+ */
+export function linienMitte(punkte: readonly [number, number][]): [number, number] {
+  const laenge = (a: [number, number], b: [number, number]): number => {
+    const breite = Math.cos((((a[0] + b[0]) / 2) * Math.PI) / 180);
+    return Math.hypot(b[0] - a[0], (b[1] - a[1]) * breite);
+  };
+  const teile = punkte.slice(1).map((p, i) => laenge(punkte[i], p));
+  let rest = teile.reduce((summe, t) => summe + t, 0) / 2;
+  for (const [i, teil] of teile.entries()) {
+    if (rest <= teil && teil > 0) {
+      const f = rest / teil;
+      const [a, b] = [punkte[i], punkte[i + 1]];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    }
+    rest -= teil;
+  }
+  return punkte[0];
+}
+
 /** Text of a tooltip as an element, so titles of posts are never read as HTML. */
 function tooltip(text: string): HTMLElement {
   const element = document.createElement('span');
@@ -69,7 +91,8 @@ export function zeichneReise(
   for (const strecke of strecken) {
     const info = reiseVerkehrsmittel(strecke.verkehrsmittel);
     if (!info) continue;
-    const linie = streckenLinie(strecke, verlaeufe).map(([lat, lon]) => L.latLng(lat, lon));
+    const verlauf = streckenLinie(strecke, verlaeufe);
+    const linie = verlauf.map(([lat, lon]) => L.latLng(lat, lon));
     grenzen.push(...linie);
     L.polyline(linie, {
       color: LINIE,
@@ -79,7 +102,7 @@ export function zeichneReise(
     })
       .bindTooltip(tooltip(info.text), { sticky: true })
       .addTo(ebene);
-    const mitte = linie[Math.floor(linie.length / 2)];
+    const mitte = linienMitte(verlauf);
     L.marker(mitte, {
       icon: symbol(L, 'reise-strecke', info.icon, [28, 28], [14, 14]),
       keyboard: false,
