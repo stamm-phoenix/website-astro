@@ -180,7 +180,11 @@
   $effect(() => {
     const schluessel = routenSchluessel;
     const aktuell = strecke ? { ...strecke, wegpunkte: [...wegpunkte] } : null;
-    if (!schluessel || !aktuell) return;
+    if (!schluessel || !aktuell) {
+      // Another means of travel: no course along the roads any more
+      verlauf = null;
+      return;
+    }
     const [routenArt, punkte] = schluessel.split('|');
     const timer = setTimeout(() => {
       fetchApi<{ punkte: [number, number][] | null }>(
@@ -199,7 +203,8 @@
             : null;
         })
         .catch(() => {
-          // The straight line stays; it is routed again on the page after saving
+          // Straight until the page routes it again after saving
+          if (!destroyed && schluessel === routenSchluessel) verlauf = null;
         });
     }, 400);
     return () => clearTimeout(timer);

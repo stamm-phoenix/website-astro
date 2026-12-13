@@ -134,6 +134,7 @@ test('a place request is a search or a position', () => {
 
 test('a post at a place has an optional kind of place and the country of its point', () => {
   const value = validateReiseBeitrag({
+    art: 'ort',
     datum: '2026-07-24',
     text: 'Text',
     lat: 59.8,
@@ -158,6 +159,7 @@ test('a post at a place has an optional kind of place and the country of its poi
   assert.equal(validateReiseBeitrag({ datum: '2026-07-24', text: 'T', land: 'SE' }).land, null);
   const falsch = fields(() =>
     validateReiseBeitrag({
+      art: 'ort',
       datum: '2026-07-24',
       text: 'T',
       lat: 1,
@@ -195,6 +197,12 @@ test('a post on the way needs a means of travel and nothing else; it has no plac
   assert.equal(
     fields(() => validateReiseBeitrag({ art: 'unterwegs', datum: '2026-07-24' })).verkehrsmittel,
     'Bitte wähle, wie ihr unterwegs wart.'
+  );
+  // A form from before the change sends an Anreise without a kind of post
+  assert.equal(
+    fields(() => validateReiseBeitrag({ datum: '2026-07-24', text: 'x', verkehrsmittel: 'bus' }))
+      .verkehrsmittel,
+    'Die Anreise ist jetzt ein eigener Beitrag „Unterwegs“. Lade die Seite neu und trag sie dort ein. Der Beitrag ist noch nicht gespeichert.'
   );
   assert.equal(
     fields(() => validateReiseBeitrag({ art: 'fliegen', datum: '2026-07-24', text: 'x' })).art,

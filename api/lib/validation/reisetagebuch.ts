@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { choice, labeledText, lenientObject, parseWith } from './zod';
+import { choice, isRecord, labeledText, lenientObject, parseWith } from './zod';
 import { ValidationError } from './errors';
 import {
   REISE_BEITRAG_ARTEN,
@@ -180,7 +180,17 @@ const beitragSchema = lenientObject({
     };
   });
 
+/**
+ * A form from before posts „Unterwegs“ (still open during the deploy) sends an Anreise without
+ * `art`; it is refused with a note instead of dropping the means of travel without a word.
+ */
+export const ALTE_ANREISE =
+  'Die Anreise ist jetzt ein eigener Beitrag „Unterwegs“. Lade die Seite neu und trag sie dort ein. Der Beitrag ist noch nicht gespeichert.';
+
 export function validateReiseBeitrag(body: unknown): ReiseBeitragInput {
+  if (isRecord(body) && body.art === undefined && body.verkehrsmittel) {
+    throw new ValidationError({ verkehrsmittel: ALTE_ANREISE });
+  }
   return parseWith(beitragSchema, body);
 }
 

@@ -152,7 +152,14 @@ Formular schickt `nach` (ID eines Beitrags desselben Tages, `null` für den Anfa
 Person „Reihenfolge am Tag“ geändert hat; sonst kommt ein neuer oder auf einen anderen Tag
 verschobener Beitrag ans Ende seines Tages, und ein geänderter bleibt, wo er ist. Die Werte haben
 Lücken von 1024 (`REIHENFOLGE_ABSTAND`); erst wenn keine Lücke mehr frei ist, nummeriert
-`platziere` (`reisetagebuch-schreiben.ts`) den Tag neu, unter einer Sperre je Tagebuch.
+`platziere` (`reisetagebuch-schreiben.ts`) den Tag neu, unter einer Sperre je Tagebuch. Das ändert
+auch die Version der anderen Beiträge des Tages; wer einen davon gerade offen hat, bekommt beim
+Speichern den Konflikt und lädt neu (in Kauf genommen, es braucht etwa zehn Einfügungen in dieselbe
+Lücke).
+
+Im Deploy läuft die Migration kurz vor dem neuen Code: In der Zeit zeichnet der alte Code keine
+Strecken und zeigt die Beiträge „Unterwegs“ als leere Beiträge (in Kauf genommen). Ein noch offenes
+altes Formular, das eine Anreise ohne `art` schickt, bekommt `ALTE_ANREISE` als Fehler am Feld.
 
 ## Daten
 
