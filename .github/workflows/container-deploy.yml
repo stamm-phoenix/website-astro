@@ -15,22 +15,40 @@ jobs:
     timeout-minutes: 25
     outputs:
       artifact: container-${{ inputs.mode }}-${{ github.run_attempt }}
+      superseded: ${{ steps.current.outputs.superseded }}
     steps:
+      # Repeat the check in publish because main can advance during the build.
+      - name: Skip obsolete main and dev images
+        id: current
+        if: inputs.mode == 'main' || inputs.mode == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ $sha != "$COMMIT" ]]; then
+            echo "::notice::Skipping image for $COMMIT because main is now at $sha."
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
+        if: steps.current.outputs.superseded != 'true'
         with:
           ref: ${{ inputs.commit }}
           persist-credentials: false
       - uses: actions/download-artifact@v8
+        if: steps.current.outputs.superseded != 'true'
         with:
           name: ${{ inputs.artifact }}
           path: web/dist
       - name: Package the checked Astro artifact
+        if: steps.current.outputs.superseded != 'true'
         env:
           COMMIT: ${{ inputs.commit }}
         run: |
           docker build --build-arg INCLUDE_DEV=${{ inputs.mode == 'dev' }} --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
           docker save website:build -o "$RUNNER_TEMP/website.tar"
       - uses: actions/upload-artifact@v7
+        if: steps.current.outputs.superseded != 'true'
         with:
           name: container-${{ inputs.mode }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/website.tar
@@ -43,6 +61,7 @@ jobs:
       (inputs.mode == 'close' || (inputs.mode == 'preview' && needs.image.result == 'success'))
     permissions: {}
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Record isolated preview request
         env:
@@ -62,6 +81,7 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
       github.event_name != 'workflow_run' && needs.image.result == 'success' &&
+      needs.image.outputs.superseded != 'true' &&
       contains(fromJSON('["main","dev","content"]'), inputs.mode)
     environment: aca-main
     runs-on: ubuntu-24.04
