@@ -11,11 +11,10 @@ import { balanceGroups, estimateWallSeconds, totalSeconds } from './browser-shar
 import type { TestGroup } from './browser-shards';
 
 /**
- * Estimated seconds from the first to the last test of a Chromium shard. A shard job spends
- * about 60 s besides the tests (container, install, build, report), so 85 s keeps a job at about
- * 2:30 min (#570).
+ * Target for four workers. The measured full suite fits in 15 Chromium jobs, leaving
+ * room for another shard before reaching the cap.
  */
-export const TARGET_SECONDS = 85;
+export const TARGET_SECONDS = 72;
 export const MAX_SHARDS = 16;
 const WEBKIT_PROJECT = 'webkit-tablet';
 export const CHROMIUM_WORKERS = 4;
