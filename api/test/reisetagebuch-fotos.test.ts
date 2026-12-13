@@ -8,6 +8,7 @@ import {
   darfSchreiben,
   darfVerwalten,
   siehtGesehen,
+  reihenfolgeZwischen,
   sortiereBeitraege,
 } from '../lib/reisetagebuch-model';
 import { ortsName } from '../lib/reisetagebuch-orte';
@@ -39,16 +40,25 @@ test('roles: owners manage, co-authors write and change their own posts, visitor
   assert.equal(siehtGesehen('autor'), true);
 });
 
-test('the timeline sorts by day, then by the order of writing', () => {
+test('the timeline sorts by day, then by the order within the day, then by writing', () => {
   const sorted = sortiereBeitraege([
-    { id: 3, datum: '2026-07-25' },
-    { id: 2, datum: '2026-07-24' },
-    { id: 1, datum: '2026-07-25' },
+    { id: 3, datum: '2026-07-25', reihenfolge: 1024 },
+    { id: 2, datum: '2026-07-24', reihenfolge: 2048 },
+    { id: 1, datum: '2026-07-25', reihenfolge: 2048 },
+    { id: 4, datum: '2026-07-25', reihenfolge: 1024 },
   ]);
   assert.deepEqual(
     sorted.map((b) => b.id),
-    [2, 1, 3]
+    [2, 3, 4, 1]
   );
+});
+
+test('a post goes into the gap between two posts; without a gap the day is numbered anew', () => {
+  assert.equal(reihenfolgeZwischen(undefined, undefined), 1024);
+  assert.equal(reihenfolgeZwischen(1024, undefined), 2048);
+  assert.equal(reihenfolgeZwischen(undefined, 1024), 0);
+  assert.equal(reihenfolgeZwischen(1024, 2048), 1536);
+  assert.equal(reihenfolgeZwischen(1024, 1025), null);
 });
 
 test('photo formats are recognised from their bytes; HEIC is named so the page can explain it', async () => {

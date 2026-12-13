@@ -1,5 +1,10 @@
 import type { ColumnType, Generated } from 'kysely';
-import type { ReiseFotoTyp, ReiseGastStatus, ReiseRolle } from './reisetagebuch-model';
+import type {
+  ReiseBeitragArt,
+  ReiseFotoTyp,
+  ReiseGastStatus,
+  ReiseRolle,
+} from './reisetagebuch-model';
 import type { ReiseKategorie, ReiseVerkehrsmittel } from './reisetagebuch-karte';
 
 /** Tables of the schema `reise` (Reisetagebuch, `migrations/0093_reisetagebuch.sql`). */
@@ -33,7 +38,9 @@ export interface ReiseBeitragTable {
   tagebuch_id: number;
   autor: string;
   autor_name: string;
+  art: Generated<ReiseBeitragArt>;
   datum: string;
+  reihenfolge: Generated<number>;
   titel: Generated<string>;
   text: Generated<string>;
   ort: Generated<string>;
@@ -42,6 +49,8 @@ export interface ReiseBeitragTable {
   kategorie: Generated<ReiseKategorie | null>;
   verkehrsmittel: Generated<ReiseVerkehrsmittel | null>;
   land: Generated<string | null>;
+  /** JSON `[[lat, lon], …]` of the points a leg `unterwegs` was pulled through. */
+  wegpunkte: Generated<string | null>;
   erstellt_am: Generated<Date>;
   geaendert_am: Generated<Date>;
 }

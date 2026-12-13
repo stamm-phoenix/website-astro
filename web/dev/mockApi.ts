@@ -230,6 +230,7 @@ export function mockApiMiddleware(): Connect.NextHandleFunction {
 }
 
 import './mockVerleih';
+import './mockReisetagebuchOrte';
 import './mockReisetagebuch';
 import './mockReisetagebuchGaeste';
 import './mockReisetagebuchResonanz';

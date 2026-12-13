@@ -5,60 +5,82 @@ import {
   grosskreis,
   reiseStrecken,
   type ReiseKartenBeitrag,
+  type ReiseWegpunkt,
 } from '../lib/reisetagebuch-karte';
 import { verkleinereVerlauf, zuRoutendeStrecken } from '../lib/reisetagebuch-strecken';
 
-function beitrag(
+function ort(
   id: number,
   lat: number | null,
   lon: number | null,
-  verkehrsmittel: ReiseKartenBeitrag['verkehrsmittel'] = null,
   fotos: ReiseKartenBeitrag['fotos'] = []
 ): ReiseKartenBeitrag {
-  return { id, lat, lon, verkehrsmittel, fotos };
+  return { id, art: 'ort', lat, lon, verkehrsmittel: null, wegpunkte: [], fotos };
 }
 
-test('a leg leads from the last post with a place to the next post with a means of travel', () => {
+function unterwegs(
+  id: number,
+  verkehrsmittel: NonNullable<ReiseKartenBeitrag['verkehrsmittel']>,
+  wegpunkte: ReiseWegpunkt[] = [],
+  fotos: ReiseKartenBeitrag['fotos'] = []
+): ReiseKartenBeitrag {
+  return { id, art: 'unterwegs', lat: null, lon: null, verkehrsmittel, wegpunkte, fotos };
+}
+
+test('a post on the way leads from the place before it to the place after it', () => {
   const strecken = reiseStrecken([
-    beitrag(1, 50, 8),
-    // Without a means of travel: a pin, but no line to it
-    beitrag(2, 51, 9),
-    // Without a place: skipped, the next leg starts at post 2
-    beitrag(3, null, null, 'bus'),
+    // Nothing before it: no line
+    unterwegs(1, 'bus'),
+    ort(2, 50, 8),
+    // A post without a place is skipped on both sides
+    ort(3, null, null),
+    unterwegs(4, 'zug', [[51, 8.5]], [{ lat: 40, lon: 0 }]),
     // The place of the first photo with a position counts
-    beitrag(4, null, null, 'zug', [
+    ort(5, null, null, [
       { lat: null, lon: null },
       { lat: 52, lon: 10 },
     ]),
-    // Same place as before: no line
-    beitrag(5, 52, 10, 'zu_fuss'),
-    beitrag(6, 6.9, 79.9, 'flugzeug'),
+    // Same place on both sides: no line
+    unterwegs(6, 'zu_fuss'),
+    ort(7, 52, 10),
+    unterwegs(8, 'flugzeug'),
+    ort(9, 6.9, 79.9),
+    // Nothing after it: no line
+    unterwegs(10, 'schiff'),
   ]);
   assert.deepEqual(
-    strecken.map((s) => [s.beitragId, s.verkehrsmittel, s.von, s.nach]),
+    strecken.map((s) => [s.beitragId, s.verkehrsmittel, s.von, s.nach, s.wegpunkte]),
     [
-      [4, 'zug', { lat: 51, lon: 9 }, { lat: 52, lon: 10 }],
-      [6, 'flugzeug', { lat: 52, lon: 10 }, { lat: 6.9, lon: 79.9 }],
+      [4, 'zug', { lat: 50, lon: 8 }, { lat: 52, lon: 10 }, [[51, 8.5]]],
+      [8, 'flugzeug', { lat: 52, lon: 10 }, { lat: 6.9, lon: 79.9 }, []],
     ]
   );
 });
 
 test('only legs by road or path within a sensible distance are routed', () => {
   const offen = zuRoutendeStrecken([
-    beitrag(1, 50, 8),
-    beitrag(2, 50.1, 8.1, 'auto'),
-    beitrag(3, 50.2, 8.2, 'fahrrad'),
-    beitrag(4, 50.3, 8.3, 'zug'),
+    ort(1, 50, 8),
+    unterwegs(2, 'auto'),
+    ort(3, 50.1, 8.1),
+    unterwegs(4, 'fahrrad'),
+    ort(5, 50.2, 8.2),
+    unterwegs(6, 'zug'),
+    ort(7, 50.3, 8.3),
     // Frankfurt to Colombo by bus: too far to route, drawn straight
-    beitrag(5, 6.9, 79.9, 'bus'),
-    beitrag(6, 7, 80, 'zu_fuss'),
+    unterwegs(8, 'bus'),
+    ort(9, 6.9, 79.9),
+    unterwegs(10, 'zu_fuss'),
+    ort(11, 7, 80),
+    // Pulled far away: the detour counts, too long to walk
+    unterwegs(12, 'zu_fuss', [[9, 80]]),
+    ort(13, 7.01, 80),
   ]);
   assert.deepEqual(
     offen.map((s) => [s.beitragId, s.modus]),
     [
       [2, 'driving'],
-      [3, 'walking'],
-      [6, 'walking'],
+      [4, 'walking'],
+      [10, 'walking'],
     ]
   );
 });

@@ -3,7 +3,15 @@
  * Node APIs (`BROWSER_SAFE_API_MODULES`). See docs/reisetagebuch.md.
  */
 
-import type { ReiseKategorie, ReiseVerkehrsmittel } from './reisetagebuch-karte';
+import type { ReiseKategorie, ReiseVerkehrsmittel, ReiseWegpunkt } from './reisetagebuch-karte';
+
+/**
+ * What a post is: at a place (a pin on the map), or on the way between the place before and the
+ * place after it (a line on the map).
+ */
+export type ReiseBeitragArt = 'ort' | 'unterwegs';
+
+export const REISE_BEITRAG_ARTEN: readonly ReiseBeitragArt[] = ['ort', 'unterwegs'];
 
 /** What a person may do in a diary: everything, write posts, or read. */
 export type ReiseRolle = 'besitzer' | 'autor' | 'besucher';
@@ -167,7 +175,10 @@ export interface ReiseKommentarInput {
 export interface ReiseBeitrag {
   id: number;
   etag: string;
+  art: ReiseBeitragArt;
   datum: string;
+  /** Order within the day; the timeline sorts by day, then by this. */
+  reihenfolge: number;
   titel: string;
   text: string;
   ort: string;
@@ -176,8 +187,10 @@ export interface ReiseBeitrag {
   /** ISO code of the country of the place, e.g. `DE`. */
   land: string | null;
   kategorie: ReiseKategorie | null;
-  /** How the travellers came here from the place before; without it the map draws no line. */
+  /** How the travellers went, for posts `unterwegs`; `null` for posts at a place. */
   verkehrsmittel: ReiseVerkehrsmittel | null;
+  /** Points the line of a post `unterwegs` was pulled through, in order. */
+  wegpunkte: ReiseWegpunkt[];
   /** The person who created the post. */
   autor: string;
   autorName: string;
@@ -270,7 +283,13 @@ export interface ReiseTagebuchInput {
 }
 
 export interface ReiseBeitragInput {
+  art: ReiseBeitragArt;
   datum: string;
+  /**
+   * The post of the same day this one follows; `null` puts it first. Without it a new post or one
+   * moved to another day comes last on its day, and a changed post keeps its place.
+   */
+  nach?: number | null;
   titel: string;
   text: string;
   ort: string;
@@ -279,6 +298,7 @@ export interface ReiseBeitragInput {
   land: string | null;
   kategorie: ReiseKategorie | null;
   verkehrsmittel: ReiseVerkehrsmittel | null;
+  wegpunkte: ReiseWegpunkt[];
   /** IDs of the photos in their order. */
   fotos: number[];
 }
@@ -317,7 +337,29 @@ export function reiseFotoUrl(
   return `/api/intern/reisetagebuch/${tagebuchId}/fotos/${fotoId}?groesse=${groesse}`;
 }
 
-/** Posts sorted as the timeline shows them: by day, then in the order they were written. */
-export function sortiereBeitraege<T extends { datum: string; id: number }>(beitraege: T[]): T[] {
-  return [...beitraege].sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
+/** Posts sorted as the timeline shows them: by day, then in their order within the day. */
+export function sortiereBeitraege<T extends { datum: string; reihenfolge: number; id: number }>(
+  beitraege: T[]
+): T[] {
+  return [...beitraege].sort(
+    (a, b) => a.datum.localeCompare(b.datum) || a.reihenfolge - b.reihenfolge || a.id - b.id
+  );
+}
+
+/** Gap between the posts of a day, so a post can be put between two without moving others. */
+export const REIHENFOLGE_ABSTAND = 1024;
+
+/**
+ * The place of a post within its day between the posts `davor` and `danach` (their
+ * `reihenfolge`, `undefined` at the start or end); `null` when there is no room left and the
+ * day has to be numbered anew.
+ */
+export function reihenfolgeZwischen(
+  davor: number | undefined,
+  danach: number | undefined
+): number | null {
+  if (davor === undefined && danach === undefined) return REIHENFOLGE_ABSTAND;
+  if (davor === undefined) return (danach as number) - REIHENFOLGE_ABSTAND;
+  if (danach === undefined) return davor + REIHENFOLGE_ABSTAND;
+  return danach - davor > 1 ? Math.floor((davor + danach) / 2) : null;
 }

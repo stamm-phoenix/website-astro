@@ -1,7 +1,8 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
-  import { ApiError, errorMessage, fetchApi } from '../../lib/api';
+  import OrtKarteDialog from './OrtKarteDialog.svelte';
   import type { ReiseOrt } from '../../../../api/lib/reisetagebuch-model';
+  import type { ReisePosition } from '../../../../api/lib/reisetagebuch-karte';
 
   interface Props {
     id: string;
@@ -10,6 +11,10 @@
     lon: number | null;
     /** ISO code of the country of the point. */
     land: string | null;
+    /** Where the map starts without a point, e.g. the place of the post before. */
+    naehe?: ReisePosition | null;
+    /** The symbol of the kind of place, shown in the pin. */
+    icon?: string;
     error?: string;
     /** Any change by the person, so a place from the photos no longer replaces it. */
     onedit?: () => void;
@@ -20,48 +25,20 @@
     lat = $bindable(),
     lon = $bindable(),
     land = $bindable(),
+    naehe = null,
+    icon = '',
     error,
     onedit,
   }: Props = $props();
 
-  let treffer = $state<ReiseOrt[] | null>(null);
-  let sucht = $state(false);
-  let meldung = $state<string | null>(null);
-
-  async function suche(): Promise<void> {
-    const text = ort.trim();
-    if (!text) {
-      meldung = 'Gib zuerst einen Ort ein, z. B. „Uppsala“.';
-      return;
-    }
-    sucht = true;
-    meldung = null;
-    treffer = null;
-    try {
-      const antwort = await fetchApi<{ orte: ReiseOrt[] }>(
-        `/intern/reisetagebuch/orte?suche=${encodeURIComponent(text)}`
-      );
-      treffer = antwort.orte;
-      if (antwort.orte.length === 0) {
-        meldung = 'Nichts gefunden. Der Ort bleibt als Text stehen, aber ohne Punkt auf der Karte.';
-      }
-    } catch (e) {
-      meldung =
-        e instanceof ApiError && e.status === 503
-          ? e.message
-          : errorMessage(e, 'Die Suche hat nicht geklappt. Der Ort bleibt als Text stehen.');
-    } finally {
-      sucht = false;
-    }
-  }
+  let karte = $state(false);
 
   function waehle(gewaehlt: ReiseOrt): void {
     ort = gewaehlt.name;
     lat = gewaehlt.lat;
     lon = gewaehlt.lon;
     land = gewaehlt.land;
-    treffer = null;
-    meldung = null;
+    karte = false;
     onedit?.();
   }
 
@@ -70,7 +47,6 @@
     lat = null;
     lon = null;
     land = null;
-    treffer = null;
     onedit?.();
   }
 </script>
@@ -93,18 +69,17 @@
         lat = null;
         lon = null;
         land = null;
-        treffer = null;
         onedit?.();
       }}
       onkeydown={(event) => {
         if (event.key === 'Enter') {
           event.preventDefault();
-          void suche();
+          karte = true;
         }
       }}
     />
-    <ActionButton variant="secondary" disabled={sucht} onclick={() => void suche()}>
-      {sucht ? 'Sucht …' : 'Suchen'}
+    <ActionButton variant="secondary" onclick={() => (karte = true)}>
+      {lat !== null ? 'Auf Karte ändern' : 'Auf Karte suchen'}
     </ActionButton>
   </div>
   <p id={`${id}-stand`} class="text-sm text-neutral-700" aria-live="polite">
@@ -114,24 +89,20 @@
         Ort entfernen
       </button>
     {:else if ort.trim()}
-      Noch nicht auf der Karte. Mit „Suchen“ findest du den Punkt.
+      Noch nicht auf der Karte.
     {/if}
   </p>
   {#if error}<p class="mt-1 text-sm text-danger">{error}</p>{/if}
-  {#if meldung}<p class="text-sm text-neutral-800" role="status">{meldung}</p>{/if}
-  {#if treffer && treffer.length > 0}
-    <ul class="surface divide-y divide-neutral-200 rounded-lg" aria-label="Gefundene Orte">
-      {#each treffer as t (t.name)}
-        <li>
-          <button
-            type="button"
-            class="min-h-11 w-full px-3 py-2 text-left hover:underline"
-            onclick={() => waehle(t)}
-          >
-            {t.name}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
 </div>
+
+{#if karte}
+  <OrtKarteDialog
+    name={ort}
+    position={lat !== null && lon !== null ? { lat, lon } : null}
+    {land}
+    {naehe}
+    {icon}
+    onwaehle={waehle}
+    onclose={() => (karte = false)}
+  />
+{/if}

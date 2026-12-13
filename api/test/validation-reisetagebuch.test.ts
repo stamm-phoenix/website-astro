@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   readReiseFotoAngaben,
   readReiseOrtAnfrage,
+  readReiseRoutenAnfrage,
   validateReiseBeitrag,
   validateReiseGesehen,
   validateReisePerson,
@@ -131,7 +132,7 @@ test('a place request is a search or a position', () => {
   );
 });
 
-test('a post has an optional kind of place, means of travel and country of its point', () => {
+test('a post at a place has an optional kind of place and the country of its point', () => {
   const value = validateReiseBeitrag({
     datum: '2026-07-24',
     text: 'Text',
@@ -141,9 +142,10 @@ test('a post has an optional kind of place, means of travel and country of its p
     kategorie: 'zeltplatz',
     verkehrsmittel: 'zu_fuss',
   });
+  // A means of travel belongs to posts on the way
   assert.deepEqual(
-    [value.land, value.kategorie, value.verkehrsmittel],
-    ['SE', 'zeltplatz', 'zu_fuss']
+    [value.art, value.land, value.kategorie, value.verkehrsmittel, value.wegpunkte],
+    ['ort', 'SE', 'zeltplatz', null, []]
   );
   const leer = validateReiseBeitrag({
     datum: '2026-07-24',
@@ -167,5 +169,81 @@ test('a post has an optional kind of place, means of travel and country of its p
   );
   assert.equal(falsch.land, 'Das Land des Ortes ist ungültig. Bitte wähle den Ort erneut.');
   assert.equal(falsch.kategorie, 'Bitte eine gültige Auswahl für die Art des Ortes treffen.');
-  assert.equal(falsch.verkehrsmittel, 'Bitte eine gültige Auswahl für die Anreise treffen.');
+  assert.equal(falsch.verkehrsmittel, 'Bitte eine gültige Auswahl für das Verkehrsmittel treffen.');
+});
+
+test('a post on the way needs a means of travel and nothing else; it has no place', () => {
+  const value = validateReiseBeitrag({
+    art: 'unterwegs',
+    datum: '2026-07-24',
+    nach: 12,
+    ort: 'Kiel',
+    lat: 54.3,
+    lon: 10.1,
+    land: 'DE',
+    kategorie: 'transport',
+    verkehrsmittel: 'schiff',
+    wegpunkte: [[57.123456, 11.987654]],
+  });
+  assert.deepEqual(
+    [value.ort, value.lat, value.lon, value.land, value.kategorie, value.nach],
+    ['', null, null, null, null, 12]
+  );
+  assert.deepEqual([value.verkehrsmittel, value.wegpunkte], ['schiff', [[57.12346, 11.98765]]]);
+  assert.equal(validateReiseBeitrag({ datum: '2026-07-24', text: 'x', nach: null }).nach, null);
+  assert.equal(validateReiseBeitrag({ datum: '2026-07-24', text: 'x' }).nach, undefined);
+  assert.equal(
+    fields(() => validateReiseBeitrag({ art: 'unterwegs', datum: '2026-07-24' })).verkehrsmittel,
+    'Bitte wähle, wie ihr unterwegs wart.'
+  );
+  assert.equal(
+    fields(() => validateReiseBeitrag({ art: 'fliegen', datum: '2026-07-24', text: 'x' })).art,
+    'Bitte eine gültige Auswahl für die Art des Beitrags treffen.'
+  );
+  const strecke = 'Die Strecke ist ungültig. Bitte setz sie zurück und zieh sie neu.';
+  const unterwegs = { art: 'unterwegs', datum: '2026-07-24', verkehrsmittel: 'bus' };
+  assert.equal(
+    fields(() => validateReiseBeitrag({ ...unterwegs, wegpunkte: [[91, 0]] })).wegpunkte,
+    strecke
+  );
+  assert.equal(
+    fields(() => validateReiseBeitrag({ ...unterwegs, wegpunkte: [[1]] })).wegpunkte,
+    strecke
+  );
+  assert.equal(
+    fields(() =>
+      validateReiseBeitrag({ ...unterwegs, wegpunkte: Array.from({ length: 21 }, () => [1, 1]) })
+    ).wegpunkte,
+    'Eine Strecke hat höchstens 20 Zwischenpunkte. Entferne einige.'
+  );
+  assert.equal(
+    fields(() => validateReiseBeitrag({ datum: '2026-07-24', text: 'x', nach: 'a' })).nach,
+    'Die Reihenfolge ist ungültig. Bitte wähle sie erneut.'
+  );
+});
+
+test('a course to route has a kind of road and two to 22 points', () => {
+  assert.deepEqual(
+    readReiseRoutenAnfrage(new URLSearchParams('art=weg&punkte=50,8;50.5,8.2;51,9')),
+    {
+      art: 'weg',
+      punkte: [
+        { lat: 50, lon: 8 },
+        { lat: 50.5, lon: 8.2 },
+        { lat: 51, lon: 9 },
+      ],
+    }
+  );
+  assert.equal(
+    fields(() => readReiseRoutenAnfrage(new URLSearchParams('art=flug&punkte=50,8;51,9'))).art,
+    'Bitte wähle ein Verkehrsmittel mit Straßen oder Wegen.'
+  );
+  assert.equal(
+    fields(() => readReiseRoutenAnfrage(new URLSearchParams('art=weg&punkte=50,8'))).punkte,
+    'Die Strecke ist ungültig. Bitte setz sie zurück und zieh sie neu.'
+  );
+  assert.equal(
+    fields(() => readReiseRoutenAnfrage(new URLSearchParams('art=weg&punkte=50,8;95,1'))).punkte,
+    'Die Strecke ist ungültig. Bitte setz sie zurück und zieh sie neu.'
+  );
 });

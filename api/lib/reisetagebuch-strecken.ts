@@ -5,6 +5,7 @@ import {
   entfernungKm,
   reiseStrecken,
   reiseVerkehrsmittel,
+  streckenEckpunkte,
   type ReiseKartenBeitrag,
   type ReisePosition,
   type ReiseStrecke,
@@ -28,17 +29,23 @@ const FRIST_MS = 20_000;
 /** Most legs routed for one diary, so one request stays short. */
 export const MAX_GEROUTETE_STRECKEN = 60;
 /** Longer legs are not routed: by car across a continent, on foot or by bike a long day. */
-const MAX_KM = { strasse: 2500, weg: 300 } as const;
+export const MAX_KM = { strasse: 2500, weg: 300 } as const;
 const GLEICHZEITIG = 4;
 /** Most points of one course; enough for a line on the map, small enough for the phone. */
 const MAX_PUNKTE = 400;
 
 const cache = new Map<string, { punkte: [number, number][] | null; bis: number }>();
 
-type Modus = 'driving' | 'walking';
+export type ReiseRoutenModus = 'driving' | 'walking';
+type Modus = ReiseRoutenModus;
 
-function schluessel(modus: Modus, von: ReisePosition, nach: ReisePosition): string {
-  return [modus, von.lat, von.lon, nach.lat, nach.lon].join(',');
+function schluessel(modus: Modus, punkte: readonly ReisePosition[]): string {
+  return [modus, ...punkte.flatMap((p) => [p.lat, p.lon])].join(',');
+}
+
+/** Length of a line through the points, in km. */
+export function laengeKm(punkte: readonly ReisePosition[]): number {
+  return punkte.slice(1).reduce((summe, p, i) => summe + entfernungKm(punkte[i], p), 0);
 }
 
 /** Squared distance of `p` from the segment `a`–`b`, in degrees (good enough to thin a line). */
@@ -92,12 +99,17 @@ export function verkleinereVerlauf(punkte: [number, number][]): [number, number]
   return ergebnis.map(([lat, lon]) => [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5]);
 }
 
-async function route(
+/** The course through the points (start, points pulled to, end) along roads or paths. */
+export async function route(
   modus: Modus,
-  von: ReisePosition,
-  nach: ReisePosition
+  punkteEin: readonly ReisePosition[]
 ): Promise<[number, number][] | null> {
-  const key = schluessel(modus, von, nach);
+  // Points pulled past the date line lie on the map, but Azure Maps wants -180 to 180
+  const eingabe = punkteEin.map((p) => ({
+    lat: p.lat,
+    lon: ((((p.lon + 180) % 360) + 360) % 360) - 180,
+  }));
+  const key = schluessel(modus, eingabe);
   const bekannt = cache.get(key);
   if (bekannt && bekannt.bis > Date.now()) return bekannt.punkte;
   let punkte: [number, number][] | null;
@@ -108,7 +120,7 @@ async function route(
       apiVersion: CONFIG.azureMaps.routeApiVersion,
       body: {
         type: 'FeatureCollection',
-        features: [von, nach].map((p, index) => ({
+        features: eingabe.map((p, index) => ({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
           properties: { pointIndex: index, pointType: 'waypoint' },
@@ -143,7 +155,7 @@ export function zuRoutendeStrecken(
     .flatMap((strecke) => {
       const art = reiseVerkehrsmittel(strecke.verkehrsmittel)?.art;
       if (art !== 'strasse' && art !== 'weg') return [];
-      if (entfernungKm(strecke.von, strecke.nach) > MAX_KM[art]) return [];
+      if (laengeKm(streckenEckpunkte(strecke)) > MAX_KM[art]) return [];
       return [{ ...strecke, modus: (art === 'strasse' ? 'driving' : 'walking') as Modus }];
     })
     .slice(0, MAX_GEROUTETE_STRECKEN);
@@ -160,12 +172,13 @@ export async function routeReiseStrecken(
   async function arbeite(): Promise<void> {
     while (naechste < offen.length) {
       const strecke = offen[naechste++];
-      const punkte = await route(strecke.modus, strecke.von, strecke.nach);
+      const punkte = await route(strecke.modus, streckenEckpunkte(strecke));
       if (punkte) {
         ergebnis.push({
           beitragId: strecke.beitragId,
           von: strecke.von,
           nach: strecke.nach,
+          wegpunkte: [...strecke.wegpunkte],
           punkte,
         });
       }

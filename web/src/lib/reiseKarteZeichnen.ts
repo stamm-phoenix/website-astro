@@ -5,6 +5,7 @@ import {
   grosskreis,
   reiseKategorie,
   reiseVerkehrsmittel,
+  streckenEckpunkte,
   type ReiseStrecke,
   type ReiseStreckenVerlauf,
 } from '../../../api/lib/reisetagebuch-karte';
@@ -13,19 +14,22 @@ import {
 
 const LINIE = '#003056';
 
-/** The course of a leg: routed along roads, an arc for flights, else straight. */
+/**
+ * The course of a leg through the points it was pulled to: routed along roads, arcs for flights,
+ * else straight from point to point.
+ */
 export function streckenLinie(
   strecke: ReiseStrecke,
   verlaeufe: readonly ReiseStreckenVerlauf[]
 ): [number, number][] {
   const art = reiseVerkehrsmittel(strecke.verkehrsmittel)?.art;
-  if (art === 'flug') return grosskreis(strecke.von, strecke.nach);
+  const eckpunkte = streckenEckpunkte(strecke);
+  if (art === 'flug') {
+    return eckpunkte.slice(1).flatMap((p, i) => grosskreis(eckpunkte[i], p).slice(i === 0 ? 0 : 1));
+  }
   const verlauf = verlaeufe.find((v) => v.beitragId === strecke.beitragId);
   if (verlauf && gleicheStrecke(verlauf, strecke)) return verlauf.punkte;
-  return [
-    [strecke.von.lat, strecke.von.lon],
-    [strecke.nach.lat, strecke.nach.lon],
-  ];
+  return eckpunkte.map((p) => [p.lat, p.lon]);
 }
 
 const RAD = Math.PI / 180;
@@ -62,7 +66,7 @@ function tooltip(text: string): HTMLElement {
   return element;
 }
 
-function symbol(
+export function symbol(
   L: typeof Leaflet,
   klasse: string,
   icon: string,
@@ -87,10 +91,11 @@ export function zeichneReise(
   L: typeof Leaflet,
   map: Leaflet.Map,
   punkte: readonly KartenPunkt[],
-  strecken: readonly ReiseStrecke[],
+  strecken: readonly (ReiseStrecke & { titel?: string })[],
   verlaeufe: readonly ReiseStreckenVerlauf[],
   onpunkt: (beitragId: number) => void
 ): Zeichnung {
+  // Tapping a pin or a line leads to its post
   const ebene = L.layerGroup().addTo(map);
   const grenzen: Leaflet.LatLng[] = [];
   for (const strecke of strecken) {
@@ -105,7 +110,10 @@ export function zeichneReise(
       opacity: 0.75,
       ...(info.art === 'flug' ? { dashArray: '2 8', lineCap: 'round' as const } : {}),
     })
-      .bindTooltip(tooltip(info.text), { sticky: true })
+      .bindTooltip(tooltip(strecke.titel ? `${info.text} · ${strecke.titel}` : info.text), {
+        sticky: true,
+      })
+      .on('click', () => onpunkt(strecke.beitragId))
       .addTo(ebene);
     const mitte = linienMitte(verlauf);
     L.marker(mitte, {

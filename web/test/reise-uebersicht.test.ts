@@ -54,15 +54,36 @@ describe('Überblick', () => {
 });
 
 describe('Karte', () => {
-  const strecke = (verkehrsmittel: ReiseBeitrag['verkehrsmittel'] & string) => ({
+  const strecke = (
+    verkehrsmittel: ReiseBeitrag['verkehrsmittel'] & string,
+    wegpunkte: [number, number][] = []
+  ) => ({
     beitragId: 7,
     verkehrsmittel,
     von: { lat: 50, lon: 8 },
     nach: { lat: 51, lon: 9 },
+    wegpunkte,
+  });
+
+  test('a leg goes through the points it was pulled to', () => {
+    assert.deepEqual(streckenLinie(strecke('schiff', [[52, 7]]), []), [
+      [50, 8],
+      [52, 7],
+      [51, 9],
+    ]);
+    // A flight: one arc per part, joined without the doubled point
+    const flug = streckenLinie(strecke('flugzeug', [[52, 7]]), []);
+    assert.equal(flug.length, 64 * 2 + 1);
+    assert.deepEqual(flug[64].map(Math.round), [52, 7]);
   });
 
   test('a leg follows its routed course only while its places are unchanged', () => {
-    const verlauf = { beitragId: 7, von: { lat: 50, lon: 8 }, nach: { lat: 51, lon: 9 } };
+    const verlauf = {
+      beitragId: 7,
+      von: { lat: 50, lon: 8 },
+      nach: { lat: 51, lon: 9 },
+      wegpunkte: [] as [number, number][],
+    };
     const punkte: [number, number][] = [
       [50, 8],
       [50.5, 8.7],
@@ -70,6 +91,8 @@ describe('Karte', () => {
     ];
     assert.deepEqual(streckenLinie(strecke('bus'), [{ ...verlauf, punkte }]), punkte);
     const verschoben = { ...verlauf, nach: { lat: 52, lon: 9 }, punkte };
+    // Pulled elsewhere since: straight through the new point until it is routed again
+    assert.equal(streckenLinie(strecke('bus', [[50.2, 8.9]]), [{ ...verlauf, punkte }]).length, 3);
     assert.deepEqual(streckenLinie(strecke('bus'), [verschoben]), [
       [50, 8],
       [51, 9],

@@ -13,6 +13,7 @@ export async function leseReiseExport(tagebuchId: number): Promise<ReiseExportDa
     .select(['f.id', 'f.beitrag_id', 'f.original_typ', 'f.bytes', 'f.original_name'])
     .where('f.tagebuch_id', '=', tagebuchId)
     .orderBy('b.datum')
+    .orderBy('b.reihenfolge')
     .orderBy('b.id')
     .orderBy('f.position')
     .orderBy('f.id')

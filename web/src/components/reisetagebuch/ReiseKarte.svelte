@@ -27,7 +27,12 @@
   let { beitraege, kacheln = { source: 'welt' }, ladeStrecken, vollbild }: Props = $props();
 
   const punkte = $derived(kartenPunkte(beitraege));
-  const strecken = $derived(reiseStrecken(beitraege));
+  const strecken = $derived(
+    reiseStrecken(beitraege).map((s) => ({
+      ...s,
+      titel: beitraege.find((b) => b.id === s.beitragId)?.titel ?? '',
+    }))
+  );
   const geroutet = $derived(
     strecken.filter((s) => {
       const art = reiseVerkehrsmittel(s.verkehrsmittel)?.art;
@@ -45,7 +50,7 @@
       (v) => ({
         key: `anreise-${v.id}`,
         icon: v.icon,
-        name: v.id === 'anderes' ? 'Andere Anreise' : v.name,
+        name: v.id === 'anderes' ? 'Anders unterwegs' : v.name,
       })
     ),
   ]);
@@ -148,7 +153,7 @@
         ? 'h-full'
         : 'h-64 rounded-lg border border-neutral-300 sm:h-80'}"
       role="region"
-      aria-label="Karte mit den Orten der Beiträge. Tippe auf einen Pin, um zum Beitrag zu springen."
+      aria-label="Karte mit den Orten und Strecken der Beiträge. Tippe auf einen Pin oder eine Linie, um zum Beitrag zu springen."
     ></div>
     <button
       type="button"

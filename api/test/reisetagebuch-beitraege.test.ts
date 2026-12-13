@@ -184,16 +184,30 @@ dbTest('a post keeps the kind of its place, the means of travel and the country'
         lon: 17.64,
         land: 'SE',
         kategorie: 'zeltplatz',
-        verkehrsmittel: 'bus',
       })
     ).status,
     201
   );
   const [erster, zweiter] = (await tagebuch(id)).beitraege;
-  assert.deepEqual([erster.land, erster.kategorie, erster.verkehrsmittel], ['DE', null, null]);
+  assert.equal(
+    (
+      await schreibe({
+        art: 'unterwegs',
+        text: '',
+        verkehrsmittel: 'bus',
+        wegpunkte: [[55, 12]],
+        nach: erster.id,
+      })
+    ).status,
+    201
+  );
+  const [ort, weg, ziel] = (await tagebuch(id)).beitraege;
+  assert.deepEqual([ort.id, ziel.id], [erster.id, zweiter.id]);
+  assert.deepEqual([ort.land, ort.kategorie, ort.verkehrsmittel], ['DE', null, null]);
+  assert.deepEqual([ziel.land, ziel.kategorie, ziel.verkehrsmittel], ['SE', 'zeltplatz', null]);
   assert.deepEqual(
-    [zweiter.land, zweiter.kategorie, zweiter.verkehrsmittel],
-    ['SE', 'zeltplatz', 'bus']
+    [weg.art, weg.verkehrsmittel, weg.wegpunkte, weg.lat],
+    ['unterwegs', 'bus', [[55, 12]], null]
   );
   // Without Azure Maps no leg is routed; the map draws it straight
   const strecken = await call(ReiseStrecken, {
@@ -273,3 +287,55 @@ dbTest('whoever changes a post of someone else becomes one of its authors', asyn
   assert.equal(geaendert.status, 200);
   assert.deepEqual((await tagebuch(id)).beitraege[1].gesehen, []);
 });
+
+dbTest(
+  'a post goes after the chosen post of its day; a changed post keeps its place',
+  async (t) => {
+    setup(t);
+    const id = await neuesTagebuch();
+    const neu = async (titel: string, nach?: number | null) => {
+      const antwort = await call(ReiseBeitraege, {
+        login: ANNA,
+        method: 'POST',
+        params: { id: String(id) },
+        body: { datum: '2026-07-24', titel, ...(nach === undefined ? {} : { nach }) },
+      });
+      return (antwort.jsonBody as { id: number }).id;
+    };
+    const titel = async () => (await tagebuch(id)).beitraege.map((b) => b.titel);
+    const a = await neu('A');
+    await neu('C');
+    // Between A and C, then first of the day; new posts without a choice come last
+    await neu('B', a);
+    await neu('Start', null);
+    await neu('Ende');
+    assert.deepEqual(await titel(), ['Start', 'A', 'B', 'C', 'Ende']);
+    // Filling one gap again and again numbers the day anew, keeping the order
+    let davor = a;
+    for (let i = 0; i < 12; i++) davor = await neu(`A${i}`, a);
+    assert.deepEqual((await titel()).slice(0, 3), ['Start', 'A', 'A11']);
+    assert.equal((await titel()).at(-1), 'Ende');
+    assert.ok(davor > 0);
+    const aendern = async (titelNeu: string, body: object) => {
+      const eintrag = (await tagebuch(id)).beitraege.find((b) => b.titel === titelNeu);
+      assert.ok(eintrag);
+      const antwort = await call(ReiseBeitrag, {
+        login: ANNA,
+        method: 'PATCH',
+        params: { id: String(id), beitragId: String(eintrag.id) },
+        body: { datum: eintrag.datum, titel: titelNeu, etag: eintrag.etag, ...body },
+      });
+      assert.equal(antwort.status, 200);
+    };
+    await aendern('C', {});
+    assert.deepEqual((await titel()).slice(-2), ['C', 'Ende']);
+    await aendern('Ende', { nach: null });
+    assert.equal((await titel())[0], 'Ende');
+    // Moved to another day without a choice: last of that day
+    await aendern('Start', { datum: '2026-07-23' });
+    assert.deepEqual((await tagebuch(id)).beitraege.map((b) => [b.datum, b.titel])[0], [
+      '2026-07-23',
+      'Start',
+    ]);
+  }
+);

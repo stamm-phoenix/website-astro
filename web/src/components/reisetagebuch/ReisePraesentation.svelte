@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { reiseVerkehrsmittel } from '../../../../api/lib/reisetagebuch-karte';
   import { onDestroy, onMount } from 'svelte';
   import Schalter from '../ui/Schalter.svelte';
   import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
@@ -161,7 +162,17 @@
           <p class="mt-4 text-xl md:text-4xl">{folie.text}</p>
         </div>
       {:else if folie.art === 'beitrag'}
+        {@const unterwegs =
+          folie.beitrag.art === 'unterwegs'
+            ? reiseVerkehrsmittel(folie.beitrag.verkehrsmittel)
+            : undefined}
         <div class="max-w-4xl">
+          {#if unterwegs}
+            <p class="mb-4 text-2xl md:text-4xl">
+              <span aria-hidden="true">{unterwegs.icon}</span>
+              {unterwegs.text}
+            </p>
+          {/if}
           {#if folie.beitrag.titel}
             <h2 class="font-serif text-3xl font-semibold md:text-6xl [overflow-wrap:anywhere]">
               {folie.beitrag.titel}

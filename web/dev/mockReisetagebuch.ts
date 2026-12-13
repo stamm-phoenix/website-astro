@@ -1,5 +1,6 @@
 /** In-memory Reisetagebuch with invented trips; photos are drawn as SVG, uploads kept in memory. */
 import { route, json, error, notFound, noContent, svg } from './mockCore';
+import { platziere } from './mockReisetagebuchReihenfolge';
 import {
   validateReiseBeitrag,
   validateReiseGesehen,
@@ -26,7 +27,6 @@ import {
   ICH,
   ICH_NAME,
   KONTEN,
-  ORTE,
   beitraege,
   fotos,
   neueId,
@@ -72,32 +72,31 @@ export function ansicht(t: MockTagebuch, gast?: MockGast): ReiseTagebuch {
     beitraege: sortiereBeitraege(
       beitraege
         .filter((b) => b.tagebuchId === t.id)
-        .map(
-          (b): ReiseBeitrag => ({
-            id: b.id,
-            etag: `"beitrag-${b.id}-${b.version}"`,
-            datum: b.datum,
-            titel: b.titel,
-            text: b.text,
-            ort: b.ort,
-            lat: b.lat,
-            lon: b.lon,
-            land: b.land,
-            kategorie: b.kategorie,
-            verkehrsmittel: b.verkehrsmittel,
-            autor: gast ? '' : b.autor,
-            autorName: b.autorName,
-            autoren: gast ? b.autoren.map((a) => ({ ...a, login: '' })) : b.autoren,
-            fotos: fotos
-              .filter((f) => f.beitragId === b.id)
-              .map(zuFoto)
-              .map((f) => (gast ? { ...f, aufgenommenAm: null, lat: null, lon: null } : f)),
-            ...(siehtGesehen(r)
-              ? { gesehen: b.gesehen.map(({ name, am }) => ({ name, am })) }
-              : {}),
-            ...resonanzVon(b.id, gast ? `gast:${gast.id}` : ICH, verwaltet),
-          })
-        )
+        .map((b): ReiseBeitrag => ({
+          id: b.id,
+          etag: `"beitrag-${b.id}-${b.version}"`,
+          art: b.art,
+          datum: b.datum,
+          reihenfolge: b.reihenfolge,
+          titel: b.titel,
+          text: b.text,
+          ort: b.ort,
+          lat: b.lat,
+          lon: b.lon,
+          land: b.land,
+          kategorie: b.kategorie,
+          verkehrsmittel: b.verkehrsmittel,
+          wegpunkte: b.wegpunkte,
+          autor: gast ? '' : b.autor,
+          autorName: b.autorName,
+          autoren: gast ? b.autoren.map((a) => ({ ...a, login: '' })) : b.autoren,
+          fotos: fotos
+            .filter((f) => f.beitragId === b.id)
+            .map(zuFoto)
+            .map((f) => (gast ? { ...f, aufgenommenAm: null, lat: null, lon: null } : f)),
+          ...(siehtGesehen(r) ? { gesehen: b.gesehen.map(({ name, am }) => ({ name, am })) } : {}),
+          ...resonanzVon(b.id, gast ? `gast:${gast.id}` : ICH, verwaltet),
+        }))
     ),
     gaeste: gaeste
       // Guests do not learn who else reads
@@ -190,14 +189,19 @@ export function finde(id: string) {
 }
 
 const VERBOTEN = () =>
-  error(403, 'FORBIDDEN', 'Das darfst du in diesem Reisetagebuch nicht. Es wurde nichts gespeichert.');
+  error(
+    403,
+    'FORBIDDEN',
+    'Das darfst du in diesem Reisetagebuch nicht. Es wurde nichts gespeichert.'
+  );
 
 function pruefe<T>(work: () => T): T | ReturnType<typeof error> {
   try {
     return work();
   } catch (caught) {
     const fields = (caught as { fields?: Record<string, string> }).fields;
-    if (fields) return error(400, 'INVALID', 'Die Eingaben sind unvollständig oder ungültig.', fields);
+    if (fields)
+      return error(400, 'INVALID', 'Die Eingaben sind unvollständig oder ungültig.', fields);
     throw caught;
   }
 }
@@ -218,19 +222,6 @@ route(['GET', 'POST'], '/api/intern/reisetagebuch', (req) => {
       autoFreigabe: false,
     });
     return json({ id }, 201);
-  });
-});
-
-route('GET', '/api/intern/reisetagebuch/orte', (req) => {
-  const suche = (req.query.get('suche') ?? '').toLowerCase();
-  if (suche) return json({ orte: ORTE.filter((o) => o.name.toLowerCase().includes(suche)) });
-  return json({
-    ort: {
-      name: 'Uppsala, Schweden',
-      lat: Number(req.query.get('lat')),
-      lon: Number(req.query.get('lon')),
-      land: 'SE',
-    },
   });
 });
 
@@ -293,11 +284,12 @@ route('POST', '/api/intern/reisetagebuch/:id/beitraege', (req) => {
   return pruefe(() => {
     const input = validateReiseBeitrag(req.json);
     const id = neueId();
-    const { fotos: ids, ...werte } = input;
+    const { fotos: ids, nach, ...werte } = input;
     beitraege.push({
       id,
       tagebuchId: t.id,
       version: 1,
+      reihenfolge: 0,
       ...werte,
       autor: ICH,
       autorName: ICH_NAME,
@@ -305,6 +297,7 @@ route('POST', '/api/intern/reisetagebuch/:id/beitraege', (req) => {
       gesehen: [],
     });
     ordneZu(t.id, id, ids);
+    platziere(beitraege, id, nach, false);
     return json({ id, tagebuch: ansicht(t) }, 201);
   });
 });
@@ -321,8 +314,10 @@ route(['PATCH', 'DELETE'], '/api/intern/reisetagebuch/:id/beitraege/:beitragId',
     return json(ansicht(t));
   }
   return pruefe(() => {
-    const { fotos: ids, ...werte } = validateReiseBeitrag(req.json);
+    const { fotos: ids, nach, ...werte } = validateReiseBeitrag(req.json);
+    const gleicherTag = b.datum === werte.datum;
     Object.assign(b, werte);
+    platziere(beitraege, b.id, nach, gleicherTag);
     if (!b.autoren.some((a) => a.login === ICH)) b.autoren.push({ login: ICH, name: ICH_NAME });
     b.version++;
     for (const f of fotos.filter((x) => x.beitragId === b.id && !ids.includes(x.id))) {
@@ -337,7 +332,8 @@ route('POST', '/api/intern/reisetagebuch/:id/fotos', (req) => {
   const t = finde(req.params.id);
   if (!t) return notFound();
   if (!darfSchreiben(rolle(t)!)) return VERBOTEN();
-  if (req.raw.length === 0) return error(415, 'INVALID', 'Bitte ein Foto im Format JPEG, PNG oder WebP hochladen.');
+  if (req.raw.length === 0)
+    return error(415, 'INVALID', 'Bitte ein Foto im Format JPEG, PNG oder WebP hochladen.');
   const lat = req.query.has('lat') ? Number(req.query.get('lat')) : null;
   const lon = req.query.has('lon') ? Number(req.query.get('lon')) : null;
   const foto: MockFoto = {
@@ -371,7 +367,8 @@ route(['GET', 'DELETE'], '/api/intern/reisetagebuch/:id/fotos/:fotoId', (req) =>
   if (f.videoBytes && req.query.get('groesse') === 'video') {
     return { kind: 'raw', status: 200, contentType: f.typ ?? 'video/mp4', body: f.videoBytes };
   }
-  if (f.standbild) return { kind: 'raw', status: 200, contentType: 'image/jpeg', body: f.standbild };
+  if (f.standbild)
+    return { kind: 'raw', status: 200, contentType: 'image/jpeg', body: f.standbild };
   if (f.bytes) {
     return { kind: 'raw', status: 200, contentType: f.typ ?? 'image/jpeg', body: f.bytes };
   }
@@ -396,13 +393,18 @@ route('POST', '/api/intern/reisetagebuch/:id/gesehen', (req) => {
   });
 });
 
-
 // Files for the export as ZIP, in the order of the timeline
 route('GET', '/api/intern/reisetagebuch/:id/export', (req) => {
   const t = finde(req.params.id);
   if (!t) return notFound();
   const dateien = ansicht(t).beitraege.flatMap((b) =>
-    b.fotos.map((f) => ({ fotoId: f.id, beitragId: b.id, typ: 'jpg', bytes: 2000, originalName: '' }))
+    b.fotos.map((f) => ({
+      fotoId: f.id,
+      beitragId: b.id,
+      typ: 'jpg',
+      bytes: 2000,
+      originalName: '',
+    }))
   );
   return json({ dateien });
 });

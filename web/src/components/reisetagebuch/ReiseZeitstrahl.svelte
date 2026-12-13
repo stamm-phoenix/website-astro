@@ -114,32 +114,34 @@
       </h3>
       <ol class="space-y-6 border-l-2 border-neutral-300 pl-4 sm:pl-6">
         {#each tag.beitraege as beitrag (beitrag.id)}
-          {@const anreise =
-            beitrag.id === tagebuch.beitraege[0]?.id
-              ? undefined
-              : reiseVerkehrsmittel(beitrag.verkehrsmittel)}
+          {@const unterwegs =
+            beitrag.art === 'unterwegs' ? reiseVerkehrsmittel(beitrag.verkehrsmittel) : undefined}
           {@const kategorie = reiseKategorie(beitrag.kategorie)}
           <li>
-            {#if anreise}
-              <p class="-ml-4 mb-2 flex items-center gap-2 text-sm text-neutral-700 sm:-ml-6">
-                <span
-                  class="-ml-[15px] inline-flex size-7 items-center justify-center rounded-full border-2 border-[var(--color-dpsg-blue)] bg-surface"
-                  aria-hidden="true"
-                >
-                  {anreise.icon}
-                </span>
-                {anreise.text}
-              </p>
-            {/if}
             <article
               id={`beitrag-${beitrag.id}`}
               data-beitrag={beitrag.id}
               tabindex="-1"
-              class="card scroll-mt-24 space-y-3 rounded-lg p-4"
+              class="scroll-mt-24 space-y-3 rounded-lg p-4 {unterwegs
+                ? 'surface-muted border border-dashed border-neutral-300'
+                : 'card'}"
               aria-labelledby={`beitrag-${beitrag.id}-kopf`}
               use:beobachte={beitrag}
             >
               <header class="space-y-1" id={`beitrag-${beitrag.id}-kopf`}>
+                {#if unterwegs}
+                  <p
+                    class="-ml-[45px] flex items-center gap-2 font-medium text-brand-900 sm:-ml-[53px]"
+                  >
+                    <span
+                      class="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--color-dpsg-blue)] bg-surface"
+                      aria-hidden="true"
+                    >
+                      {unterwegs.icon}
+                    </span>
+                    {unterwegs.text}
+                  </p>
+                {/if}
                 {#if beitrag.titel}
                   <h4
                     class="font-serif text-lg font-semibold text-brand-900 [overflow-wrap:anywhere]"

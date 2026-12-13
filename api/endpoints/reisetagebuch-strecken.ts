@@ -4,9 +4,11 @@ import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { leseGastTagebuch, leseReiseTagebuch } from '../lib/reisetagebuch-lesen';
 import { reiseGastZuToken } from '../lib/reisetagebuch-gaeste';
-import { routeReiseStrecken } from '../lib/reisetagebuch-strecken';
+import { laengeKm, route, routeReiseStrecken, MAX_KM } from '../lib/reisetagebuch-strecken';
+import { isAzureMapsConfigured } from '../lib/azure-maps';
 import { istZugang, zugang } from '../lib/reisetagebuch-http';
 import { readReiseToken } from '../lib/validation/reisetagebuch-gaeste';
+import { readReiseRoutenAnfrage } from '../lib/validation/reisetagebuch';
 
 /**
  * The legs of a diary along roads and paths for its map (docs/reisetagebuch.md, „Karte“). The
@@ -45,6 +47,27 @@ export async function ReiseGastStreckenEndpoint(request: HttpRequest): Promise<H
 }
 
 export const ReiseGastStrecken = publicHandler(ReiseGastStreckenEndpoint);
+
+/**
+ * GET `?art=&punkte=`: the course of one leg while it is pulled on the map in the form, before
+ * it is saved; `punkte: null` when it cannot be routed and is drawn straight.
+ */
+export const ReiseRoute = staffHandler('reisetagebuch', async (request) => {
+  const anfrage = readReiseRoutenAnfrage(new URL(request.url).searchParams);
+  if (!isAzureMapsConfigured() || laengeKm(anfrage.punkte) > MAX_KM[anfrage.art]) {
+    return ok({ punkte: null });
+  }
+  return ok({
+    punkte: await route(anfrage.art === 'strasse' ? 'driving' : 'walking', anfrage.punkte),
+  });
+});
+
+app.http('internReisetagebuchRoute', {
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  route: 'intern/reisetagebuch/route',
+  handler: ReiseRoute,
+});
 
 app.http('internReisetagebuchStrecken', {
   methods: ['GET'],

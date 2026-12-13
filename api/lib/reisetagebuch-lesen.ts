@@ -19,6 +19,7 @@ import {
   type ReiseTagebuch,
   type ReiseTagebuchKarte,
 } from './reisetagebuch-model';
+import type { ReiseWegpunkt } from './reisetagebuch-karte';
 
 /** Reads the diaries; access is decided by a row in `reise.mitglied`. See docs/reisetagebuch.md. */
 
@@ -74,7 +75,7 @@ export async function listeReiseTagebuecher(login: string): Promise<ReiseTagebuc
     sql<{ tagebuch_id: number; id: number }>`
       SELECT tagebuch_id, id FROM (
         SELECT f.tagebuch_id, f.id, ROW_NUMBER() OVER (
-          PARTITION BY f.tagebuch_id ORDER BY b.datum, b.id, f.position, f.id
+          PARTITION BY f.tagebuch_id ORDER BY b.datum, b.reihenfolge, b.id, f.position, f.id
         ) AS nr
         FROM reise.foto f INNER JOIN reise.beitrag b ON b.id = f.beitrag_id
         WHERE f.tagebuch_id IN (${sql.join(ids)})
@@ -150,7 +151,9 @@ async function ladeTagebuch(
         .select([
           'id',
           'version',
+          'art',
           'datum',
+          'reihenfolge',
           'titel',
           'text',
           'ort',
@@ -159,6 +162,7 @@ async function ladeTagebuch(
           'land',
           'kategorie',
           'verkehrsmittel',
+          'wegpunkte',
           'autor',
           'autor_name',
         ])
@@ -250,7 +254,9 @@ async function ladeTagebuch(
       beitraege.map((b): ReiseBeitrag => ({
         id: b.id,
         etag: toVersion(b.version),
+        art: b.art,
         datum: b.datum,
+        reihenfolge: b.reihenfolge,
         titel: b.titel,
         text: b.text,
         ort: b.ort,
@@ -259,6 +265,7 @@ async function ladeTagebuch(
         land: b.land,
         kategorie: b.kategorie,
         verkehrsmittel: b.verkehrsmittel,
+        wegpunkte: leseWegpunkte(b.wegpunkte),
         // Logins are addresses; guests see only the names
         autor: sicht === 'gast' ? '' : b.autor,
         autorName: b.autor_name,
@@ -279,6 +286,27 @@ async function ladeTagebuch(
         }
       : {}),
   };
+}
+
+/** The stored points of a leg; anything unreadable is left out, so the line stays straight. */
+export function leseWegpunkte(json: string | null): ReiseWegpunkt[] {
+  if (!json) return [];
+  try {
+    const wert: unknown = JSON.parse(json);
+    if (!Array.isArray(wert)) return [];
+    return wert.flatMap((p): ReiseWegpunkt[] =>
+      Array.isArray(p) &&
+      p.length === 2 &&
+      typeof p[0] === 'number' &&
+      typeof p[1] === 'number' &&
+      Number.isFinite(p[0]) &&
+      Number.isFinite(p[1])
+        ? [[p[0], p[1]]]
+        : []
+    );
+  } catch {
+    return [];
+  }
 }
 
 /**

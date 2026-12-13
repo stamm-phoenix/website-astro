@@ -20,7 +20,9 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag> = {}): 
   return {
     id,
     etag: '"1"',
+    art: 'ort',
     datum,
+    reihenfolge: id,
     titel: '',
     text: '',
     ort: '',
@@ -29,6 +31,7 @@ function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag> = {}): 
     land: null,
     kategorie: null,
     verkehrsmittel: null,
+    wegpunkte: [],
     autor: 'a@example.test',
     autorName: 'A',
     autoren: [],
@@ -47,11 +50,14 @@ describe('Zeitstrahl', () => {
       beitrag(3, '2026-07-26'),
       beitrag(4, '2026-08-01'),
     ]);
-    assert.deepEqual(tage.map((t) => [t.datum, t.nummer, t.beitraege.length]), [
-      ['2026-07-24', 1, 2],
-      ['2026-07-26', 3, 1],
-      ['2026-08-01', 9, 1],
-    ]);
+    assert.deepEqual(
+      tage.map((t) => [t.datum, t.nummer, t.beitraege.length]),
+      [
+        ['2026-07-24', 1, 2],
+        ['2026-07-26', 3, 1],
+        ['2026-08-01', 9, 1],
+      ]
+    );
   });
 
   test('a period reads naturally in German', () => {
@@ -67,7 +73,8 @@ describe('Zeitstrahl', () => {
     assert.equal(umfangText(3, 1), '3 Beiträge · 1 Foto');
     assert.equal(gesehenText([]), 'Noch von niemandem gesehen');
     assert.equal(gesehenText(['Anna', 'Ben']), 'Gesehen von Anna und Ben');
-    assert.equal(gesehenText(['Anna', 'Ben', 'Carla', 'Dora', 'Emil']), 
+    assert.equal(
+      gesehenText(['Anna', 'Ben', 'Carla', 'Dora', 'Emil']),
       'Gesehen von Anna, Ben und 3 weiteren'
     );
   });
@@ -80,10 +87,13 @@ describe('Karte', () => {
       beitrag(2, '2026-07-25', { fotos: [foto(1), foto(2, 60, 17)], ort: 'Uppsala' }),
       beitrag(3, '2026-07-26', { fotos: [foto(3)] }),
     ]);
-    assert.deepEqual(punkte.map((p) => [p.beitragId, p.lat, p.lon, p.titel]), [
-      [1, 59, 18, 'Stockholm'],
-      [2, 60, 17, 'Uppsala'],
-    ]);
+    assert.deepEqual(
+      punkte.map((p) => [p.beitragId, p.lat, p.lon, p.titel]),
+      [
+        [1, 59, 18, 'Stockholm'],
+        [2, 60, 17, 'Uppsala'],
+      ]
+    );
   });
 });
 
