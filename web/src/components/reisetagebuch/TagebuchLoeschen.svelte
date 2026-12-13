@@ -56,6 +56,15 @@
   /** After a conflict: the current version brings the new etag (and maybe a new title). */
   async function neuLaden(): Promise<void> {
     await reiseTagebuch.load({ param: tagebuch.id, force: true });
+    const aktuell = reiseTagebuch.state.data;
+    if (reiseTagebuch.state.error || !aktuell || aktuell.id !== tagebuch.id) {
+      // The old version stays, so deleting would fail again: keep the way to load it
+      dialog.state.error =
+        reiseTagebuch.state.errorCode === 'NOT_FOUND'
+          ? 'Das Reisetagebuch gibt es nicht mehr. Schließ das Fenster und lade die Seite neu.'
+          : 'Die aktuelle Fassung wurde nicht geladen. Prüf deine Verbindung und versuche es noch einmal.';
+      return;
+    }
     dialog.reset();
   }
 </script>
