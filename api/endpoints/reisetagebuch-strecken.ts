@@ -58,7 +58,7 @@ export const ReiseRoute = staffHandler('reisetagebuch', async (request) => {
     return ok({ punkte: null });
   }
   return ok({
-    punkte: await route(anfrage.art === 'strasse' ? 'driving' : 'walking', anfrage.punkte),
+    punkte: await route(anfrage.art === 'strasse' ? 'driving' : 'walking', anfrage.punkte, false),
   });
 });
 

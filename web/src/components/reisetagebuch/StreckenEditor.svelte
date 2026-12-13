@@ -9,6 +9,7 @@
   import {
     REISE_MAX_WEGPUNKTE,
     reiseVerkehrsmittel,
+    gleicheStrecke,
     streckenEckpunkte,
     type ReiseStrecke,
     type ReiseStreckenVerlauf,
@@ -26,9 +27,18 @@
     wegpunkte: ReiseWegpunkt[];
     /** No means of travel chosen yet, so there is no line for that reason. */
     ohneVerkehrsmittel?: boolean;
+    /** Another post „Unterwegs“ lies between the same two places and draws the same line. */
+    geteilt?: boolean;
     error?: string;
   }
-  let { id, strecke, wegpunkte = $bindable(), ohneVerkehrsmittel = false, error }: Props = $props();
+  let {
+    id,
+    strecke,
+    wegpunkte = $bindable(),
+    ohneVerkehrsmittel = false,
+    geteilt = false,
+    error,
+  }: Props = $props();
 
   let container = $state<HTMLDivElement | null>(null);
   let L: typeof Leaflet | null = null;
@@ -103,7 +113,10 @@
       }).addTo(ebene);
     }
     const eckpunkte = streckenEckpunkte(aktuell);
-    const gerade = linie.length === eckpunkte.length;
+    // Straight unless drawn as an arc or along the routed course
+    const geroutet =
+      (art === 'strasse' || art === 'weg') && !!verlauf && gleicheStrecke(verlauf, aktuell);
+    const gerade = art !== 'flug' && !geroutet;
     if (!voll) {
       for (let i = 0; i < eckpunkte.length - 1; i++) {
         const griff = L.marker(griffPunkt(linie, eckpunkte[i], eckpunkte[i + 1], gerade), {
@@ -123,10 +136,12 @@
         .marker([lat, lon], {
           icon: symbol(L!, 'reise-wegpunkt', '', [44, 44], [22, 22]),
           draggable: true,
-          keyboard: false,
+          // Focusable: Enter removes the point, as a tap does
+          keyboard: true,
           title: 'Verschieben oder antippen zum Entfernen',
         })
         .addTo(ebene!);
+      punkt.getElement()?.setAttribute('aria-label', `Gezogenen Punkt ${index + 1} entfernen`);
       punkt.on('dragend', () => {
         wegpunkte = wegpunkte.map((p, i) => (i === index ? runde(punkt.getLatLng()) : p));
       });
@@ -242,6 +257,12 @@
     role="region"
     aria-labelledby={`${id}-label`}
   ></div>
+  {#if strecke && geteilt}
+    <p class="text-sm text-neutral-800" role="status">
+      Ein anderer Beitrag „Unterwegs“ hat dieselbe Strecke. Leg einen Beitrag mit Ort dazwischen an,
+      damit jeder seine eigene Linie bekommt.
+    </p>
+  {/if}
   {#if strecke && !fehler}
     <div class="flex flex-wrap items-center justify-between gap-x-4 text-sm text-neutral-800">
       <p aria-live="polite">

@@ -60,7 +60,9 @@
   }
 
   function setzePin(neu: ReisePosition, zoom?: number): void {
-    punkt = { lat: Math.round(neu.lat * 1e6) / 1e6, lon: Math.round(neu.lon * 1e6) / 1e6 };
+    // Leaflet repeats the world; a tap on a copy past the date line gives a longitude beyond 180°
+    const lon = ((((neu.lon + 180) % 360) + 360) % 360) - 180;
+    punkt = { lat: Math.round(neu.lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 };
     if (!L || !map) return;
     if (!pin) {
       pin = L.marker([punkt.lat, punkt.lon], {

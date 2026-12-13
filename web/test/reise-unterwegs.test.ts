@@ -8,6 +8,7 @@ import {
   letzterAmTag,
   mitEntwurf,
   reihenfolgeOptionen,
+  teiltStrecke,
   vorgaengerAmTag,
 } from '../src/lib/reiseUnterwegs';
 import type { ReiseBeitrag } from '../../api/lib/reisetagebuch-model';
@@ -81,4 +82,14 @@ test('the post being written is put at its place to draw its line', () => {
       [3, 3],
     ]
   );
+});
+
+test('two posts on the way between the same places share their line', () => {
+  const bus = beitrag(5, '2026-07-24', { art: 'unterwegs', verkehrsmittel: 'bus' });
+  const faehre = beitrag(-1, '2026-07-24', { art: 'unterwegs', verkehrsmittel: 'schiff' });
+  const mitBus = [hamburg, bus, kaffee, uppsala];
+  assert.equal(teiltStrecke(mitBus, faehre, 2), true);
+  // A place between them: each has its own line
+  assert.equal(teiltStrecke(mitBus, faehre, null), false);
+  assert.equal(teiltStrecke(beitraege, faehre, 2), false);
 });

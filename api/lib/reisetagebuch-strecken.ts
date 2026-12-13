@@ -102,7 +102,9 @@ export function verkleinereVerlauf(punkte: [number, number][]): [number, number]
 /** The course through the points (start, points pulled to, end) along roads or paths. */
 export async function route(
   modus: Modus,
-  punkteEin: readonly ReisePosition[]
+  punkteEin: readonly ReisePosition[],
+  /** Courses while a line is pulled are asked once; they would push saved legs out. */
+  merken = true
 ): Promise<[number, number][] | null> {
   // Points pulled past the date line lie on the map, but Azure Maps wants -180 to 180
   const eingabe = punkteEin.map((p) => ({
@@ -139,6 +141,7 @@ export async function route(
     );
     punkte = null;
   }
+  if (!merken) return punkte;
   if (cache.size >= CACHE_MAX) {
     const aeltester = cache.keys().next().value;
     if (aeltester !== undefined) cache.delete(aeltester);

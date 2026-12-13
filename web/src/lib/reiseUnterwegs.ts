@@ -1,5 +1,6 @@
 import { tagText } from './reisetagebuch';
 import {
+  beitragPosition,
   reiseVerkehrsmittel,
   streckeVon,
   type ReiseStrecke,
@@ -95,6 +96,26 @@ export function entwurfStrecke(
     liste,
     liste.findIndex((b) => b.id === entwurf.id)
   );
+}
+
+/**
+ * Whether another post „Unterwegs“ lies between the same two places as the post being written,
+ * so both draw the same line.
+ */
+export function teiltStrecke(
+  beitraege: readonly ReiseBeitrag[],
+  entwurf: ReiseBeitrag,
+  nach: number | null
+): boolean {
+  const liste = mitEntwurf(beitraege, entwurf, nach);
+  const index = liste.findIndex((b) => b.id === entwurf.id);
+  for (const richtung of [-1, 1]) {
+    for (let i = index + richtung; i >= 0 && i < liste.length; i += richtung) {
+      if (beitragPosition(liste[i])) break;
+      if (liste[i].art === 'unterwegs' && liste[i].verkehrsmittel) return true;
+    }
+  }
+  return false;
 }
 
 /** Inserts a point the line was pulled at between the points `index - 1` and `index`. */
