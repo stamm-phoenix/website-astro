@@ -10,6 +10,7 @@ export default {
       href: '/leitendenbereich/reisetagebuch',
     },
     'Mit „Anreise“ gibst du an, wie ihr zum Ort gekommen seid. Die Karte zeichnet dann die Strecke vom Ort davor: mit Auto, Bus, Fahrrad oder zu Fuß entlang der Straßen und Wege, mit dem Flugzeug als Flugbogen. Ohne Anreise gibt es keine Linie.',
+    'Das Symbol der Anreise steht in der Mitte der Strecke, auch bei geraden Linien, und nicht mehr unter dem Pin.',
     'Mit „Vollbild“ öffnest du die Karte über den ganzen Bildschirm.',
     'Du reagierst jetzt mit jedem Emoji: aus der Auswahl oder über „Anderes Emoji“ von der Tastatur deines Handys.',
     'Wer Beiträge schreibt, sieht unter „Wer hat reagiert?“, wer mit welchem Emoji reagiert hat.',
