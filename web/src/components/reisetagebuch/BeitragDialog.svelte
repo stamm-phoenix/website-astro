@@ -194,11 +194,15 @@
     }
   }
 
-  /** A new day puts the post last on that day, until the person chooses its place. */
+  /** Another day puts the post last on that day, until the person chooses its place. */
   function setzeDatum(neu: string): void {
     if (neu === datum) return;
     datum = neu;
-    nach = letzterAmTag(tagebuch.beitraege, neu, eigeneId);
+    // Back on its own day the post keeps its place, as the server does without a choice
+    nach =
+      basis && basis.datum === neu
+        ? vorgaengerAmTag(tagebuch.beitraege, basis.id)
+        : letzterAmTag(tagebuch.beitraege, neu, eigeneId);
     nachGewaehlt = false;
   }
 

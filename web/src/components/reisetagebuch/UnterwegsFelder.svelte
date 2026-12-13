@@ -36,4 +36,10 @@
   {/snippet}
 </FormField>
 
-<StreckenEditor id="reise-strecke" {strecke} bind:wegpunkte error={fields.wegpunkte} />
+<StreckenEditor
+  id="reise-strecke"
+  {strecke}
+  bind:wegpunkte
+  ohneVerkehrsmittel={!verkehrsmittel}
+  error={fields.wegpunkte}
+/>
