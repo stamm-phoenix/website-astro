@@ -36,8 +36,18 @@
   );
   /** Kinds of places and means of travel on the map, for the legend. */
   const legende = $derived([
-    ...REISE_KATEGORIEN.filter((k) => punkte.some((p) => p.kategorie === k.id)),
-    ...REISE_VERKEHRSMITTEL.filter((v) => strecken.some((s) => s.verkehrsmittel === v.id)),
+    ...REISE_KATEGORIEN.filter((k) => punkte.some((p) => p.kategorie === k.id)).map((k) => ({
+      key: `ort-${k.id}`,
+      icon: k.icon,
+      name: k.id === 'anderes' ? 'Anderer Ort' : k.name,
+    })),
+    ...REISE_VERKEHRSMITTEL.filter((v) => strecken.some((s) => s.verkehrsmittel === v.id)).map(
+      (v) => ({
+        key: `anreise-${v.id}`,
+        icon: v.icon,
+        name: v.id === 'anderes' ? 'Andere Anreise' : v.name,
+      })
+    ),
   ]);
 
   let container = $state<HTMLDivElement | null>(null);
@@ -50,6 +60,8 @@
   let map = $state<Leaflet.Map | null>(null);
   let ebene: Leaflet.LayerGroup | null = null;
   let destroyed = false;
+  /** The places the view was last fitted to. */
+  let letzterAusschnitt = '';
 
   function zumBeitrag(beitragId: number): void {
     vollbild?.onschliessen();
@@ -63,6 +75,10 @@
     ebene?.remove();
     const zeichnung = zeichneReise(L, map, punkte, strecken, verlaeufe, zumBeitrag);
     ebene = zeichnung.ebene;
+    // Routed legs arriving later keep the view the person may have zoomed to
+    const ausschnitt = JSON.stringify([punkte, strecken]);
+    if (ausschnitt === letzterAusschnitt) return;
+    letzterAusschnitt = ausschnitt;
     if (punkte.length === 1 && zeichnung.grenzen.length === 1) {
       map.setView(zeichnung.grenzen[0], 11);
     } else if (zeichnung.grenzen.length > 0) {
@@ -159,7 +175,7 @@
   </div>
   {#if legende.length > 0 && !vollbild}
     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-700" aria-label="Legende">
-      {#each legende as eintrag (eintrag.id + eintrag.name)}
+      {#each legende as eintrag (eintrag.key)}
         <li><span aria-hidden="true">{eintrag.icon}</span> {eintrag.name}</li>
       {/each}
     </ul>
