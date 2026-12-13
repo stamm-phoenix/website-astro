@@ -58,10 +58,15 @@ jobs:
               exit 0
             fi
             read -r id status <<< "$run"
+            # Container approval can keep the run waiting long after the preview is live.
+            jobs="$(gh api "$api/actions/runs/$id/jobs?per_page=100")"
+            if jq -e 'any(.jobs[]; .name == "Deploy preview" and .conclusion == "success")' <<< "$jobs" >/dev/null; then
+              echo "::notice::Run $id already deployed the preview."
+              exit 0
+            fi
             [ "$status" = completed ] && break
             # A database step that has not started yet reads the label itself
-            prepare="$(gh api "$api/actions/runs/$id/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.name | startswith("prepare-preview"))][0].status // "pending"')"
+            prepare="$(jq -r '[.jobs[] | select(.name | startswith("prepare-preview"))][0].status // "pending"' <<< "$jobs")"
             case "$prepare" in
               queued | waiting | pending | requested)
                 echo "::notice::Run $id has not prepared its preview yet and will see the label."
@@ -79,13 +84,7 @@ jobs:
             exit 0
           fi
 
-          jobs="$(gh api "$api/actions/runs/$id/jobs?per_page=100")"
-          deploy="$(jq -r '[.jobs[] | select(.name == "Deploy preview")][0].conclusion // ""' <<< "$jobs")"
           prepare_id="$(jq -r '[.jobs[] | select(.name | startswith("prepare-preview"))][0] | select(.conclusion != "skipped") | .id // ""' <<< "$jobs")"
-          if [ "$deploy" = success ]; then
-            echo "::notice::Run $id already deployed the preview."
-            exit 0
-          fi
           if [ -z "$prepare_id" ]; then
             echo "::notice::Run $id builds no preview for this change (documentation only, or the plan failed)."
             exit 0
