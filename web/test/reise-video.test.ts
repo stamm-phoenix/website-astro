@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dauerText, istVideo, videoAngaben, videoTyp } from '../src/lib/reiseVideoUpload';
+import {
+  bildInhalt,
+  dauerText,
+  istVideo,
+  standbildZeiten,
+  videoAngaben,
+  videoTyp,
+} from '../src/lib/reiseVideoUpload';
 import { folienDauer } from '../src/lib/reisePraesentation';
 import type { ReiseBeitrag } from '../../api/lib/reisetagebuch-model';
 
@@ -32,9 +39,31 @@ test('lengths read like a clock, and a video slide stays until the video ends', 
     beitrag,
     nummer: 1,
     anzahl: 1,
-    foto: { id: 1, breite: 1, hoehe: 1, aufgenommenAm: null, lat: null, lon: null, video: { dauerMs } },
+    foto: {
+      id: 1,
+      breite: 1,
+      hoehe: 1,
+      aufgenommenAm: null,
+      lat: null,
+      lon: null,
+      video: { dauerMs },
+    },
   });
   assert.equal(folienDauer(foto(12_000)), 13);
   assert.equal(folienDauer(foto(600_000)), 120);
   assert.equal(folienDauer(foto(null)), 31);
+});
+
+test('a still image is empty while transparent, dark when almost black, otherwise a picture', () => {
+  const bild = (r: number, a: number) =>
+    new Uint8ClampedArray(Array.from({ length: 64 }, () => [r, r, r, a]).flat());
+  assert.equal(bildInhalt(bild(200, 0)), 'leer');
+  assert.equal(bildInhalt(bild(5, 255)), 'dunkel');
+  assert.equal(bildInhalt(bild(120, 255)), 'bild');
+});
+
+test('the still image is tried about a second in, then further into the video', () => {
+  assert.deepEqual(standbildZeiten(20), [1, 5, 10]);
+  assert.deepEqual(standbildZeiten(1), [0.5, 0.25]);
+  assert.deepEqual(standbildZeiten(0), [0]);
 });

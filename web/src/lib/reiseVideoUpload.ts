@@ -51,17 +51,81 @@ function mitFrist<T>(warten: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-/** Takes a still image after about a second (or from the middle of a short video). */
+/**
+ * What pixels (RGBA) show: `leer` when transparent, because the browser had no frame decoded yet
+ * (Safari after a jump), `dunkel` when almost black, like the first second of many videos.
+ */
+export function bildInhalt(pixel: Uint8ClampedArray): 'leer' | 'dunkel' | 'bild' {
+  const anzahl = pixel.length / 4;
+  let deckend = 0;
+  let hell = 0;
+  for (let i = 0; i < pixel.length; i += 4) {
+    if (pixel[i + 3] === 0) continue;
+    deckend++;
+    if (pixel[i] + pixel[i + 1] + pixel[i + 2] > 48) hell++;
+  }
+  if (deckend < anzahl / 2) return 'leer';
+  return hell < anzahl / 50 ? 'dunkel' : 'bild';
+}
+
+/** Points in time to try for the still image: about a second in, then further into the video. */
+export function standbildZeiten(dauer: number): number[] {
+  if (!(dauer > 0)) return [0];
+  const zeiten = [Math.min(1, dauer / 2), dauer * 0.25, dauer * 0.5];
+  return zeiten.filter(
+    (zeit, index) => zeiten.findIndex((z) => Math.abs(z - zeit) < 0.1) === index
+  );
+}
+
+/** Resolves when the browser has shown the frame of the current time, or after `ms`. */
+function frameGezeigt(video: HTMLVideoElement, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const fertig = () => resolve();
+    setTimeout(fertig, ms);
+    if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(fertig);
+  });
+}
+
+function springe(video: HTMLVideoElement, zeit: number): Promise<void> {
+  return mitFrist(
+    new Promise<void>((resolve, reject) => {
+      video.onseeked = () => resolve();
+      video.onerror = () => reject(new Error('Video nicht lesbar'));
+      video.currentTime = zeit;
+    }),
+    8000
+  );
+}
+
+/** Draws the current frame and tells what it shows. */
+function zeichne(video: HTMLVideoElement, canvas: HTMLCanvasElement): 'leer' | 'dunkel' | 'bild' {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return 'leer';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const probe = document.createElement('canvas');
+  probe.width = 32;
+  probe.height = 32;
+  const p = probe.getContext('2d', { willReadFrequently: true });
+  if (!p) return 'bild';
+  p.drawImage(canvas, 0, 0, 32, 32);
+  return bildInhalt(p.getImageData(0, 0, 32, 32).data);
+}
+
+/**
+ * Takes a still image about a second in; if that frame is empty or black, further into the video,
+ * and at last after playing it silently for a moment (Safari decodes some videos only then).
+ */
 export async function videoInfo(file: File): Promise<VideoInfo> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
-  video.preload = 'metadata';
+  video.preload = 'auto';
   try {
     await mitFrist(
       new Promise<void>((resolve, reject) => {
-        video.onloadedmetadata = () => resolve();
+        video.onloadeddata = () => resolve();
         video.onerror = () => reject(new Error('Video nicht lesbar'));
         video.src = url;
       }),
@@ -69,36 +133,43 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
     );
     const dauer = Number.isFinite(video.duration) ? video.duration : 0;
     const dauerMs = dauer > 0 ? Math.round(dauer * 1000) : null;
-    const gesprungen = await mitFrist(
-      new Promise<void>((resolve, reject) => {
-        video.onseeked = () => resolve();
-        video.onerror = () => reject(new Error('Video nicht lesbar'));
-        video.currentTime = Math.min(1, dauer / 2);
-      }),
-      8000
-    ).then(
-      () => true,
-      () => false
-    );
-    // Without a frame the length is still worth keeping
-    if (!gesprungen) return { standbild: null, dauerMs };
     const breite = video.videoWidth;
     const hoehe = video.videoHeight;
+    // Without a frame the length is still worth keeping
     if (!breite || !hoehe) return { standbild: null, dauerMs };
     const faktor = Math.min(1, 1920 / Math.max(breite, hoehe));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(breite * faktor);
     canvas.height = Math.round(hoehe * faktor);
-    canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const standbild = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.85)
-    );
-    return { standbild, dauerMs };
+    const alsJpeg = () =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    // A dark frame is kept in case no brighter one comes (a video of a campfire at night)
+    let dunkel: Blob | null = null;
+    for (const zeit of standbildZeiten(dauer)) {
+      const gesprungen = await springe(video, zeit).then(
+        () => true,
+        () => false
+      );
+      if (!gesprungen) continue;
+      await frameGezeigt(video, 500);
+      const inhalt = zeichne(video, canvas);
+      if (inhalt === 'bild') return { standbild: await alsJpeg(), dauerMs };
+      if (inhalt === 'dunkel' && !dunkel) dunkel = await alsJpeg();
+    }
+    if (!dunkel) {
+      await mitFrist(video.play(), 3000).catch(() => undefined);
+      await frameGezeigt(video, 1000);
+      video.pause();
+      if (zeichne(video, canvas) !== 'leer') return { standbild: await alsJpeg(), dauerMs };
+    }
+    return { standbild: dunkel, dauerMs };
   } catch {
     // e.g. HEVC in a browser without it: the server takes a plain still image
     return { standbild: null, dauerMs: null };
   } finally {
+    video.pause();
     video.removeAttribute('src');
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
