@@ -7,7 +7,7 @@ import {
   ReiseFotos,
   ReiseGesehen,
 } from '../endpoints/intern-reisetagebuch-beitraege';
-import { ReiseStrecken } from '../endpoints/reisetagebuch-strecken';
+import { ReiseRoute, ReiseStrecken } from '../endpoints/reisetagebuch-strecken';
 import { CONFIG } from '../lib/config';
 import { overrideConfig } from './fixtures/config';
 import { loescheLiegengebliebeneFotos, LIEGENGEBLIEBEN_MS } from '../lib/reisetagebuch-schreiben';
@@ -217,6 +217,13 @@ dbTest('a post keeps the kind of its place, the means of travel and the country'
   });
   assert.equal(strecken.status, 200);
   assert.deepEqual((strecken.jsonBody as { strecken: unknown[] }).strecken, []);
+  // Pulling a line: without Azure Maps it stays straight; a bad query is refused
+  const route = (query: string) =>
+    call(ReiseRoute, { login: ANNA, method: 'GET', query: `/route?${query}` });
+  const gerade = await route('art=strasse&punkte=50,8;50.5,8.2;51,9');
+  assert.equal(gerade.status, 200);
+  assert.deepEqual(gerade.jsonBody, { punkte: null });
+  assert.equal((await route('art=flug&punkte=50,8;51,9')).status, 400);
   // Nobody without access learns of the diary
   assert.equal(
     (await call(ReiseStrecken, { login: BEN, method: 'GET', params: { id: String(id) } })).status,

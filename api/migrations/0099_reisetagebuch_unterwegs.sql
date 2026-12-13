@@ -5,7 +5,8 @@
 ALTER TABLE reise.beitrag ADD
   art          varchar(20)    NOT NULL CONSTRAINT df_reise_beitrag_art DEFAULT 'ort'
     CONSTRAINT ck_reise_beitrag_art CHECK (art IN ('ort', 'unterwegs')),
-  reihenfolge  int            NOT NULL CONSTRAINT df_reise_beitrag_reihenfolge DEFAULT 0,
+  -- Was der alte Code während des Deploys schreibt, steht wie bisher am Ende seines Tages
+  reihenfolge  int            NOT NULL CONSTRAINT df_reise_beitrag_reihenfolge DEFAULT 1000000000,
   wegpunkte    nvarchar(2000) NULL
     CONSTRAINT ck_reise_beitrag_wegpunkte CHECK (wegpunkte IS NULL OR ISJSON(wegpunkte) = 1);
 GO

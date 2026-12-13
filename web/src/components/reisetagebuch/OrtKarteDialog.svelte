@@ -42,6 +42,8 @@
   let sucht = $state(false);
   let meldung = $state<string | null>(null);
   let ortet = $state(false);
+  /** The name of a moved pin is being looked up; „Ort übernehmen“ waits for it. */
+  let benennt = $state(false);
 
   let dialog = $state<HTMLDialogElement | null>(null);
   let container = $state<HTMLDivElement | null>(null);
@@ -87,6 +89,10 @@
     if (!punkt) return;
     const nummer = ++benennung;
     const { lat, lon } = punkt;
+    // Nothing of the old point may be taken over for the new one
+    ortLand = null;
+    if (nameAutomatisch) ortName = '';
+    benennt = true;
     try {
       const { ort } = await fetchApi<{ ort: ReiseOrt | null }>(
         `/intern/reisetagebuch/orte?lat=${lat}&lon=${lon}`
@@ -100,6 +106,8 @@
     } catch {
       // The point counts without a name; the person may type one
       if (nummer === benennung) ortLand = null;
+    } finally {
+      if (nummer === benennung) benennt = false;
     }
   }
 
@@ -141,6 +149,7 @@
     nameAutomatisch = true;
     treffer = null;
     benennung++;
+    benennt = false;
     setzePin(ort, 13);
   }
 
@@ -320,8 +329,8 @@
           oninput={() => (nameAutomatisch = false)}
         />
       </div>
-      <ActionButton variant="primary" disabled={!punkt} onclick={uebernehmen}>
-        Ort übernehmen
+      <ActionButton variant="primary" disabled={!punkt || benennt} onclick={uebernehmen}>
+        {benennt ? 'Sucht Namen …' : 'Ort übernehmen'}
       </ActionButton>
     </div>
   </footer>
