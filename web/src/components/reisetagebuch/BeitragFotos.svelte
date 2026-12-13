@@ -52,6 +52,24 @@
   let input = $state<HTMLInputElement | null>(null);
   let hinweis = $state<string | null>(null);
   let zaehler = 0;
+  /** A chosen video whose picture the browser cannot show, so it took no still image. */
+  const ohneStandbild = $derived(bilder.some((bild) => bild.video?.keinBild));
+
+  // Two uploads at a time: fast on Wi-Fi, without choking a weak mobile connection
+  let freieUploads = 2;
+  const wartendeUploads: (() => void)[] = [];
+
+  async function imTakt(arbeit: () => Promise<void>): Promise<void> {
+    if (freieUploads > 0) freieUploads--;
+    else await new Promise<void>((resolve) => wartendeUploads.push(resolve));
+    try {
+      await arbeit();
+    } finally {
+      const naechster = wartendeUploads.shift();
+      if (naechster) naechster();
+      else freieUploads++;
+    }
+  }
 
   async function ladeHoch(bild: Bild): Promise<void> {
     if (!bild.file || !bild.angaben) return;
@@ -102,27 +120,26 @@
     bilder = [...bilder, ...neue];
     // Proxies of the state, so the uploads update what is shown
     const eintraege = bilder.slice(bilder.length - neue.length);
-    await Promise.all(
-      eintraege.map(async (bild) => {
-        const file = bild.file!;
-        if (istVideo(file)) {
-          bild.angaben = videoAngaben(file);
-          bild.video = await videoInfo(file);
-          if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
-        } else {
-          bild.angaben = await leseFotoAngaben(file);
-        }
-      })
-    );
-    onangaben();
-    // Two at a time: fast on Wi-Fi, without choking a weak mobile connection
-    const warteschlange = [...eintraege];
-    const arbeiter = async () => {
-      for (let bild = warteschlange.shift(); bild; bild = warteschlange.shift()) {
-        if (bilder.includes(bild)) await ladeHoch(bild);
+    const bereit = eintraege.map(async (bild) => {
+      const file = bild.file!;
+      if (istVideo(file)) {
+        bild.angaben = videoAngaben(file);
+        bild.video = await videoInfo(file, () => bilder.includes(bild));
+        if (bild.video.standbild) bild.vorschau = URL.createObjectURL(bild.video.standbild);
+      } else {
+        bild.angaben = await leseFotoAngaben(file);
       }
-    };
-    await Promise.all([arbeiter(), arbeiter()]);
+    });
+    // Each file goes up as soon as it is ready; photos need not wait for the videos
+    const hoch = eintraege.map(async (bild, index) => {
+      await bereit[index];
+      await imTakt(async () => {
+        if (bilder.includes(bild)) await ladeHoch(bild);
+      });
+    });
+    await Promise.all(bereit);
+    onangaben();
+    await Promise.all(hoch);
   }
 
   function verwerfe(bild: Bild): void {
@@ -196,7 +213,7 @@
               <div
                 class="flex aspect-square w-full items-center justify-center rounded bg-neutral-800 text-sm text-white"
               >
-                Video {index + 1}
+                {bild.video?.keinBild ? 'Kein Standbild' : `Video ${index + 1}`}
               </div>
             {/if}
             {#if bild.video || bild.foto?.video}
@@ -288,5 +305,11 @@
     {bilder.length === 0 ? 'Fotos oder Videos hinzufügen' : 'Weitere hinzufügen'}
   </button>
   {#if hinweis}<p class="text-sm text-neutral-800" role="status">{hinweis}</p>{/if}
+  {#if ohneStandbild}
+    <p class="text-sm text-neutral-800" role="status">
+      Ein Video mit „Kein Standbild“ kann dieser Browser nicht zeigen. Es wird trotzdem gespeichert.
+      Lädst du es in einem anderen Browser oder vom Handy hoch, bekommt es ein Standbild.
+    </p>
+  {/if}
   {#if error}<p class="text-sm text-danger">{error}</p>{/if}
 </fieldset>

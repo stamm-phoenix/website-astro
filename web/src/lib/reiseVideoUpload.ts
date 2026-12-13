@@ -39,6 +39,11 @@ export interface VideoInfo {
   /** A still image from the video, or null if the browser cannot play it. */
   standbild: Blob | null;
   dauerMs: number | null;
+  /**
+   * The browser loaded the video but reports no picture size: it can read the sound but cannot
+   * show the picture (e.g. Firefox with HEVC from an iPhone). Another browser may take a still.
+   */
+  keinBild: boolean;
 }
 
 /** Waits for `warten` at most `ms`; a video that stalls must not hold up the other files. */
@@ -112,11 +117,29 @@ function zeichne(video: HTMLVideoElement, canvas: HTMLCanvasElement): 'leer' | '
   return bildInhalt(p.getImageData(0, 0, 32, 32).data);
 }
 
+/** Videos are read one after another: phones decode only a few at once. */
+let videoReihe: Promise<unknown> = Promise.resolve();
+
+const OHNE_INFO: VideoInfo = { standbild: null, dauerMs: null, keinBild: false };
+/** Longest time for one video, so a stalling one holds up the next ones only briefly. */
+const VIDEO_FRIST_MS = 20_000;
+
 /**
  * Takes a still image about a second in; if that frame is empty or black, further into the video,
  * and at last after playing it silently for a moment (Safari decodes some videos only then).
+ * `aktiv` is asked when the video's turn comes; a video removed meanwhile is skipped.
  */
-export async function videoInfo(file: File): Promise<VideoInfo> {
+export function videoInfo(file: File, aktiv: () => boolean = () => true): Promise<VideoInfo> {
+  const info = videoReihe.then(() => {
+    if (!aktiv()) return OHNE_INFO;
+    const frist = Date.now() + VIDEO_FRIST_MS;
+    return mitFrist(leseVideoInfo(file, frist), VIDEO_FRIST_MS + 1000).catch(() => OHNE_INFO);
+  });
+  videoReihe = info;
+  return info;
+}
+
+async function leseVideoInfo(file: File, frist: number): Promise<VideoInfo> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true;
@@ -136,7 +159,7 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
     const breite = video.videoWidth;
     const hoehe = video.videoHeight;
     // Without a frame the length is still worth keeping
-    if (!breite || !hoehe) return { standbild: null, dauerMs };
+    if (!breite || !hoehe) return { standbild: null, dauerMs, keinBild: true };
     const faktor = Math.min(1, 1920 / Math.max(breite, hoehe));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(breite * faktor);
@@ -146,6 +169,7 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
     // A dark frame is kept in case no brighter one comes (a video of a campfire at night)
     let dunkel: Blob | null = null;
     for (const zeit of standbildZeiten(dauer)) {
+      if (Date.now() > frist) break;
       const gesprungen = await springe(video, zeit).then(
         () => true,
         () => false
@@ -153,19 +177,20 @@ export async function videoInfo(file: File): Promise<VideoInfo> {
       if (!gesprungen) continue;
       await frameGezeigt(video, 500);
       const inhalt = zeichne(video, canvas);
-      if (inhalt === 'bild') return { standbild: await alsJpeg(), dauerMs };
+      if (inhalt === 'bild') return { standbild: await alsJpeg(), dauerMs, keinBild: false };
       if (inhalt === 'dunkel' && !dunkel) dunkel = await alsJpeg();
     }
-    if (!dunkel) {
+    if (!dunkel && Date.now() < frist) {
       await mitFrist(video.play(), 3000).catch(() => undefined);
       await frameGezeigt(video, 1000);
       video.pause();
-      if (zeichne(video, canvas) !== 'leer') return { standbild: await alsJpeg(), dauerMs };
+      if (zeichne(video, canvas) !== 'leer')
+        return { standbild: await alsJpeg(), dauerMs, keinBild: false };
     }
-    return { standbild: dunkel, dauerMs };
+    return { standbild: dunkel, dauerMs, keinBild: false };
   } catch {
     // e.g. HEVC in a browser without it: the server takes a plain still image
-    return { standbild: null, dauerMs: null };
+    return OHNE_INFO;
   } finally {
     video.pause();
     video.removeAttribute('src');
