@@ -9,6 +9,7 @@ import {
   type ReiseRolle,
   type ReiseTagebuchInput,
 } from '../reisetagebuch-model';
+import { REISE_KATEGORIE_IDS, REISE_VERKEHRSMITTEL_IDS } from '../reisetagebuch-karte';
 
 /** Validators of the Reisetagebuch; the rules of access are in `reisetagebuch-model.ts`. */
 
@@ -65,6 +66,9 @@ export function validateReiseTagebuch(body: unknown): ReiseTagebuchInput {
   return parseWith(tagebuchSchema, body);
 }
 
+/** An empty choice means none. */
+const leerIstNull = (value: unknown) => (value === '' || value === undefined ? null : value);
+
 const beitragSchema = lenientObject({
   datum,
   titel: labeledText('den Titel', 200),
@@ -72,27 +76,44 @@ const beitragSchema = lenientObject({
   ort: labeledText('den Ort', 200),
   lat: koordinate(-90, 90),
   lon: koordinate(-180, 180),
+  land: z.preprocess(
+    leerIstNull,
+    z
+      .string({ error: 'Das Land des Ortes ist ungültig. Bitte wähle den Ort erneut.' })
+      .regex(/^[A-Z]{2}$/, {
+        error: 'Das Land des Ortes ist ungültig. Bitte wähle den Ort erneut.',
+      })
+      .nullable()
+  ),
+  kategorie: z.preprocess(leerIstNull, choice('die Art des Ortes', REISE_KATEGORIE_IDS).nullable()),
+  verkehrsmittel: z.preprocess(
+    leerIstNull,
+    choice('die Anreise', REISE_VERKEHRSMITTEL_IDS).nullable()
+  ),
   fotos: z
     .array(fotoId, { error: 'Die Fotos sind ungültig. Bitte lade sie erneut hoch.' })
     .max(REISE_FOTOS_PRO_BEITRAG, {
       error: `Ein Beitrag hat höchstens ${REISE_FOTOS_PRO_BEITRAG} Fotos.`,
     })
     .default([]),
-}).superRefine((value, ctx) => {
-  if ((value.lat === null) !== (value.lon === null)) {
-    ctx.addIssue({ code: 'custom', path: ['ort'], message: 'Bitte wähle den Ort erneut.' });
-  }
-  if (new Set(value.fotos).size !== value.fotos.length) {
-    ctx.addIssue({ code: 'custom', path: ['fotos'], message: 'Ein Foto ist doppelt.' });
-  }
-  if (!value.titel && !value.text && value.fotos.length === 0) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['text'],
-      message: 'Bitte schreib einen Text oder füge Fotos hinzu.',
-    });
-  }
-});
+})
+  .superRefine((value, ctx) => {
+    if ((value.lat === null) !== (value.lon === null)) {
+      ctx.addIssue({ code: 'custom', path: ['ort'], message: 'Bitte wähle den Ort erneut.' });
+    }
+    if (new Set(value.fotos).size !== value.fotos.length) {
+      ctx.addIssue({ code: 'custom', path: ['fotos'], message: 'Ein Foto ist doppelt.' });
+    }
+    if (!value.titel && !value.text && value.fotos.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['text'],
+        message: 'Bitte schreib einen Text oder füge Fotos hinzu.',
+      });
+    }
+  })
+  // The country belongs to the point on the map
+  .transform((value) => (value.lat === null ? { ...value, land: null } : value));
 
 export function validateReiseBeitrag(body: unknown): ReiseBeitragInput {
   return parseWith(beitragSchema, body);

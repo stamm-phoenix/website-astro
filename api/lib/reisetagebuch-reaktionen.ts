@@ -7,6 +7,7 @@ import {
   type Db,
 } from './db';
 import { ValidationError } from './validation/errors';
+import { REISE_REAKTIONEN_JE_PERSON } from './reisetagebuch-model';
 import type {
   ReiseKommentar,
   ReiseKommentarInput,
@@ -139,16 +140,34 @@ export async function wechsleReiseReaktion(
     .executeTakeFirst();
   if (Number(weg.numDeletedRows) > 0) return;
   try {
-    await db
-      .insertInto('reise.reaktion')
-      .values({
-        beitrag_id: input.beitragId,
-        foto_id: input.fotoId,
-        wer: absender.wer,
-        name: absender.name,
-        emoji: input.emoji,
-      })
-      .execute();
+    // Count and write one after another, so parallel taps cannot pass the limit
+    await inTransaction(async (trx) => {
+      await lockResource(trx, `reise-reaktion:${input.beitragId}:${absender.wer}`);
+      const { anzahl } = await trx
+        .selectFrom('reise.reaktion')
+        .select((eb) => eb.fn.countAll<number>().as('anzahl'))
+        .where('beitrag_id', '=', input.beitragId)
+        .where((eb) =>
+          input.fotoId === null ? eb('foto_id', 'is', null) : eb('foto_id', '=', input.fotoId)
+        )
+        .where('wer', '=', absender.wer)
+        .executeTakeFirstOrThrow();
+      if (Number(anzahl) >= REISE_REAKTIONEN_JE_PERSON) {
+        throw new ValidationError({
+          emoji: `Du hast hier schon ${REISE_REAKTIONEN_JE_PERSON} Emojis vergeben. Nimm eins zurück, um ein anderes zu wählen.`,
+        });
+      }
+      await trx
+        .insertInto('reise.reaktion')
+        .values({
+          beitrag_id: input.beitragId,
+          foto_id: input.fotoId,
+          wer: absender.wer,
+          name: absender.name,
+          emoji: input.emoji,
+        })
+        .execute();
+    });
   } catch (error: unknown) {
     if (istWeg(error)) throw new RecordNotFoundError();
     // A double tap of the same person: the reaction is there

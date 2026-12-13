@@ -69,6 +69,7 @@ const BROWSER_SAFE_API_MODULES = [
   'protokoll-zeitraum',
   'protokolle-model',
   'qa-model',
+  'reisetagebuch-karte',
   'reisetagebuch-model',
   'sammelbestellung-export',
   'sammelbestellung-model',

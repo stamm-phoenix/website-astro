@@ -234,3 +234,4 @@ import './mockReisetagebuch';
 import './mockReisetagebuchGaeste';
 import './mockReisetagebuchResonanz';
 import './mockReisetagebuchVideos';
+import './mockReisetagebuchStrecken';

@@ -143,6 +143,9 @@ function beitragWerte(input: ReiseBeitragInput) {
     ort: input.ort,
     lat: input.lat,
     lon: input.lon,
+    land: input.land,
+    kategorie: input.kategorie,
+    verkehrsmittel: input.verkehrsmittel,
   };
 }
 

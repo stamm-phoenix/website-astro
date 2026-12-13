@@ -16,6 +16,12 @@
     type ReiseOrt,
     type ReiseTagebuch,
   } from '../../../../api/lib/reisetagebuch-model';
+  import {
+    REISE_KATEGORIEN,
+    REISE_VERKEHRSMITTEL,
+    type ReiseKategorie,
+    type ReiseVerkehrsmittel,
+  } from '../../../../api/lib/reisetagebuch-karte';
 
   interface Props {
     tagebuch: ReiseTagebuch;
@@ -38,13 +44,26 @@
   let ort = $state('');
   let lat = $state<number | null>(null);
   let lon = $state<number | null>(null);
+  let land = $state<string | null>(null);
+  let kategorie = $state<ReiseKategorie | ''>('');
+  let verkehrsmittel = $state<ReiseVerkehrsmittel | ''>('');
   /** Changed by the person: the photos no longer suggest a day or a place. */
   let datumGewaehlt = $state(false);
   let ortGewaehlt = $state(false);
   let anfang = $state('');
 
   const stand = $derived(
-    JSON.stringify([datum, titel, text, ort, lat, lon, bilder.map((b) => b.foto?.id ?? b.key)])
+    JSON.stringify([
+      datum,
+      titel,
+      text,
+      ort,
+      lat,
+      lon,
+      kategorie,
+      verkehrsmittel,
+      bilder.map((b) => b.foto?.id ?? b.key),
+    ])
   );
   const laedt = $derived(bilder.some((b) => b.status === 'lesen' || b.status === 'hochladen'));
   const fehlgeschlagen = $derived(bilder.some((b) => b.status === 'fehler'));
@@ -70,6 +89,9 @@
     ort = b?.ort ?? '';
     lat = b?.lat ?? null;
     lon = b?.lon ?? null;
+    land = b?.land ?? null;
+    kategorie = b?.kategorie ?? '';
+    verkehrsmittel = b?.verkehrsmittel ?? '';
     datumGewaehlt = !!b;
     ortGewaehlt = !!b;
     dialog.reset();
@@ -106,12 +128,14 @@
     if (ortGewaehlt || !position || lat !== null) return;
     lat = position.lat;
     lon = position.lon;
+    land = null;
     try {
       const { ort: gefunden } = await fetchApi<{ ort: ReiseOrt | null }>(
         `/intern/reisetagebuch/orte?lat=${position.lat}&lon=${position.lon}`
       );
       if (!ortGewaehlt && gefunden && lat === position.lat && lon === position.lon) {
         ort = gefunden.name;
+        land = gefunden.land;
       }
     } catch {
       // Without a name the point stays on the map; the person may still type one
@@ -137,7 +161,18 @@
       dialog.invalid({ text: 'Bitte schreib einen Text oder füge Fotos hinzu.' });
       return;
     }
-    const body = { datum, titel, text, ort, lat, lon, fotos };
+    const body = {
+      datum,
+      titel,
+      text,
+      ort,
+      lat,
+      lon,
+      land,
+      kategorie: kategorie || null,
+      verkehrsmittel: verkehrsmittel || null,
+      fotos,
+    };
     const bisher = basis;
     await dialog.run(
       async () => {
@@ -229,9 +264,46 @@
     bind:ort
     bind:lat
     bind:lon
+    bind:land
     error={dialog.state.fields.ort || dialog.state.fields.lat || dialog.state.fields.lon}
     onedit={() => (ortGewaehlt = true)}
   />
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <FormField
+      id="reise-kategorie"
+      label="Art des Ortes"
+      optional
+      info="Das Symbol steht auf der Karte im Pin des Beitrags."
+      error={dialog.state.fields.kategorie}
+    >
+      {#snippet children(attrs)}
+        <select {...attrs} class="form-input" bind:value={kategorie}>
+          <option value="">Keine Angabe</option>
+          {#each REISE_KATEGORIEN as k (k.id)}
+            <option value={k.id}>{k.icon} {k.name}</option>
+          {/each}
+        </select>
+      {/snippet}
+    </FormField>
+
+    <FormField
+      id="reise-anreise"
+      label="Anreise"
+      optional
+      info="Zeichnet auf der Karte eine Linie vom Ort des Beitrags davor bis hierher. Mit Auto, Bus, Fahrrad oder zu Fuß folgt sie den Straßen und Wegen, mit dem Flugzeug dem Flugbogen."
+      error={dialog.state.fields.verkehrsmittel}
+    >
+      {#snippet children(attrs)}
+        <select {...attrs} class="form-input" bind:value={verkehrsmittel}>
+          <option value="">Ohne Linie auf der Karte</option>
+          {#each REISE_VERKEHRSMITTEL as v (v.id)}
+            <option value={v.id}>{v.icon} {v.name}</option>
+          {/each}
+        </select>
+      {/snippet}
+    </FormField>
+  </div>
 
   <FormField id="reise-beitrag-titel" label="Titel" optional error={dialog.state.fields.titel}>
     {#snippet children(attrs)}

@@ -12,9 +12,11 @@
   import PersonenDialog from './PersonenDialog.svelte';
   import ReiseKarte from './ReiseKarte.svelte';
   import ReiseZeitstrahl from './ReiseZeitstrahl.svelte';
+  import ReiseUebersicht from './ReiseUebersicht.svelte';
   import { reiseTagebuch, reiseTagebuecher } from '../../lib/reisetagebuchStore.svelte';
-  import { kartenPunkte, umfangText, zeitraumText } from '../../lib/reisetagebuch';
-  import { errorMessage, sendApi } from '../../lib/api';
+  import { kartenPunkte } from '../../lib/reisetagebuch';
+  import { errorMessage, fetchApi, sendApi } from '../../lib/api';
+  import type { ReiseStreckenVerlauf } from '../../../../api/lib/reisetagebuch-karte';
   import { staffResonanz } from '../../lib/reisetagebuchResonanz';
   import {
     ExportZuGross,
@@ -51,7 +53,6 @@
   const data = $derived(store.data && store.data.id === id ? store.data : null);
   const punkte = $derived(data ? kartenPunkte(data.beitraege) : []);
   const anfragen = $derived(data?.gaeste.filter((g) => g.status === 'angefragt').length ?? 0);
-  const fotos = $derived(data?.beitraege.reduce((n, b) => n + b.fotos.length, 0) ?? 0);
 
   onMount(() => {
     const value = Number(new URLSearchParams(window.location.search).get('id'));
@@ -187,20 +188,10 @@
             >
               {tagebuch.titel}
             </h1>
-            <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
+            <p class="mt-2 text-sm">
               <StatusLabel label={REISE_ROLLE_NAMEN[tagebuch.rolle]} />
-              {#if tagebuch.beitraege.length > 0}
-                <span aria-hidden="true">·</span>
-                <span>
-                  {zeitraumText(
-                    tagebuch.beitraege[0].datum,
-                    tagebuch.beitraege.at(-1)?.datum ?? null
-                  )}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{umfangText(tagebuch.beitraege.length, fotos)}</span>
-              {/if}
             </p>
+            <ReiseUebersicht {tagebuch} />
             {#if tagebuch.beschreibung}
               <p class="mt-3 whitespace-pre-line text-neutral-800 [overflow-wrap:anywhere]">
                 {tagebuch.beschreibung}
@@ -267,7 +258,15 @@
             >
               Karte
             </h2>
-            <ReiseKarte {punkte} />
+            <ReiseKarte
+              beitraege={tagebuch.beitraege}
+              ladeStrecken={async () =>
+                (
+                  await fetchApi<{ strecken: ReiseStreckenVerlauf[] }>(
+                    `/intern/reisetagebuch/${tagebuch.id}/strecken`
+                  )
+                ).strecken}
+            />
           </section>
         {/if}
 

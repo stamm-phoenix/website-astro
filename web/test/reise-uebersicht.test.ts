@@ -1,0 +1,78 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  autorenText,
+  dauerText,
+  geteiltText,
+  laender,
+  namenText,
+} from '../src/lib/reiseUebersicht';
+import { streckenLinie } from '../src/lib/reiseKarteZeichnen';
+import type { ReiseBeitrag, ReiseTagebuch } from '../../api/lib/reisetagebuch-model';
+
+function person(id: number, name: string, rolle: 'besitzer' | 'autor' | 'besucher', login = '') {
+  return { id, name, rolle, login };
+}
+
+const tagebuch = {
+  login: 'ich@example.test',
+  personen: [
+    person(1, 'Ich', 'besitzer', 'ich@example.test'),
+    person(2, 'Anna', 'autor', 'anna@example.test'),
+    person(3, 'Ben', 'autor', 'ben@example.test'),
+    person(4, 'Carla', 'autor', 'carla@example.test'),
+    person(5, 'Dora', 'besucher', 'dora@example.test'),
+  ],
+  gaeste: [
+    { id: 1, name: 'Oma', status: 'freigegeben' as const },
+    { id: 2, name: 'Opa', status: 'angefragt' as const },
+  ],
+  beitraege: [{ land: 'DE' }, { land: null }, { land: 'TR' }, { land: 'LK' }, { land: 'DE' }],
+} as unknown as ReiseTagebuch;
+
+describe('Überblick', () => {
+  test('the length counts the first and the last day', () => {
+    assert.equal(dauerText('2026-11-11', '2026-11-30'), '20 Tage · 11.–30. November 2026');
+    assert.equal(dauerText('2026-11-11', '2026-11-11'), '1 Tag · 11. November 2026');
+    assert.equal(dauerText(null, null), '');
+  });
+
+  test('countries are named in German in the order of the trip', () => {
+    assert.deepEqual(laender(tagebuch), ['Deutschland', 'Türkei', 'Sri Lanka']);
+  });
+
+  test('writers and readers are named, the person asking as „dir“', () => {
+    assert.equal(namenText(['A', 'B', 'C']), 'A, B und C');
+    assert.equal(namenText(['A', 'B', 'C', 'D', 'E']), 'A, B und 3 weiteren');
+    assert.equal(autorenText(tagebuch), 'Von dir, Anna und 2 weiteren');
+    // Requests of guests are not shared with yet
+    assert.equal(geteiltText(tagebuch), 'Geteilt mit Dora und Oma');
+    assert.equal(geteiltText({ ...tagebuch, personen: [], gaeste: [] }), 'Mit niemandem geteilt');
+  });
+});
+
+describe('Karte', () => {
+  const strecke = (verkehrsmittel: ReiseBeitrag['verkehrsmittel'] & string) => ({
+    beitragId: 7,
+    verkehrsmittel,
+    von: { lat: 50, lon: 8 },
+    nach: { lat: 51, lon: 9 },
+  });
+
+  test('a leg follows its routed course only while its places are unchanged', () => {
+    const verlauf = { beitragId: 7, von: { lat: 50, lon: 8 }, nach: { lat: 51, lon: 9 } };
+    const punkte: [number, number][] = [
+      [50, 8],
+      [50.5, 8.7],
+      [51, 9],
+    ];
+    assert.deepEqual(streckenLinie(strecke('bus'), [{ ...verlauf, punkte }]), punkte);
+    const verschoben = { ...verlauf, nach: { lat: 52, lon: 9 }, punkte };
+    assert.deepEqual(streckenLinie(strecke('bus'), [verschoben]), [
+      [50, 8],
+      [51, 9],
+    ]);
+    assert.equal(streckenLinie(strecke('zug'), []).length, 2);
+    assert.ok(streckenLinie(strecke('flugzeug'), []).length > 2);
+  });
+});

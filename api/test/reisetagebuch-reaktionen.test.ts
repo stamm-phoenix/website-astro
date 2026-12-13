@@ -203,3 +203,26 @@ dbTest(
     );
   }
 );
+
+dbTest('any emoji is a reaction, at most ten different ones per person and target', async (t) => {
+  setup(t);
+  const id = await neuesTagebuch();
+  await beitrag(id, []);
+  const [b] = (await tagebuch(id)).beitraege;
+  const emojis = ['🏕️', '🌲', '🔥', '⛺', '🛶', '🎒', '🧭', '🌄', '🍫', '🇸🇪'];
+  for (const emoji of emojis) {
+    assert.equal((await reagiere(id, ANNA, { beitragId: b.id, emoji })).status, 200);
+  }
+  const zuViel = await reagiere(id, ANNA, { beitragId: b.id, emoji: '🦊' });
+  assert.equal(zuViel.status, 400);
+  assert.match(
+    (zuViel.jsonBody as { fields: Record<string, string> }).fields.emoji,
+    /schon 10 Emojis/
+  );
+  // Taking one back makes room again
+  await reagiere(id, ANNA, { beitragId: b.id, emoji: '🍫' });
+  assert.equal((await reagiere(id, ANNA, { beitragId: b.id, emoji: '🦊' })).status, 200);
+  const sicht = (await tagebuch(id)).beitraege[0].reaktionen;
+  assert.equal(sicht.length, 10);
+  assert.ok(sicht.some((r) => r.emoji === '🦊' && r.ich));
+});

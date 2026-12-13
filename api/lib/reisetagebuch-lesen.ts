@@ -153,6 +153,9 @@ async function ladeTagebuch(
         'ort',
         'lat',
         'lon',
+        'land',
+        'kategorie',
+        'verkehrsmittel',
         'autor',
         'autor_name',
       ])
@@ -233,6 +236,9 @@ async function ladeTagebuch(
         ort: b.ort,
         lat: zahl(b.lat),
         lon: zahl(b.lon),
+        land: b.land,
+        kategorie: b.kategorie,
+        verkehrsmittel: b.verkehrsmittel,
         // Logins are addresses; guests see only the names
         autor: sicht === 'gast' ? '' : b.autor,
         autorName: b.autor_name,

@@ -2,9 +2,11 @@
   import { onMount } from 'svelte';
   import ReiseKarte from './ReiseKarte.svelte';
   import ReiseZeitstrahl from './ReiseZeitstrahl.svelte';
+  import ReiseUebersicht from './ReiseUebersicht.svelte';
   import { errorMessage, postApi, sendApi } from '../../lib/api';
   import { gastResonanz } from '../../lib/reisetagebuchResonanz';
-  import { kartenPunkte, umfangText, zeitraumText } from '../../lib/reisetagebuch';
+  import { kartenPunkte } from '../../lib/reisetagebuch';
+  import type { ReiseStreckenVerlauf } from '../../../../api/lib/reisetagebuch-karte';
   import { reiseGastFotoUrl, type ReiseGastAnsicht } from '../../../../api/lib/reisetagebuch-model';
 
   interface Props {
@@ -18,7 +20,6 @@
 
   const tagebuch = $derived(ansicht?.tagebuch ?? null);
   const punkte = $derived(tagebuch ? kartenPunkte(tagebuch.beitraege) : []);
-  const fotos = $derived(tagebuch?.beitraege.reduce((n, b) => n + b.fotos.length, 0) ?? 0);
   const leser = $derived(
     tagebuch
       ? [...tagebuch.personen.map((p) => p.name), ...tagebuch.gaeste.map((g) => g.name)].sort(
@@ -62,12 +63,7 @@
       >
         {tagebuch.titel}
       </h2>
-      {#if tagebuch.beitraege.length > 0}
-        <p class="mt-2 text-sm text-neutral-700">
-          {zeitraumText(tagebuch.beitraege[0].datum, tagebuch.beitraege.at(-1)?.datum ?? null)}
-          · {umfangText(tagebuch.beitraege.length, fotos)}
-        </p>
-      {/if}
+      <ReiseUebersicht {tagebuch} />
       {#if tagebuch.beschreibung}
         <p class="mt-3 whitespace-pre-line text-neutral-800 [overflow-wrap:anywhere]">
           {tagebuch.beschreibung}
@@ -89,7 +85,18 @@
         >
           Karte
         </h3>
-        <ReiseKarte {punkte} kacheln={{ source: 'gast', query: `g=${encodeURIComponent(bild)}` }} />
+        <ReiseKarte
+          beitraege={tagebuch.beitraege}
+          kacheln={{ source: 'gast', query: `g=${encodeURIComponent(bild)}` }}
+          ladeStrecken={async () =>
+            (
+              await postApi<{ strecken: ReiseStreckenVerlauf[] }>(
+                '/reisetagebuch/strecken',
+                { token },
+                { saves: false }
+              )
+            ).strecken}
+        />
       </section>
     {/if}
 

@@ -39,13 +39,15 @@ const featureSchema = z.object({
               .catch({ name: undefined, shortName: undefined })
           )
           .catch([]),
-        countryRegion: z.object({ name: text }).catch({ name: undefined }),
+        countryRegion: z
+          .object({ name: text, ISO: text })
+          .catch({ name: undefined, ISO: undefined }),
       })
       .catch({
         formattedAddress: undefined,
         locality: undefined,
         adminDistricts: [],
-        countryRegion: { name: undefined },
+        countryRegion: { name: undefined, ISO: undefined },
       }),
   }),
 });
@@ -76,7 +78,13 @@ function toOrt(feature: Feature, kurz: boolean): ReiseOrt | undefined {
   const [lon, lat] = feature.geometry.coordinates;
   const name = ortsName(feature, kurz).slice(0, 200);
   if (!name) return undefined;
-  return { name, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 };
+  const iso = feature.properties.address.countryRegion.ISO?.toUpperCase();
+  return {
+    name,
+    lat: Math.round(lat * 1e6) / 1e6,
+    lon: Math.round(lon * 1e6) / 1e6,
+    land: iso && /^[A-Z]{2}$/.test(iso) ? iso : null,
+  };
 }
 
 async function anfrage(path: string, query: Record<string, string>): Promise<Feature[]> {

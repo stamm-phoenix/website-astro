@@ -187,4 +187,16 @@ export const REISETAGEBUCH_ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'intern/reisetagebuch/{id:int}/export',
   },
+  {
+    name: 'internReisetagebuchStrecken',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/reisetagebuch/{id:int}/strecken',
+  },
+  {
+    name: 'reisetagebuchStrecken',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'reisetagebuch/strecken',
+  },
 ];

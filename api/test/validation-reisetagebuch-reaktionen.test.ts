@@ -16,14 +16,26 @@ function fields(run: () => unknown): Record<string, string> {
   assert.fail('expected a ValidationError');
 }
 
-test('a reaction is one of the offered emojis on a post or a photo', () => {
+test('a reaction is any single emoji on a post or a photo', () => {
   assert.deepEqual(validateReiseReaktion({ beitragId: 3, emoji: '🔥' }), {
     beitragId: 3,
     fotoId: null,
     emoji: '🔥',
   });
   assert.equal(validateReiseReaktion({ beitragId: 3, fotoId: 4, emoji: '❤️' }).fotoId, 4);
-  assert.ok(fields(() => validateReiseReaktion({ beitragId: 3, emoji: '🍕' })).emoji);
+  assert.equal(validateReiseReaktion({ beitragId: 3, emoji: '🍕' }).emoji, '🍕');
+  assert.equal(validateReiseReaktion({ beitragId: 3, emoji: '👍🏽' }).emoji, '👍🏽');
+  assert.equal(validateReiseReaktion({ beitragId: 3, emoji: '🇱🇰' }).emoji, '🇱🇰');
+  assert.equal(validateReiseReaktion({ beitragId: 3, emoji: '👨‍👩‍👧' }).emoji, '👨‍👩‍👧');
+  // Without the variation selector a phone may send the plain symbol; it counts as the emoji
+  assert.equal(validateReiseReaktion({ beitragId: 3, emoji: '❤' }).emoji, '❤️');
+  for (const kein of ['a', '1', '👍👍', '<b>', '', 'Hallo 👋']) {
+    assert.equal(
+      fields(() => validateReiseReaktion({ beitragId: 3, emoji: kein })).emoji,
+      'Bitte wähle ein einzelnes Emoji.',
+      kein
+    );
+  }
   assert.equal(
     fields(() => validateReiseReaktion({ beitragId: 'x', emoji: '🔥' })).beitragId,
     'Der Beitrag ist ungültig. Lade die Seite neu.'

@@ -104,6 +104,9 @@ export const beitraege: MockBeitrag[] = [
     ort: 'Karlstad, Schweden',
     lat: 59.3793,
     lon: 13.5036,
+    land: 'SE',
+    kategorie: 'unterkunft',
+    verkehrsmittel: null,
     autor: ICH,
     autorName: ICH_NAME,
     gesehen: [{ login: 'anna@example.test', name: 'Anna Beispiel', am: '2026-07-24T20:15:00Z' }],
@@ -118,6 +121,9 @@ export const beitraege: MockBeitrag[] = [
     ort: 'Klarälven, Schweden',
     lat: 60.0412,
     lon: 13.2167,
+    land: 'SE',
+    kategorie: 'zeltplatz',
+    verkehrsmittel: 'bus',
     autor: 'anna@example.test',
     autorName: 'Anna Beispiel',
     gesehen: [],
@@ -132,6 +138,9 @@ export const beitraege: MockBeitrag[] = [
     ort: 'Westernohe',
     lat: 50.6111,
     lon: 8.0333,
+    land: 'DE',
+    kategorie: 'zeltplatz',
+    verkehrsmittel: null,
     autor: 'anna@example.test',
     autorName: 'Anna Beispiel',
     gesehen: [],
@@ -164,9 +173,11 @@ export const KONTEN = [
 ];
 
 export const ORTE: ReiseOrt[] = [
-  { name: 'Uppsala, Uppsala län, Schweden', lat: 59.8586, lon: 17.6389 },
-  { name: 'Karlstad, Värmlands län, Schweden', lat: 59.3793, lon: 13.5036 },
-  { name: 'Westernohe, Rheinland-Pfalz, Deutschland', lat: 50.6111, lon: 8.0333 },
+  { name: 'Uppsala, Uppsala län, Schweden', lat: 59.8586, lon: 17.6389, land: 'SE' },
+  { name: 'Karlstad, Värmlands län, Schweden', lat: 59.3793, lon: 13.5036, land: 'SE' },
+  { name: 'Westernohe, Rheinland-Pfalz, Deutschland', lat: 50.6111, lon: 8.0333, land: 'DE' },
+  { name: 'Colombo, Sri Lanka', lat: 6.9271, lon: 79.8612, land: 'LK' },
+  { name: 'Kandy, Sri Lanka', lat: 7.2906, lon: 80.6337, land: 'LK' },
 ];
 
 
