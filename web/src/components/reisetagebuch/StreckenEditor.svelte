@@ -24,9 +24,11 @@
     /** The leg with the points as they are in the form; `null` without a place on a side. */
     strecke: ReiseStrecke | null;
     wegpunkte: ReiseWegpunkt[];
+    /** No means of travel chosen yet, so there is no line for that reason. */
+    ohneVerkehrsmittel?: boolean;
     error?: string;
   }
-  let { id, strecke, wegpunkte = $bindable(), error }: Props = $props();
+  let { id, strecke, wegpunkte = $bindable(), ohneVerkehrsmittel = false, error }: Props = $props();
 
   let container = $state<HTMLDivElement | null>(null);
   let L: typeof Leaflet | null = null;
@@ -71,8 +73,14 @@
   }
 
   function zeichne(): void {
-    if (!L || !map || !strecke) return;
+    if (!L || !map) return;
     ebene?.remove();
+    ebene = null;
+    if (!strecke) {
+      // Fitted anew when a line comes back
+      ausschnitt = '';
+      return;
+    }
     ebene = L.layerGroup().addTo(map);
     const aktuell = { ...strecke, wegpunkte };
     const linie = streckenLinie(aktuell, verlauf ? [verlauf] : []);
@@ -130,6 +138,8 @@
     const neu = JSON.stringify([strecke.von, strecke.nach]);
     if (neu !== ausschnitt) {
       ausschnitt = neu;
+      // The box was hidden while there was no line
+      map.invalidateSize();
       map.fitBounds(L.latLngBounds(linie.map(([a, b]) => L!.latLng(a, b))), {
         padding: [30, 30],
         maxZoom: 13,
@@ -210,19 +220,24 @@
   />
   {#if !strecke}
     <p class="text-sm text-neutral-800" role="status">
-      Noch keine Linie auf der Karte: Es fehlt ein Beitrag mit Ort davor oder danach.
+      {ohneVerkehrsmittel
+        ? 'Wähle oben, womit ihr unterwegs wart, dann erscheint die Linie.'
+        : 'Noch keine Linie auf der Karte: Es fehlt ein Beitrag mit Ort davor oder danach.'}
     </p>
   {:else if fehler}
     <p class="text-sm text-neutral-800" role="status">
       Die Karte konnte nicht geladen werden. Die Linie bleibt gerade.
     </p>
-  {:else}
-    <div
-      bind:this={container}
-      class="isolate h-64 w-full overflow-hidden rounded-lg border border-neutral-300 sm:h-80"
-      role="region"
-      aria-labelledby={`${id}-label`}
-    ></div>
+  {/if}
+  <!-- Stays in the page while there is no line, so the map is created once and kept -->
+  <div
+    bind:this={container}
+    class="isolate h-64 w-full overflow-hidden rounded-lg border border-neutral-300 sm:h-80"
+    class:hidden={!strecke || fehler}
+    role="region"
+    aria-labelledby={`${id}-label`}
+  ></div>
+  {#if strecke && !fehler}
     <div class="flex flex-wrap items-center justify-between gap-x-4 text-sm text-neutral-800">
       <p aria-live="polite">
         {#if voll}
