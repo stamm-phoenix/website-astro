@@ -8,6 +8,7 @@
   import StatusLabel from '../ui/StatusLabel.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import TagebuchDialog from './TagebuchDialog.svelte';
+  import TagebuchLoeschen from './TagebuchLoeschen.svelte';
   import BeitragDialog from './BeitragDialog.svelte';
   import PersonenDialog from './PersonenDialog.svelte';
   import ReiseKarte from './ReiseKarte.svelte';
@@ -45,6 +46,7 @@
   let message = $state<string | null>(null);
   let messageKind = $state<'success' | 'error'>('success');
   let bearbeiten = $state(false);
+  let loeschen = $state(false);
   /** The people dialog, opened at the requests of guests or at the top. */
   let personen = $state<'alle' | 'anfragen' | null>(null);
   /** The post being written: `null` for a new one; `undefined` while no dialog is open. */
@@ -154,6 +156,13 @@
       variant: 'danger',
       onclick: () => void verlassen(tagebuch),
     });
+    if (darfVerwalten(tagebuch.rolle)) {
+      aktionen.push({
+        label: 'Reisetagebuch löschen',
+        variant: 'danger',
+        onclick: () => (loeschen = true),
+      });
+    }
     return aktionen;
   }
 </script>
@@ -317,14 +326,20 @@
           bearbeiten = false;
           if (neu) zeige(neu, 'Reisetagebuch gespeichert.');
         }}
-        ondeleted={async () => {
-          // Close first, so the guard against leaving with unsaved input is gone
-          bearbeiten = false;
-          reiseTagebuecher.invalidate();
-          await tick();
-          window.location.href = '/leitendenbereich/reisetagebuch';
-        }}
       />
+      {#if darfVerwalten(tagebuch.rolle)}
+        <TagebuchLoeschen
+          open={loeschen}
+          {tagebuch}
+          onclose={() => (loeschen = false)}
+          ondeleted={async () => {
+            loeschen = false;
+            reiseTagebuecher.invalidate();
+            await tick();
+            window.location.href = '/leitendenbereich/reisetagebuch?geloescht=1';
+          }}
+        />
+      {/if}
     {/snippet}
   </LoadState>
 {/if}
