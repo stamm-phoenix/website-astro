@@ -99,12 +99,32 @@ export function verkleinereVerlauf(punkte: [number, number][]): [number, number]
   return ergebnis.map(([lat, lon]) => [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5]);
 }
 
-/** The course through the points (start, points pulled to, end) along roads or paths. */
+/**
+ * The course through the points (start, points pulled to, end) along roads or paths. Its
+ * longitudes continue from the start as the map draws it, also past the date line.
+ */
 export async function route(
   modus: Modus,
   punkteEin: readonly ReisePosition[],
   /** Courses while a line is pulled are asked once; they would push saved legs out. */
   merken = true
+): Promise<[number, number][] | null> {
+  const punkte = await routeAzure(modus, punkteEin, merken);
+  if (!punkte || punkteEin.length === 0) return punkte;
+  let vorher = punkteEin[0].lon;
+  return punkte.map(([lat, lon]) => {
+    let weiter = lon;
+    while (weiter - vorher > 180) weiter -= 360;
+    while (weiter - vorher < -180) weiter += 360;
+    vorher = weiter;
+    return [lat, weiter];
+  });
+}
+
+async function routeAzure(
+  modus: Modus,
+  punkteEin: readonly ReisePosition[],
+  merken: boolean
 ): Promise<[number, number][] | null> {
   // Points pulled past the date line lie on the map, but Azure Maps wants -180 to 180
   const eingabe = punkteEin.map((p) => ({
