@@ -10,7 +10,7 @@ import {
 import { ReiseRoute, ReiseStrecken } from '../endpoints/reisetagebuch-strecken';
 import { CONFIG } from '../lib/config';
 import { overrideConfig } from './fixtures/config';
-import { loescheLiegengebliebeneFotos, LIEGENGEBLIEBEN_MS } from '../lib/reisetagebuch-schreiben';
+import { loescheLiegengebliebeneFotos, LIEGENGEBLIEBEN_MS } from '../lib/reisetagebuch-foto-zeilen';
 import {
   ANNA,
   BEN,

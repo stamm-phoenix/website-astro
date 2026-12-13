@@ -49,6 +49,22 @@
   /** The routed course for the current points, along roads or paths. */
   let verlauf = $state<ReiseStreckenVerlauf | null>(null);
   let ausschnitt = '';
+  /** A handle or point is under the finger; redrawing would drop it, so it waits. */
+  let zieht = false;
+  let spaeter = false;
+
+  function zugStart(): void {
+    zieht = true;
+  }
+
+  /** After a drag: the change redraws; a redraw that waited runs as well. */
+  function zugEnde(): void {
+    zieht = false;
+    if (spaeter) {
+      spaeter = false;
+      queueMicrotask(zeichne);
+    }
+  }
 
   const art = $derived(strecke ? reiseVerkehrsmittel(strecke.verkehrsmittel)?.art : undefined);
   const voll = $derived(wegpunkte.length >= REISE_MAX_WEGPUNKTE);
@@ -84,6 +100,10 @@
 
   function zeichne(): void {
     if (!L || !map) return;
+    if (zieht) {
+      spaeter = true;
+      return;
+    }
     ebene?.remove();
     ebene = null;
     if (!strecke) {
@@ -125,7 +145,9 @@
           keyboard: false,
           title: 'Linie hierher ziehen',
         }).addTo(ebene);
+        griff.on('dragstart', zugStart);
         griff.on('dragend', () => {
+          zugEnde();
           wegpunkte = fuegeWegpunktEin(wegpunkte, i, runde(griff.getLatLng()));
         });
       }
@@ -142,7 +164,9 @@
         })
         .addTo(ebene!);
       punkt.getElement()?.setAttribute('aria-label', `Gezogenen Punkt ${index + 1} entfernen`);
+      punkt.on('dragstart', zugStart);
       punkt.on('dragend', () => {
+        zugEnde();
         wegpunkte = wegpunkte.map((p, i) => (i === index ? runde(punkt.getLatLng()) : p));
       });
       punkt.on('click', () => {

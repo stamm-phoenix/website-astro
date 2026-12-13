@@ -254,4 +254,10 @@ test('a course to route has a kind of road and two to 22 points', () => {
     fields(() => readReiseRoutenAnfrage(new URLSearchParams('art=weg&punkte=50,8;95,1'))).punkte,
     'Die Strecke ist ungültig. Bitte setz sie zurück und zieh sie neu.'
   );
+  for (const punkte of ['50,8;,', '50,;51,9', '50,8,7;51,9']) {
+    assert.equal(
+      fields(() => readReiseRoutenAnfrage(new URLSearchParams({ art: 'weg', punkte }))).punkte,
+      'Die Strecke ist ungültig. Bitte setz sie zurück und zieh sie neu.'
+    );
+  }
 });

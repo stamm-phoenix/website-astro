@@ -259,7 +259,7 @@
           enterkeyhint="search"
           bind:value={suche}
         />
-        <ActionButton variant="primary" type="submit" disabled={sucht}>
+        <ActionButton variant="secondary" type="submit" disabled={sucht}>
           {sucht ? 'Sucht …' : 'Suchen'}
         </ActionButton>
       </form>

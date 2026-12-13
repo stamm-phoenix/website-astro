@@ -6,8 +6,8 @@ import {
   erstelleReiseBeitrag,
   erstelleReiseTagebuch,
   merkeGesehen,
-  speichereFotoZeile,
 } from './reisetagebuch-schreiben';
+import { speichereFotoZeile } from './reisetagebuch-foto-zeilen';
 import { fuegeReisePersonHinzu } from './reisetagebuch-personen';
 import { neuerReiseToken } from './reisetagebuch-gaeste';
 

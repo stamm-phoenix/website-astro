@@ -12,12 +12,14 @@ import { leseBeitragAutoren, leseReiseTagebuch } from '../lib/reisetagebuch-lese
 import {
   aendereReiseBeitrag,
   erstelleReiseBeitrag,
-  loescheLiegengebliebeneFotos,
   loescheReiseBeitrag,
-  loescheUnveroeffentlichtesFoto,
   merkeGesehen,
-  speichereFotoZeile,
 } from '../lib/reisetagebuch-schreiben';
+import {
+  loescheLiegengebliebeneFotos,
+  loescheUnveroeffentlichtesFoto,
+  speichereFotoZeile,
+} from '../lib/reisetagebuch-foto-zeilen';
 import {
   erkenneFotoTyp,
   loescheReiseFoto,
