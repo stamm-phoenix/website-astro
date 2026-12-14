@@ -66,7 +66,7 @@ resource jobs 'Microsoft.App/jobs@2024-03-01' = [for item in timers: {
         args: [enabledTimers[item.timer] ? item.timer : 'check-identity']
         env: concat(env, [
           { name: 'AZURE_RUNTIME_IDENTITY_CLIENT_ID', value: runtimeIdentityClientId }
-          { name: item.switch, value: string(enabledTimers[item.timer]) }
+          { name: item.switch, value: enabledTimers[item.timer] ? 'true' : 'false' }
         ])
         resources: { cpu: json('0.25'), memory: '0.5Gi' }
       }]
