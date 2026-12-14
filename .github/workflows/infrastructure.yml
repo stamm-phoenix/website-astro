@@ -103,8 +103,6 @@ jobs:
         run: |
           az deployment group what-if --validation-level ProviderNoRbac -g "$RG" -f "$RUNNER_TEMP/main.json" -p @infrastructure/production.parameters.json @"$RUNNER_TEMP/parameters.json" --no-pretty-print -o json > "$RUNNER_TEMP/changes.json"
           jq -er '"Azure what-if:\n" + (.changes | group_by(.changeType) | map("- \(.[0].changeType): \(length)") | join("\n"))' "$RUNNER_TEMP/changes.json" > "$RUNNER_TEMP/summary"
-          # shellcheck disable=SC2016
-          printf '\n> [!NOTE]\n> Written by `gpt-6.3-astra` on behalf of Hugo\n' >> "$RUNNER_TEMP/summary"
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/summary" --silent
       - name: Apply approved stack without deleting detached resources
         if: github.event_name != 'pull_request'

@@ -33,6 +33,3 @@ jobs:
           title: Nix-Abhängigkeiten aktualisieren
           body: |
             Aktualisiert die in `flake.lock` festgeschriebenen Versionen mit `nix flake update`.
-
-            > [!NOTE]
-            > Written by `gpt-6.3-astra` on behalf of Hugo

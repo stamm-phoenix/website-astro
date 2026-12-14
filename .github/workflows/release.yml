@@ -149,8 +149,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
         run: |
-          # shellcheck disable=SC2016
-          printf '\n> [!NOTE]\n> Written by `gpt-6.3-astra` on behalf of Hugo\n' >> "$RUNNER_TEMP/notes"
           endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
           gh api "$endpoint" | jq --rawfile notes "$RUNNER_TEMP/notes" '
             "<!-- website-notes -->" as $start |

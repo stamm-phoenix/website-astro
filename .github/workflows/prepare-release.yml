@@ -53,6 +53,3 @@ jobs:
             Ordnet alle Neuigkeiten seit dem letzten Release einer Website-Version zu.
 
             Bitte prüfen und mergen. Die Veröffentlichung des GitHub Releases bleibt ein manueller Schritt.
-
-            > [!NOTE]
-            > Written by `gpt-6.3-astra` on behalf of Hugo
