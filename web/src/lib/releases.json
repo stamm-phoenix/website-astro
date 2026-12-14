@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "version": "2026.12.14.1",
+    "date": "2026-12-14",
+    "entryIds": [
+      "2026-12-13-06-reisetagebuch-unterwegs",
+      "2026-12-13-05-reisetagebuch-loeschen",
+      "2026-12-13-04-reisetagebuch-karte",
+      "2026-12-13-03-reisetagebuch-export",
+      "2026-12-13-02-reisetagebuch-videos",
+      "2026-12-13-01-neu-anmelden",
+      "2026-12-12-06-reisetagebuch-praesentation",
+      "2026-12-12-05-reisetagebuch-reaktionen",
+      "2026-12-12-04-reisetagebuch-gaeste",
+      "2026-12-12-03-reisetagebuch",
+      "2026-12-12-02-release-version",
+      "2026-12-12-01-anmeldung"
+    ]
+  }
+]
