@@ -77,7 +77,9 @@
       Zur Prüfung geben
     </ActionButton>
   {:else if protokoll.status === 'Review'}
-    <ActionButton variant="primary" disabled={busy} onclick={onapprove}>Freigeben</ActionButton>
+    <ActionButton variant="primary" class="col-span-2" disabled={busy} onclick={onapprove}>
+      Freigeben
+    </ActionButton>
     <ActionButton disabled={busy} onclick={onreject}>Zurückgeben</ActionButton>
   {:else if protokoll.status === 'Freigegeben' && sendingConfigured && !protokoll.changedSinceApproval}
     <ActionButton

@@ -237,13 +237,20 @@ function normalizeGroup(name: string): string {
     .toLocaleLowerCase('de');
 }
 
+/** A CampFlow name as shown to people: emoji can appear as boxes on older phones. */
+function withoutEmoji(name: string): string {
+  return name
+    .replace(/\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|\u200D|\uFE0F/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * Label name for comparisons: without emoji and case, but with digits and other characters, so
  * „📄 Protokollempfang“ matches and „Protokollempfang 2025“ does not.
  */
 function normalizeLabel(name: string): string {
-  return name
-    .replace(/\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|\u200D|\uFE0F/gu, '')
+  return withoutEmoji(name)
     .trim()
     .replace(/\s+/g, ' ')
     .toLocaleLowerCase('de');
@@ -257,7 +264,7 @@ export interface ProtokollRecipient {
   email: string;
   /** Names of the members with this address, e.g. „Lea Muster“. */
   name: string;
-  /** Why the address is on the list, e.g. „Gruppe 🐦‍🔥 Leiter*in“ or „Label Protokollempfang“. */
+  /** Why the address is on the list, e.g. „Gruppe Leiter*in“ or „Protokollempfang“. */
   reasons: string[];
 }
 
@@ -303,12 +310,12 @@ export function protokollRecipients(
     const reasons = [
       ...matching(person.group_names, prefixes, (name, prefix) =>
         normalizeGroup(name).startsWith(prefix)
-      ).map((name) => `Gruppe ${name.trim()}`),
+      ).map((name) => `Gruppe ${withoutEmoji(name)}`),
       ...matching(
         person.label_names,
         labelNames,
         (name, label) => normalizeLabel(name) === label
-      ).map((name) => `Label ${name.trim()}`),
+      ).map((name) => withoutEmoji(name)),
     ];
     if (reasons.length === 0 || typeof person.primary_email !== 'string') continue;
     let address: string;

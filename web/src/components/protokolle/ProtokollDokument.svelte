@@ -518,12 +518,6 @@
     .inhalt :global(.punkt-kopf > .werkzeuge) {
       justify-self: end;
     }
-    /* One row of tools that scrolls sideways; the cut-off last tool shows there is more */
-    .dokument :global(.dokument-toolbar [role='toolbar']) {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: thin;
-    }
   }
 
   /* While an item is dragged, every item shrinks to its title row */

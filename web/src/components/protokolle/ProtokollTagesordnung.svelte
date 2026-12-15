@@ -421,7 +421,7 @@
     {:catch}
       <p class="text-sm text-danger" role="alert">
         Der Formatierungs-Editor konnte nicht geladen werden, der Text ist unverändert. Lade die
-        Seite neu und wähle „Formatiert“ noch einmal, oder schreibe hier in Markdown weiter.
+        Seite neu und wähle „Formatiert“ noch einmal, oder schreibe hier mit Kürzeln weiter.
       </p>
       {@render markdownListe()}
     {/await}

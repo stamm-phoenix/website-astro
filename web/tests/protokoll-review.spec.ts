@@ -11,7 +11,7 @@ test('the writer gives minutes to the review; saving stops and the PDF is a draf
   await expect(page.getByRole('heading', { name: 'Kopfdaten' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Texte schreiben als' })
-    .getByRole('button', { name: 'Markdown je Punkt' })
+    .getByRole('button', { name: 'Mit Kürzeln je Punkt' })
     .click();
 
   // Typed right before: saved first, then given to the review
@@ -28,7 +28,7 @@ test('the writer gives minutes to the review; saving stops and the PDF is a draf
   await expect(page.getByText('Alles fertig besprochen.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0);
   // Every leader may approve, the author too after an explicit confirmation
-  await expect(review.getByRole('button', { name: 'Freigeben' })).toBeVisible();
+  await expect(review.getByRole('button', { name: 'Freigeben', exact: true })).toBeVisible();
 
   const download = page.waitForEvent('download');
   await review.getByRole('button', { name: 'PDF-Vorschau' }).click();
@@ -44,12 +44,11 @@ test('the author approves their own draft directly after confirming it', async (
   await expect(page.getByRole('heading', { name: 'Kopfdaten' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Texte schreiben als' })
-    .getByRole('button', { name: 'Markdown je Punkt' })
+    .getByRole('button', { name: 'Mit Kürzeln je Punkt' })
     .click();
 
   await page.getByLabel('Text zu Punkt 2.').fill('Ohne Review fertig.');
-  // Approving without a review is a rare step behind „Mehr“
-  await page.getByRole('button', { name: 'Mehr' }).click();
+  // Approving without a review is the only extra step of a draft, so it is its own button
   await page.getByRole('button', { name: 'Ohne Prüfung freigeben' }).click();
   const approve = page.getByRole('dialog', { name: '„Leitendenrunde Direkt“ freigeben?' });
   await approve.getByRole('button', { name: 'Freigeben' }).click();
@@ -79,7 +78,7 @@ test('any leader approves minutes in review and sends them to all leaders', asyn
     page.locator('[data-sticky-top]').getByText('In Prüfung', { exact: true })
   ).toBeVisible();
 
-  await review.getByRole('button', { name: 'Freigeben' }).click();
+  await review.getByRole('button', { name: 'Freigeben', exact: true }).click();
   const approve = page.getByRole('dialog', { name: '„Stavo-Sitzung“ freigeben?' });
   // Approving deletes nothing, so it is not shown as a red danger button
   await expect(approve.getByRole('button', { name: 'Freigeben' })).toHaveClass(/btn-primary/);
@@ -91,13 +90,13 @@ test('any leader approves minutes in review and sends them to all leaders', asyn
     page.locator('[data-sticky-top]').getByText('Freigegeben', { exact: true })
   ).toBeVisible();
   await expect(review.getByRole('link', { name: /^Im Ordner öffnen/ })).toBeVisible();
-  await expect(review.getByText(/Freigegeben von leitung@example\.test/)).toBeVisible();
+  await expect(review.getByText(/Freigegeben von Demo Leitung/)).toBeVisible();
 
   await review.getByRole('button', { name: 'Protokoll verschicken' }).click();
   const send = page.getByRole('dialog', { name: 'Protokoll verschicken?' });
   // The list says why someone is on it; one is taken out and one address is added
   const list = send.getByRole('list', { name: 'Empfänger*innen aus CampFlow' });
-  await expect(list.getByText('Label Protokollempfang', { exact: true })).toHaveCount(2);
+  await expect(list.getByText('Protokollempfang', { exact: true })).toHaveCount(2);
   await list.getByRole('checkbox', { name: /Karl Kurat/ }).uncheck();
   await expect(send.getByRole('button', { name: 'An 22 Personen schicken' })).toBeVisible();
   await send.getByLabel('Weitere E-Mail-Adresse').fill('gast@example.test');
@@ -128,6 +127,8 @@ test('a Word approval after a conflict loads the current version and asks again'
     });
   });
   await page.goto('/leitendenbereich/protokolle');
+  // The list shows the newest cards first; this draft is further down
+  await page.getByRole('button', { name: /^Alle \d+ Protokolle zeigen$/ }).click();
   const item = page.locator('#protokoll-prot-2');
   await item.getByRole('button', { name: 'Mehr' }).click();
   await page.getByRole('button', { name: 'Ohne Prüfung freigeben' }).click();
@@ -159,7 +160,7 @@ test('a newer version after a conflict needs the own approval confirmed again', 
   await expect(page.getByRole('heading', { name: 'Kopfdaten' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Texte schreiben als' })
-    .getByRole('button', { name: 'Markdown je Punkt' })
+    .getByRole('button', { name: 'Mit Kürzeln je Punkt' })
     .click();
   await page.getByRole('button', { name: 'Zur Prüfung geben' }).click();
   const confirm = page.getByRole('dialog', { name: 'Zur Prüfung geben?' });
@@ -192,7 +193,7 @@ test('a newer version after a conflict needs the own approval confirmed again', 
   });
 
   const review = page.getByRole('region', { name: 'Aktionen zum Protokoll' });
-  await review.getByRole('button', { name: 'Freigeben' }).click();
+  await review.getByRole('button', { name: 'Freigeben', exact: true }).click();
   const approve = page.getByRole('dialog', { name: '„Leitendenrunde Konflikt“ freigeben?' });
   const tick = approve.getByRole('checkbox', { name: /ohne zweite Person/ });
   await tick.check();
@@ -299,7 +300,7 @@ test('a changed CampFlow list is reloaded after the refusal and the selection st
     preview.list.push({
       email: 'gast@example.test',
       name: 'Gerd Gast',
-      reasons: ['Label Protokollempfang'],
+      reasons: ['Protokollempfang'],
     });
     preview.recipients = preview.list.length;
     preview.version = 'mock-neu';

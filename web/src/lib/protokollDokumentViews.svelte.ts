@@ -193,7 +193,7 @@ export function titelView(views: DokumentViews): NodeViewRenderer {
     tools.append(up, down, remove);
     const aktionZeile = el('p', 'aktion-zeile', { contenteditable: 'false', hidden: '' });
     const aktionText = el('span');
-    const loesen = el('button', 'text-link text-sm', { type: 'button' });
+    const loesen = el('button', 'text-link min-h-11 px-2 text-sm', { type: 'button' });
     loesen.textContent = 'Verknüpfung lösen';
     aktionZeile.append(aktionText, loesen);
     const warnung = el('p', 'zu-lang', { role: 'alert', contenteditable: 'false', hidden: '' });

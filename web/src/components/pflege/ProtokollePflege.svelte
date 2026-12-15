@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { ProtokollSending, ProtokollVersandPreview } from '../../lib/protokolleView';
   import { startAuswahl, versandProblem } from '../../lib/protokolleView';
+  import { anzeigeName } from '../../lib/protokollNamen';
+  import { formatMeetingDateShort } from '../../lib/protokollEditor';
   import ProtokollCreateDialog from './ProtokollCreateDialog.svelte';
   import ProtokollRejectDialog from './ProtokollRejectDialog.svelte';
   import ProtokollSendDialog from './ProtokollSendDialog.svelte';
@@ -18,7 +20,7 @@
   import ReloadButton from './ReloadButton.svelte';
   import StatusNotice from './StatusNotice.svelte';
   import { ApiError, errorMessage, fetchApi, fetchFile, saveFile, sendApi } from '../../lib/api';
-  import { todayIso, formatDay, formatDateTime } from '../../lib/format';
+  import { todayIso, formatDateTime } from '../../lib/format';
   import { HELP_CONTACTS } from '../../lib/helpContacts';
   import { protokollePflege } from '../../lib/pflegeStore.svelte';
   import type { ProtokollStatus, StaffProtokoll } from '../../../../api/lib/protokolle-model';
@@ -83,6 +85,11 @@
     filter === 'offen' ? openItems : filter === 'erledigt' ? items.filter(isDone) : items
   );
 
+  /** The newest few cards; the rest of a long list opens on request. */
+  const FIRST = 5;
+  let showAll = $state(false);
+  const shown = $derived(showAll ? visible : visible.slice(0, FIRST));
+
   onMount(() => {
     protokollePflege.load();
   });
@@ -95,6 +102,8 @@
     const id = location.hash.match(/^#protokoll-(.+)$/)?.[1];
     if (!id) return;
     if (!openItems.some((item) => item.id === id)) filter = 'alle';
+    // The linked card may be beyond the first few
+    showAll = true;
     void tick().then(() => document.getElementById(`protokoll-${id}`)?.scrollIntoView());
   });
 
@@ -103,25 +112,25 @@
   }
 
   function formatMeetingDate(protokoll: StaffProtokoll): string {
-    return protokoll.date ? formatDay(protokoll.date) : '';
+    return formatMeetingDateShort(protokoll.date);
   }
 
   /** Who created, changed, approved and sent the minutes, one line each. */
   function historyLines(protokoll: StaffProtokoll): string[] {
     const changed = [
       `Zuletzt geändert ${formatDateTime(protokoll.lastModifiedAt)}`,
-      protokoll.lastModifiedBy ? `von ${protokoll.lastModifiedBy}` : '',
+      protokoll.lastModifiedBy ? `von ${anzeigeName(protokoll.lastModifiedBy)}` : '',
     ]
       .filter(Boolean)
       .join(' ');
     const lines = [
-      [protokoll.createdBy ? `Angelegt von ${protokoll.createdBy}` : '', changed]
+      [protokoll.createdBy ? `Angelegt von ${anzeigeName(protokoll.createdBy)}` : '', changed]
         .filter(Boolean)
         .join(' · '),
     ];
     if (protokoll.approvedBy && protokoll.approvedAt) {
       lines.push(
-        `Freigegeben von ${protokoll.approvedBy} am ${formatDateTime(protokoll.approvedAt)}`
+        `Freigegeben von ${anzeigeName(protokoll.approvedBy)} am ${formatDateTime(protokoll.approvedAt)}`
       );
     }
     if (protokoll.delivery?.state === 'sent') {
@@ -170,7 +179,7 @@
       const done = `„${protokoll.title}“ ${ACTION_DONE[action]}.`;
       if (action === 'reject' && !result.mailSent) {
         notify(
-          `${done} Die Mail an ${protokoll.createdBy || 'die Person'} ging nicht raus.`,
+          `${done} Die Mail an ${anzeigeName(protokoll.createdBy) || 'die Person'} ging nicht raus.`,
           'warning'
         );
       } else {
@@ -390,7 +399,7 @@
           </p>
         {:else}
           <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-            {#each visible as protokoll (protokoll.id)}
+            {#each shown as protokoll (protokoll.id)}
               {@const busy = busyId === protokoll.id}
               <li
                 id="protokoll-{protokoll.id}"
@@ -510,6 +519,11 @@
               </li>
             {/each}
           </ul>
+          {#if visible.length > FIRST}
+            <ActionButton aria-expanded={showAll} onclick={() => (showAll = !showAll)}>
+              {showAll ? 'Nur die neuesten zeigen' : `Alle ${visible.length} Protokolle zeigen`}
+            </ActionButton>
+          {/if}
         {/if}
       {/if}
     {/snippet}

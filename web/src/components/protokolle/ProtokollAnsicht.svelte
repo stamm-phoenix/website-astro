@@ -52,7 +52,13 @@
     kopf.teilnehmende.filter((p) => p.status === 'entschuldigt' && p.name.trim())
   );
   const zeit = $derived(
-    kopf.beginn || kopf.ende ? `${kopf.beginn || '…'}–${kopf.ende || '…'} Uhr` : ''
+    kopf.beginn && kopf.ende
+      ? `${kopf.beginn}–${kopf.ende} Uhr`
+      : kopf.beginn
+        ? `ab ${kopf.beginn} Uhr`
+        : kopf.ende
+          ? `bis ${kopf.ende} Uhr`
+          : ''
   );
   const naechste = $derived(inhalt.naechsteSitzung);
   const hasNaechste = $derived(Boolean(naechste.datum || naechste.uhrzeit || naechste.ort.trim()));
@@ -256,12 +262,12 @@
         <dt>Protokoll</dt>
         <dd>{names(kopf.protokollant)}</dd>
       </div>
-      <div class="breit">
-        <dt>Anwesend{anwesend.length ? ` (${anwesend.length})` : ''}</dt>
-        <dd>
-          {#if anwesend.length}{@render namensliste(anwesend, 'Anwesend')}{:else}–{/if}
-        </dd>
-      </div>
+      {#if anwesend.length > 0}
+        <div class="breit">
+          <dt>Anwesend ({anwesend.length})</dt>
+          <dd>{@render namensliste(anwesend, 'Anwesend')}</dd>
+        </div>
+      {/if}
       {#if entschuldigt.length > 0}
         <div class="breit">
           <dt>Entschuldigt ({entschuldigt.length})</dt>

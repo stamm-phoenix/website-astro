@@ -113,12 +113,12 @@ test('members with the recipient label also get the minutes, once per address', 
       {
         email: 'elternbeirat@example.test',
         name: '',
-        reasons: ['Label 📄 Protokollempfang'],
+        reasons: ['Protokollempfang'],
       },
       {
         email: 'leiterin@example.test',
         name: '',
-        reasons: ['Gruppe 🐦‍🔥 Leiter*in', 'Label Protokollempfang'],
+        reasons: ['Gruppe Leiter*in', 'Protokollempfang'],
       },
     ]
   );
@@ -138,7 +138,7 @@ test('the list shows the names of everyone behind an address', () => {
     {
       email: 'leiterin@example.test',
       name: 'Lea Muster, Max Muster',
-      reasons: ['Gruppe 🐦‍🔥 Leiter*in'],
+      reasons: ['Gruppe Leiter*in'],
     },
   ]);
 });
@@ -456,7 +456,7 @@ function mockSending(t: TestContext, fields: ProtokollFields, cTag = '"c:{P1},3"
 const RECIPIENT = {
   email: 'leiterin@example.test',
   name: '',
-  reasons: ['Gruppe 🐦‍🔥 Leiter*in'],
+  reasons: ['Gruppe Leiter*in'],
 };
 const VERSION = audienceVersion([RECIPIENT]);
 

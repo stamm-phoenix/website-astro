@@ -12,13 +12,17 @@
     PROTOKOLL_STATUS as STATUS,
     currentTime,
     formatDateTime,
-    formatMeetingDate,
+    formatMeetingDateShort,
     protokollEditorUrl,
   } from '../../lib/protokollEditor';
 
   // Kept across pages: a revisit shows the last loaded list at once while it loads again
   const store = protokollEditorOverview.state;
   const overview = $derived(store.data);
+
+  /** The newest few; the rest of a long list opens on request. */
+  const FIRST = 5;
+  let showAll = $state(false);
 
   let draft = $state<{ title: string; date: string; beginnJetzt: boolean } | null>(null);
   let draftErrors = $state<Record<string, string>>({});
@@ -96,13 +100,13 @@
     {/snippet}
     {#snippet children(overview)}
       <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-        {#each overview.protokolle as protokoll (protokoll.id)}
+        {#each showAll ? overview.protokolle : overview.protokolle.slice(0, FIRST) as protokoll (protokoll.id)}
           <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
             <div class="min-w-0">
               <a href={protokollEditorUrl(protokoll.id)} class="text-link font-semibold">
                 {protokoll.title}
               </a>
-              <span class="text-neutral-700">· {formatMeetingDate(protokoll.date)}</span>
+              <span class="text-neutral-700">· {formatMeetingDateShort(protokoll.date)}</span>
               <p class="text-sm text-neutral-700">
                 {#if protokoll.writer}
                   <span class="font-semibold text-warning">{protokoll.writer} schreibt gerade</span>
@@ -118,6 +122,13 @@
           </li>
         {/each}
       </ul>
+      {#if overview.protokolle.length > FIRST}
+        <ActionButton aria-expanded={showAll} onclick={() => (showAll = !showAll)}>
+          {showAll
+            ? 'Nur die neuesten zeigen'
+            : `Alle ${overview.protokolle.length} Protokolle zeigen`}
+        </ActionButton>
+      {/if}
     {/snippet}
   </LoadState>
 </section>
