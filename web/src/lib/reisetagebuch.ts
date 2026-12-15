@@ -134,6 +134,49 @@ export function vorschlagDatum(fotos: FotoAngaben[], heute: string): string {
   return tage[0] ?? heute;
 }
 
+/** A day more than this many days before or after the trip gets a hint. */
+const TAGE_AUSSERHALB = 7;
+
+function tageZwischen(von: string, bis: string): number {
+  return Math.round((Date.parse(`${bis}T00:00:00Z`) - Date.parse(`${von}T00:00:00Z`)) / TAG_MS);
+}
+
+/** The day a new post starts on: today while the trip runs, else the day of its last post. */
+export function vorschlagTag(beitraege: Pick<ReiseBeitrag, 'datum'>[], heute: string): string {
+  const tage = beitraege.map((b) => b.datum).sort();
+  const erster = tage[0];
+  const letzter = tage.at(-1);
+  if (!erster || !letzter) return heute;
+  return heute >= erster && tageZwischen(letzter, heute) <= 1 ? heute : letzter;
+}
+
+/** „24.07.2026“ */
+function tagKurz(datum: string): string {
+  return formatDay(`${datum}T12:00:00Z`, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/**
+ * Hint for a day far outside the trip, which the other posts span; `null` for a day near it.
+ * The post being changed (`eigeneId`) is not part of the trip.
+ */
+export function tagAbweichung(
+  beitraege: Pick<ReiseBeitrag, 'id' | 'datum'>[],
+  datum: string,
+  eigeneId?: number
+): string | null {
+  const tage = beitraege
+    .filter((b) => b.id !== eigeneId)
+    .map((b) => b.datum)
+    .sort();
+  const erster = tage[0];
+  const letzter = tage.at(-1);
+  if (!datum || !erster || !letzter) return null;
+  if (tageZwischen(datum, erster) <= TAGE_AUSSERHALB && tageZwischen(letzter, datum) <= TAGE_AUSSERHALB) {
+    return null;
+  }
+  return `Dieser Tag liegt weit außerhalb der Reise (${tagKurz(erster)} bis ${tagKurz(letzter)}). Stimmt das Datum?`;
+}
+
 /** The position of a new post: that of the first photo that has one. */
 export function vorschlagPosition(fotos: FotoAngaben[]): { lat: number; lon: number } | null {
   const foto = fotos.find((f) => f.lat !== null && f.lon !== null);

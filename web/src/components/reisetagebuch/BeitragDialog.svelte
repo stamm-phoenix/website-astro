@@ -10,7 +10,12 @@
   import { fetchApi, sendApi } from '../../lib/api';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
   import { todayIso } from '../../lib/format';
-  import { vorschlagDatum, vorschlagPosition } from '../../lib/reisetagebuch';
+  import {
+    tagAbweichung,
+    vorschlagDatum,
+    vorschlagPosition,
+    vorschlagTag,
+  } from '../../lib/reisetagebuch';
   import {
     LEERER_BEITRAG as LEER,
     entwurfStrecke,
@@ -122,6 +127,11 @@
     untrack(() => beginne(b));
   });
 
+  /** A new post starts inside the trip, not on a today long after it. */
+  function standardTag(): string {
+    return vorschlagTag(tagebuch.beitraege, todayIso());
+  }
+
   function beginne(b: ReiseBeitrag | null): void {
     basis = b;
     bilder = (b?.fotos ?? []).map((foto) => ({
@@ -132,7 +142,7 @@
       neu: false,
     }));
     art = b?.art ?? 'ort';
-    datum = b?.datum ?? todayIso();
+    datum = b?.datum ?? standardTag();
     nach = b ? vorgaengerAmTag(tagebuch.beitraege, b.id) : letzterAmTag(tagebuch.beitraege, datum);
     nachGewaehlt = false;
     wegpunkte = b ? [...b.wegpunkte] : [];
@@ -175,7 +185,7 @@
   /** Fills day and place from the camera data while the person has not chosen them. */
   async function uebernimmVorschlaege(): Promise<void> {
     const angaben = bilder.flatMap((b) => (b.angaben ? [b.angaben] : []));
-    if (!datumGewaehlt) setzeDatum(vorschlagDatum(angaben, todayIso()));
+    if (!datumGewaehlt) setzeDatum(vorschlagDatum(angaben, standardTag()));
     const position = vorschlagPosition(angaben);
     // Photos on the way were taken somewhere along the line, not at a place
     if (art === 'unterwegs' || ortGewaehlt || !position || lat !== null) return;
@@ -322,6 +332,7 @@
     {datum}
     {nach}
     {optionen}
+    hinweis={tagAbweichung(tagebuch.beitraege, datum, eigeneId)}
     errorDatum={dialog.state.fields.datum}
     errorNach={dialog.state.fields.nach}
     ondatum={(value) => {
