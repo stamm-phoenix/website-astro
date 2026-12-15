@@ -101,7 +101,7 @@
               ? 'Ungespeicherte Änderungen. Tippe auf „Eingaben speichern“.'
               : ablage.savedAt
                 ? `Gespeichert am ${formatDateTime(ablage.savedAt)} Uhr. Auf allen deinen Geräten verfügbar.`
-                : 'Deine Eingaben werden mit „Eingaben speichern“ für deinen Account auf allen Geräten gespeichert.'}
+                : 'Deine Eingaben'}
     </p>
     <InfoHint label="Deine Eingaben">
       Teilnehmende, Rollen, Zusatztag, geänderte Beträge, Leihgebühren, Deckblatt und

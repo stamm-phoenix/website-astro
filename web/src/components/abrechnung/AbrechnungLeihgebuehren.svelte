@@ -2,6 +2,11 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import type { AbrechnungSession } from '../../lib/abrechnungStore.svelte';
+  import {
+    setzeLeihAnzahl,
+    setzeLeihTage,
+    setzeLeihgebuehrenZurueck,
+  } from '../../lib/abrechnungSessionAenderung';
   import { pdfFileName } from '../../lib/pdfBasis';
   import { leihgebuehrenPdfData } from '../../lib/abrechnungExport';
   import {
@@ -52,15 +57,17 @@
   function setCount(id: string, value: string): void {
     countInputs[id] = value;
     // An empty field means no material; the effective count is shown as 0.
-    const count = Math.max(0, Math.floor(Number(value) || 0));
-    session.leihgebuehren[id] = { days: session.leihgebuehren[id]?.days ?? null, count };
+    setzeLeihAnzahl(session, id, Math.max(0, Math.floor(Number(value) || 0)));
   }
 
   function setDays(id: string, value: string): void {
     dayInputs[id] = value;
     // An empty field goes back to the days of the KJR grant
-    const days = value.trim() === '' ? null : Math.max(0, Math.floor(Number(value) || 0));
-    session.leihgebuehren[id] = { count: session.leihgebuehren[id]?.count ?? 0, days };
+    setzeLeihTage(
+      session,
+      id,
+      value.trim() === '' ? null : Math.max(0, Math.floor(Number(value) || 0))
+    );
   }
 
   const changed = $derived(
@@ -78,7 +85,7 @@
     ) {
       return;
     }
-    session.leihgebuehren = {};
+    setzeLeihgebuehrenZurueck(session);
     countInputs = {};
     dayInputs = {};
   }
@@ -100,6 +107,14 @@
   }
 </script>
 
+{#snippet tageHinweis(cls: string = '')}
+  <InfoHint
+    label="Tage"
+    text={`Vorbelegt mit den ${defaultDays} ${defaultDays === 1 ? 'Tag' : 'Tagen'} ${zuschussfaehig ? 'des KJR-Zuschusses (Übernachtungen und Zusatztag)' : 'der Aktion (Übernachtungen, bei eintägigen Aktionen 1)'}.`}
+    class={cls}
+  />
+{/snippet}
+
 <div class="space-y-6">
   <section aria-labelledby="leihgebuehren-titel" class="surface p-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -119,70 +134,108 @@
     </div>
     <StatusNotice class="mt-3" kind="error" message={pdfError} />
 
-    <div class="mt-4 overflow-x-auto">
-      <table class="w-full min-w-[36rem] text-left text-sm">
-        <thead class="border-b border-neutral-200 text-xs text-neutral-700">
+    <!-- Below md every Material is a stacked entry with its Betrag on top (same cells and inputs) -->
+    <div class="mt-4 md:overflow-x-auto">
+      <table class="block w-full text-left text-sm md:table md:min-w-[36rem]">
+        <thead
+          class="sr-only md:not-sr-only md:table-header-group md:border-b md:border-neutral-200 md:text-xs md:text-neutral-700"
+        >
           <tr>
             <th scope="col" class="py-2 pr-2">Material</th>
             <th scope="col" class="py-2 pr-2 text-right">Gebühr pro Tag</th>
             <th scope="col" class="py-2 pr-2 text-right">Anzahl</th>
             <th scope="col" class="py-2 pr-2 text-right whitespace-nowrap">
               Tage
-              <InfoHint
-                label="Tage"
-                text={`Vorbelegt mit den ${defaultDays} ${defaultDays === 1 ? 'Tag' : 'Tagen'} ${zuschussfaehig ? 'des KJR-Zuschusses (Übernachtungen und Zusatztag)' : 'der Aktion (Übernachtungen, bei eintägigen Aktionen 1)'}.`}
-                class="ml-1"
-              />
+              {@render tageHinweis('max-md:hidden ml-1')}
             </th>
             <th scope="col" class="py-2 text-right">Betrag</th>
           </tr>
         </thead>
-        <tbody>
-          {#each result.positions as position (position.id)}
-            <tr class="border-b border-neutral-200">
-              <th scope="row" class="py-2 pr-2 font-normal text-brand-900">{position.name}</th>
-              <td class="py-2 pr-2 text-right tabular-nums">{formatEuro(position.priceCent)}</td>
-              <td class="py-2 pr-2 text-right">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  inputmode="numeric"
-                  class="form-input w-20 text-right tabular-nums"
-                  value={countInputs[position.id] ?? position.count}
-                  aria-label={`Anzahl ${position.name}`}
-                  oninput={(event) => setCount(position.id, event.currentTarget.value)}
-                  onblur={() => delete countInputs[position.id]}
-                />
+        <tbody class="block md:table-row-group">
+          {#each result.positions as position, index (position.id)}
+            <tr
+              class="border-b border-neutral-200 max-md:grid max-md:grid-cols-2 max-md:items-end max-md:gap-x-3 max-md:gap-y-1 max-md:py-3"
+            >
+              <th
+                scope="row"
+                class="font-normal text-brand-900 max-md:col-start-1 max-md:row-start-1 max-md:block md:py-2 md:pr-2"
+              >
+                {position.name}
+              </th>
+              <td
+                class="tabular-nums max-md:col-span-2 max-md:row-start-2 max-md:block max-md:text-neutral-700 md:py-2 md:pr-2 md:text-right"
+              >
+                <span class="md:hidden">Gebühr pro Tag&nbsp;</span>{formatEuro(position.priceCent)}
               </td>
-              <td class="py-2 pr-2 text-right">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  inputmode="numeric"
-                  class="form-input w-20 text-right tabular-nums"
-                  value={dayInputs[position.id] ??
-                    session.leihgebuehren[position.id]?.days ??
-                    defaultDays}
-                  aria-label={`Tage ${position.name}`}
-                  oninput={(event) => setDays(position.id, event.currentTarget.value)}
-                  onblur={() => delete dayInputs[position.id]}
-                />
+              <td class="max-md:block md:py-2 md:pr-2 md:text-right">
+                <label class="block md:inline">
+                  <span class="text-xs font-semibold text-neutral-700 md:hidden" aria-hidden="true">
+                    Anzahl
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    inputmode="numeric"
+                    class="form-input w-full text-right tabular-nums md:w-20"
+                    value={countInputs[position.id] ?? position.count}
+                    aria-label={`Anzahl ${position.name}`}
+                    oninput={(event) => setCount(position.id, event.currentTarget.value)}
+                    onblur={() => delete countInputs[position.id]}
+                  />
+                </label>
               </td>
-              <td class="py-2 text-right tabular-nums text-brand-900">
+              <td class="max-md:block md:py-2 md:pr-2 md:text-right">
+                {#if index === 0}
+                  <!-- The header with this hint is hidden on phones; one hint for the column -->
+                  <span class="flex items-center justify-between md:hidden">
+                    <span class="text-xs font-semibold text-neutral-700">Tage</span>
+                    {@render tageHinweis()}
+                  </span>
+                {/if}
+                <label class="block md:inline">
+                  <span
+                    class="text-xs font-semibold text-neutral-700 md:hidden {index === 0
+                      ? 'sr-only'
+                      : ''}"
+                    aria-hidden="true"
+                  >
+                    Tage
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    inputmode="numeric"
+                    class="form-input w-full text-right tabular-nums md:w-20"
+                    value={dayInputs[position.id] ??
+                      session.leihgebuehren[position.id]?.days ??
+                      defaultDays}
+                    aria-label={`Tage ${position.name}`}
+                    oninput={(event) => setDays(position.id, event.currentTarget.value)}
+                    onblur={() => delete dayInputs[position.id]}
+                  />
+                </label>
+              </td>
+              <td
+                class="tabular-nums text-brand-900 max-md:col-start-2 max-md:row-start-1 max-md:block max-md:text-right max-md:font-semibold md:py-2 md:text-right"
+              >
                 {formatEuro(position.cent)}
               </td>
             </tr>
           {/each}
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" colspan="4" class="pt-3 text-right font-semibold text-brand-900">
+        <tfoot class="block md:table-footer-group">
+          <tr class="max-md:flex max-md:items-baseline max-md:justify-between max-md:pt-3">
+            <th
+              scope="row"
+              colspan="4"
+              class="text-left font-semibold text-brand-900 md:pt-3 md:text-right"
+            >
               Summe
             </th>
             <td
-              class="pt-3 text-right text-lg font-semibold tabular-nums text-brand-900"
+              class="text-right text-lg font-semibold tabular-nums text-brand-900 md:pt-3"
               data-testid="leihgebuehren-summe"
             >
               {formatEuro(result.totalCent)}

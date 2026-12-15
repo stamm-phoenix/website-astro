@@ -13,6 +13,7 @@
   import type { Leihgebuehren, NachweisZeile } from '../../lib/abrechnungRechnung';
   import { holdAbrechnungDraft } from '../../lib/abrechnungStore.svelte';
   import type { AbrechnungSession } from '../../lib/abrechnungStore.svelte';
+  import { setzeBetrag, setzeBetraegeZurueck } from '../../lib/abrechnungSessionAenderung';
   import { parseEuroToCent } from '../../lib/belege';
   import { formatEuro } from '../../lib/format';
   import { confirmAction } from '../../lib/confirm';
@@ -68,6 +69,11 @@
   const incomeCent = $derived(visible.reduce((sum, n) => sum + Math.max(0, n.cent), 0));
   const expenseCent = $derived(visible.reduce((sum, n) => sum + Math.max(0, -n.cent), 0));
   const receiptCount = $derived(visible.filter((n) => n.receiptNumber && !n.virtual).length);
+
+  // Phones stack the cells of a Buchung in a grid; md and up keep the table.
+  const ZEILE = 'max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-x-3 max-md:py-3';
+  const ZELLE = 'max-md:block';
+  const SUMMENZEILE = 'max-md:flex max-md:justify-between max-md:gap-3 max-md:pt-1';
 
   function amountClass(cent: number): string {
     return cent < 0 ? 'text-danger' : 'text-success';
@@ -243,14 +249,13 @@
     }
     const original = campflowCent(selected);
     const cent = original < 0 ? -entered : entered;
-    if (cent === original) delete session.betraege[selected.key];
-    else session.betraege[selected.key] = cent;
+    setzeBetrag(session, selected.key, cent === original ? null : cent);
     closeDetails();
   }
 
   function restoreAmount(): void {
     if (!selected) return;
-    delete session.betraege[selected.key];
+    setzeBetrag(session, selected.key, null);
     closeDetails();
   }
 
@@ -265,7 +270,7 @@
     ) {
       return;
     }
-    session.betraege = {};
+    setzeBetraegeZurueck(session);
   }
 
   onDestroy(() => {
@@ -344,9 +349,12 @@
     {visible.length} von {nachweise.length} Buchungen
   </p>
 
-  <div class="mt-2 overflow-x-auto">
-    <table class="w-full min-w-[44rem] text-left text-sm">
-      <thead class="border-b border-neutral-200 text-xs text-neutral-700">
+  <!-- Below md every Buchung is a stacked entry with its amount on top (same cells, other layout) -->
+  <div class="mt-2 md:overflow-x-auto">
+    <table class="block w-full text-left text-sm md:table md:min-w-[44rem]">
+      <thead
+        class="sr-only md:not-sr-only md:table-header-group md:border-b md:border-neutral-200 md:text-xs md:text-neutral-700"
+      >
         <tr>
           <th scope="col" class="py-2 pr-2">Datum</th>
           <th scope="col" class="py-2 pr-2">Beleg-Nr.</th>
@@ -356,26 +364,30 @@
           <th scope="col" class="py-2 text-right">Betrag</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody class="block md:table-row-group">
         {#each visible as nachweis, index (index)}
           <tr
-            class="border-b border-neutral-200 align-top {nachweis.virtual
+            class="{ZEILE} border-b border-neutral-200 align-top {nachweis.virtual
               ? 'bg-warning-soft italic'
               : ''}"
           >
-            <td class="py-2 pr-2 whitespace-nowrap tabular-nums">
+            <td
+              class="{ZELLE} max-md:col-start-1 max-md:row-start-2 md:py-2 md:pr-2 md:whitespace-nowrap tabular-nums"
+            >
               {formatDate(nachweis.date) || '–'}
             </td>
-            <td class="py-2 pr-2 whitespace-nowrap tabular-nums">
+            <td
+              class="{ZELLE} max-md:col-start-2 max-md:row-start-2 max-md:text-neutral-700 md:py-2 md:pr-2 md:whitespace-nowrap tabular-nums"
+            >
               {nachweis.receiptNumber ?? '–'}
             </td>
-            <td class="py-2 pr-2">
+            <td class="{ZELLE} max-md:col-span-2 max-md:row-start-1 md:py-2 md:pr-2">
               {#if nachweis.virtual}
                 <span class="text-brand-900">{nachweis.description ?? '–'}</span>
               {:else}
                 <button
                   type="button"
-                  class="text-left text-brand-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-brand-900"
+                  class="text-left text-brand-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-brand-900 max-md:min-h-11"
                   aria-haspopup="dialog"
                   onclick={() => openDetails(nachweis)}
                 >
@@ -390,39 +402,55 @@
                 <span class="block text-xs text-neutral-600">{nachweis.type}</span>
               {/if}
             </td>
-            <td class="py-2 pr-2">{nachweis.category}</td>
-            <td class="py-2 pr-2">
+            <td class="{ZELLE} max-md:col-span-3 max-md:text-neutral-700 md:py-2 md:pr-2">
+              <span class="md:hidden">Kategorie:&nbsp;</span>{nachweis.category}
+            </td>
+            <td
+              class="{ZELLE} max-md:col-span-3 max-md:text-neutral-700 md:py-2 md:pr-2 {nachweis.paidBy
+                ? ''
+                : 'max-md:hidden'}"
+            >
+              {#if nachweis.paidBy}<span class="md:hidden">Auslage durch&nbsp;</span>{/if}
               {nachweis.paidBy ?? ''}
               {#if isIch({ name: nachweis.paidBy })}
                 <span class="text-neutral-700">(ich)</span>
               {/if}
             </td>
-            <td class="py-2 text-right whitespace-nowrap tabular-nums {amountClass(nachweis.cent)}">
+            <td
+              class="{ZELLE} max-md:col-start-3 max-md:row-start-1 max-md:pt-3 max-md:text-right max-md:font-semibold md:py-2 md:text-right md:whitespace-nowrap tabular-nums {amountClass(
+                nachweis.cent
+              )}"
+            >
               {formatEuro(nachweis.cent)}
               {#if nachweis.originalCent !== undefined}
-                <span class="block text-xs text-neutral-600" data-testid="betrag-campflow">
+                <span
+                  class="block text-xs font-normal text-neutral-600"
+                  data-testid="betrag-campflow"
+                >
                   geändert, CampFlow: <s>{formatEuro(nachweis.originalCent)}</s>
                 </span>
               {/if}
             </td>
           </tr>
         {:else}
-          <tr>
-            <td colspan="6" class="py-3 text-neutral-600">Keine Buchungen für diesen Filter.</td>
+          <tr class="block md:table-row">
+            <td colspan="6" class="block py-3 text-neutral-600 md:table-cell">
+              Keine Buchungen für diesen Filter.
+            </td>
           </tr>
         {/each}
       </tbody>
-      <tfoot class="text-brand-900">
-        <tr>
-          <th scope="row" colspan="5" class="pt-3 text-right font-semibold">Einnahmen</th>
-          <td class="pt-3 text-right tabular-nums">{formatEuro(incomeCent)}</td>
+      <tfoot class="block text-brand-900 md:table-footer-group">
+        <tr class="{SUMMENZEILE} md:[&>*]:pt-3">
+          <th scope="row" colspan="5" class="text-left font-semibold md:text-right">Einnahmen</th>
+          <td class="text-right tabular-nums">{formatEuro(incomeCent)}</td>
         </tr>
-        <tr>
-          <th scope="row" colspan="5" class="text-right font-semibold">Ausgaben</th>
+        <tr class={SUMMENZEILE}>
+          <th scope="row" colspan="5" class="text-left font-semibold md:text-right">Ausgaben</th>
           <td class="text-right tabular-nums">{formatEuro(-expenseCent)}</td>
         </tr>
-        <tr>
-          <th scope="row" colspan="5" class="text-right font-semibold">Saldo</th>
+        <tr class={SUMMENZEILE}>
+          <th scope="row" colspan="5" class="text-left font-semibold md:text-right">Saldo</th>
           <td class="text-right font-semibold tabular-nums" data-testid="nachweise-saldo">
             {formatEuro(incomeCent - expenseCent)}
           </td>

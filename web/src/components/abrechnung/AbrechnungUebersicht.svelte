@@ -391,26 +391,26 @@
           : null}
       />
 
-      <label class="mt-4 flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          class="mt-0.5 h-4 w-4"
-          bind:checked={session.zusatztag}
-          disabled={nights === 0}
-          aria-describedby="zusatztag-hinweis"
-        />
-        <span>
+      <div class="mt-4 flex items-center gap-1 text-sm">
+        <label class="inline-flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            class="size-5 shrink-0"
+            bind:checked={session.zusatztag}
+            disabled={nights === 0}
+            aria-describedby={nights === 0 ? 'zusatztag-hinweis' : undefined}
+          />
           <span class="font-semibold text-brand-900">Zusatztag</span>
-          <span id="zusatztag-hinweis" class="block text-neutral-700">
-            {#if nights === 0}
-              Nur bei Aktionen mit Übernachtung möglich.
-            {:else}
-              Nur wenn An- und Abreisetag je mehr als 6 Stunden Programm hatten; Fahrtzeit zählt
-              nicht.
-            {/if}
-          </span>
-        </span>
-      </label>
+        </label>
+        <InfoHint label="Zusatztag">
+          Nur wenn An- und Abreisetag je mehr als 6 Stunden Programm hatten; Fahrtzeit zählt nicht.
+        </InfoHint>
+      </div>
+      {#if nights === 0}
+        <p id="zusatztag-hinweis" class="text-sm text-neutral-700">
+          Nur bei Aktionen mit Übernachtung möglich.
+        </p>
+      {/if}
 
       <dl class="mt-4 divide-y divide-neutral-200 text-sm">
         <div class="flex flex-wrap justify-between gap-2 py-2">

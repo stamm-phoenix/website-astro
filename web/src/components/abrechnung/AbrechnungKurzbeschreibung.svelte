@@ -75,7 +75,9 @@
   let deleted = $state<{ block: ZeitBlock; datum: string; index: number } | null>(null);
   // Days with the field for several lines open, and what was typed there; kept in the store so
   // they survive a change of tab
-  untrack(() => (zeitplanZeilen[abrechnung.event.id] ??= {}));
+  untrack(() => {
+    zeitplanZeilen[abrechnung.event.id] ??= {};
+  });
   const quick = $derived(zeitplanZeilen[event.id] ?? {});
   let reading = $state<string | null>(null);
   let fileInput = $state<HTMLInputElement | null>(null);
