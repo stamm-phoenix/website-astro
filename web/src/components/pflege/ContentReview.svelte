@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { SvelteDate } from 'svelte/reactivity';
+  import { SvelteDate, SvelteSet } from 'svelte/reactivity';
+  import ReloadButton from './ReloadButton.svelte';
   import { contentReviewDue } from '../../lib/contentReviewDue';
   import ActionButton from '../ui/ActionButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
@@ -10,6 +11,7 @@
   import InfoHint from '../ui/InfoHint.svelte';
   import { contentReviews as resource } from '../../lib/contentReviewStore.svelte';
   import { sendApi, errorMessage } from '../../lib/api';
+  import { formatDateTime } from '../../lib/format';
   import type { ContentReviewItem } from '../../../../api/lib/content-review-model';
 
   const id = $props.id();
@@ -31,9 +33,10 @@
   };
   let filter = $state('all');
   let kind = $state('all');
-  let success = $state('');
   let busy = $state<string | null>(null);
   let messages = $state<Record<string, { text: string; error: boolean }>>({});
+  /** Items marked as checked stay in the list until the filter changes, so the list does not jump. */
+  const justReviewed = new SvelteSet<string>();
   const options = [
     { value: 'all', label: 'Alle' },
     { value: 'never', label: 'Ungeprüft' },
@@ -43,20 +46,23 @@
   function due(item: ContentReviewItem): boolean {
     return contentReviewDue(item, now);
   }
+  const key = (item: ContentReviewItem): string => `${item.kind}/${item.id}`;
   const visible = $derived(
     (resource.state.data ?? []).filter(
       (item) =>
         (kind === 'all' || item.kind === kind) &&
-        (filter === 'all' || (filter === 'never' ? !item.reviewedAt : due(item)))
+        (filter === 'all' ||
+          justReviewed.has(key(item)) ||
+          (filter === 'never' ? !item.reviewedAt : due(item)))
     )
   );
-  const date = (value: string): string =>
-    new Date(value).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
-  const key = (item: ContentReviewItem): string => `${item.kind}/${item.id}`;
+  const date = formatDateTime;
+  /** Only an item that was never checked, changed since or is due again needs the button. */
+  const needsReview = (item: ContentReviewItem): boolean =>
+    !item.reviewedAt || item.changedSinceReview || due(item);
   async function review(item: ContentReviewItem): Promise<void> {
     const id = key(item);
     busy = id;
-    success = '';
     delete messages[id];
     try {
       const updated = await sendApi<ContentReviewItem>(
@@ -65,7 +71,8 @@
         { etag: item.etag }
       );
       resource.set((resource.state.data ?? []).map((row) => (key(row) === id ? updated : row)));
-      success = `„${item.title}“ als geprüft markiert.`;
+      justReviewed.add(id);
+      messages[id] = { text: 'Als geprüft markiert.', error: false };
     } catch (error) {
       messages[id] = {
         text: errorMessage(
@@ -89,31 +96,34 @@
       label="Prüfstatus"
       {options}
       value={filter}
-      onselect={(value) => (filter = value)}
+      onselect={(value) => {
+        filter = value;
+        justReviewed.clear();
+      }}
     />
     <InfoHint
       label="Prüfung fällig"
       text="Ungeprüfte, seit der Prüfung geänderte und seit mindestens sechs Monaten nicht geprüfte Inhalte."
     />
   </div>
-  <div>
-    <label for={`${id}-kind`} class="block font-semibold">Bereich</label>
-    <select
-      id={`${id}-kind`}
-      class="mt-1 block min-h-11 w-full rounded border border-[var(--field-border)] bg-[var(--color-surface)] p-2"
-      bind:value={kind}
-    >
-      <option value="all">Alle Bereiche</option>
-      {#each Object.entries(labels) as [value, label] (value)}<option {value}>
-          {label}
-        </option>{/each}
-    </select>
+  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+    <div class="w-full sm:max-w-xs">
+      <label for={`${id}-kind`} class="form-label">Bereich</label>
+      <select
+        id={`${id}-kind`}
+        class="form-input"
+        bind:value={kind}
+        onchange={() => justReviewed.clear()}
+      >
+        <option value="all">Alle Bereiche</option>
+        {#each Object.entries(labels) as [value, label] (value)}<option {value}>
+            {label}
+          </option>{/each}
+      </select>
+    </div>
+    <ReloadButton {resource} />
   </div>
-  <ActionButton type="button" variant="secondary" onclick={() => resource.load({ force: true })}>
-    Neu laden
-  </ActionButton>
 </div>
-<p role="status" aria-live="polite" class="mb-3">{success}</p>
 <LoadState {...resource.state} onretry={() => resource.load({ force: true })}>
   <p class="mb-3 text-sm" role="status">{visible.length} Einträge</p>
   {#if visible.length === 0}<p>Keine passenden Inhalte.</p>{/if}
@@ -158,15 +168,19 @@
             </dd>
           </div>
         </dl>
-        <ActionButton type="button" disabled={busy !== null} onclick={() => review(item)}>
-          {busy === key(item) ? 'Wird markiert …' : 'Als geprüft markieren'}
-        </ActionButton>
-        {#if messages[key(item)]}<p
-            class="mt-2 text-sm"
-            role={messages[key(item)].error ? 'alert' : 'status'}
+        <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
+          {#if needsReview(item)}
+            <ActionButton type="button" disabled={busy !== null} onclick={() => review(item)}>
+              {busy === key(item) ? 'Wird markiert …' : 'Als geprüft markieren'}
+            </ActionButton>
+          {/if}
+          <p
+            class="text-sm {messages[key(item)]?.error ? 'text-danger' : ''}"
+            role={messages[key(item)]?.error ? 'alert' : 'status'}
           >
-            <MessageText text={messages[key(item)].text} />
-          </p>{/if}
+            {#if messages[key(item)]}<MessageText text={messages[key(item)].text} />{/if}
+          </p>
+        </div>
       </li>
     {/each}
   </ul>

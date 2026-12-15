@@ -19,9 +19,10 @@ test('review overview filters and marks one content item on a phone', async ({ p
   await expect(cards).toHaveCount(1);
   await page.getByRole('button', { name: 'Als geprüft markieren', exact: true }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: '„Sommerlager am See“ als geprüft markiert.' })
+    cards.getByRole('status').filter({ hasText: 'Als geprüft markiert.' })
   ).toBeVisible();
-  await expect(cards).toHaveCount(0);
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Als geprüft markieren' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Alle', exact: true }).click();
   await expect(cards).toHaveCount(1);
   await expect(cards.getByText('Du (Testdaten)', { exact: false })).toBeVisible();
