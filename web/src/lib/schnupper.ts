@@ -48,6 +48,11 @@ export function filterSchnupper(
   return filter === 'alle' ? [...items] : items.filter((item) => item.status === filter);
 }
 
+/** The child of a request: „Mia, 8 Jahre“, or „Kind, 14 Jahre“ when the family gave no first name. */
+export function kindText(anfrage: Pick<StaffSchnupperAnfrage, 'kindVorname' | 'alter'>): string {
+  return `${anfrage.kindVorname || 'Kind'}, ${anfrage.alter} Jahre`;
+}
+
 /** „Di., 10.03.2099, 17:30 Uhr“ for a confirmed date. */
 export function terminText(termin: { datum: string; zeit: string }): string {
   const datum = new Date(`${termin.datum}T12:00:00Z`).toLocaleDateString('de-DE', {

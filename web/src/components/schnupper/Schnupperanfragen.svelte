@@ -16,6 +16,7 @@
     SCHNUPPER_STUFE_LABELS,
     eingangText,
     filterSchnupper,
+    kindText,
     terminText,
   } from '../../lib/schnupper';
   import type {
@@ -83,10 +84,6 @@
     await schnupperPflege.load({ force: true });
   }
 
-  function wer(anfrage: StaffSchnupperAnfrage): string {
-    return `${anfrage.kindVorname ? `${anfrage.kindVorname}, ` : ''}${anfrage.alter} Jahre`;
-  }
-
   async function loeschen(anfrage: StaffSchnupperAnfrage): Promise<void> {
     const ok = await confirmAction({
       title: `Anfrage von ${anfrage.name} löschen?`,
@@ -151,7 +148,7 @@
         <li class="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0 space-y-1">
             <p class="font-semibold text-brand-900 [overflow-wrap:anywhere]">
-              {wer(anfrage)}{anfrage.status === 'bestaetigt'
+              {kindText(anfrage)}{anfrage.status === 'bestaetigt'
                 ? ` · ${SCHNUPPER_STUFE_LABELS[anfrage.stufe]}`
                 : ''}
             </p>
@@ -171,7 +168,10 @@
               <span class="text-neutral-700">Wunschzeit:</span>
               {anfrage.wunschzeit}
             </p>
-            <p class="[overflow-wrap:anywhere]">{anfrage.name}</p>
+            <p class="[overflow-wrap:anywhere]">
+              <span class="text-neutral-700">Kontakt:</span>
+              {anfrage.name}
+            </p>
             <p class="flex flex-wrap gap-x-4 [overflow-wrap:anywhere]">
               <a
                 class="text-link inline-flex min-h-11 items-center"
@@ -214,6 +214,7 @@
           <Aktionsraster class="w-full sm:w-96 sm:shrink-0">
             <ActionButton
               variant={anfrage.status === 'offen' ? 'primary' : 'secondary'}
+              class={anfrage.status !== 'abgesagt' ? 'col-span-2' : ''}
               type="button"
               aria-label={`${anfrage.termin ? 'Neuen Termin schicken' : 'Termin bestätigen'}: ${anfrage.name}`}
               onclick={() => (antworten = { anfrage, art: 'bestaetigen' })}
