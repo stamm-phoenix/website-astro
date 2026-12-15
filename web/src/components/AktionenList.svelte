@@ -402,10 +402,11 @@
   .filter-footer {
     display: none;
   }
+  /* On phones the five filters stand in a grid of equal columns, so no filter wraps alone. */
   .filter-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem 0.5rem;
   }
   .filter-btn {
     min-width: 2.75rem;
@@ -441,6 +442,7 @@
       margin-top: 0.5rem;
     }
     .filter-group {
+      display: flex;
       flex-direction: column;
       margin-top: 0.75rem;
     }
