@@ -55,10 +55,10 @@
   <label for={id} class="form-label">
     Ort <span class="font-normal text-neutral-700">(optional)</span>
   </label>
-  <div class="flex gap-2">
+  <div class="flex flex-wrap gap-2">
     <input
       {id}
-      class="form-input min-w-0 flex-1"
+      class="form-input min-w-0 flex-1 basis-56"
       maxlength="200"
       placeholder="z. B. Uppsala, Schweden"
       aria-invalid={error ? 'true' : undefined}

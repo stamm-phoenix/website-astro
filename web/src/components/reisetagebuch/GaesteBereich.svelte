@@ -1,6 +1,6 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
-  import CopyCode from '../ui/CopyCode.svelte';
+  import LinkKopieren from './LinkKopieren.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import Schalter from '../ui/Schalter.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
@@ -129,9 +129,9 @@
 
 <section aria-labelledby="reise-gaeste" class="space-y-4 border-t border-neutral-300 pt-4">
   <h3 id="reise-gaeste" class="font-serif text-lg font-semibold text-brand-900">
-    Gäste ohne Konto
+    Gäste von außerhalb
     <InfoHint
-      label="Gäste ohne Konto"
+      label="Gäste von außerhalb"
       text="Wer den Einladungslink hat, fragt mit Name und E-Mail-Adresse an. Nach deiner Freigabe kommt ein persönlicher Link per E-Mail. Gäste lesen, reagieren und kommentieren; Beiträge schreiben sie nicht."
     />
   </h3>
@@ -170,7 +170,7 @@
   {/if}
 
   {#if gastLink?.link}
-    <CopyCode code={`${basis}${gastLink.link}`} label="Einladungslink" wrap />
+    <LinkKopieren link={`${basis}${gastLink.link}`} label="Einladungslink" />
     <Schalter
       label="Anfragen automatisch freigeben"
       bind:checked={
@@ -234,7 +234,7 @@
             </p>
             <p class="text-sm text-neutral-700 [overflow-wrap:anywhere]">{gast.email}</p>
             {#if gast.link}
-              <CopyCode code={`${basis}${gast.link}`} label={`Link von ${gast.name}`} wrap />
+              <LinkKopieren link={`${basis}${gast.link}`} label="Link" />
             {/if}
             <div class="flex flex-wrap items-center gap-x-4">
               <button

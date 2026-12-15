@@ -95,7 +95,7 @@
               </div>
               <div class="space-y-1 p-4">
                 <h2
-                  class="font-serif text-lg font-semibold text-brand-900 [overflow-wrap:anywhere] group-hover:underline"
+                  class="line-clamp-2 min-h-14 font-serif text-lg font-semibold text-brand-900 [overflow-wrap:anywhere] group-hover:underline"
                 >
                   {tagebuch.titel}
                 </h2>

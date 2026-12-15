@@ -171,7 +171,10 @@ export function tagAbweichung(
   const erster = tage[0];
   const letzter = tage.at(-1);
   if (!datum || !erster || !letzter) return null;
-  if (tageZwischen(datum, erster) <= TAGE_AUSSERHALB && tageZwischen(letzter, datum) <= TAGE_AUSSERHALB) {
+  if (
+    tageZwischen(datum, erster) <= TAGE_AUSSERHALB &&
+    tageZwischen(letzter, datum) <= TAGE_AUSSERHALB
+  ) {
     return null;
   }
   return `Dieser Tag liegt weit außerhalb der Reise (${tagKurz(erster)} bis ${tagKurz(letzter)}). Stimmt das Datum?`;
