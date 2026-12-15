@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  gemeinsam,
   isErledigt,
   matchesFilter,
   matchesSearch,
@@ -96,14 +97,14 @@ test('a Sammlung shows how many paid and what is left', () => {
     beitrag('partial', 10000, 4000),
     beitrag('cancelled', 0, 0),
   ]);
-  assert.deepEqual(zahlen, { paid: 11, cancelled: 1, due: 13 });
+  assert.deepEqual(zahlen, { paid: 10, refund: 1, cancelled: 1, due: 13 });
   assert.equal(
     sammlungStand(sammlung({}), zahlen).replace(/\s/g, ' '),
-    '11 von 13 bezahlt · 1 storniert · 150,00 € offen · 30,00 € zu erstatten'
+    '10 von 13 bezahlt · 1 storniert · 150,00 € offen · 30,00 € zu erstatten'
   );
   const done = sammlung({ settledCount: 14, openCent: 0, refundCent: 0 });
   assert.equal(
-    sammlungStand(done, { paid: 13, cancelled: 1, due: 13 }),
+    sammlungStand(done, { paid: 12, refund: 1, cancelled: 1, due: 13 }),
     'Alle bezahlt · 1 storniert'
   );
   assert.ok(isErledigt(done));
@@ -112,7 +113,7 @@ test('a Sammlung shows how many paid and what is left', () => {
 
 test('cancelled Beiträge never count as paid', () => {
   const onlyCancelled = sammlungZahlen([beitrag('cancelled', 0, 0), beitrag('cancelled', 0, 0)]);
-  assert.deepEqual(onlyCancelled, { paid: 0, cancelled: 2, due: 0 });
+  assert.deepEqual(onlyCancelled, { paid: 0, refund: 0, cancelled: 2, due: 0 });
   const none = sammlung({ feeCount: 2, settledCount: 2, openCent: 0, refundCent: 0 });
   assert.equal(sammlungStand(none, onlyCancelled), 'Alle storniert');
 });
@@ -173,4 +174,15 @@ test('„Meine Beiträge“ lists the own ones with something left to do, on eit
     ['fee_unpaid']
   );
   assert.deepEqual(meineBeitraege(null, isIch), []);
+});
+
+test('a list shows only what its Beiträge do not share', () => {
+  const a = beitrag('paid', 10000, 10000);
+  const b = { ...beitrag('unpaid', 10000, 0), id: 'fee_b', description: 'Anzahlung' };
+  assert.deepEqual(gemeinsam([a]), {});
+  assert.deepEqual(gemeinsam([a, b]), {
+    date: '2026-03-21',
+    costUnit: 'Stammeslager 2026',
+    description: undefined,
+  });
 });

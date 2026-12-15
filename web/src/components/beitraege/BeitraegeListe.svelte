@@ -9,6 +9,7 @@
   import { formatDate } from '../../lib/campflowFields';
   import { formatEuro } from '../../lib/format';
   import {
+    gemeinsam,
     kostenstellen,
     matchesFilter,
     matchesSearch,
@@ -49,6 +50,22 @@
   const searched = $derived(inUnit.filter((fee) => matchesSearch(fee, search)));
   const visible = $derived(searched.filter((fee) => matchesFilter(fee, filter)));
   const sums = $derived(summen(visible));
+  const common = $derived(gemeinsam(visible));
+  /** The counts without the cancelled ones, which are not due: they add up to the filter „Alle“. */
+  const cancelled = $derived(visible.filter((fee) => fee.status === 'cancelled').length);
+  const due = $derived(visible.length - cancelled);
+  const summary = $derived(
+    [
+      due > 0 ? `${due} ${due === 1 ? 'Beitrag' : 'Beiträge'}` : '',
+      cancelled > 0 ? `${cancelled} storniert` : '',
+      due > 0 ? `fällig ${formatEuro(sums.dueCent)}` : '',
+      due > 0 ? `bezahlt ${formatEuro(sums.paidCent)}` : '',
+      sums.openCent > 0 ? `offen ${formatEuro(sums.openCent)}` : '',
+      sums.refundCent > 0 ? `zu erstatten ${formatEuro(sums.refundCent)}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  );
   const count = (value: BeitragFilter) =>
     searched.filter((fee) => matchesFilter(fee, value)).length;
 
@@ -153,6 +170,7 @@
     value={filter}
     onselect={(value) => (filter = value)}
     countNouns={['Beitrag', 'Beiträge']}
+    class="grid! grid-cols-3 gap-x-2! sm:flex! sm:gap-x-5!"
   />
 
   {#if visible.length === 0}
@@ -160,26 +178,28 @@
       {search.trim() ? 'Kein Beitrag passt zur Suche.' : 'Keine Beiträge mit diesem Zahlungsstand.'}
     </p>
   {:else}
-    <p class="text-sm text-neutral-700" data-testid="beitraege-summe">
-      {visible.length}
-      {visible.length === 1 ? 'Beitrag' : 'Beiträge'} · fällig {formatEuro(sums.dueCent)} · bezahlt
-      {formatEuro(sums.paidCent)}{#if sums.openCent > 0}&nbsp;· offen {formatEuro(
-          sums.openCent
-        )}{/if}{#if sums.refundCent > 0}&nbsp;· zu erstatten {formatEuro(sums.refundCent)}{/if}
-    </p>
+    {@const shared = [
+      common.costUnit,
+      common.description,
+      common.date ? `angelegt am ${formatDate(common.date)}` : '',
+    ].filter(Boolean)}
+    {#if shared.length}<p class="text-sm text-neutral-700">{shared.join(' · ')}</p>{/if}
+    <p class="text-sm text-neutral-700" data-testid="beitraege-summe">{summary}</p>
     <ul class="divide-y divide-neutral-200 border-y border-neutral-200" aria-label="Beiträge">
       {#each visible.slice(0, shown) as fee (fee.id)}
         {@const state = statusLabel(fee)}
+        {@const own = [
+          common.costUnit ? '' : fee.costUnit?.name,
+          common.description ? '' : fee.description,
+          common.date ? '' : `angelegt am ${formatDate(fee.date)}`,
+        ].filter(Boolean)}
         <li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
           <div class="min-w-0">
             <p class="font-semibold text-brand-900">
               {fee.payer || 'Ohne Namen'}{#if isIch({ name: fee.payer })}
                 <span class="font-normal text-neutral-700">(ich)</span>{/if}
             </p>
-            <p class="text-sm text-neutral-700">
-              {[fee.costUnit?.name, fee.description].filter(Boolean).join(' · ')}
-            </p>
-            <p class="text-sm text-neutral-700">angelegt am {formatDate(fee.date)}</p>
+            {#if own.length}<p class="text-sm text-neutral-700">{own.join(' · ')}</p>{/if}
             {#if fee.reference}
               <p class="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-neutral-700">
                 Verwendungszweck <CopyCode code={fee.reference} />

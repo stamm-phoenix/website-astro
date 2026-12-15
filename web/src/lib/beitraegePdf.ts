@@ -112,9 +112,11 @@ export interface SammlungenInput {
   loadedAt: string;
 }
 
-function bezahlt({ paid, due }: SammlungZahlen): string {
+function bezahlt({ paid, refund, due }: SammlungZahlen): string {
   if (due === 0) return '–';
-  return `${paid} von ${due} (${Math.floor((paid / due) * 100)} %)`;
+  // Paid too much is paid, too: the column „Zu erstatten“ names what comes back
+  const done = paid + refund;
+  return `${done} von ${due} (${Math.floor((done / due) * 100)} %)`;
 }
 
 /** One row per Sammlung with how far it is paid, and the totals in the foot. */
@@ -124,7 +126,7 @@ export function sammlungenPdf(input: SammlungenInput): PdfReport {
     const zahlen = sammlungZahlen(input.fees.filter((fee) => fee.batchId === batch.id));
     total.fees += batch.feeCount;
     total.cancelled += zahlen.cancelled;
-    total.paid += zahlen.paid;
+    total.paid += zahlen.paid + zahlen.refund;
     total.due += zahlen.due;
     total.sum += batch.totalCent;
     total.open += batch.openCent;
@@ -167,7 +169,7 @@ export function sammlungenPdf(input: SammlungenInput): PdfReport {
             'Summe',
             String(total.fees),
             total.cancelled ? String(total.cancelled) : '',
-            bezahlt(total),
+            bezahlt({ ...total, refund: 0 }),
             formatEuro(total.sum),
             formatEuro(total.open),
             formatEuro(total.refund),
