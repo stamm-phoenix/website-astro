@@ -35,8 +35,9 @@
     justify-content: center;
     padding: 0 0.3rem;
     border-radius: 9999px;
-    background: var(--color-danger-soft);
-    color: var(--color-danger);
+    /* Filled, so it also stands out on the dark page; the dark theme brightens the red */
+    background: var(--color-accent-500);
+    color: var(--color-surface);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1;
