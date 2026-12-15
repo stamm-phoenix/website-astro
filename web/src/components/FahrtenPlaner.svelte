@@ -88,7 +88,11 @@
   const today = localDate();
   const upcoming = $derived(
     nurAktionen(campflowEventsStore.data ?? [])
-      .filter((event) => !event.archived && (event.end_date ?? event.start_date ?? today) >= today)
+      // Without a date there is nothing to plan yet
+      .filter(
+        (event) =>
+          !event.archived && event.start_date && (event.end_date ?? event.start_date) >= today
+      )
       .sort((a, b) => (a.start_date ?? '9999').localeCompare(b.start_date ?? '9999'))
   );
 
@@ -155,9 +159,9 @@
     return key ? GROUP_CONFIG[key].color : 'var(--color-brand-800)';
   }
 
-  /** CampFlow puts a coloured emoji in front of the group; the marker already shows it. */
+  /** The Stufe as everywhere else („Wölflinge“); other groups without the emoji CampFlow adds. */
   function groupName(gruppe: string): string {
-    return gruppe.replace(/^[^\p{L}]+/u, '');
+    return mapGroupToStufe(gruppe) ?? gruppe.replace(/^[^\p{L}]+/u, '');
   }
 </script>
 
@@ -189,7 +193,7 @@
         id="fahrten-events-heading"
         class="font-serif text-3xl font-semibold text-brand-900 md:text-4xl"
       >
-        Fahrten planen
+        Fahrten
       </h1>
     </div>
     <LoadState

@@ -34,6 +34,7 @@
   import CampflowPersonDetails from './CampflowPersonDetails.svelte';
   import AktionZuschussSchalter from './AktionZuschussSchalter.svelte';
   import AktionArtSchalter from './AktionArtSchalter.svelte';
+  import Aktionsraster from './ui/Aktionsraster.svelte';
   import TeilnehmendeFilter from './aktionen/TeilnehmendeFilter.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
 
@@ -261,16 +262,11 @@
             />
             <p class="mt-2 text-sm text-neutral-700">Häkchen werden sofort gespeichert.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            {#if event.url}
-              <a href={event.url} target="_blank" rel="noopener noreferrer" class="btn-secondary">
-                Anmeldeformular<span class="sr-only"> (öffnet in neuem Tab)</span>
-              </a>
-            {/if}
+          <Aktionsraster>
             {#if !event.keineAktion}
               <a
                 href={`/leitendenbereich/aktionen/fahrten?id=${encodeURIComponent(id)}`}
-                class="btn-secondary"
+                class="btn-primary"
               >
                 Fahrten planen
               </a>
@@ -279,19 +275,27 @@
               href={`/leitendenbereich/aufgaben?aktion=${encodeURIComponent(id)}`}
               class="btn-secondary"
             >
-              Aufgaben und Checklisten
+              Aufgaben
             </a>
-            <span data-testid={beitraegeDaten ? 'aktion-beitraege-stand' : undefined}>
-              <ReloadAction
-                type="button"
-                loadedAt={beitraegeDaten ? Date.parse(beitraegeDaten.loadedAt) : null}
-                disabled={campflowDetailStore.loading || beitraege.loading}
-                onclick={reload}
-              >
-                {campflowDetailStore.loading || beitraege.loading ? 'Lädt …' : 'Neu laden'}
-              </ReloadAction>
-            </span>
-          </div>
+            {#if event.url}
+              <a href={event.url} target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                Anmeldeformular<span class="sr-only"> (öffnet in neuem Tab)</span>
+              </a>
+            {/if}
+          </Aktionsraster>
+          <span
+            class="mt-2 inline-block"
+            data-testid={beitraegeDaten ? 'aktion-beitraege-stand' : undefined}
+          >
+            <ReloadAction
+              type="button"
+              loadedAt={beitraegeDaten ? Date.parse(beitraegeDaten.loadedAt) : null}
+              disabled={campflowDetailStore.loading || beitraege.loading}
+              onclick={reload}
+            >
+              {campflowDetailStore.loading || beitraege.loading ? 'Lädt …' : 'Neu laden'}
+            </ReloadAction>
+          </span>
         </section>
 
         <section aria-labelledby="event-stats-heading">

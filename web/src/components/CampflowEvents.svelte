@@ -1,16 +1,13 @@
 <script lang="ts">
-  import StatusLabel from './ui/StatusLabel.svelte';
   import ReloadAction from './ui/ReloadAction.svelte';
   import FilterTabs from './ui/FilterTabs.svelte';
   import ActionButton from './ui/ActionButton.svelte';
   import LoadState from './ui/LoadState.svelte';
   import { onMount } from 'svelte';
   import { campflowEventsStore, fetchCampflowEvents } from '../lib/campflowStore.svelte';
-  import { formatDate, formatEventRange } from '../lib/campflowFields';
   import { localDate } from '../lib/dateUtils';
-  import { isLikelyMatch } from '../lib/aktionMatch';
+  import { buildAktionRows } from '../lib/aktionRows';
   import { isAktion } from '../lib/aktionArt';
-  import { GROUP_EMOJIS, stufeToFilterKeys } from '../lib/events';
   import { aktionenPflege } from '../lib/pflegeStore.svelte';
   import type { AktionRow as Row, AktionTarget } from '../lib/types/aktionen';
   import type { StaffAktion } from '../../../api/lib/aktionen-model';
@@ -19,6 +16,7 @@
   import InfoHint from './ui/InfoHint.svelte';
   import MonthGrid from './MonthGrid.svelte';
   import AktionenPruefen from './aktionen/AktionenPruefen.svelte';
+  import AktionZeile from './aktionen/AktionZeile.svelte';
 
   type View = 'liste' | 'monat';
   /** Real Aktionen, or the events that only use CampFlow for orders and registrations. */
@@ -45,8 +43,6 @@
     year: 'numeric',
     timeZone: 'UTC',
   });
-  const badgeMonth = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: 'UTC' });
-
   function rowYear(row: Row): string | null {
     return (row.start ?? row.end)?.slice(0, 4) ?? null;
   }
@@ -54,12 +50,6 @@
   function isPast(row: Row): boolean {
     const end = row.end ?? row.start;
     return end !== null && end < today;
-  }
-
-  /** Same colour emoji as on the public calendar; other Stufen (e.g. Leitende) have none. */
-  function stufeLabel(stufe: string): string {
-    const key = stufeToFilterKeys([stufe])[0];
-    return key ? `${GROUP_EMOJIS[key]} ${stufe}` : stufe;
   }
 
   function isLeitendeOnly(entry: StaffAktion): boolean {
@@ -77,44 +67,13 @@
     return 'bg-[var(--color-brand-100)] text-brand-900 border-[var(--color-brand-300)]';
   }
 
-  function formatRange(row: Row): string {
-    if (row.event) return formatEventRange(row.event);
-    const start = formatDate(row.start);
-    const end = formatDate(row.end);
-    if (!start || !end || start === end) return start || end || 'Ohne Datum';
-    return `${start} – ${end}`;
-  }
-
   const events = $derived(campflowEventsStore.data ?? []);
   const loaded = $derived(campflowEventsStore.data !== null || calendar.data !== null);
 
-  const rows = $derived.by((): Row[] => {
-    const entries = calendar.data?.items ?? [];
-    const byEvent = new Map(entries.flatMap((e) => (e.campflowId ? [[e.campflowId, e]] : [])));
-    const eventIds = new Set(events.map((e) => e.id));
-    // Without CampFlow data linked entries cannot be matched; show them on their own meanwhile
-    const matchable = campflowEventsStore.data !== null;
-    return [
-      ...events.map((event) => ({
-        key: event.id,
-        event,
-        entry: byEvent.get(event.id) ?? null,
-        title: event.title,
-        start: event.start_date,
-        end: event.end_date,
-      })),
-      ...entries
-        .filter((e) => !e.campflowId || !matchable || !eventIds.has(e.campflowId))
-        .map((entry) => ({
-          key: `sp-${entry.id}`,
-          event: null,
-          entry,
-          title: entry.title,
-          start: entry.start || null,
-          end: entry.end || null,
-        })),
-    ];
-  });
+  // Without CampFlow data linked entries cannot be matched; show them on their own meanwhile
+  const rows = $derived(
+    buildAktionRows(events, calendar.data?.items ?? [], campflowEventsStore.data !== null)
+  );
 
   /** Whether the row is an event that is no real Aktion, e.g. an order of jumpers. */
   function isSonstiges(row: Row): boolean {
@@ -127,16 +86,18 @@
   );
   /** Calendar entries without CampFlow event, e.g. planned before the event was created. */
   const adoptable = $derived(
-    campflowEventsStore.data ? rows.flatMap((r) => (!r.event && r.entry ? [r.entry] : [])) : []
+    campflowEventsStore.data
+      ? rows.flatMap((r) => (!r.event && r.entry ? [r.entry] : r.vermutet ? [r.vermutet] : []))
+      : []
   );
 
-  /** Whether a row has a likely partner on the other side that it can be linked to. */
-  function hasLikelyPartner(row: Row): boolean {
-    if (row.event && !isAktion(row.event)) return false;
-    if (row.event && !row.entry) return adoptable.some((e) => isLikelyMatch(row.event!, e));
-    if (!row.event && row.entry && campflowEventsStore.data)
-      return linkable.some((e) => isLikelyMatch(e, row.entry!));
-    return false;
+  /** Events that are no Aktion are not published; an entry from before can still be removed. */
+  function canOpen(row: Row): boolean {
+    return (
+      !!calendar.data &&
+      !!(row.event || !row.entry?.campflowId || campflowEventsStore.data) &&
+      !!(row.entry || !isSonstiges(row))
+    );
   }
 
   const years = $derived(
@@ -451,115 +412,16 @@
 {/snippet}
 
 {#snippet card(row: Row)}
-  <li class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center" class:opacity-70={isPast(row)}>
-    <div class="flex min-w-0 flex-1 items-start gap-4">
-      <span
-        class="flex size-14 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--color-neutral-200)] bg-neutral-100"
-        aria-hidden="true"
-      >
-        {#if row.start}
-          <span class="text-xs font-semibold text-brand-900">
-            {badgeMonth.format(new Date(`${row.start}T00:00:00Z`))}
-          </span>
-          <span class="text-xl font-bold leading-none text-brand-900">
-            {Number(row.start.slice(8, 10))}
-          </span>
-        {:else}
-          <span class="text-xl font-bold text-brand-900">?</span>
-        {/if}
-      </span>
-      <span class="min-w-0 flex-1">
-        {#if row.event}
-          <a
-            href="/leitendenbereich/aktionen/aktion?id={encodeURIComponent(row.event.id)}"
-            class="block font-semibold leading-snug text-brand-900 underline-offset-2 hover:underline"
-          >
-            {row.title}<span aria-hidden="true" class="ml-1 text-brand-700">→</span>
-          </a>
-        {:else}
-          <span class="block font-semibold leading-snug text-brand-900">
-            {row.title || 'Aktion ohne Titel'}
-          </span>
-        {/if}
-        <span class="mt-1 block text-sm text-neutral-700">
-          {formatRange(row)}{row.event?.max_persons
-            ? ` · max. ${row.event.max_persons} Plätze`
-            : ''}
-        </span>
-        <span class="mt-2 flex flex-wrap gap-1.5">
-          {#if row.entry && isSonstiges(row)}
-            <StatusLabel label="Im Kalender ausgeblendet" />
-          {:else if row.entry}
-            <StatusLabel
-              tone={isLeitendeOnly(row.entry) ? 'neutral' : 'success'}
-              label={isLeitendeOnly(row.entry)
-                ? 'Leitenden-Kalender'
-                : row.event
-                  ? 'Öffentlich im Kalender'
-                  : 'Öffentlich · ohne CampFlow'}
-            />
-          {/if}
-          {#if row.entry}
-            {#each row.entry.stufen as stufe (stufe)}
-              <span
-                class="inline-flex items-center rounded bg-[var(--color-brand-50)] px-2 py-0.5 text-xs font-medium text-brand-800"
-              >
-                {stufeLabel(stufe)}
-              </span>
-            {/each}
-          {/if}
-          {#if row.event}
-            <StatusLabel
-              tone={row.event.published ? 'success' : 'neutral'}
-              label={row.event.published ? 'Anmeldung offen' : 'Anmeldung geschlossen'}
-            />
-            {#if row.event.collection}
-              <span
-                class="inline-flex items-center rounded bg-[var(--color-brand-50)] px-2 py-0.5 text-xs font-medium text-brand-800"
-              >
-                {row.event.collection.name}
-              </span>
-            {/if}
-            {#if row.event.archived}
-              <StatusLabel label="Archiviert" />
-            {/if}
-            {#if row.event.keineAktion}
-              <span data-testid="keine-aktion"><StatusLabel label="Keine Aktion" /></span>
-            {:else if !row.event.zuschussfaehig}
-              <span data-testid="ohne-kjr-zuschuss"><StatusLabel label="Ohne KJR-Zuschuss" /></span>
-            {/if}
-          {:else if row.entry?.campflowId && campflowEventsStore.data}
-            <span
-              class="inline-flex items-center rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning"
-            >
-              CampFlow-Aktion gelöscht
-            </span>
-          {/if}
-          {#if hasLikelyPartner(row)}
-            <span
-              class="inline-flex items-center rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning"
-            >
-              {row.event ? 'Vermutlich schon im Kalender' : 'Passende CampFlow-Aktion gefunden'}
-            </span>
-          {/if}
-        </span>
-      </span>
-    </div>
-    <!-- Events that are no Aktion are not published; an entry from before can still be removed -->
-    {#if calendar.data && (row.event || !row.entry?.campflowId || campflowEventsStore.data) && (row.entry || !isSonstiges(row))}
-      <button
-        type="button"
-        class="{row.entry ? 'btn-secondary' : 'btn-primary'} shrink-0 self-start sm:self-center"
-        aria-label="{row.entry
-          ? 'Kalendereintrag bearbeiten'
-          : 'Im öffentlichen Kalender veröffentlichen'}: {row.title}"
-        disabled={calendar.loading}
-        onclick={() => (target = { event: row.event, entry: row.entry })}
-      >
-        {row.entry ? 'Bearbeiten' : 'Veröffentlichen'}
-      </button>
-    {/if}
-  </li>
+  <AktionZeile
+    {row}
+    sonstiges={isSonstiges(row)}
+    nurLeitende={!!row.entry && isLeitendeOnly(row.entry)}
+    campflowGeladen={campflowEventsStore.data !== null}
+    past={isPast(row)}
+    canOpen={canOpen(row)}
+    busy={calendar.loading}
+    onopen={(next) => (target = next)}
+  />
 {/snippet}
 
 {#if target}
