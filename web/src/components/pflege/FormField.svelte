@@ -46,12 +46,22 @@
   let root = $state<HTMLElement | null>(null);
   /** The message the person corrected by editing the field; the next attempt shows it again. */
   let corrected = $state<string | undefined>();
+  /** Only errors of a save attempt are taken back on edit; checks while typing stay visible. */
+  let attempted = $state(false);
   const shownError = $derived(error && error !== corrected ? error : undefined);
 
   $effect(() => {
     const form = root?.closest('form');
-    if (form) return onFormAttempt(form, () => (corrected = undefined));
+    if (form)
+      return onFormAttempt(form, () => {
+        corrected = undefined;
+        attempted = true;
+      });
   });
+
+  function edited(): void {
+    if (attempted) corrected = error;
+  }
 
   const describedBy = $derived(
     [hint ? `${id}-hint` : '', shownError ? `${id}-error` : ''].filter(Boolean).join(' ') ||
@@ -60,12 +70,7 @@
 </script>
 
 <!-- An edit takes back the field's error at once, like in the Belege -->
-<div
-  class="form-field {className}"
-  bind:this={root}
-  oninput={() => (corrected = error)}
-  onchange={() => (corrected = error)}
->
+<div class="form-field {className}" bind:this={root} oninput={edited} onchange={edited}>
   <svelte:element
     this={labelAs}
     for={labelAs === 'label' ? id : undefined}
