@@ -117,12 +117,14 @@ test.describe('Expired login', () => {
     });
   }
 
-  test('the page after the new login says to save again in the other tab', async ({ page }) => {
+  test('the page after the new login says to save again in the other window', async ({ page }) => {
     await page.goto('/leitendenbereich/wieder-angemeldet');
     await expect(page.getByRole('heading', { name: 'Wieder angemeldet', level: 1 })).toBeVisible();
-    await expect(page.getByText('Schließe diesen Tab')).toContainText(
-      'tippe im anderen Tab noch einmal auf „Speichern“'
+    await expect(page.getByText('Schließe dieses Fenster')).toContainText(
+      'tippe im anderen Fenster noch einmal auf „Speichern“'
     );
+    await expect(page.getByRole('button', { name: 'Fenster schließen' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Übersicht' })).toHaveCount(0);
   });
 });
 
