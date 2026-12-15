@@ -4,6 +4,8 @@ import WiederAngemeldet from '../../components/WiederAngemeldet.svelte';
 ---
 
 <!-- Target of „Neu anmelden (öffnet neuen Tab)“ after the login expired (`RELOGIN_URL` in lib/api.ts). bare: a window of its own, so no link leads away from the page that waits for the save -->
-<StaffLayout bare>
-  <WiederAngemeldet client:only="svelte" />
+<StaffLayout bare header="none">
+  <div class="mx-auto max-w-2xl px-4 py-6">
+    <WiederAngemeldet client:only="svelte" />
+  </div>
 </StaffLayout>
