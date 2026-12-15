@@ -10,6 +10,8 @@
   } from '../../../../api/lib/anwesenheit-model';
   import ActionButton from '../ui/ActionButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
+  import AnwesenheitKinderListe from './AnwesenheitKinderListe.svelte';
+  import { nothingRecorded, shownStatus } from '../../lib/anwesenheit';
   import LoadState from '../ui/LoadState.svelte';
   import FormField from './FormField.svelte';
   import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
@@ -27,16 +29,6 @@
     etag: string | null;
   }
   let { stufe, slug, date, ondirty }: Props = $props();
-
-  const STATUS_OPTIONS: {
-    value: AnwesenheitStatus;
-    label: string;
-    tone: 'success' | 'warning' | 'neutral';
-  }[] = [
-    { value: 'anwesend', label: 'Anwesend', tone: 'success' },
-    { value: 'entschuldigt', label: 'Entschuldigt', tone: 'warning' },
-    { value: 'abwesend', label: 'Abwesend', tone: 'neutral' },
-  ];
 
   const DATE_LABEL = new Intl.DateTimeFormat('de-DE', {
     weekday: 'long',
@@ -58,6 +50,8 @@
   let addingGuest = $state(false);
   let removingGuest = $state<string | null>(null);
   let busy = $state<string[]>([]);
+  /** Children whose „Abwesend“ was tapped while nothing was recorded; „Abwesend“ has no row. */
+  let touched = $state<string[]>([]);
   let message = $state<string | null>(null);
   let messageKind = $state<'success' | 'error'>('success');
   /** Briefly confirms next to the count that the last choice was saved. */
@@ -88,6 +82,7 @@
   );
   const guestCount = $derived(termin ? termin.guests.length + termin.anonymizedGuests : 0);
   const ownStufe = $derived(termin?.children.filter((child) => child.kind === 'stufe') ?? []);
+  const unrecorded = $derived(termin ? nothingRecorded(termin) : false);
   const absentCount = $derived(ownStufe.filter((child) => child.status === 'abwesend').length);
   /** What is recorded, which a cancellation would delete. */
   const recordedLabel = $derived(
@@ -98,12 +93,16 @@
     ].join(', ')
   );
   /** Everybody of the Stufe, so it shows at once who is still missing. */
-  const countParts = $derived([
-    `${memberCount} anwesend`,
-    `${excusedCount} entschuldigt`,
-    ...(termin?.editable ? [`${absentCount} abwesend`] : []),
-    ...(guestCount > 0 ? [`${guestCount} ${guestCount === 1 ? 'Gast' : 'Gäste'}`] : []),
-  ]);
+  const countParts = $derived(
+    unrecorded
+      ? ['Noch nichts erfasst']
+      : [
+          `${memberCount} anwesend`,
+          `${excusedCount} entschuldigt`,
+          ...(termin?.editable ? [`${absentCount} abwesend`] : []),
+          ...(guestCount > 0 ? [`${guestCount} ${guestCount === 1 ? 'Gast' : 'Gäste'}`] : []),
+        ]
+  );
   const visitors = $derived(termin?.children.filter((child) => child.kind !== 'stufe') ?? []);
   const notesChanged = $derived(notesBase !== null && notes.trim() !== notesBase.notes);
 
@@ -125,7 +124,10 @@
     const request = new AbortController();
     terminRequest = request;
     // Controls of another Termin would already write to the new path
-    if (termin && (termin.date !== date || termin.stufe !== stufe)) termin = null;
+    if (termin && (termin.date !== date || termin.stufe !== stufe)) {
+      termin = null;
+      touched = [];
+    }
     // Unsaved notes of the same Termin survive the reload, e.g. after a failed choice
     if (notesBase?.path !== path) {
       notesBase = null;
@@ -164,10 +166,12 @@
       savingCancelled ||
       addingGuest ||
       removingGuest !== null ||
-      busy.includes(child.id) ||
-      child.status === status
+      busy.includes(child.id)
     )
       return;
+    // Every tap answers the question for this child; „Abwesend“ alone saves nothing
+    if (!touched.includes(child.id)) touched = [...touched, child.id];
+    if (child.status === status) return;
     child.status = status;
     busy = [...busy, child.id];
     tickSaved = false;
@@ -234,6 +238,7 @@
       }
       target.etag = saved.etag;
       target.cancelled = cancelled;
+      touched = [];
       if (cancelled) {
         target.children = target.children
           .filter((child) => child.kind === 'stufe')
@@ -363,26 +368,22 @@
   });
 </script>
 
-{#snippet childRow(child: AnwesenheitChild)}
-  {@const name =
-    child.kind === 'unbekannt' ? 'Nicht mehr in CampFlow' : `${child.firstName} ${child.lastName}`}
-  <li class="child" data-status={child.status}>
-    <span class="child-name">{name}</span>
-    <FilterTabs
-      label="Anwesenheit von {name}"
-      variant="segmented"
-      options={STATUS_OPTIONS}
-      value={child.status}
-      disabled={!termin?.editable ||
-        loading ||
-        savingNotes ||
-        savingCancelled ||
-        addingGuest ||
-        removingGuest !== null ||
-        busy.includes(child.id)}
-      onselect={(status) => setStatus(child, status)}
-    />
-  </li>
+{#snippet kinder(list: AnwesenheitChild[], label: string, extra = '')}
+  <AnwesenheitKinderListe
+    kinder={list}
+    {label}
+    class={extra}
+    shown={(child) => shownStatus(child, unrecorded, touched)}
+    disabled={(child) =>
+      !termin?.editable ||
+      loading ||
+      savingNotes ||
+      savingCancelled ||
+      addingGuest ||
+      removingGuest !== null ||
+      busy.includes(child.id)}
+    onselect={(child, status) => void setStatus(child, status)}
+  />
 {/snippet}
 
 <StatusNotice {message} kind={messageKind} popup />
@@ -447,7 +448,6 @@
         <div class="surface-muted space-y-2 p-3">
           <FilterTabs
             label="Gruppenstunde"
-            showLabel
             variant="segmented"
             options={[
               { value: 'statt', label: 'Fand statt', tone: 'success' },
@@ -457,11 +457,9 @@
             disabled={!termin.editable || meetingBusy}
             onselect={(value) => setCancelled(value === 'ausgefallen')}
           />
-          {#if termin.editable}
+          {#if termin.editable && termin.cancelled}
             <p class="text-sm text-neutral-700">
-              {termin.cancelled
-                ? 'Mit „Fand statt“ kannst du wieder eintragen, wer da war.'
-                : 'Fällt die Gruppenstunde aus, wähle „Ausgefallen“. Die Einträge darunter werden dann gelöscht.'}
+              Mit „Fand statt“ kannst du wieder eintragen, wer da war.
             </p>
           {/if}
         </div>
@@ -469,11 +467,7 @@
 
       {#if !termin.cancelled}
         {#if ownStufe.length > 0}
-          <ul class="child-list" aria-label="Kinder der Stufe">
-            {#each ownStufe as child (child.id)}
-              {@render childRow(child)}
-            {/each}
-          </ul>
+          {@render kinder(ownStufe, 'Kinder der Stufe')}
         {:else if termin.editable}
           <p class="text-sm text-neutral-700">In CampFlow stehen keine Kinder in dieser Stufe.</p>
         {/if}
@@ -481,11 +475,7 @@
         {#if visitors.length > 0}
           <div>
             <h3 class="font-semibold text-brand-900">Aus anderen Stufen</h3>
-            <ul class="child-list mt-2" aria-label="Kinder aus anderen Stufen">
-              {#each visitors as child (child.id)}
-                {@render childRow(child)}
-              {/each}
-            </ul>
+            {@render kinder(visitors, 'Kinder aus anderen Stufen', 'mt-2')}
           </div>
         {/if}
 
@@ -574,26 +564,3 @@
     </section>
   {/snippet}
 </LoadState>
-
-<style>
-  .child-list {
-    display: grid;
-    gap: 0 1.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  }
-  .child {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    border-bottom: 1px solid var(--color-neutral-200);
-    padding: 0.5rem 0;
-  }
-  .child-name {
-    color: var(--color-brand-900);
-  }
-  .child[data-status='anwesend'] .child-name {
-    font-weight: 600;
-  }
-</style>

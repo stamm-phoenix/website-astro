@@ -1,4 +1,9 @@
-import type { AnwesenheitMeeting } from '../../../api/lib/anwesenheit-model';
+import type {
+  AnwesenheitChild,
+  AnwesenheitMeeting,
+  AnwesenheitStatus,
+  AnwesenheitTermin,
+} from '../../../api/lib/anwesenheit-model';
 
 /** Weekday of a Gruppenstunde as written in the list („Freitags“), Monday = 1 … Sunday = 7. */
 const WEEKDAY_NUMBERS: Record<string, number> = {
@@ -68,4 +73,43 @@ export function monthlyStats(meetings: AnwesenheitMeeting[], stufe: string): Mon
 /** Average children per Gruppenstunde that took place; `0` for a month without one. */
 export function averageMembers(stats: MonthStats): number {
   return stats.termine === 0 ? 0 : stats.members / stats.termine;
+}
+
+/** What a child's choice shows: a status, or `offen` while nothing is recorded for the Termin. */
+export type AnwesenheitAnsicht = AnwesenheitStatus | 'offen';
+
+/**
+ * Whether nobody was recorded yet at a Termin that can be edited. „Abwesend“ has no row in the
+ * database, so this is the only way to tell a Termin nobody came to from one nobody recorded.
+ */
+export function nothingRecorded(
+  termin: Pick<
+    AnwesenheitTermin,
+    | 'editable'
+    | 'cancelled'
+    | 'children'
+    | 'guests'
+    | 'anonymized'
+    | 'anonymizedExcused'
+    | 'anonymizedGuests'
+  >
+): boolean {
+  return (
+    termin.editable &&
+    !termin.cancelled &&
+    termin.children.every((child) => child.status === 'abwesend') &&
+    termin.guests.length === 0 &&
+    termin.anonymized === 0 &&
+    termin.anonymizedExcused === 0 &&
+    termin.anonymizedGuests === 0
+  );
+}
+
+/** The choice shown for a child; a child nobody touched yet stays open while nothing is recorded. */
+export function shownStatus(
+  child: Pick<AnwesenheitChild, 'id' | 'status'>,
+  unrecorded: boolean,
+  touched: readonly string[]
+): AnwesenheitAnsicht {
+  return unrecorded && !touched.includes(child.id) ? 'offen' : child.status;
 }

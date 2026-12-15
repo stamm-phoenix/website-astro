@@ -42,7 +42,8 @@ test('leaders check in children, add a guest and save what they did', async ({ p
   // Choices save on their own, which the page says before and after a tap
   await expect(page.getByText('Jede Auswahl wird sofort gespeichert.')).toBeVisible();
   const anna = choice(page, 'Anna Test');
-  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'true');
+  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('anwesenheit-counts')).toContainText('Noch nichts erfasst');
   await anna.anwesend.click();
   await expect(anna.anwesend).toHaveAttribute('aria-pressed', 'true');
   const counts = page.getByTestId('anwesenheit-counts');
@@ -104,7 +105,7 @@ test('a choice that fails to save names the child, reverts and says whom to ask'
   await page.goto('/leitendenbereich/anwesenheit');
   const ben = choice(page, 'Ben Beispiel');
   const anna = choice(page, 'Anna Test');
-  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'true');
+  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'false');
 
   const benRequest = page.waitForRequest('**/kinder/**');
   await ben.anwesend.click();
@@ -149,7 +150,7 @@ test('a child is either present or excused, never both, and the choice survives 
   // Would break if the buttons were independent toggles, or if "Entschuldigt" was not saved
   await page.goto('/leitendenbereich/anwesenheit');
   const anna = choice(page, 'Anna Test');
-  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'true');
+  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'false');
 
   await anna.entschuldigt.click();
   await expect(anna.entschuldigt).toHaveAttribute('aria-pressed', 'true');
@@ -231,13 +232,11 @@ test('marking a Gruppenstunde as cancelled asks first, hides the attendance and 
     .click();
   await expect(page.getByText(/^Gruppenstunde als stattgefunden markiert\./).first()).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(choice(page, 'Anna Test').abwesend).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('anwesenheit-counts')).toContainText(
-    '0 anwesend, 0 entschuldigt, 4 abwesend'
-  );
+  await expect(choice(page, 'Anna Test').abwesend).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('anwesenheit-counts')).toContainText('Noch nichts erfasst');
   await expect(page.getByLabel(/Was habt ihr gemacht/)).toBeVisible();
   await page.reload();
-  await expect(choice(page, 'Anna Test').abwesend).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, 'Anna Test').abwesend).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('unsaved notes survive a failed choice, and choices wait while „Ausgefallen“ saves', async ({
@@ -247,7 +246,7 @@ test('unsaved notes survive a failed choice, and choices wait while „Ausgefall
   // could be chosen while the Gruppenstunde is being marked as cancelled
   await page.goto('/leitendenbereich/anwesenheit');
   const anna = choice(page, 'Anna Test');
-  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'true');
+  await expect(anna.abwesend).toHaveAttribute('aria-pressed', 'false');
   const notes = page.getByLabel(/Was habt ihr gemacht/);
   await notes.fill('Noch nicht gespeichert.');
 
@@ -306,7 +305,7 @@ test('the chosen status is filled in its colour with a check mark, "Abwesend" st
   // Restore the demo state for the following tests of this worker
   await anna.abwesend.click();
   await ben.abwesend.click();
-  await expect(page.getByTestId('anwesenheit-counts')).toContainText('0 anwesend');
+  await expect(page.getByTestId('anwesenheit-counts')).toContainText('Noch nichts erfasst');
 });
 
 test('a guest entered after someone cancelled the Gruppenstunde explains what happened', async ({
@@ -440,7 +439,7 @@ test('cancelling clears anonymized attendance before the Gruppenstunde is held a
   await page.getByRole('dialog').getByRole('button', { name: 'Als ausgefallen markieren' }).click();
   await expect(page.getByText('Gruppenstunde als ausgefallen markiert.').first()).toBeVisible();
   await status.getByRole('button', { name: 'Fand statt', exact: true }).click();
-  await expect(counts).toContainText('0 anwesend, 0 entschuldigt, 0 abwesend');
+  await expect(counts).toContainText('Noch nichts erfasst');
   await expect(counts).not.toContainText('Gast');
   await status.getByRole('button', { name: 'Ausgefallen', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
