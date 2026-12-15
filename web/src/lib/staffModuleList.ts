@@ -72,9 +72,10 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/qr-code',
     title: 'QR-Code-Generator',
     wrap: 'QR-Code-|Generator',
-    description: 'QR-Codes für Links erstellen, Farbe und Form anpassen und als PNG herunterladen.',
+    description:
+      'QR-Codes für Links erstellen, Farbe und Form anpassen, als Bild herunterladen oder als PDF zum Drucken.',
     intro:
-      'QR-Code für einen Link oder Text erstellen, Farbe und Form anpassen und als PNG herunterladen. Die Codes laufen nicht ab.',
+      'QR-Code für einen Link oder Text erstellen, Farbe und Form anpassen und als Bild herunterladen oder als PDF zum Drucken (Aushang, Aufkleber). Die Codes laufen nicht ab.',
     keywords: ['qr', 'link', 'code', 'plakat'],
     icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6 6h1M17 6h1M6 17h1M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3',
   },
@@ -156,10 +157,10 @@ export const STAFF_MODULES: StaffModule[] = [
   },
   {
     href: '/leitendenbereich/nami-abgleich',
-    title: 'Nami-Abgleich',
-    wrap: 'Nami-|Abgleich',
+    title: 'NaMi-Abgleich',
+    wrap: 'NaMi-|Abgleich',
     description:
-      'Die Mitglieder in NaMi und CampFlow vergleichen: Unterschiede und wer nur in einer Liste steht – für Admins und Vorstand.',
+      'Die Mitglieder in NaMi und CampFlow vergleichen: Unterschiede und wer nur in einer Liste steht.',
     intro:
       'Vergleicht die Mitglieder in NaMi mit der Mitgliederliste in CampFlow. Gleiche Personen werden über die Mitgliedsnummer, den Namen und das Geburtsdatum gefunden. Geändert wird nichts, weder in NaMi noch in CampFlow. Nur die Teams Admin und Vorstand sehen diesen Bereich.',
     roles: ['team_admin', 'team_vorstand'],
@@ -179,7 +180,7 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/aktionen',
     title: 'Aktionen',
     description:
-      'Aktionen aus CampFlow mit Teilnehmendenlisten ansehen und im öffentlichen Kalender veröffentlichen.',
+      'Aktionen aus CampFlow im Kalender (Liste oder Monat) ansehen, Teilnehmende, Fahrten und KJR-Zuschuss prüfen und im öffentlichen Kalender veröffentlichen.',
     intro:
       'Titel, Datum und Anmeldelink kommen aus CampFlow; hier wählst du Stufen und Beschreibung für den Kalender der Website. Aktionen ohne CampFlow legst du hier an.',
     keywords: [
@@ -309,7 +310,7 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/sphaeren',
     title: 'Sphären',
     description:
-      'Einnahmen, Ausgaben und Saldo je Sphäre (ideeller Bereich, Zweckbetrieb, Vermögensverwaltung, wirtschaftlicher Geschäftsbetrieb) aus CampFlow – für Kasse und Vorstand.',
+      'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow – für Kasse und Vorstand.',
     intro:
       'Summen aller Buchungen in CampFlow, aufgeteilt nach der Sphäre, die ihre Kategorie in CampFlow hat. Ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Ohne Sphäre“ sammelt Buchungen ohne Kategorie und Kategorien, denen in CampFlow keine Sphäre zugeordnet ist. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist. Nur die Kasse und der Vorstand sehen diesen Bereich.',
     roles: ['team_kasse', 'team_vorstand'],
