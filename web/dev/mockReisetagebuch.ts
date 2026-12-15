@@ -269,7 +269,7 @@ route(['PATCH', 'DELETE'], '/api/intern/reisetagebuch/:id/personen/:personId', (
     return error(
       409,
       'RULE',
-      'Ein Reisetagebuch braucht immer mindestens eine Person mit der Rolle Besitzer:in. Gib zuerst einer anderen Person diese Rolle.'
+      'Ein Reisetagebuch braucht immer mindestens eine Person mit der Rolle Besitzer*in. Gib zuerst einer anderen Person diese Rolle.'
     );
   }
   if (neueRolle) person.rolle = neueRolle;

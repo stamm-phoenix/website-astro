@@ -12,8 +12,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   description="Ein Reisetagebuch des Stammes Phoenix ansehen, zu dem du eingeladen wurdest."
 >
   <Header slot="header" />
-  <PageHeader title="Reisetagebuch" />
-  <div class="mt-8">
+  <PageHeader title="Reisetagebuch" tight />
+  <div class="mt-4">
     <ReisetagebuchGast client:only="svelte" />
     <noscript>
       <p class="border-t border-neutral-200 pt-4 text-sm text-neutral-800">

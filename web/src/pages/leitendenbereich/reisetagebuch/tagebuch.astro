@@ -4,5 +4,14 @@ import ReisetagebuchSeite from '../../../components/reisetagebuch/ReisetagebuchS
 ---
 
 <StaffLayout header="none">
-  <ReisetagebuchSeite client:only="svelte" />
+  <ReisetagebuchSeite client:only="svelte">
+    <!-- Stays when the page cannot load; the loaded page replaces it -->
+    <p slot="fallback" role="status" class="py-4 text-neutral-800">
+      Das Reisetagebuch wird geladen. Kommt nichts, hilft
+      <a class="text-link inline-flex min-h-11 items-center underline" href="" data-astro-reload>
+        Neu laden
+      </a>
+      .
+    </p>
+  </ReisetagebuchSeite>
 </StaffLayout>

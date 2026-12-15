@@ -157,7 +157,7 @@
             id="konversation-betreff"
             bind:this={heading}
             tabindex="-1"
-            class="font-serif text-xl font-semibold break-words text-brand-900 focus:outline-none"
+            class="font-serif text-xl font-semibold break-words text-brand-900"
           >
             {data.konversation.betreff}
           </h2>
@@ -296,3 +296,10 @@
     {/snippet}
   </LoadState>
 </div>
+
+<style>
+  /* Focus moves here with script, after the mail loaded; nobody tabs to it, so it gets no ring */
+  #konversation-betreff:focus-visible {
+    outline: none;
+  }
+</style>

@@ -149,10 +149,9 @@
                     {beitrag.titel}
                   </h4>
                 {/if}
-                <p class="flex flex-wrap gap-x-2 text-sm text-neutral-700">
+                <p class="flex flex-wrap gap-x-3 text-sm text-neutral-700">
                   {#if kategorie}
                     <span><span aria-hidden="true">{kategorie.icon}</span> {kategorie.name}</span>
-                    <span aria-hidden="true">·</span>
                   {/if}
                   {#if beitrag.ort}
                     <span class="[overflow-wrap:anywhere]">
@@ -174,7 +173,6 @@
                       </svg>
                       {beitrag.ort}
                     </span>
-                    <span aria-hidden="true">·</span>
                   {/if}
                   <span>{autorText(beitrag)}</span>
                 </p>
@@ -246,17 +244,20 @@
                 >
                   {#if beitrag.gesehen}
                     <div class="min-w-0">
-                      <button
-                        type="button"
-                        class="min-h-11 text-left text-neutral-700 underline-offset-2 hover:underline"
-                        aria-expanded={offenGesehen === beitrag.id}
-                        aria-controls={`beitrag-${beitrag.id}-gesehen`}
-                        disabled={beitrag.gesehen.length === 0}
-                        onclick={() =>
-                          (offenGesehen = offenGesehen === beitrag.id ? null : beitrag.id)}
-                      >
-                        {gesehenText(beitrag.gesehen.map((g) => g.name))}
-                      </button>
+                      {#if beitrag.gesehen.length === 0}
+                        <p class="text-neutral-700">{gesehenText([])}</p>
+                      {:else}
+                        <button
+                          type="button"
+                          class="min-h-11 text-left text-neutral-700 underline underline-offset-2"
+                          aria-expanded={offenGesehen === beitrag.id}
+                          aria-controls={`beitrag-${beitrag.id}-gesehen`}
+                          onclick={() =>
+                            (offenGesehen = offenGesehen === beitrag.id ? null : beitrag.id)}
+                        >
+                          {gesehenText(beitrag.gesehen.map((g) => g.name))}
+                        </button>
+                      {/if}
                       {#if offenGesehen === beitrag.id}
                         <ul
                           id={`beitrag-${beitrag.id}-gesehen`}

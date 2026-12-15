@@ -19,9 +19,9 @@ export type ReiseRolle = 'besitzer' | 'autor' | 'besucher';
 export const REISE_ROLLEN: readonly ReiseRolle[] = ['besitzer', 'autor', 'besucher'];
 
 export const REISE_ROLLE_NAMEN: Record<ReiseRolle, string> = {
-  besitzer: 'Besitzer:in',
-  autor: 'Co-Autor:in',
-  besucher: 'Besucher:in',
+  besitzer: 'Besitzer*in',
+  autor: 'Co-Autor*in',
+  besucher: 'Besucher*in',
 };
 
 /** Format of a stored original. */

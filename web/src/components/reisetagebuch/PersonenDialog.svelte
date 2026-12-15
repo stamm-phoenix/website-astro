@@ -141,7 +141,7 @@
 
 <ModalDialog
   {open}
-  title="Wer das Reisetagebuch sieht"
+  title="Personen"
   size="medium"
   onclose={() => {
     meldung = null;
@@ -152,7 +152,7 @@
   <div class="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-4">
     <ul class="divide-y divide-neutral-200" aria-label="Personen mit Zugang">
       {#each tagebuch.personen as person (person.id)}
-        <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+        <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0">
             <p class="font-medium text-neutral-900 [overflow-wrap:anywhere]">
               {person.name}{person.login === tagebuch.login ? ' (du)' : ''}
@@ -205,7 +205,7 @@
     {:else if tagebuch.gaeste.length > 0}
       <section aria-labelledby="reise-gaeste-liste" class="border-t border-neutral-300 pt-4">
         <h3 id="reise-gaeste-liste" class="font-semibold text-neutral-900">
-          Gäste ohne Konto ({tagebuch.gaeste.length})
+          Gäste von außerhalb ({tagebuch.gaeste.length})
         </h3>
         <p class="text-neutral-800">{tagebuch.gaeste.map((g) => g.name).join(', ')}</p>
       </section>

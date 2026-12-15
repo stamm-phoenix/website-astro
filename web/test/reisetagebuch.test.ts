@@ -6,8 +6,10 @@ import {
   gruppiereNachTag,
   kartenPunkte,
   umfangText,
+  tagAbweichung,
   vorschlagDatum,
   vorschlagPosition,
+  vorschlagTag,
   zeitraumText,
 } from '../src/lib/reisetagebuch';
 import type { ReiseBeitrag, ReiseFoto } from '../../api/lib/reisetagebuch-model';
@@ -119,5 +121,25 @@ describe('Fotos', () => {
     assert.equal(vorschlagDatum([], '2026-12-12'), '2026-12-12');
     assert.deepEqual(vorschlagPosition(angaben), { lat: 60, lon: 17 });
     assert.equal(vorschlagPosition([angaben[0]]), null);
+  });
+
+  test('a new post starts inside the trip, today only while it runs', () => {
+    const reise = [beitrag(1, '2026-07-24'), beitrag(2, '2026-08-02')];
+    assert.equal(vorschlagTag([], '2026-12-14'), '2026-12-14');
+    assert.equal(vorschlagTag(reise, '2026-12-14'), '2026-08-02');
+    assert.equal(vorschlagTag(reise, '2026-08-03'), '2026-08-03');
+    assert.equal(vorschlagTag(reise, '2026-07-30'), '2026-07-30');
+    assert.equal(vorschlagTag(reise, '2026-07-01'), '2026-08-02');
+  });
+
+  test('warns about a day far outside the trip, not about the trip itself', () => {
+    const reise = [beitrag(1, '2026-07-24'), beitrag(2, '2026-08-02')];
+    assert.equal(tagAbweichung(reise, '2026-08-02'), null);
+    assert.equal(tagAbweichung(reise, '2026-08-09'), null);
+    assert.equal(tagAbweichung([], '2026-12-14'), null);
+    assert.match(tagAbweichung(reise, '2026-12-14') ?? '', /24\.07\.2026 bis 02\.08\.2026/);
+    assert.match(tagAbweichung(reise, '2026-06-01') ?? '', /weit/);
+    // The post being changed does not count as part of the trip
+    assert.equal(tagAbweichung([beitrag(1, '2026-07-24')], '2026-12-14', 1), null);
   });
 });
