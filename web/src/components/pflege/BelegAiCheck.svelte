@@ -8,7 +8,8 @@
     kasse?: boolean;
   }
   let { check, warnings = [], isNew = false, kasse = true }: Props = $props();
-  const needsCheck = $derived(warnings.length > 0 || !check?.ok || !!check?.restrictedItems.length);
+  // Restricted items get their own note: a readable receipt stays a success
+  const needsCheck = $derived(warnings.length > 0 || !check?.ok);
 </script>
 
 {#if check || warnings.length}
@@ -49,16 +50,21 @@
     {:else if isNew && needsCheck}
       <p>{kasse ? 'Einreichen geht trotzdem.' : 'Speichern geht trotzdem.'}</p>
     {/if}
-    {#if check?.restrictedItems.length}
-      <p class="font-semibold">
-        {kasse ? 'Diese Positionen prüft die Kasse:' : 'Nicht jugendfreie Positionen:'}
-      </p>
-      <ul class="list-disc pl-4">
-        {#each check.restrictedItems as item, index (index)}<li>{item}</li>{/each}
-      </ul>
-      {#if isNew && kasse}
-        <p>Trag nur den erlaubten Betrag ein und erkläre das in der Bemerkung.</p>
-      {/if}
+  </div>
+{/if}
+{#if check?.restrictedItems.length}
+  <div
+    role="note"
+    class="space-y-2 border-l-2 border-warning bg-warning-soft p-3 text-sm text-warning"
+  >
+    <p class="font-semibold">
+      {kasse ? 'Diese Positionen prüft die Kasse:' : 'Nicht jugendfreie Positionen:'}
+    </p>
+    <ul class="list-disc pl-4">
+      {#each check.restrictedItems as item, index (index)}<li>{item}</li>{/each}
+    </ul>
+    {#if isNew && kasse}
+      <p>Trag nur den erlaubten Betrag ein und erkläre das in der Bemerkung.</p>
     {/if}
   </div>
 {/if}

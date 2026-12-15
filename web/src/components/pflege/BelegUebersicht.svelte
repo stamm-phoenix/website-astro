@@ -91,17 +91,16 @@
 {/snippet}
 
 {#snippet tags(eintrag: BelegEintrag)}
-  <span class="flex flex-wrap gap-1">
-    <span class="tag">{quelleLabel(eintrag)}</span>
-    {#each eintrag.tags as tag (tag.label)}
-      <span
-        class="tag"
+  <!-- One line of plain words instead of a pill each; warnings keep their colour -->
+  <span class="block text-sm text-neutral-700">
+    {#each [{ label: quelleLabel(eintrag), tone: 'neutral' }, ...eintrag.tags] as tag, index (tag.label)}
+      {#if index > 0}<span aria-hidden="true">&nbsp;·&nbsp;</span>{/if}<span
+        class:font-semibold={tag.tone !== 'neutral'}
         class:text-warning={tag.tone === 'warning'}
         class:text-danger={tag.tone === 'danger'}
       >
         {tag.label}
-      </span>
-    {/each}
+      </span>{/each}
   </span>
 {/snippet}
 

@@ -1,4 +1,5 @@
 import { test, expect, expectNoHorizontalOverflow } from './fixtures';
+import { bearbeiten, expectZumLesen } from './belege-helpers';
 
 test('the Kasse crops a stored receipt photo again and keeps its original', async ({
   page,
@@ -12,7 +13,7 @@ test('the Kasse crops a stored receipt photo again and keeps its original', asyn
   await page.getByRole('button', { name: /REWE/ }).first().click();
   const dialog = page.getByRole('dialog', { name: /Beleg von/ });
   // A stored receipt opens to look at; the photo is changed while editing
-  await dialog.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(dialog);
 
   // A white receipt on a dark table, found and cropped when it is chosen
   const photo = await page.evaluate(async () => {
@@ -95,7 +96,7 @@ test('editing a stored photo can be discarded without saving', async ({ page }) 
   await page.getByRole('button', { name: /REWE/ }).first().click();
   const dialog = page.getByRole('dialog', { name: /Beleg von/ });
   // A stored receipt opens to look at; the photo is changed while editing
-  await dialog.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(dialog);
   const photo = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
     canvas.width = 900;
@@ -137,7 +138,7 @@ test('saving the receipt with an unchanged or reset stored photo keeps its origi
   const open = page.getByRole('button', { name: /REWE/ }).first();
   await open.click();
   const dialog = page.getByRole('dialog', { name: /Beleg von/ });
-  await dialog.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(dialog);
   const photo = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
     canvas.width = 900;
@@ -168,7 +169,7 @@ test('saving the receipt with an unchanged or reset stored photo keeps its origi
   await expect(reset).toBeDisabled();
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   // Saved, the receipt is shown again to look at
-  await expect(dialog.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeVisible();
+  await expectZumLesen(dialog);
   expect(uploads).toHaveLength(1);
 
   // The original is still there
@@ -201,7 +202,7 @@ test('editing the stored photo clears the message of a refused replacement', asy
   await page.getByRole('button', { name: /REWE/ }).first().click();
   const dialog = page.getByRole('dialog', { name: /Beleg von/ });
   // A stored receipt opens to look at; the photo is changed while editing
-  await dialog.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(dialog);
   const photo = async (width: number, height: number) =>
     page.evaluate(
       async ([w, h]) => {
