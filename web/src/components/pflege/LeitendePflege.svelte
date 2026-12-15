@@ -15,7 +15,8 @@
   import EditDialog from './EditDialog.svelte';
   import FormField from './FormField.svelte';
   import StatusNotice from './StatusNotice.svelte';
-  import InfoHint from '../ui/InfoHint.svelte';
+  import LeitendeFoto from './LeitendeFoto.svelte';
+  import LeitendeTeams from './LeitendeTeams.svelte';
   import { confirmAction } from '../../lib/confirm';
 
   interface Form {
@@ -47,6 +48,7 @@
   const busy = $derived(dialog.state.busy);
   let photoBusy = $state(false);
   let dialogNotice = $state<string | null>(null);
+  let photoNotice = $state<string | null>(null);
   let photoInput = $state<HTMLInputElement | null>(null);
   let editDialog = $state<EditDialog | null>(null);
   /** Changes after a photo upload so the browser loads the new image. */
@@ -74,6 +76,7 @@
     hadContactDetails = Boolean(person.phone || person.street || person.postalCode || person.city);
     dialog.reset();
     dialogNotice = null;
+    photoNotice = null;
   }
 
   function create(): void {
@@ -91,6 +94,7 @@
     hadContactDetails = false;
     dialog.reset();
     dialogNotice = null;
+    photoNotice = null;
   }
 
   /** After a conflict: replaces the input with the current version of the person. */
@@ -195,6 +199,7 @@
     dialog.state.error = null;
     dialog.state.conflict = false;
     dialogNotice = null;
+    photoNotice = null;
     try {
       const jpeg = await toSquareJpeg(file);
       const saved = await sendApi<{ etag: string; hasImage: boolean }>(
@@ -206,7 +211,7 @@
       if (form?.id !== id) return;
       applyPhoto(id, saved);
       photoVersion = Date.now();
-      dialogNotice = 'Foto gespeichert.';
+      photoNotice = 'Foto gespeichert.';
     } catch (error: unknown) {
       dialog.fail(
         error,
@@ -232,6 +237,7 @@
     dialog.state.error = null;
     dialog.state.conflict = false;
     dialogNotice = null;
+    photoNotice = null;
     try {
       const saved = await sendApi<{ etag: string; hasImage: boolean }>(
         'DELETE',
@@ -243,7 +249,7 @@
       );
       if (form?.id !== id) return;
       applyPhoto(id, saved);
-      dialogNotice = 'Foto entfernt.';
+      photoNotice = 'Foto entfernt.';
       // The button is gone; keep the focus on the photo controls.
       photoInput?.focus();
     } catch (error: unknown) {
@@ -285,7 +291,7 @@
       </ActionButton>
     </div>
     <FilterTabs
-      class="sm:col-span-2"
+      class="grid! grid-cols-2 gap-x-2 sm:flex! sm:col-span-2"
       label="Nach Team filtern"
       options={[ALL, ...teams].map((team) => ({
         value: team,
@@ -340,6 +346,7 @@
               </span>
             </span>
             <span class="sr-only">bearbeiten</span>
+            <span aria-hidden="true" class="ml-auto pl-2 text-xl text-neutral-700">›</span>
           </button>
         </li>
       {/each}
@@ -366,77 +373,29 @@
 >
   {#if form}
     {#if form.id}
-      <section aria-labelledby="ld-photo-label" class="flex flex-wrap items-center gap-4">
-        <LeaderAvatar
-          id={form.id ?? ''}
-          name={form.name}
-          hasImage={form.hasImage}
-          version={photoVersion}
-          size="xl"
-          decorative
-        />
-        <div class="space-y-2">
-          <p id="ld-photo-label" class="form-label">Foto</p>
-          <div class="flex flex-wrap gap-2">
-            <label class="btn-secondary cursor-pointer" class:opacity-60={photoBusy}>
-              {photoBusy
-                ? 'Wird verarbeitet …'
-                : form.hasImage
-                  ? 'Foto ersetzen'
-                  : 'Foto hochladen'}
-              <input
-                bind:this={photoInput}
-                type="file"
-                accept="image/*"
-                class="sr-only"
-                disabled={photoBusy}
-                onchange={uploadPhoto}
-              />
-            </label>
-            {#if form.hasImage}
-              <ActionButton
-                variant="danger"
-                type="button"
-                disabled={busy || photoBusy}
-                onclick={removePhoto}
-              >
-                Foto entfernen
-              </ActionButton>
-            {/if}
-          </div>
-          <p class="text-xs text-neutral-700">Wird sofort gespeichert.</p>
-        </div>
-      </section>
+      <LeitendeFoto
+        id={form.id}
+        name={form.name}
+        hasImage={form.hasImage}
+        version={photoVersion}
+        {photoBusy}
+        {busy}
+        notice={photoNotice}
+        bind:input={photoInput}
+        onupload={uploadPhoto}
+        onremove={removePhoto}
+      />
     {/if}
 
     <LeitendeNameField bind:value={form.name} error={errors.name} suggest={!form.id} />
 
-    <fieldset>
-      <legend class="form-label float-left">Teams</legend>
-      <InfoHint
-        label="Teams"
-        text="Stufen-Teams erscheinen bei den Gruppenstunden auf der Website, „Vorstand“ auf der Vorstandsseite."
-        class="ml-1"
-      />
-      <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2 clear-left">
-        {#each teams as team (team)}
-          <label class="inline-flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.teams.includes(team)}
-              onchange={() => toggleTeam(team)}
-            />
-            {team}
-          </label>
-        {/each}
-      </div>
-    </fieldset>
-
-    {#if !isVorstand && hadContactDetails}
-      <p role="note" class="border-l-2 border-warning py-1 pl-3 text-sm text-warning">
-        Telefon und Adresse werden beim Speichern entfernt (nur für den Vorstand).
-      </p>
-    {/if}
+    <LeitendeTeams
+      {teams}
+      selected={form.teams}
+      {hadContactDetails}
+      vorstand={VORSTAND}
+      ontoggle={toggleTeam}
+    />
 
     {#if isVorstand}
       <fieldset class="space-y-4 border-t border-neutral-200 pt-4 *:clear-left">
