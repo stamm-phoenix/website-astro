@@ -117,7 +117,7 @@ test('an expired login is named and offers a new login instead of a connection c
   );
   await page.goto('/leitendenbereich/neuigkeiten');
   await expect(page.getByText('Deine Anmeldung ist abgelaufen.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Neu anmelden (öffnet neuen Tab)' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Neu anmelden (öffnet neues Fenster)' })).toBeVisible();
   await expect(page.getByText('Prüfe deine Internetverbindung')).toHaveCount(0);
 });
 

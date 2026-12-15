@@ -69,6 +69,6 @@
     rel="noopener"
     class="btn-secondary mt-2 flex w-fit no-underline"
   >
-    Neu anmelden (öffnet neuen Tab)
+    Neu anmelden (öffnet neues Fenster)
   </a>
 {/if}

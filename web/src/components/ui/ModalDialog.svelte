@@ -214,9 +214,16 @@
     };
   };
 
+  /**
+   * Opened by mouse or touch: the first focus lands on the close button without a ring, which
+   * appears with the first key press. Opened by keyboard, the ring shows at once.
+   */
+  let calmFocus = $state(false);
+
   $effect(() => {
     if (open && dialog && !dialog.open) {
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      calmFocus = !opener?.matches(':focus-visible');
       parentModal = opener?.closest('dialog') ?? null;
       const item = opener?.closest('[data-focus-item]');
       nearby = (item?.nextElementSibling ?? item?.previousElementSibling) as HTMLElement | null;
@@ -246,6 +253,7 @@
     ? settleTransition('transform', settle, settleCurve)
     : undefined}
   {@attach pullGesture}
+  onkeydown={() => (calmFocus = false)}
   ontouchstart={onTouchStart}
   ontouchend={onTouchEnd}
   ontouchcancel={onTouchEnd}
@@ -286,6 +294,7 @@
             <button
               type="button"
               class="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-sm p-2 text-neutral-700 hover:bg-[var(--color-brand-50)] hover:text-brand-900"
+              class:calm={calmFocus}
               aria-label={closeLabel}
               disabled={closeDisabled}
               onclick={onclose}
@@ -324,6 +333,9 @@
       opacity: 0;
       transform: translateY(8px);
     }
+  }
+  .calm:focus-visible {
+    outline: none;
   }
   dialog::backdrop {
     background: var(--dialog-backdrop, rgb(0 48 86 / 0.35));

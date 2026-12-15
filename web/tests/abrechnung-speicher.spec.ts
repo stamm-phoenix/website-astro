@@ -83,7 +83,7 @@ test('an expired login while loading a receipt offers the new login', async ({ p
     .click();
   const dialog = page.getByRole('dialog', { name: 'Beleg 2026-103' });
   await expect(dialog).toContainText('Deine Anmeldung ist abgelaufen.');
-  await expect(dialog.getByRole('link', { name: 'Neu anmelden (öffnet neuen Tab)' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Neu anmelden (öffnet neues Fenster)' })).toBeVisible();
 });
 
 test('expired retention explains why new inputs cannot be saved', async ({ page }) => {

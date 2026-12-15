@@ -101,7 +101,7 @@ test.describe('Expired login', () => {
       await expect(dialog.getByRole('alert')).toContainText(
         'Deine Anmeldung ist abgelaufen. Deine Eingaben sind noch da.'
       );
-      const login = dialog.getByRole('link', { name: 'Neu anmelden (öffnet neuen Tab)' });
+      const login = dialog.getByRole('link', { name: 'Neu anmelden (öffnet neues Fenster)' });
       await expect(login).toHaveAttribute(
         'href',
         '/.auth/login/aad?post_login_redirect_uri=/leitendenbereich/wieder-angemeldet'
