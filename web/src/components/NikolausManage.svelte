@@ -261,11 +261,13 @@
       : 'Termin nicht mehr verfügbar';
   }
 
-  function formatDateTime(iso: string, withWeekday = false): string {
+  /** Like `Fr., 04.12.2026, 18:00`. */
+  function formatDateTime(iso: string): string {
     return new Intl.DateTimeFormat('de-DE', {
-      weekday: withWeekday ? 'long' : undefined,
-      day: 'numeric',
-      month: withWeekday ? 'long' : 'numeric',
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       timeZone: 'Europe/Berlin',
@@ -393,7 +395,7 @@
         <div class="border-l-4 border-[var(--color-brand-300)] py-1 pl-4 text-sm text-brand-900">
           <p>
             Sie können Ihre Angaben ändern, den Termin verlegen oder absagen – bis
-            <strong>{formatDateTime(booking.changeDeadline, true)} Uhr</strong>
+            <strong>{formatDateTime(booking.changeDeadline)} Uhr</strong>
             ({booking.changeDeadlineHours} Stunden vor Ihrem Termin). Danach planen unsere Teams ihre
             Touren, und Änderungen sind online nicht mehr möglich.
           </p>

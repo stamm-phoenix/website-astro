@@ -103,11 +103,8 @@
           oninput={() => clearError('phone')}
           class={inputClass()}
           aria-invalid={errors.phone ? 'true' : undefined}
-          aria-describedby={describedBy('phone', true)}
+          aria-describedby={describedBy('phone')}
         />
-        <p id="{idPrefix}-phone-hint" class="mt-1 text-xs text-neutral-700">
-          Damit wir Sie am Besuchstag erreichen können.
-        </p>
         {@render error('phone')}
       </div>
     </div>
