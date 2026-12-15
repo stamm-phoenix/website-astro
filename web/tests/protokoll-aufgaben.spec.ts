@@ -27,8 +27,7 @@ async function createProtokoll(page: Page, title: string): Promise<void> {
 }
 
 async function approveOwn(page: Page, title: string): Promise<void> {
-  // Approving without a review is a rare step behind „Mehr“
-  await page.getByRole('button', { name: 'Mehr' }).click();
+  // Approving without a review is the only extra step of a draft, so it is its own button
   await page.getByRole('button', { name: 'Ohne Prüfung freigeben' }).click();
   const approve = page.getByRole('dialog', { name: `„${title}“ freigeben?` });
   await expect(approve).toContainText('eine Aufgabe im Modul Aufgaben angelegt');
@@ -156,8 +155,7 @@ test('approving right after a tick waits for it, so the minutes show it as done'
     await route.continue();
   });
   await planung.getByRole('checkbox', { name: /Küche vorbereiten/ }).click();
-  // Approving without a review is a rare step behind „Mehr“
-  await page.getByRole('button', { name: 'Mehr' }).click();
+  // Approving without a review is the only extra step of a draft, so it is its own button
   await page.getByRole('button', { name: 'Ohne Prüfung freigeben' }).click();
   const approve = page.getByRole('dialog', { name: '„Leitendenrunde Langsam“ freigeben?' });
   await approve.getByRole('checkbox', { name: /ohne zweite Person/ }).check();
