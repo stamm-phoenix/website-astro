@@ -196,7 +196,7 @@
           class="surface flex flex-col gap-4 border-l-[3px] p-4"
           style="border-left-color: {cfg?.color ?? 'var(--color-brand-300)'}"
         >
-          <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               {#if cfg}
                 <img

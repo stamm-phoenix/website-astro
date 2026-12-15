@@ -112,7 +112,7 @@
 
   /** How a CampFlow link is shown in the lists. */
   function campflowText(id: string): { text: string; tone: 'success' | 'warning' | 'neutral' } {
-    if (!id) return { text: 'Nicht mit CampFlow verknüpft', tone: 'neutral' };
+    if (!id) return { text: 'Keine Person in CampFlow zugeordnet', tone: 'neutral' };
     if (!mitglieder) return { text: 'Mit CampFlow verknüpft', tone: 'success' };
     const mitglied = byId.get(id);
     if (!mitglied) return { text: 'CampFlow-Person nicht mehr gefunden', tone: 'warning' };
@@ -316,7 +316,7 @@
           >
             <p class="text-sm text-neutral-800">
               Für {vorschlaege.size}
-              {vorschlaege.size === 1 ? 'Konto gibt' : 'Konten gibt'} es in CampFlow genau eine Person
+              {vorschlaege.size === 1 ? 'Leiter*in' : 'Leitende'} gibt es in CampFlow genau eine Person
               mit demselben Namen.
             </p>
             <ActionButton
@@ -432,7 +432,7 @@
                         {person.login}
                       </span>{/if}
                     <StatusLabel
-                      label={person.aktiv ? 'Wird angeboten' : 'Inaktiv'}
+                      label={person.aktiv ? 'Im Protokoll wählbar' : 'Im Protokoll nicht wählbar'}
                       tone={person.aktiv ? 'success' : 'neutral'}
                     />
                     {#if person.campflowPersonId}

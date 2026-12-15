@@ -2,6 +2,7 @@
   import StaffPageHead from '../StaffPageHead.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
+  import Aktionsraster from '../ui/Aktionsraster.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import { onMount } from 'svelte';
   import { sendApi } from '../../lib/api';
@@ -214,7 +215,7 @@
           class="flex flex-col border-t border-l-[3px] border-t-neutral-200 py-5 pl-4"
           style="border-left-color: {cfg?.color ?? 'var(--color-brand-300)'}"
         >
-          <div class="flex flex-col items-start justify-between gap-3 sm:flex-row">
+          <div class="flex flex-col gap-3">
             <div class="flex items-center gap-3">
               {#if cfg}
                 <img
@@ -228,7 +229,7 @@
               {/if}
               <h2 class="font-serif text-xl font-semibold text-brand-900">{item.stufe}</h2>
             </div>
-            <div class="flex flex-wrap gap-2" data-gruppenstunden-actions>
+            <Aktionsraster data-gruppenstunden-actions>
               <ActionButton variant="secondary" type="button" onclick={() => edit(item)}>
                 Bearbeiten<span class="sr-only"> ({item.stufe})</span>
               </ActionButton>
@@ -238,7 +239,7 @@
               >
                 Team bearbeiten
               </a>
-            </div>
+            </Aktionsraster>
           </div>
           <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt class="font-semibold text-neutral-700">Wann</dt>

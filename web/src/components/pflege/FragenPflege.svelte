@@ -2,6 +2,7 @@
   import StatusLabel from '../ui/StatusLabel.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
+  import Schalter from '../ui/Schalter.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import { onMount, tick } from 'svelte';
   import { ApiError, sanitizeDescription, sanitizeFaqAnswer, sendApi } from '../../lib/api';
@@ -164,7 +165,12 @@
       <input id="faq-search" type="search" class="form-input" bind:value={search} />
     </div>
     <div class="flex flex-wrap gap-2">
-      <ReloadAction type="button" disabled={store.loading || busy} onclick={() => void reload()}>
+      <ReloadAction
+        type="button"
+        disabled={store.loading || busy}
+        loadedAt={store.loadedAt}
+        onclick={() => void reload()}
+      >
         Neu laden
       </ReloadAction>
       <ActionButton
@@ -270,16 +276,7 @@
     <fieldset disabled={busy} class="min-w-0 space-y-4">
       <legend class="sr-only">Frage und Antwort</legend>
       <div class="form-field">
-        <label class="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-          <input
-            id="faq-published"
-            type="checkbox"
-            aria-invalid={errors.published ? 'true' : undefined}
-            aria-describedby={errors.published ? 'faq-published-error' : undefined}
-            bind:checked={form!.published}
-          />
-          Auf der Website veröffentlichen
-        </label>
+        <Schalter label="Auf der Website veröffentlichen" bind:checked={form!.published} />
         {#if errors.published}
           <p id="faq-published-error" class="mt-1 text-sm text-danger">{errors.published}</p>
         {/if}
