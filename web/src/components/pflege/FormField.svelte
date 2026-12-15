@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import InfoHint from '../ui/InfoHint.svelte';
+  import { onFormAttempt } from '../../lib/formFeedback';
 
   interface Props {
     /** Id of the input; used for the label and the ids of hint and error. */
@@ -42,12 +43,29 @@
     children,
   }: Props = $props();
 
+  let root = $state<HTMLElement | null>(null);
+  /** The message the person corrected by editing the field; the next attempt shows it again. */
+  let corrected = $state<string | undefined>();
+  const shownError = $derived(error && error !== corrected ? error : undefined);
+
+  $effect(() => {
+    const form = root?.closest('form');
+    if (form) return onFormAttempt(form, () => (corrected = undefined));
+  });
+
   const describedBy = $derived(
-    [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined
+    [hint ? `${id}-hint` : '', shownError ? `${id}-error` : ''].filter(Boolean).join(' ') ||
+      undefined
   );
 </script>
 
-<div class="form-field {className}">
+<!-- An edit takes back the field's error at once, like in the Belege -->
+<div
+  class="form-field {className}"
+  bind:this={root}
+  oninput={() => (corrected = error)}
+  onchange={() => (corrected = error)}
+>
   <svelte:element
     this={labelAs}
     for={labelAs === 'label' ? id : undefined}
@@ -61,13 +79,13 @@
   {@render children({
     id,
     name,
-    'aria-invalid': error ? 'true' : undefined,
+    'aria-invalid': shownError ? 'true' : undefined,
     'aria-describedby': describedBy,
   })}
   {#if hint}
     <p id="{id}-hint" class="mt-1 text-xs text-neutral-700">{hint}</p>
   {/if}
-  {#if error}
-    <p id="{id}-error" class="mt-1 text-sm text-danger">{error}</p>
+  {#if shownError}
+    <p id="{id}-error" class="mt-1 text-sm text-danger">{shownError}</p>
   {/if}
 </div>

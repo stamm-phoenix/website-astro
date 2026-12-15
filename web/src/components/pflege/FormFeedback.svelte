@@ -3,9 +3,10 @@
 
   interface Props {
     form: HTMLFormElement | null;
+    /** Number of fields marked invalid after an attempt to save. */
+    count?: number;
   }
-  let { form }: Props = $props();
-  let count = $state(0);
+  let { form, count = $bindable(0) }: Props = $props();
   $effect(() => {
     if (form) return observeFormFeedback(form, (value) => (count = value));
   });

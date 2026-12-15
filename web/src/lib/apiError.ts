@@ -8,6 +8,12 @@ interface ApiErrorDetails {
   unexplained?: boolean;
 }
 
+/**
+ * Text of a rejected input that has field messages (the default of `ValidationError`). Forms
+ * with the shared field marking leave it out, because the marked fields say the same.
+ */
+export const INVALID_INPUT_MESSAGE = 'Bitte prüfe deine Eingaben. Es wurde nichts gespeichert.';
+
 export class ApiError extends Error {
   readonly code?: string;
   readonly fields?: Record<string, string>;
@@ -47,11 +53,15 @@ export async function toApiError(response: Response, internal: boolean): Promise
       };
       // A server error without a code is an unhandled crash with a technical message
       if (typeof message === 'string' && (status < 500 || typeof code === 'string')) {
-        return new ApiError(status, message, {
-          code: typeof code === 'string' ? code : undefined,
-          fields:
-            fields && typeof fields === 'object' ? (fields as Record<string, string>) : undefined,
-        });
+        const fieldMessages =
+          fields && typeof fields === 'object' ? (fields as Record<string, string>) : undefined;
+        return new ApiError(
+          status,
+          code === 'INVALID' && fieldMessages && Object.keys(fieldMessages).length > 0
+            ? INVALID_INPUT_MESSAGE
+            : message,
+          { code: typeof code === 'string' ? code : undefined, fields: fieldMessages }
+        );
       }
     }
   } catch (error: unknown) {
