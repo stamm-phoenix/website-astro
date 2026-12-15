@@ -179,12 +179,8 @@ test('task views, status filters and administration pages are separate and proto
   const protocol = page.getByLabel('Protokoll', { exact: true });
   await expect(protocol.locator('option').nth(0)).toHaveText('Protokoll wählen …');
   await expect(page.getByRole('button', { name: 'Aufgaben erkennen', exact: true })).toBeDisabled();
-  await expect(protocol.locator('option').nth(1)).toContainText(
-    '12. Okt. 2026 · Leitendenrunde neu'
-  );
-  await expect(protocol.locator('option').nth(2)).toContainText(
-    '1. Sept. 2026 · Leitendenrunde alt'
-  );
+  await expect(protocol.locator('option').nth(1)).toContainText('12.10.2026 · Leitendenrunde neu');
+  await expect(protocol.locator('option').nth(2)).toContainText('01.09.2026 · Leitendenrunde alt');
   await taskFilters(page);
   const filters = page.getByRole('group', { name: 'Aufgabenfilter' });
   const own = filters.getByText('Nur mir zugewiesen', { exact: true });
