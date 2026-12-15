@@ -1,4 +1,5 @@
 import { esserJeMahlzeit } from '../../../api/lib/essen-teilnehmende-model';
+import { mahlzeitOrt } from './essensplanungOrt';
 import { gerichtWarnungen, mengeText } from '../../../api/lib/essen-gerichte-model';
 import { datumKurz } from './essensplanung';
 import { ernaehrung, fuerText } from './essensplanungGerichte';
@@ -11,7 +12,7 @@ import {
   zeilenMenge,
 } from './essensplanungRechnung';
 import { ersatzText } from './essensplanungLager';
-import { ERNAEHRUNG_TEXT, zahlText, zeitraumText } from './essensplanungTeilnehmende';
+import { ERNAEHRUNG_TEXT, portionenText, zeitraumText } from './essensplanungTeilnehmende';
 import { parseProtokollMarkdown, type MdBlock, type MdInline } from './protokollMarkdown';
 import type {
   Einplanung,
@@ -94,7 +95,7 @@ export function einplanungZeilen(
           zeile.nur.length ? `nur bei ${unvertraeglichkeitenText(zeile.nur, namen)}` : '',
           zeile.ohne.length ? `nicht bei ${unvertraeglichkeitenText(zeile.ohne, namen)}` : '',
           !fest && Math.abs(wer * einplanung.faktor - portionen) > 0.005
-            ? `für ${zahlText(wer * einplanung.faktor)} Portionen`
+            ? `für ${portionenText(wer * einplanung.faktor)} Portionen`
             : '',
         ]
           .filter(Boolean)
@@ -126,7 +127,7 @@ export function personenText(gericht: { personen: number | null }): string {
 
 /** The meal as titled on paper: ID and name. */
 function mahlzeitTitel(mahlzeit: PlanungMahlzeit): string {
-  return `${mahlzeit.kennung} ${mahlzeit.name}`;
+  return mahlzeitOrt(mahlzeit);
 }
 
 /** The plan for the kitchen: every day and meal with the planned dishes and their amounts. */
@@ -291,7 +292,7 @@ export function esserKalender(ansicht: PlanungAnsicht): {
         if (!mahlzeit) return null;
         const zahl = esser.get(mahlzeit.id);
         return {
-          titel: `${mahlzeit.kennung} ${mahlzeit.name}`,
+          titel: mahlzeitOrt(mahlzeit),
           ohne: mahlzeit.ohneGruppen.length
             ? `ohne ${mahlzeit.ohneGruppen.map((id) => gruppen.get(id) ?? 'Gruppe').join(', ')}`
             : '',

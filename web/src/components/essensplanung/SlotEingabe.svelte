@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import { tick } from 'svelte';
   import VorschlagFeld from '../ui/VorschlagFeld.svelte';
   import type { PlanungMahlzeit } from '../../../../api/lib/essen-planung-model';
@@ -39,7 +40,7 @@
   const name = $derived(entwurf?.name ?? '');
   const zustaendig = $derived(entwurf?.zustaendig ?? '');
   const setze = (teil: Parameters<typeof setzeEntwurf>[2]): void =>
-    setzeEntwurf(mahlzeit.id, `${mahlzeit.kennung} ${mahlzeit.name}`, teil);
+    setzeEntwurf(mahlzeit.id, mahlzeitOrt(mahlzeit), teil);
   let feld = $state<HTMLInputElement | null>(null);
   let form = $state<HTMLFormElement | null>(null);
 

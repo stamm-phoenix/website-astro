@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import { tick, untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
@@ -227,7 +228,7 @@
               {#each ansicht.tage as tag (tag.id)}
                 <optgroup label="Tag {tag.nummer}">
                   {#each tag.mahlzeiten as mahlzeit (mahlzeit.id)}
-                    <option value={String(mahlzeit.id)}>{mahlzeit.kennung} {mahlzeit.name}</option>
+                    <option value={String(mahlzeit.id)}>{mahlzeitOrt(mahlzeit)}</option>
                   {/each}
                 </optgroup>
               {/each}

@@ -88,7 +88,7 @@ test('the matrix shows who packs what; cells are boxes and add persons with the 
     /Alex Rover\s*nichts/,
   ]);
   await expect(matrix.getByRole('rowheader', { name: /Großer Topf/ })).toContainText(
-    'für Chili (1_2_1, 2_2_1) · Suppe (1_2_2)'
+    'für Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'
   );
 
   // A click in an empty cell adds the person; their cell is then their box

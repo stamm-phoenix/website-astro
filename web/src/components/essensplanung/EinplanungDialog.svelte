@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import { untrack } from 'svelte';
   import ModalDialog from '../ui/ModalDialog.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
@@ -91,7 +92,7 @@
     const mahlzeit = ansicht.tage
       .flatMap((tag) => tag.mahlzeiten)
       .find((m) => m.id === auftrag.mahlzeitId);
-    return mahlzeit ? `Gericht für ${mahlzeit.kennung} ${mahlzeit.name}` : 'Gericht einplanen';
+    return mahlzeit ? `Gericht für ${mahlzeitOrt(mahlzeit)}` : 'Gericht einplanen';
   });
 
   /** Members who may be responsible; one without access stays while it is chosen. */
@@ -225,7 +226,7 @@
             {#each ansicht.tage as tag (tag.id)}
               <optgroup label="Tag {tag.nummer} · {datumKurz(tag.datum)}">
                 {#each tag.mahlzeiten as mahlzeit (mahlzeit.id)}
-                  <option value={mahlzeit.id}>{mahlzeit.kennung} {mahlzeit.name}</option>
+                  <option value={mahlzeit.id}>{mahlzeitOrt(mahlzeit)}</option>
                 {/each}
               </optgroup>
             {/each}

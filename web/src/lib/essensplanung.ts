@@ -141,27 +141,27 @@ export function vergiss(token: string): void {
 
 const WOCHENTAG = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
-  day: 'numeric',
-  month: 'numeric',
+  day: '2-digit',
+  month: '2-digit',
   year: 'numeric',
   timeZone: 'UTC',
 });
 
-const LANG = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'long',
+const NUMERISCH = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
   year: 'numeric',
   timeZone: 'UTC',
 });
 
-/** „Sa., 1.8.2027“. */
+/** „So., 01.08.2027“. */
 export function datumKurz(datum: string): string {
   return WOCHENTAG.format(new Date(`${datum}T00:00:00Z`));
 }
 
-/** „1. August 2027“. */
-export function datumLang(datum: string): string {
-  return LANG.format(new Date(`${datum}T00:00:00Z`));
+/** „01.08.2027“. */
+export function datumNumerisch(datum: string): string {
+  return NUMERISCH.format(new Date(`${datum}T00:00:00Z`));
 }
 
 const AENDERUNGEN: Record<string, string> = {

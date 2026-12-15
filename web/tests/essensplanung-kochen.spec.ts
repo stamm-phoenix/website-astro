@@ -241,7 +241,7 @@ test('typed amounts of a cooked dish move along when someone else moves it and a
   await zweites
     .getByRole('dialog')
     .getByLabel('Mahlzeit', { exact: true })
-    .selectOption({ label: '1_4 Abendessen' });
+    .selectOption({ label: 'Tag 1, Abendessen' });
   await zweites.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
   await expect(zweites.getByRole('list', { name: 'Gerichte bei 1_4' })).toContainText('Nudeln');
   const verschoben = page.getByLabel('Verbrauch von Nudeln (Spaghetti) bei 1_4_1');
@@ -250,7 +250,7 @@ test('typed amounts of a cooked dish move along when someone else moves it and a
   // Typed amounts of a dish someone else takes off the meal are shown to copy
   await aufklappen(zweites, '1_4_1', 'Nudeln');
   await zweites.getByRole('button', { name: 'Nudeln aus 1_4_1 entfernen' }).click();
-  await answerConfirm(zweites, 'Nudeln aus 1_4 nehmen?', 'Entfernen');
+  await answerConfirm(zweites, 'Nudeln aus Tag 1, Abendessen nehmen?', 'Entfernen');
   await expect(
     zweites.getByRole('list', { name: 'Gerichte bei 1_4' }).getByRole('listitem')
   ).toHaveCount(0);

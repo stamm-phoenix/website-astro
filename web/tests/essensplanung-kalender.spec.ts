@@ -36,7 +36,7 @@ test(
     await page.keyboard.type('Nudeln');
     await expect(kalender.getByLabel('Gericht bei 1_2 Mittagessen')).toHaveValue('Nudeln');
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Nudeln angelegt und bei 1_2 eingeplant.').first()).toBeVisible();
+    await expect(page.getByText('Nudeln angelegt und bei Tag 1, Mittagessen eingeplant.').first()).toBeVisible();
     const karte = page.locator('[data-kalender="1_2"] [data-karte]');
     await expect(karte).toContainText('1_2_1');
     await expect(karte).toContainText('Portionen');
@@ -45,7 +45,7 @@ test(
     await kalender.getByLabel('Gericht bei 1_2 Mittagessen').fill('nudeln');
     await kalender.getByLabel('Zuständig für das Gericht bei 1_2').fill('Kim Küche');
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Nudeln bei 1_2 eingeplant.').first()).toBeVisible();
+    await expect(page.getByText('Nudeln bei Tag 1, Mittagessen eingeplant.').first()).toBeVisible();
     await expect(karte).toHaveCount(2);
     await expect(karte.nth(1)).toContainText('Kim Küche');
     await page.keyboard.press('Escape');
@@ -54,7 +54,7 @@ test(
     // Alt+arrow moves a dish to the same meal of the next day
     await kalender.getByRole('button', { name: '1_2_2 Nudeln öffnen' }).focus();
     await page.keyboard.press('Alt+ArrowRight');
-    await expect(page.getByText('Nudeln nach 2_2 verschoben.').first()).toBeVisible();
+    await expect(page.getByText('Nudeln nach Tag 2, Mittagessen verschoben.').first()).toBeVisible();
     await expect(page.locator('[data-kalender="2_2"] [data-karte]')).toHaveCount(1);
 
     // Dragging: a planned dish to another meal, and a dish from the list of all dishes. Fingers
@@ -73,7 +73,7 @@ test(
       await kalender.getByRole('button', { name: 'Gericht eintragen bei 1_1 Frühstück' }).tap();
       await kalender.getByLabel('Gericht bei 1_1 Frühstück').fill('Nudeln');
       await kalender.getByLabel('Gericht bei 1_1 Frühstück').press('Enter');
-      await expect(page.getByText('Nudeln bei 1_1 eingeplant.').first()).toBeVisible();
+      await expect(page.getByText('Nudeln bei Tag 1, Frühstück eingeplant.').first()).toBeVisible();
     } else {
       await page
         .getByRole('list', { name: 'Alle Gerichte' })

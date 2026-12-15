@@ -3,6 +3,7 @@
   import { confirmAction } from '../../lib/confirm';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import type { Auftrag } from '../../lib/essensplanungEinplanung';
+  import { mahlzeitOrt, ortText } from '../../lib/essensplanungOrt';
   import { mahlzeitStand } from '../../../../api/lib/essen-planung-model';
   import type { PlanungMahlzeit } from '../../../../api/lib/essen-planung-model';
   import type { esserRechner } from '../../lib/essensplanungRechnung';
@@ -75,7 +76,7 @@
   // Someone else deleted the meal or its day: the row goes, so the input is shown to copy
   $effect(() => () => {
     if (selbstGeloescht || !ungespeichert()) return;
-    const text = `${mahlzeit.kennung} wurde gerade gelöscht. Deine Eingabe „${name.trim()}“ war noch nicht gespeichert.`;
+    const text = `${ortText(mahlzeit.kennung)} wurde gerade gelöscht. Deine Eingabe „${name.trim()}“ war noch nicht gespeichert.`;
     // After the update that removes the row, which would not show a change made during it
     setTimeout(() => kontext.hinweis(text, 'error'));
   });
@@ -101,7 +102,7 @@
       basis = { name: mahlzeit.name, etag: mahlzeit.etag };
       entwurf = true;
       kontext.hinweis(
-        `Jemand anderes hat ${mahlzeit.kennung} gerade geändert (jetzt „${mahlzeit.name}“). Deine Eingabe steht noch im Feld; verlasse es noch einmal, um sie zu speichern.`,
+        `Jemand anderes hat ${ortText(mahlzeit.kennung)} gerade geändert (jetzt „${mahlzeit.name}“). Deine Eingabe steht noch im Feld; verlasse es noch einmal, um sie zu speichern.`,
         'error'
       );
       return;
@@ -127,12 +128,12 @@
 
   async function loeschen(): Promise<void> {
     // The meal as asked about, with its dishes: a change of others meanwhile is a conflict
-    const { id, name: alterName, kennung } = mahlzeit;
+    const { id, name: alterName } = mahlzeit;
     const stand = mahlzeitStand(mahlzeit);
     const anzahl = mahlzeit.einplanungen.length;
     if (
       !(await confirmAction({
-        title: `${kennung} ${alterName} löschen?`,
+        title: `${mahlzeitOrt(mahlzeit)} löschen?`,
         message: `Die Mahlzeit wird ${anzahl === 1 ? 'mit ihrem eingeplanten Gericht ' : anzahl ? `mit ihren ${anzahl} eingeplanten Gerichten ` : ''}gelöscht; die Nummern der folgenden Mahlzeiten rücken nach. Die Gerichte selbst bleiben.`,
         confirmLabel: 'Mahlzeit löschen',
       }))
@@ -148,20 +149,16 @@
 </script>
 
 <li
-  class="grid grid-cols-[3rem_minmax(0,1fr)_auto] gap-x-2 gap-y-1 px-2 py-1.5 md:grid-cols-[3rem_minmax(8rem,13rem)_minmax(0,1fr)_minmax(6rem,9rem)_auto] md:items-start {markiert
+  class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 px-2 py-1.5 md:grid-cols-[minmax(8rem,13rem)_minmax(0,1fr)_minmax(6rem,9rem)_auto] md:items-start {markiert
     ? 'bg-brand-100'
     : ''}"
   data-mahlzeit={mahlzeit.kennung}
 >
-  <span
-    class="pt-1 font-mono text-xs font-semibold text-brand-900"
-    title="Mahlzeit-ID: Tag_Mahlzeit"
-  >
-    {mahlzeit.kennung}
-  </span>
   {#if bearbeiten}
     <span class="hidden print:inline">{name}</span>
-    <label class="sr-only" for="mahlzeit-name-{mahlzeit.id}">Name von {mahlzeit.kennung}</label>
+    <label class="sr-only" for="mahlzeit-name-{mahlzeit.id}">
+      Name von Mahlzeit {mahlzeit.kennung.split('_')[1]} an Tag {mahlzeit.kennung.split('_')[0]}
+    </label>
     <input
       id="mahlzeit-name-{mahlzeit.id}"
       class="form-input mt-0 min-h-0 border-b border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-brand-900 hover:border-neutral-300 focus:bg-[var(--color-field)] any-pointer-coarse:min-h-11 print:hidden"
@@ -228,7 +225,7 @@
   <!-- The dishes; the whole cell takes a dragged dish -->
   <!-- svelte-ignore a11y_no_static_element_interactions (dropping; the keyboard types dishes in) -->
   <div
-    class="col-span-3 min-w-0 space-y-1 md:col-span-1"
+    class="col-span-2 min-w-0 space-y-1 md:col-span-1"
     ondragover={bearbeiten ? (event) => ueber(event, mahlzeit) : undefined}
     ondragleave={(event) => verlassen(event, mahlzeit)}
     ondrop={bearbeiten ? (event) => void ablegen(event, kontext, mahlzeit) : undefined}
@@ -264,7 +261,7 @@
       <p class="px-1 text-xs text-neutral-700">Noch kein Gericht.</p>
     {/if}
   </div>
-  <div class="col-span-3 flex items-baseline gap-1 text-xs md:col-span-1 md:pt-1">
+  <div class="col-span-2 flex items-baseline gap-1 text-xs md:col-span-1 md:pt-1">
     <span class="text-neutral-700 md:sr-only">Wer isst mit:</span>
     {#if bearbeiten && kontext.ansicht.gruppen.length}
       <button

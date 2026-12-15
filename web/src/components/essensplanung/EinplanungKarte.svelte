@@ -10,7 +10,7 @@
   import type { Auftrag } from '../../lib/essensplanungEinplanung';
   import { nachbarPlatz, type Richtung } from '../../lib/essensplanungPlan';
   import type { esserRechner } from '../../lib/essensplanungRechnung';
-  import { zahlText } from '../../lib/essensplanungTeilnehmende';
+  import { portionenText } from '../../lib/essensplanungTeilnehmende';
   import type { Einplanung, PlanungMahlzeit } from '../../../../api/lib/essen-planung-model';
   import EinplanungAbhaken from './EinplanungAbhaken.svelte';
   import EinplanungMengen from './EinplanungMengen.svelte';
@@ -161,12 +161,6 @@
     </label>
     <div class="min-w-0 flex-1 {kalender ? '' : 'flex flex-wrap items-baseline gap-x-3'}">
       <span class="[overflow-wrap:anywhere]">
-        <span
-          class="font-mono text-[0.7rem] text-brand-900"
-          title="Gericht-ID: Tag_Mahlzeit_Gericht"
-        >
-          {kennung}
-        </span>
         <button
           type="button"
           data-gericht-name
@@ -182,7 +176,7 @@
         </button>
       </span>
       <span class="{kalender ? 'block' : ''} text-neutral-700 tabular-nums">
-        {zahlText(portionen)} Portionen{faktorText(einplanung.faktor)
+        {portionenText(portionen)} Portionen{faktorText(einplanung.faktor)
           ? ` (${faktorText(einplanung.faktor)})`
           : ''}{einplanung.zustaendig ? ` · ${einplanung.zustaendig}` : ''}
       </span>

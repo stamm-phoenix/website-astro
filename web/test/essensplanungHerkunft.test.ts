@@ -98,17 +98,17 @@ test('names the open dishes with their ID and amount, and the extra needs', () =
   // Beans: chili at 1_1 (800 g), chili at 2_1 half (400 g), pasta at 2_2 in two units; the
   // cooked pasta at 2_1 needs nothing more
   assert.deepEqual(herkunftTexte(h.get(1)), [
-    'Chili (1_1_1) 800 g (ATG)',
-    'Chili (2_1_2) 400 g (ATG)',
-    'Nudeln (2_2_1) 400 g (ATG) + 2 Stück',
+    'Chili (Tag 1, Mahlzeit 1) 800 g (ATG)',
+    'Chili (Tag 2, Mahlzeit 1) 400 g (ATG)',
+    'Nudeln (Tag 2, Mahlzeit 2) 400 g (ATG) + 2 Stück',
     'Zusatzbedarf 1 kg (ATG) (Reserve)',
   ]);
   assert.deepEqual(herkunftTexte(h.get(3)), [
-    'Chili (1_1_1) nach Gefühl',
-    'Chili (2_1_2) nach Gefühl',
+    'Chili (Tag 1, Mahlzeit 1) nach Gefühl',
+    'Chili (Tag 2, Mahlzeit 1) nach Gefühl',
   ]);
   // Measured in a unit of its own (a bunch), the line is named as it is
-  assert.deepEqual(herkunftTexte(h.get(4)), ['Chili (1_1_1) 2 Bund', 'Chili (2_1_2) 1 Bund']);
+  assert.deepEqual(herkunftTexte(h.get(4)), ['Chili (Tag 1, Mahlzeit 1) 2 Bund', 'Chili (Tag 2, Mahlzeit 1) 1 Bund']);
   assert.deepEqual(herkunftTexte(h.get(5)), ['Zusatzbedarf']);
   assert.deepEqual(herkunftTexte(h.get(99)), []);
 });
@@ -116,8 +116,8 @@ test('names the open dishes with their ID and amount, and the extra needs', () =
 test('a trip up to a meal names only the dishes up to it, the extra needs always', () => {
   const h = herkunft(stand(), 2);
   assert.deepEqual(herkunftTexte(h.get(1)), [
-    'Chili (1_1_1) 800 g (ATG)',
-    'Chili (2_1_2) 400 g (ATG)',
+    'Chili (Tag 1, Mahlzeit 1) 800 g (ATG)',
+    'Chili (Tag 2, Mahlzeit 1) 400 g (ATG)',
     'Zusatzbedarf 1 kg (ATG) (Reserve)',
   ]);
   assert.equal(h.get(2), undefined);

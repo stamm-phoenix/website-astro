@@ -83,14 +83,14 @@ test('dishes are planned, ordered, copied, moved and taken off meals', async ({
   // Copy the chili to the next day's lunch, move the pudding to the evening
   await mehr(page, '1_2_2', 'Chili');
   await page.getByRole('button', { name: 'Chili bei 1_2_2 kopieren' }).click();
-  await dialog.getByLabel('Mahlzeit', { exact: true }).selectOption({ label: '2_2 Mittagessen' });
+  await dialog.getByLabel('Mahlzeit', { exact: true }).selectOption({ label: 'Tag 2, Mittagessen' });
   await dialog.getByRole('button', { name: 'Kopieren' }).click();
   await expect(page.getByRole('list', { name: 'Gerichte bei 2_2' })).toContainText('Chili');
   await expect(page.getByRole('list', { name: 'Gerichte bei 2_2' })).toContainText('Kim Küche');
   await mehr(page, '1_2_1', 'Pudding');
   await page.getByRole('button', { name: 'Pudding bei 1_2_1 ändern' }).click();
   await expect(dialog.getByLabel('Faktor', { exact: true })).toHaveValue('0,5');
-  await dialog.getByLabel('Mahlzeit', { exact: true }).selectOption({ label: '1_4 Abendessen' });
+  await dialog.getByLabel('Mahlzeit', { exact: true }).selectOption({ label: 'Tag 1, Abendessen' });
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('list', { name: 'Gerichte bei 1_4' })).toContainText('Pudding');
   await expect(mittag).not.toContainText('Pudding');
@@ -101,14 +101,14 @@ test('dishes are planned, ordered, copied, moved and taken off meals', async ({
     .getByRole('button', { name: '2_2_1 Chili öffnen' })
     .focus();
   await page.keyboard.press('Delete');
-  await answerConfirm(page, 'Chili aus 2_2 nehmen?', 'Entfernen');
+  await answerConfirm(page, 'Chili aus Tag 2, Mittagessen nehmen?', 'Entfernen');
   await expect(
     page.getByRole('list', { name: 'Gerichte bei 2_2' }).getByRole('listitem')
   ).toHaveCount(0);
 
   // The dish shows where it is planned
   const chili = await gerichtOeffnen(page, 'Chili');
-  await expect(chili.getByText('Eingeplant: 1_2_1 Mittagessen')).toBeVisible();
+  await expect(chili.getByText('Eingeplant: Tag 1, Mittagessen')).toBeVisible();
   await page.getByRole('tab', { name: 'Plan' }).click();
   await expectNoHorizontalOverflow(page);
   await anderes.context().close();
@@ -121,13 +121,13 @@ test('a meal or dish deleted keeps what others planned meanwhile', async ({ page
 
   // A asks to delete lunch, B plans the soup there meanwhile
   await page.getByRole('button', { name: 'Mittagessen löschen' }).first().click();
-  await expect(page.getByRole('dialog', { name: '1_2 Mittagessen löschen?' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Tag 1, Mittagessen löschen?' })).toBeVisible();
   const anderes = await (await browser.newContext()).newPage();
   await anderes.goto(page.url());
   await eintragen(anderes, '1_2 Mittagessen', 'Suppe');
   const suppe = page.getByRole('list', { name: 'Gerichte bei 1_2' });
   await expect(suppe).toContainText('Suppe', { timeout: 15_000 });
-  await answerConfirm(page, '1_2 Mittagessen löschen?', 'Mahlzeit löschen');
+  await answerConfirm(page, 'Tag 1, Mittagessen löschen?', 'Mahlzeit löschen');
   await expect(page.getByText(/Jemand anderes hat das gerade geändert/).first()).toBeVisible();
   await expect(suppe).toContainText('Suppe');
 

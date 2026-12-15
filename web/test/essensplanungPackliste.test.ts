@@ -100,9 +100,9 @@ test('the tools of all planned dishes are merged by name, with their dishes and 
   assert.deepEqual(
     zeilen.map((zeile) => [zeile.key, zeile.name, fuerText(zeile)]),
     [
-      ['w:großer topf', 'Großer Topf', 'Chili (1_2_1, 2_2_1) · Suppe (1_2_2)'],
-      ['w:kochlöffel', 'Kochlöffel', 'Chili (1_2_1, 2_2_1)'],
-      ['w:pürierstab', 'Pürierstab', 'Suppe (1_2_2)'],
+      ['w:großer topf', 'Großer Topf', 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'],
+      ['w:kochlöffel', 'Kochlöffel', 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2)'],
+      ['w:pürierstab', 'Pürierstab', 'Suppe (Tag 1, Mahlzeit 2)'],
     ]
   );
   // Nobody set anything yet
@@ -165,10 +165,10 @@ test('stored states belong to their tool; entries of its own join by name', () =
     {
       gepackt: true,
       name: 'Großer Topf',
-      fuer: 'Chili (1_2_1, 2_2_1) · Suppe (1_2_2)',
+      fuer: 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)',
       zustaendig: 'Kim',
     },
-    { gepackt: false, name: 'Kochlöffel', fuer: 'Chili (1_2_1, 2_2_1)', zustaendig: '' },
+    { gepackt: false, name: 'Kochlöffel', fuer: 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2)', zustaendig: '' },
     { gepackt: false, name: 'Küchenzelt', fuer: '', zustaendig: 'Rover (gepackt), Kim' },
   ]);
 });
@@ -213,7 +213,7 @@ test('an entry of its own named like a planned tool is one row, in either order'
       personenText(zeile),
       fuerText(zeile),
     ]),
-    [['e:9', null, true, 'Rover', 'Chili (1_2_1, 2_2_1)']]
+    [['e:9', null, true, 'Rover', 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2)']]
   );
   assert.equal(loeffel[0].eintrag, eigen);
   // The tool was set first (its dish then left the plan), the entry came later: the entry wins

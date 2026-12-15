@@ -36,11 +36,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     }
   }
   /*
-   * One height for buttons and fields with a mouse: 32 px, as dense as the lists of the Planung.
-   * On touch screens they keep 44 px for a finger. Unlayered, so it wins over the utilities;
-   * the repeated classes outweigh the scoped styles of the shared components.
+   * One height for buttons and fields with a mouse on a wide screen: 32 px, as dense as the lists
+   * of the Planung. On a phone or with a touch screen every control keeps 44 px for a finger.
+   * Unlayered, so it wins over the utilities; the repeated classes outweigh the scoped styles of
+   * the shared components.
    */
-  @media not (any-pointer: coarse) {
+  @media (min-width: 40rem) and (not (any-pointer: coarse)) {
     .essensplanung-seite :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-filled) {
       min-height: 2rem;
       padding-block: 0.25rem;
@@ -81,6 +82,33 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     }
     .essensplanung-seite .form-field:has(> .info-hint) {
       line-height: 1.25rem;
+    }
+  }
+  /* Every control of the tool, also the small ones of the rows, is at least 44 px on a phone */
+  @media (max-width: 39.99rem), (any-pointer: coarse) {
+    .essensplanung-seite
+      :is(
+        button,
+        summary,
+        select,
+        [role='tab'],
+        input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='file'], [type='range'])
+      ) {
+      min-height: 2.75rem;
+    }
+    .essensplanung-seite button {
+      min-width: 2.75rem;
+    }
+    .essensplanung-seite input:is([type='checkbox'], [type='radio']) {
+      width: 1.5rem;
+      height: 1.5rem;
+      flex-shrink: 0;
+    }
+    .essensplanung-seite label:has(input:is([type='checkbox'], [type='radio'])) {
+      display: flex;
+      min-height: 2.75rem;
+      align-items: center;
+      gap: 0.75rem;
     }
   }
   /* On paper only the Planung or the recipe card, without the site around it */

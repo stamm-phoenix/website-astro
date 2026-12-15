@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import { untrack } from 'svelte';
   import ModalDialog from '../ui/ModalDialog.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
@@ -148,7 +149,7 @@
   {#each ansicht.tage as tag (tag.id)}
     <optgroup label="Tag {tag.nummer} · {datumKurz(tag.datum)}">
       {#each tag.mahlzeiten as mahlzeit (mahlzeit.id)}
-        <option value={mahlzeit.id}>{mahlzeit.kennung} {mahlzeit.name}</option>
+        <option value={mahlzeit.id}>{mahlzeitOrt(mahlzeit)}</option>
       {/each}
     </optgroup>
   {/each}

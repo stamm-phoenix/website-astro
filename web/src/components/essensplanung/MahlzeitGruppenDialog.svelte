@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import ModalDialog from '../ui/ModalDialog.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import type { PlanKontext } from './planKontext';
@@ -31,7 +32,7 @@
     const id = mahlzeit.id;
     const ok = await kontext.aendern(
       () => kontext.api.senden('PUT', `/mahlzeiten/${id}/gruppen`, { gruppeId, isst }),
-      `${name} ${isst ? 'isst' : 'isst nicht'} bei ${mahlzeit.kennung} mit.`
+      `${name} ${isst ? 'isst' : 'isst nicht'} bei ${mahlzeitOrt(mahlzeit)} mit.`
     );
     if (ok) return;
     fehler = kontext.fehler;
@@ -42,7 +43,7 @@
 
 <ModalDialog
   open={mahlzeitId !== null}
-  title={mahlzeit ? `Wer isst bei ${mahlzeit.kennung} ${mahlzeit.name}?` : 'Mahlzeit gelöscht'}
+  title={mahlzeit ? `Wer isst bei ${mahlzeitOrt(mahlzeit)}?` : 'Mahlzeit gelöscht'}
   closeDisabled={kontext.busy}
   {onclose}
 >
