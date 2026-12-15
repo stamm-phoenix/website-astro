@@ -18,7 +18,8 @@ const GROUP_PREFIXES: [prefix: string, stufe: string][] = [
 ];
 
 /** Emoji of a group name, with the joiner, variation selector and skin tone of their sequences. */
-const EMOJI = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}‍️]/gu;
+const EMOJI =
+  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\p{Cf}|\p{Variation_Selector}/gu;
 
 /** A CampFlow group name without emoji („🐦‍🔥 Leiter*in“ → „Leiter*in“); the gender star stays. */
 export function plainGroupName(group: string): string {
