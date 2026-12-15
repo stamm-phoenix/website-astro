@@ -12,8 +12,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   description="Mahlzeiten, Gerichte und Einkäufe für ein Lager gemeinsam planen."
 >
   <Header slot="header" />
-  <PageHeader title="Essensplanung" />
-  <div class="mt-8">
+  <PageHeader title="Essensplanung" tight />
+  <div class="mt-4">
     <EssensplanungStart client:only="svelte" />
     <noscript>
       <p class="border-t border-neutral-200 pt-4 text-sm text-neutral-800">
