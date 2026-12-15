@@ -240,11 +240,11 @@
             onclick={() => openEdit(person)}
           >
             <span class="font-semibold text-brand-900 underline">
+              <span class="sr-only">Bearbeiten:</span>
               {person.name}
               {#if isIch({ name: person.name })}
                 <span class="font-normal text-neutral-700 no-underline">(ich)</span>
               {/if}
-              <span class="sr-only">bearbeiten</span>
             </span>
             {#if person.notes}
               <span class="text-xs text-neutral-700">{person.notes}</span>

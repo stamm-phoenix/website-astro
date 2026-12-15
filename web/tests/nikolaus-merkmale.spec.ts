@@ -25,7 +25,7 @@ test('family characteristics are explained, removable by touch and kept after a 
     .getByRole('button', { name: 'Erklärung zu Merkmale für die Einteilung', exact: true })
     .click();
   await expect(dialog.getByRole('note').getByText(/Nicht zu Familien mit/)).toBeVisible();
-  await dialog.getByText('Die Familie sieht das nicht.', { exact: true }).click();
+  await dialog.getByRole('heading', { name: 'Familie Huber', exact: true }).click();
   const remove = dialog.getByRole('button', { name: 'Wölflinge entfernen', exact: true });
   const size = await remove.boundingBox();
   expect(size!.width).toBeGreaterThanOrEqual(44);
