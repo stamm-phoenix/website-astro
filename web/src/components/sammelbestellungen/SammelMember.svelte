@@ -312,7 +312,7 @@
       <div class="py-3">
         <dt class="text-sm text-neutral-700">Bezahlung</dt>
         <dd class="mt-1 font-semibold text-brand-900">
-          {view.order.paid ? 'Bezahlt' : 'Noch offen'}{view.order.totalCents !== null
+          {view.order.paid ? 'Bezahlt' : 'Unbezahlt'}{view.order.totalCents !== null
             ? ` · ${formatEuro(view.order.totalCents)}`
             : ''}
         </dd>

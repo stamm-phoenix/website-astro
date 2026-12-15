@@ -43,6 +43,12 @@ const CLOSED = (): MockResult =>
     'CLOSED',
     'Der Bestellzeitraum ist geschlossen oder deine Bestellung wird bereits bearbeitet.'
   );
+const CAMPAIGN_CLOSED = (): MockResult =>
+  error(
+    403,
+    'CLOSED',
+    'Bestellen ist bei dieser Sammelbestellung nicht mehr möglich. Bei Fragen schreib an kontakt@stamm-phoenix.de.'
+  );
 const SAMMEL_CONFLICT = (): MockResult =>
   error(
     409,
@@ -59,13 +65,13 @@ function memberView(order: (typeof orders)[number]): MockResult {
 route('POST', '/api/sammelbestellungen/campaign', (req) => {
   const campaign = campaignById(req.json?.id);
   if (!campaign || !str(req.json?.token)) return INVALID_LINK();
-  return isOpen(campaign) ? json(campaign) : CLOSED();
+  return isOpen(campaign) ? json(campaign) : CAMPAIGN_CLOSED();
 });
 
 route('POST', '/api/sammelbestellungen/request-link', (req) => {
   const campaign = campaignById(req.json?.id);
   if (!campaign) return INVALID_LINK();
-  if (!isOpen(campaign)) return CLOSED();
+  if (!isOpen(campaign)) return CAMPAIGN_CLOSED();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(req.json?.email)))
     return error(400, 'INVALID', 'Bitte gib eine gültige E-Mail-Adresse an.', {
       email: 'Bitte gib eine gültige E-Mail-Adresse an.',

@@ -39,6 +39,11 @@ const CLOSED = errorResponse(
   'CLOSED',
   'Der Bestellzeitraum ist geschlossen oder deine Bestellung wird bereits bearbeitet.'
 );
+const CAMPAIGN_CLOSED = errorResponse(
+  403,
+  'CLOSED',
+  'Bestellen ist bei dieser Sammelbestellung nicht mehr möglich. Bei Fragen schreib an kontakt@stamm-phoenix.de.'
+);
 const CONFLICT = errorResponse(
   409,
   'CONFLICT',
@@ -122,7 +127,7 @@ export const SammelCampaignLookup = sammelHandler(async (request) => {
   if (!verifySammelToken('campaign', id, body?.token)) return INVALID_LINK;
   const campaign = await getSammelCampaign(id);
   if (!campaign) return INVALID_LINK;
-  if (!isSammelOpen(campaign)) return CLOSED;
+  if (!isSammelOpen(campaign)) return CAMPAIGN_CLOSED;
   return { jsonBody: campaign };
 });
 
@@ -133,7 +138,7 @@ export const SammelRequestLink = sammelHandler(async (request, context) => {
   if (!verifySammelToken('campaign', id, body?.token)) return INVALID_LINK;
   const campaign = await getSammelCampaign(id);
   if (!campaign) return INVALID_LINK;
-  if (!isSammelOpen(campaign)) return CLOSED;
+  if (!isSammelOpen(campaign)) return CAMPAIGN_CLOSED;
   const address = email(body?.email);
   const accepted: HttpResponseInit = { jsonBody: { sent: true } };
   if (typeof body?.website === 'string' && body.website.trim()) return accepted;

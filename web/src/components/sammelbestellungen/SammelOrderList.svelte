@@ -1,10 +1,17 @@
 <script lang="ts">
   import StatusLabel from '../ui/StatusLabel.svelte';
-  import { paymentSummary, orderStatusTone } from '../../lib/sammelPayment';
+  import { paymentSummary, orderStateLabel } from '../../lib/sammelPayment';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
-  import { SAMMEL_SHOPS, getSammelShop, sammelAvailabilityLabel } from '../../lib/sammelShops';
+  import MehrAktionen from '../ui/MehrAktionen.svelte';
+  import type { MehrAktion } from '../ui/MehrAktionen.svelte';
+  import {
+    SAMMEL_SHOPS,
+    getSammelShop,
+    isSammelProductUrl,
+    sammelAvailabilityLabel,
+  } from '../../lib/sammelShops';
   import { sammelReceipt } from '../../lib/sammelExport';
   import type { SammelOrderFilters } from '../../lib/sammelStaffView';
   import { ORDER_FILTERS, money, download, filterOrders } from '../../lib/sammelStaffView';
@@ -70,6 +77,25 @@
     } finally {
       pdfBusy = false;
     }
+  }
+  /** The rarely used actions of an order: its status, a message and each article's inclusion. */
+  function moreActions(order: SammelBestellung): MehrAktion[] {
+    const locked = busy || order.status === 'Storniert' || !!order.payment?.locked;
+    const bases = order.items.map(
+      (item) =>
+        `${item.excluded ? 'Wieder mitbestellen' : 'Nicht mitbestellen'}: ${item.name}${item.variant ? ` (${item.variant})` : ''}`
+    );
+    // The sheet keys its buttons by label, so a repeated line gets its position.
+    const items = bases.map((base, index): MehrAktion => ({
+      label: bases.indexOf(base) === index ? base : `${base}, Zeile ${index + 1}`,
+      disabled: locked,
+      onclick: () => onitem(order, index),
+    }));
+    return [
+      { label: 'Status bearbeiten', onclick: () => onedit(order) },
+      { label: 'Nachricht schreiben', onclick: () => onmessage(order) },
+      ...items,
+    ];
   }
   /** Clears filters.search and active filters and reveals completed orders. */
   function showAllOrders(): void {
@@ -193,16 +219,10 @@
           <p class="break-all text-sm text-neutral-700">{order.email}</p>
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusLabel label={order.status} tone={orderStatusTone(order.status)} />
-          <span class="text-sm font-semibold tabular-nums">{money(order.totalCents)}</span>
-          <StatusLabel
-            label={order.paid ? 'Bezahlt' : 'Unbezahlt'}
-            tone={order.paid ? 'success' : 'neutral'}
-          />
-          <StatusLabel
-            label={order.delivered ? 'Ausgeliefert' : 'Nicht ausgeliefert'}
-            tone={order.delivered ? 'success' : 'neutral'}
-          />
+          <StatusLabel {...orderStateLabel(order)} />
+          <span class="text-sm font-semibold tabular-nums">
+            {money(order.totalCents, 'Betrag offen')}
+          </span>
         </div>
         {#if order.payment}
           {@const payment = paymentSummary(order.payment)}
@@ -215,21 +235,14 @@
           <ActionButton variant="secondary" type="button" onclick={() => onpayment(order)}>
             Bezahlung verwalten
           </ActionButton>
-          <ActionButton variant="secondary" type="button" onclick={() => onedit(order)}>
-            Status bearbeiten
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            type="button"
-            onclick={() => {
-              onmessage(order);
-            }}
-          >
-            Nachricht schreiben
-          </ActionButton>
+          <MehrAktionen
+            aktionen={moreActions(order)}
+            title="Weitere Aktionen zur Bestellung"
+            bezug={order.name}
+          />
         </Aktionsraster>
-        <ul class="mt-3 space-y-1 text-sm">
-          {#each order.items as item, index (item)}<li>
+        <ul class="mt-3 space-y-2 text-sm">
+          {#each order.items as item (item)}<li>
               <span class={item.excluded ? 'line-through text-neutral-500' : ''}>
                 {item.quantity} × {item.name}{item.variant ? ` · ${item.variant}` : ''}
               </span>
@@ -237,8 +250,21 @@
                   class="float-right ml-3 font-semibold tabular-nums text-brand-900"
                 >
                   {linePrice(item.reference, item.quantity)}
-                </span>{/if}<span class="block break-all text-xs text-neutral-700">
-                {SAMMEL_SHOPS[getSammelShop(item.reference, item.shop)].name} · {item.reference}
+                </span>{/if}<span class="block text-xs text-neutral-700">
+                {SAMMEL_SHOPS[getSammelShop(item.reference, item.shop)].name}
+                {#if isSammelProductUrl(item.reference)}
+                  ·
+                  <a
+                    class="inline-flex min-h-11 items-center text-link underline"
+                    href={item.reference}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Im Shop ansehen<span class="sr-only"> (öffnet neuen Tab)</span>
+                  </a>
+                {:else}
+                  · <span class="break-all">{item.reference}</span>
+                {/if}
               </span>
               {#if KNOWN_AVAILABILITY.includes(availability[item.reference] ?? '')}<span
                   class="block text-xs text-neutral-700"
@@ -248,16 +274,6 @@
               {#if item.excluded}<p class="text-sm text-danger">
                   Wird nicht mitbestellt{item.excluded.reason ? ': ' + item.excluded.reason : ''}
                 </p>{/if}
-              <button
-                type="button"
-                class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-800 underline"
-                disabled={busy || order.status === 'Storniert' || order.payment?.locked}
-                onclick={() => {
-                  onitem(order, index);
-                }}
-              >
-                {item.excluded ? 'Wieder mitbestellen' : 'Nicht mitbestellen'}
-              </button>
             </li>{/each}
         </ul>
         <p

@@ -79,10 +79,11 @@ for (const mode of ['status', 'item']) {
     const row = page
       .locator('article')
       .filter({ has: page.getByRole('heading', { name: 'Mia Bauer', exact: true }) });
-    await row
+    await row.getByRole('button', { name: /^Mehr/ }).click();
+    await page
+      .getByRole('dialog', { name: 'Weitere Aktionen zur Bestellung' })
       .getByRole('button', {
-        name: mode === 'status' ? 'Status bearbeiten' : 'Nicht mitbestellen',
-        exact: true,
+        name: mode === 'status' ? 'Status bearbeiten' : /^Nicht mitbestellen/,
       })
       .first()
       .click();
@@ -173,7 +174,11 @@ test('a conflict reload waits for new item prices before prefilling the total @d
   const row = page
     .locator('article')
     .filter({ has: page.getByRole('heading', { name: 'Mia Bauer', exact: true }) });
-  await row.getByRole('button', { name: 'Status bearbeiten', exact: true }).click();
+  await row.getByRole('button', { name: /^Mehr/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Weitere Aktionen zur Bestellung' })
+    .getByRole('button', { name: 'Status bearbeiten', exact: true })
+    .click();
   const editor = page.getByRole('dialog', { name: 'Bestellstatus bearbeiten', exact: true });
   await editor.getByRole('button', { name: 'Speichern', exact: true }).click();
   await editor.getByRole('button', { name: 'Aktuelle Fassung laden', exact: true }).click();

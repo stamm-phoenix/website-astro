@@ -33,6 +33,11 @@
       return cents === null ? undefined : cents / 100;
     })
   );
+  /** What the field shows at the start and after a reload: cents with two decimals, „55.40“. */
+  const euroText = (amount: number | undefined): string =>
+    amount === undefined ? '' : amount.toFixed(2);
+  // Typing updates `total` only, so the field is not reformatted under the cursor.
+  let shown = $state(euroText(total));
   /** Saves staff fields and reloads conflicts so a stale ETag cannot trap the editor. */
   async function saveStatus(): Promise<void> {
     if (!editing || conflict) return;
@@ -75,6 +80,7 @@
       editing = structuredClone(fresh);
       const cents = fresh.totalCents ?? sammelReceipt(fresh.items, prices).totalCents;
       total = cents === null ? undefined : cents / 100;
+      shown = euroText(total);
       conflict = false;
       dialogError = null;
       return true;
@@ -134,7 +140,11 @@
           min="0"
           max="100000"
           step="0.01"
-          bind:value={total}
+          value={shown}
+          oninput={(event) => {
+            const { value, valueAsNumber } = event.currentTarget;
+            total = value === '' || Number.isNaN(valueAsNumber) ? undefined : valueAsNumber;
+          }}
           disabled={editing?.payment?.locked}
         />{/snippet}
     </FormField>
