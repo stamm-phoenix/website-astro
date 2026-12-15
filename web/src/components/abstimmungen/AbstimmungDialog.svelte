@@ -320,6 +320,7 @@
               class="form-input min-w-0 flex-1"
               maxlength="200"
               placeholder={index === 0 ? 'z. B. Sa, 12.12., 18:00 Uhr' : 'z. B. Pizza'}
+              aria-invalid={errors.optionen && index === 0 ? 'true' : undefined}
               bind:value={z.text}
               oninput={() => dialog.clearField('optionen')}
             />
