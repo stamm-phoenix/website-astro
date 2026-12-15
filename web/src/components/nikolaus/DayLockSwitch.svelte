@@ -105,7 +105,14 @@
   <div class="flex flex-wrap items-center gap-x-3">
     <Schalter
       label="Tag gesperrt"
-      bind:checked={() => (resync, !!lock), (value) => void toggle(value)}
+      bind:checked={
+        () => {
+          // Reading `resync` puts a tapped switch back to the saved state
+          void resync;
+          return !!lock;
+        },
+        (value) => void toggle(value)
+      }
       disabled={busy}
     />
     <InfoHint
