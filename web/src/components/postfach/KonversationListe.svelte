@@ -79,7 +79,7 @@
           href={konversationHash(zeile.id)}
           onclick={(event) => klick(event, zeile.id)}
           aria-current={zeile.id === aktiv ? 'true' : undefined}
-          class="block min-h-11 min-w-0 flex-1 py-2.5 pr-3 no-underline hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-900 aria-[current=true]:bg-neutral-100 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-dpsg-red)]"
+          class="block min-h-11 min-w-0 flex-1 py-2.5 pr-3 no-underline hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-900 aria-[current=true]:bg-neutral-100 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-danger)]"
         >
           <span class="flex items-baseline gap-2">
             {#if zeile.status === 'erledigt'}
@@ -107,7 +107,7 @@
                 <path d="M5 21V4h11l-1.5 4L16 12H7v9z" />
               </svg>
             {:else}
-              <span class="size-2 shrink-0 self-center rounded-full bg-[var(--color-dpsg-red)]"
+              <span class="size-2.5 shrink-0 self-center rounded-full bg-[var(--color-danger)]"
               ></span>
             {/if}
             <span

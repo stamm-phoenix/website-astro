@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import MehrAktionen from '../ui/MehrAktionen.svelte';
@@ -43,6 +44,16 @@
   let personen = $state<PostfachPerson[] | null>(null);
   let personenFehler = $state<string | null>(null);
   let query = $state('');
+  /** Height of the sticky site header; the bar sticks right below it. */
+  let kopfHoehe = $state(0);
+
+  onMount(() => {
+    const kopf = document.querySelector<HTMLElement>('body > header');
+    if (!kopf) return;
+    const beobachter = new ResizeObserver(() => (kopfHoehe = kopf.offsetHeight));
+    beobachter.observe(kopf);
+    return () => beobachter.disconnect();
+  });
 
   const anzahl = $derived(zeilen.length);
   const wort = (n: number): string => (n === 1 ? 'E-Mail' : 'E-Mails');
@@ -178,7 +189,8 @@
 {#if anzahl > 0 || busy || meldung || fehler.length}
   <section
     aria-label="Aktionen für die Auswahl"
-    class="space-y-2 border-b border-neutral-200 bg-neutral-100 p-2"
+    class="sticky top-[var(--kopf-hoehe)] z-10 space-y-2 border-b border-neutral-200 bg-neutral-100 p-2"
+    style:--kopf-hoehe="{kopfHoehe}px"
   >
     {#if anzahl > 0}
       <div class="flex flex-wrap items-center justify-between gap-2">

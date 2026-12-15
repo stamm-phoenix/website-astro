@@ -2,7 +2,7 @@
   import { onMount, type Snippet } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { navigate } from 'astro:transitions/client';
-  import ActionButton from '../ui/ActionButton.svelte';
+  import ReloadAction from '../ui/ReloadAction.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import MessageText from '../ui/MessageText.svelte';
   import KonversationListe from './KonversationListe.svelte';
@@ -166,7 +166,7 @@
         (öffnet neuen Tab)
       </span>
     </a>
-    <ActionButton disabled={busy} onclick={aktualisieren}>Neu laden</ActionButton>
+    <ReloadAction disabled={busy} aria-busy={busy} onclick={aktualisieren} />
     {#if meldung}<span role="status" class="text-sm text-success">{meldung}</span>{/if}
     {#if fehler}<span role="alert" class="text-sm text-danger">
         <MessageText text={fehler} />
