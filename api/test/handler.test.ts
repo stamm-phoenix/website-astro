@@ -72,7 +72,7 @@ test('staffHandler maps the shared errors and answers others with a logged 500',
   assert.deepEqual(invalid.jsonBody, {
     error: 'INVALID',
     code: 'INVALID',
-    message: 'Die Eingaben sind unvollständig oder ungültig.',
+    message: 'Bitte prüfe deine Eingaben. Es wurde nichts gespeichert.',
     fields: { name: 'Bitte einen Namen eingeben.' },
   });
   assert.deepEqual((await failing(new VersionConflictError())).jsonBody, CONFLICT.jsonBody);

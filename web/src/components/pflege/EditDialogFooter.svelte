@@ -4,6 +4,7 @@
   import StatusNotice from './StatusNotice.svelte';
   import MessageText from '../ui/MessageText.svelte';
   import FormFeedback from './FormFeedback.svelte';
+  import { INVALID_INPUT_MESSAGE } from '../../lib/apiError';
   interface Props {
     open: boolean;
     form: HTMLFormElement | null;
@@ -40,6 +41,9 @@
     actions,
     hideSubmit = false,
   }: Props = $props();
+  let markedFields = $state(0);
+  /** Marked fields already say that the input is invalid; the API's general text would repeat it. */
+  const shownError = $derived(error === INVALID_INPUT_MESSAGE && markedFields > 0 ? null : error);
   let deleteActionsOpen = $state(false);
   $effect(() => {
     if (!open) deleteActionsOpen = false;
@@ -47,10 +51,13 @@
 </script>
 
 <div class="shrink-0 border-t border-neutral-200 px-5 py-3">
-  <FormFeedback {form} />
-  <StatusNotice message={error ? null : shownNotice} class={shownNotice && !error ? 'mb-3' : ''} />
-  {#if error}
-    <p role="alert" class="mb-3 text-sm text-danger"><MessageText text={error} /></p>
+  <FormFeedback {form} bind:count={markedFields} />
+  <StatusNotice
+    message={shownError ? null : shownNotice}
+    class={shownNotice && !shownError ? 'mb-3' : ''}
+  />
+  {#if shownError}
+    <p role="alert" class="mb-3 text-sm text-danger"><MessageText text={shownError} /></p>
   {/if}
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex flex-wrap gap-2">

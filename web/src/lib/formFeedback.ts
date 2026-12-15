@@ -1,5 +1,15 @@
 const VALIDATION_ATTEMPT = 'form-feedback-attempt';
 
+/** Calls `onattempt` whenever the form is submitted or validated, e.g. to show errors again. */
+export function onFormAttempt(form: HTMLFormElement, onattempt: () => void): () => void {
+  form.addEventListener('submit', onattempt);
+  form.addEventListener(VALIDATION_ATTEMPT, onattempt);
+  return () => {
+    form.removeEventListener('submit', onattempt);
+    form.removeEventListener(VALIDATION_ATTEMPT, onattempt);
+  };
+}
+
 /** Starts feedback for a validating action that does not submit the form itself. */
 export function beginFormFeedback(form: HTMLFormElement): void {
   form.dispatchEvent(new Event(VALIDATION_ATTEMPT));
@@ -48,11 +58,9 @@ export function observeFormFeedback(
     attributes: true,
     attributeFilter: ['aria-invalid', 'data-form-error', 'inert'],
   });
-  form.addEventListener('submit', submitted);
-  form.addEventListener(VALIDATION_ATTEMPT, submitted);
+  const stopListening = onFormAttempt(form, submitted);
   return () => {
-    form.removeEventListener('submit', submitted);
-    form.removeEventListener(VALIDATION_ATTEMPT, submitted);
+    stopListening();
     observer.disconnect();
     cancelAnimationFrame(frame);
   };
