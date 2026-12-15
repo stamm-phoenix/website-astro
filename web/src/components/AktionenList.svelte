@@ -108,9 +108,10 @@
     rover:
       'stufe-marker bg-[var(--color-dpsg-rover)] text-[var(--color-on-stufe)] border-transparent',
   };
-  const SHARED_BAR_CLASS = 'stufe-marker bg-[var(--color-dpsg-blue)] text-white border-transparent';
+  const SHARED_BAR_CLASS =
+    'stufe-marker bg-[var(--color-brand-900)] text-[var(--color-on-stufe)] border-transparent';
 
-  /** Bars take the colour of their Stufe; Aktionen for several Stufen are DPSG blue. */
+  /** Bars take the colour of their Stufe; Aktionen for several Stufen use the brand colour of the theme. */
   function barClass(item: AktionItem): string {
     const keys = stufeToFilterKeys(item.aktion.stufen);
     return keys.length === 1 ? GROUP_BAR_CLASSES[keys[0]!] : SHARED_BAR_CLASS;
@@ -172,9 +173,9 @@
 <div class="aktionen-layout">
   <aside id="filter-buttons" class="filters-sidebar">
     <div class="filters-header">
-      <h3 id="filter-heading" class="text-xs font-semibold text-[var(--color-neutral-600)]">
+      <h2 id="filter-heading" class="text-xs font-semibold text-[var(--color-neutral-600)]">
         Nach Stufe filtern
-      </h3>
+      </h2>
       <span class="filter-count">
         <strong>{filteredAktionen.length}</strong>
         {filteredAktionen.length === 1 ? 'Termin' : 'Termine'}
@@ -407,6 +408,7 @@
     gap: 0.25rem 1rem;
   }
   .filter-btn {
+    min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0.5rem 0;
     text-align: left;
