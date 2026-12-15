@@ -10,6 +10,7 @@
   import { todayIso } from '../../lib/format';
   import { isIch } from '../../lib/ichStore.svelte';
   import {
+    gruppeAnzeige,
     gruppen,
     inAnsicht,
     matchesSearch,
@@ -90,7 +91,7 @@
       { value: 'alle', label: 'Alle', count: count('alle') },
       ...gruppen(data.persons).map((gruppe) => ({
         value: `gruppe:${gruppe}` as const,
-        label: gruppe,
+        label: gruppeAnzeige(gruppe),
         count: count(`gruppe:${gruppe}`),
       })),
       { value: 'ohne-gruppe', label: 'Ohne Gruppe', count: count('ohne-gruppe') },
@@ -98,7 +99,11 @@
     ];
     // A group from an old link that is gone stays as a tab, so the empty list has a visible reason
     if (!options.some((option) => option.value === ansicht)) {
-      options.splice(1, 0, { value: ansicht, label: ansicht.slice('gruppe:'.length), count: 0 });
+      options.splice(1, 0, {
+        value: ansicht,
+        label: gruppeAnzeige(ansicht.slice('gruppe:'.length)),
+        count: 0,
+      });
     }
     return options;
   }
@@ -134,7 +139,7 @@
         disabled={store.loading}
         onclick={refresh}
       >
-        {store.loading ? 'Lädt …' : 'Neu aus CampFlow laden'}
+        {store.loading ? 'Lädt …' : 'Neu laden'}
       </ReloadAction>
     {/if}
   </div>
@@ -223,7 +228,10 @@
                         <span class="font-normal text-neutral-700">(ich)</span>{/if}
                     </span>
                     <span class="block text-sm text-neutral-700">
-                      {[groups.join(', ') || 'Ohne Gruppe', age !== null && `${age} Jahre`]
+                      {[
+                        groups.map(gruppeAnzeige).join(', ') || 'Ohne Gruppe',
+                        age !== null && `${age} Jahre`,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>

@@ -1,5 +1,6 @@
 import type { CampflowColumn, CampflowPerson } from '../../../api/lib/campflow';
 import type { MitgliederData } from '../../src/lib/types/aktionen';
+import { plainGroupName } from '../../../api/lib/campflow-groups';
 import { dayFromToday, isoFromNow } from './util';
 
 /**
@@ -77,7 +78,8 @@ function member(
     leave_date: null,
     annuity: 'Standardbeitrag',
     custom_annuity_amount: null,
-    group_names: groups,
+    // Like the real API: CampFlow's emoji in group names are dropped
+    group_names: groups.map(plainGroupName),
     label_names: [],
     creation_date: isoFromNow(-400),
     external_id: null,
