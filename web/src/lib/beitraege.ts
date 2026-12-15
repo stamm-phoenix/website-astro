@@ -76,7 +76,10 @@ export function isErledigt(batch: BeitragSammlung): boolean {
 
 /** How many Beiträge of a Sammlung are paid, and how many were cancelled and so not due. */
 export interface SammlungZahlen {
+  /** Paid in full, the same as the filter „Bezahlt“. */
   paid: number;
+  /** Paid too much, the same as the filter „Zu erstatten“. */
+  refund: number;
   cancelled: number;
   /** Not cancelled, so to be paid. */
   due: number;
@@ -84,25 +87,53 @@ export interface SammlungZahlen {
 
 /**
  * Counts the Sammlung's Beiträge. CampFlow's own count („11 bezahlt“) includes cancelled ones, so
- * the overview counts from the Beiträge instead. Paid too much counts as paid.
+ * the overview counts from the Beiträge instead. The counts are those of the filters of the list.
  */
 export function sammlungZahlen(fees: readonly Beitrag[]): SammlungZahlen {
   const cancelled = fees.filter((fee) => fee.status === 'cancelled').length;
-  const paid = fees.filter((fee) => fee.status === 'paid' || fee.status === 'refund').length;
-  return { paid, cancelled, due: fees.length - cancelled };
+  const paid = fees.filter((fee) => fee.status === 'paid').length;
+  const refund = fees.filter((fee) => fee.status === 'refund').length;
+  return { paid, refund, cancelled, due: fees.length - cancelled };
 }
 
 /** „7 von 11 bezahlt · 1 storniert · 150,00 € offen“, as the overview lists a Sammlung. */
 export function sammlungStand(batch: BeitragSammlung, zahlen: SammlungZahlen): string {
-  const { paid, cancelled, due } = zahlen;
+  const { paid, refund, cancelled, due } = zahlen;
   const parts =
     due === 0
       ? [cancelled === 0 ? 'Noch keine Beiträge' : cancelled === 1 ? 'Storniert' : 'Alle storniert']
-      : [paid >= due ? (due === 1 ? 'Bezahlt' : 'Alle bezahlt') : `${paid} von ${due} bezahlt`];
+      : [
+          paid + refund >= due
+            ? due === 1
+              ? 'Bezahlt'
+              : 'Alle bezahlt'
+            : `${paid} von ${due} bezahlt`,
+        ];
   if (due > 0 && cancelled > 0) parts.push(`${cancelled} storniert`);
   if (batch.openCent > 0) parts.push(`${formatEuro(batch.openCent)} offen`);
   if (batch.refundCent > 0) parts.push(`${formatEuro(batch.refundCent)} zu erstatten`);
   return parts.join(' · ');
+}
+
+/** What all shown Beiträge have in common; a row repeats none of it. */
+export interface Gemeinsam {
+  date?: string;
+  costUnit?: string;
+  description?: string;
+}
+
+/** The date, Kostenstelle and description that every one of at least two Beiträge shares. */
+export function gemeinsam(fees: readonly Beitrag[]): Gemeinsam {
+  if (fees.length < 2) return {};
+  const same = (pick: (fee: Beitrag) => string | undefined): string | undefined => {
+    const first = pick(fees[0]);
+    return first && fees.every((fee) => pick(fee) === first) ? first : undefined;
+  };
+  return {
+    date: same((fee) => fee.date),
+    costUnit: same((fee) => fee.costUnit?.name),
+    description: same((fee) => fee.description),
+  };
 }
 
 /** Kostenstellen of the Beiträge, each once and sorted by name. */

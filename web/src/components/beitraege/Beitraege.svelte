@@ -5,7 +5,6 @@
   import BeitraegeListe from './BeitraegeListe.svelte';
   import BeitraegeSammlungen from './BeitraegeSammlungen.svelte';
   import { beitraegeStore, offeneBeitraegeStore } from '../../lib/pflegeStore.svelte';
-  import { formatDateTime } from '../../lib/format';
   import type { BeitraegeData } from '../../lib/types/aktionen';
 
   const CAMPFLOW_URL = 'https://my.campflow.de/dpsg-stamm-phoenix-5629/fees';
@@ -78,14 +77,13 @@
       Beiträge in CampFlow öffnen
     </a>
     {#if store.data}
-      <span class="flex flex-wrap items-center gap-x-2">
-        <span data-testid="beitraege-stand">
-          Stand aus CampFlow: {formatDateTime(store.data.loadedAt)} Uhr
-        </span>
-        <ReloadAction disabled={store.loading} onclick={refresh}>
-          {store.loading ? 'Lädt … (bis zu 20 Sekunden)' : 'Neu aus CampFlow laden'}
-        </ReloadAction>
-      </span>
+      <ReloadAction
+        loadedAt={Date.parse(store.data.loadedAt)}
+        disabled={store.loading}
+        onclick={refresh}
+      >
+        {store.loading ? 'Lädt … (bis zu 20 Sekunden)' : 'Neu laden'}
+      </ReloadAction>
     {/if}
   </div>
   <p role="status" aria-live="polite" class="text-sm font-semibold text-success empty:hidden">

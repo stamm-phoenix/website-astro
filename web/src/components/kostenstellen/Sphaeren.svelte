@@ -113,7 +113,7 @@
         disabled={store.loading}
         onclick={refresh}
       >
-        {store.loading ? 'Lädt … (bis zu 20 Sekunden)' : 'Neu aus CampFlow laden'}
+        {store.loading ? 'Lädt … (bis zu 20 Sekunden)' : 'Neu laden'}
       </ReloadAction>
     {/if}
   </div>

@@ -1,10 +1,11 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
+  import Aktionsraster from '../ui/Aktionsraster.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import { errorMessage } from '../../lib/api';
   import type { Notice } from '../../lib/status';
   import { formatEuro } from '../../lib/format';
-  import { isErledigt, sammlungStand, sammlungZahlen } from '../../lib/beitraege';
+  import { isErledigt, sammlungStand, sammlungZahlen, summen } from '../../lib/beitraege';
   import type { Beitrag, BeitragSammlung } from '../../../../api/lib/beitraege-model';
 
   interface Props {
@@ -18,12 +19,13 @@
   }
   let { batches, fees, loadedAt, onopen }: Props = $props();
 
-  const zahlen = $derived(
+  /** Counts and amount due per Sammlung, both without the cancelled Beiträge. */
+  const staende = $derived(
     new Map(
-      batches.map((batch) => [
-        batch.id,
-        sammlungZahlen(fees.filter((fee) => fee.batchId === batch.id)),
-      ])
+      batches.map((batch) => {
+        const own = fees.filter((fee) => fee.batchId === batch.id);
+        return [batch.id, { zahlen: sammlungZahlen(own), dueCent: summen(own).dueCent }];
+      })
     )
   );
 
@@ -72,28 +74,26 @@
 </script>
 
 <section aria-labelledby="beitraege-sammlungen" class="space-y-4">
-  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-    <h2
-      id="beitraege-sammlungen"
-      tabindex="-1"
-      class="outline-none font-serif text-xl text-brand-900"
+  <h2
+    id="beitraege-sammlungen"
+    tabindex="-1"
+    class="outline-none font-serif text-xl text-brand-900"
+  >
+    Sammlungen ({batches.length})
+  </h2>
+  <Aktionsraster>
+    <a href="?ansicht=alle" class="btn-secondary" onclick={(event) => follow(event, 'alle')}>
+      Alle Beiträge
+    </a>
+    <ActionButton
+      variant="secondary"
+      type="button"
+      disabled={pdfBusy || visible.length === 0}
+      onclick={() => void exportPdf()}
     >
-      Sammlungen ({batches.length})
-    </h2>
-    <div class="flex flex-wrap gap-3">
-      <a href="?ansicht=alle" class="btn-secondary" onclick={(event) => follow(event, 'alle')}>
-        Alle Beiträge einzeln ansehen
-      </a>
-      <ActionButton
-        variant="secondary"
-        type="button"
-        disabled={pdfBusy || visible.length === 0}
-        onclick={() => void exportPdf()}
-      >
-        {pdfBusy ? 'Erstellt PDF …' : 'PDF herunterladen'}
-      </ActionButton>
-    </div>
-  </div>
+      {pdfBusy ? 'Erstellt PDF …' : 'PDF herunterladen'}
+    </ActionButton>
+  </Aktionsraster>
   <StatusNotice message={pdfNotice?.text ?? null} kind={pdfNotice?.kind} popup />
   <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
     <label class="block w-full text-sm sm:w-72">
@@ -116,7 +116,7 @@
       {search.trim()
         ? 'Keine Sammlung passt zur Suche.'
         : batches.length === 0 && fees.length > 0
-          ? 'Die Beiträge gehören zu keiner Sammlung. Du findest sie unter „Alle Beiträge einzeln ansehen“.'
+          ? 'Die Beiträge gehören zu keiner Sammlung. Du findest sie unter „Alle Beiträge“.'
           : hideDone
             ? 'Bei allen Sammlungen ist alles bezahlt.'
             : 'In CampFlow gibt es noch keine Beiträge.'}
@@ -124,7 +124,10 @@
   {:else}
     <ul class="divide-y divide-neutral-200 border-y border-neutral-200" aria-label="Sammlungen">
       {#each visible as batch (batch.id)}
-        {@const stand = zahlen.get(batch.id) ?? { paid: 0, cancelled: 0, due: 0 }}
+        {@const { zahlen: stand, dueCent } = staende.get(batch.id) ?? {
+          zahlen: { paid: 0, refund: 0, cancelled: 0, due: 0 },
+          dueCent: 0,
+        }}
         <li>
           <a
             href={`?sammlung=${encodeURIComponent(batch.id)}`}
@@ -135,17 +138,17 @@
               <span class="block font-semibold text-link underline-offset-4 group-hover:underline">
                 {batch.name}
               </span>
-              <span class="mt-1 block text-sm text-neutral-700">
-                {batch.feeCount}
-                {batch.feeCount === 1 ? 'Beitrag' : 'Beiträge'} · {formatEuro(batch.totalCent)}
-              </span>
+              {#if stand.due > 0}<span class="mt-1 block text-sm text-neutral-700">
+                  {stand.due}
+                  {stand.due === 1 ? 'Beitrag' : 'Beiträge'} · fällig {formatEuro(dueCent)}
+                </span>{/if}
             </span>
             <span class="block min-w-0 flex-1">
               <progress
                 class="beitrag-progress h-2 w-full"
-                class:done={stand.paid >= stand.due}
+                class:done={stand.paid + stand.refund >= stand.due}
                 max={stand.due || 1}
-                value={stand.due === 0 ? 1 : stand.paid}
+                value={stand.due === 0 ? 1 : stand.paid + stand.refund}
                 aria-hidden="true"
               ></progress>
               <span

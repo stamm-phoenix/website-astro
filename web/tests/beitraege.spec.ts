@@ -24,10 +24,10 @@ test('the Beiträge show who has paid for an Aktion, read-only', async ({ page }
   const sammlungen = page.getByRole('list', { name: 'Sammlungen' });
   await expect(sammlungen.getByRole('link')).toHaveCount(4);
   const lager = sammlungen.getByRole('link', { name: /Sommerlager 2026 Oberjoch/ });
-  await expect(lager).toContainText('8 von 11 bezahlt · 1 storniert');
+  await expect(lager).toContainText('7 von 11 bezahlt · 1 storniert');
   await expect(lager).toContainText(/450,00\s€ offen/);
   await expect(lager).toContainText(/20,00\s€ zu erstatten/);
-  await expect(page.getByTestId('beitraege-stand')).toContainText('Stand aus CampFlow');
+  await expect(page.getByText(/Stand: .* Uhr/)).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole('checkbox', { name: 'Erledigte ausblenden' }).check();
@@ -82,18 +82,18 @@ test('all Beiträge can be filtered by Kostenstelle and searched', async ({ page
   await expect(page.getByText('Kein Beitrag passt zur Suche.')).toBeVisible();
 });
 
-test('„Neu aus CampFlow laden“ reads CampFlow again and says so', async ({ page }) => {
+test('„Neu laden“ reads CampFlow again and says so', async ({ page }) => {
   await page.goto('/leitendenbereich/beitraege');
-  await expect(page.getByTestId('beitraege-stand')).toBeVisible();
+  await expect(page.getByText(/Stand: .* Uhr/)).toBeVisible();
   const request = page.waitForRequest((r) => r.url().includes('/intern/beitraege?refresh=true'));
-  await page.getByRole('button', { name: 'Neu aus CampFlow laden' }).click();
+  await page.getByRole('button', { name: 'Neu laden' }).click();
   await request;
   await expect(page.getByText('Beiträge neu aus CampFlow geladen.')).toBeVisible();
 });
 
 test('„Erneut versuchen“ after a failed reload asks CampFlow again', async ({ page }) => {
   await page.goto('/leitendenbereich/beitraege');
-  await expect(page.getByTestId('beitraege-stand')).toBeVisible();
+  await expect(page.getByText(/Stand: .* Uhr/)).toBeVisible();
   let fail = true;
   await page.route('**/api/intern/beitraege?refresh=true', (route) =>
     fail
@@ -107,7 +107,7 @@ test('„Erneut versuchen“ after a failed reload asks CampFlow again', async (
         })
       : route.fallback()
   );
-  await page.getByRole('button', { name: 'Neu aus CampFlow laden' }).click();
+  await page.getByRole('button', { name: 'Neu laden' }).click();
   await expect(page.getByText('CampFlow antwortet nicht.')).toBeVisible();
   fail = false;
   const retry = page.waitForRequest((r) => r.url().includes('/intern/beitraege?refresh=true'));
@@ -128,7 +128,7 @@ test('a Kostenstelle that is gone after reloading no longer filters the list', a
     for (const fee of data.fees) if (fee.costUnit?.name === 'Allgemein') fee.costUnit = null;
     await route.fulfill({ response, json: data });
   });
-  await page.getByRole('button', { name: 'Neu aus CampFlow laden' }).click();
+  await page.getByRole('button', { name: 'Neu laden' }).click();
   await expect(page.getByText('Beiträge neu aus CampFlow geladen.')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Kostenstelle' })).toHaveValue('');
   await expect(beitraege.getByRole('listitem')).toHaveCount(32);
@@ -148,7 +148,7 @@ test('Beiträge without a Sammlung are not reported as missing', async ({ page }
   await page.goto('/leitendenbereich/beitraege');
   await expect(page.getByText(/gehören zu keiner Sammlung/)).toBeVisible();
   await expect(page.getByText('In CampFlow gibt es noch keine Beiträge.')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Alle Beiträge einzeln ansehen' }).click();
+  await page.getByRole('link', { name: 'Alle Beiträge', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Beiträge' }).getByRole('listitem')).toHaveCount(32);
 });
 
@@ -212,7 +212,7 @@ test('after „Neu laden“ in Beiträge the start page shows the new state', as
   await items.nth(0).getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'Wölflings-Herbstwochenende' })).toBeVisible();
   paid = true;
-  await page.getByRole('button', { name: /Neu aus CampFlow laden/ }).click();
+  await page.getByRole('button', { name: 'Neu laden' }).click();
   await expect(page.getByText('Beiträge neu aus CampFlow geladen.')).toBeVisible();
 
   await page.goBack();
