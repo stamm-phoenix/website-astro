@@ -106,7 +106,7 @@
     <footer
       class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-200 pt-6"
     >
-      <a href="/blog" class="font-semibold text-link">
+      <a href="/blog" class="inline-flex min-h-11 items-center gap-1 font-semibold text-link">
         <span aria-hidden="true">←</span> Alle Beiträge
       </a>
       <StaffLink href="/leitendenbereich/blog/beitrag?id={encodeURIComponent(post.id)}">
