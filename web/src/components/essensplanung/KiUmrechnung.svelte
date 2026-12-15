@@ -117,7 +117,7 @@
 {#if fehlend.length}
   <fieldset class="space-y-2 rounded-md border border-dashed border-neutral-300 p-3">
     <legend class="flex items-center gap-1 px-1 text-sm font-semibold text-neutral-900">
-      In Gramm schätzen lassen (KI)
+      In Gramm schätzen lassen
       <InfoHint
         label="In Gramm schätzen lassen"
         text="Für Maße ohne Wert in der Zutatenliste schätzt die KI, wie viel Gramm ein gestrichener TL, EL oder ein Stück wiegt. Das ist eine KI-Schätzung, kein geprüfter Wert."
@@ -139,7 +139,7 @@
         {/each}
       </select>
       <ActionButton type="button" disabled={schaetzt} onclick={() => void schaetzen()}>
-        {schaetzt ? 'KI schätzt …' : 'Schätzen lassen'}
+        {schaetzt ? 'Wird geschätzt …' : 'Schätzen lassen'}
       </ActionButton>
     </div>
     {#if fehler}<p class="text-sm text-danger" role="alert">{fehler}</p>{/if}
@@ -149,7 +149,7 @@
           <p>Die KI kann das für diese Zutat nicht schätzen.</p>
         {:else}
           <p>
-            <span class="font-semibold">KI-Schätzung, ungeprüft:</span>
+            <span class="font-semibold">Schätzung, ungeprüft:</span>
             1 {label(schaetzung.mass)} ≈ {mengeFeld(schaetzung.gramm)} g
             {#if gramm !== null && leseMenge(anzahl) !== 1}
               · {anzahl.trim()} {label(schaetzung.mass)} ≈ {mengeFeld(gramm)} g

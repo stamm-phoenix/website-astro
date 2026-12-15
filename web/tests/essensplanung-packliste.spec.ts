@@ -12,7 +12,9 @@ test('the packing list merges the tools of planned dishes; packing goes in the r
 
   // Same names once, with the dishes and their planned meals; unplanned dishes bring nothing
   await expect(liste.getByRole('listitem')).toHaveCount(3);
-  await expect(zeile('Großer Topf')).toContainText('für Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)');
+  await expect(zeile('Großer Topf')).toContainText(
+    'für Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'
+  );
   await expect(zeile('Pürierstab')).toContainText('für Suppe (Tag 1, Mahlzeit 2)');
   await expect(liste).not.toContainText('Waffeleisen');
   await expect(page.getByText('Häkchen werden sofort gespeichert.')).toBeVisible();
@@ -62,7 +64,9 @@ test('the packing list merges the tools of planned dishes; packing goes in the r
   );
   expect(pdf.name).toBe('Packliste E2E Packliste.pdf');
   expect(pdf.text).toContain('Großer Topf');
-  expect(pdf.text).toContain('Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)');
+  expect(pdf.text).toContain(
+    'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'
+  );
   expect(pdf.text).toContain('Gaskocher');
   expect(pdf.text).toContain('Rover');
   expect(pdf.text).not.toContain('Waffeleisen');

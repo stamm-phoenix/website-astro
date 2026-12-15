@@ -5,7 +5,7 @@
   import type { PlanKontext } from './planKontext';
 
   /**
-   * „Gericht generieren lassen (KI)“ at the top of a dish: the AI writes the whole dish from a
+   * „Gericht schreiben lassen“ at the top of a dish: the AI writes the whole dish from a
    * description (people, ingredients, instructions, tools), shown to confirm before anything is
    * saved (`RezeptImportDialog.svelte`).
    */
@@ -24,10 +24,10 @@
 <ActionButton
   type="button"
   disabled={!bearbeiten || !katalog}
-  aria-label="Gericht generieren lassen (KI): {gericht.name}"
+  aria-label="Gericht schreiben lassen: {gericht.name}"
   onclick={() => (offen = true)}
 >
-  Gericht generieren lassen (KI)
+  Gericht schreiben lassen
 </ActionButton>
 
 {#if katalog && offen}

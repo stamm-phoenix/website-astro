@@ -20,7 +20,9 @@ test('a Planung is created, its meals are edited and others see the changes', as
   await page.getByLabel('Name von Mahlzeit 1 an Tag 1').fill('Brunch');
   await page.getByLabel('Name von Mahlzeit 1 an Tag 1').press('Enter');
   await expect(page.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch');
-  await expect(zweites.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch', { timeout: 10_000 });
+  await expect(zweites.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch', {
+    timeout: 10_000,
+  });
 
   // Moving the meal down changes the shown IDs
   await page.getByRole('button', { name: 'Brunch nach unten' }).click();
@@ -49,7 +51,7 @@ test('members are invited, join by link, read only, and lose access', async ({ p
   await page.getByRole('tab', { name: 'Mitglieder' }).click();
 
   await page.getByLabel('Name', { exact: true }).fill('Ben Bezirk');
-  await page.getByLabel('Mailadresse').fill('ben@example.org');
+  await page.getByLabel('E-Mail-Adresse').fill('ben@example.org');
   await page.getByRole('button', { name: 'Einladen', exact: true }).click();
   const einladung = await page
     .getByRole('link', { name: /essensplanung\/planung#t=/ })
@@ -163,7 +165,9 @@ test('input survives changes of others and saves in turn', async ({ page, browse
   await abgeglichen(abgleichZeit);
   await expect(page.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Frühstück');
   await page.getByLabel('Name von Mahlzeit 1 an Tag 1').blur();
-  await expect(page.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch', { timeout: 10_000 });
+  await expect(page.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch', {
+    timeout: 10_000,
+  });
   await settle(page);
   await anderes.reload();
   await expect(anderes.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch');
@@ -177,12 +181,16 @@ test('input survives changes of others and saves in turn', async ({ page, browse
   await expect(anderes.getByLabel('Name von Mahlzeit 2 an Tag 1')).toHaveValue('Mittag');
   await abgeglichen(abgleichName);
   await page.getByLabel('Name von Mahlzeit 2 an Tag 1').blur();
-  await expect(page.getByText(/Jemand anderes hat Tag 1, Mahlzeit 2 gerade geändert/).first()).toBeVisible();
+  await expect(
+    page.getByText(/Jemand anderes hat Tag 1, Mahlzeit 2 gerade geändert/).first()
+  ).toBeVisible();
   await expect(page.getByLabel('Name von Mahlzeit 2 an Tag 1')).toHaveValue('Lunch');
   await page.getByLabel('Name von Mahlzeit 2 an Tag 1').focus();
   await page.getByLabel('Name von Mahlzeit 2 an Tag 1').blur();
   await anderes.bringToFront();
-  await expect(anderes.getByLabel('Name von Mahlzeit 2 an Tag 1')).toHaveValue('Lunch', { timeout: 15_000 });
+  await expect(anderes.getByLabel('Name von Mahlzeit 2 an Tag 1')).toHaveValue('Lunch', {
+    timeout: 15_000,
+  });
 
   // A new name in the settings stays while others change the plan
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
@@ -225,8 +233,12 @@ test('input survives changes of others and saves in turn', async ({ page, browse
   await page.getByLabel('Name von Mahlzeit 5 an Tag 1').fill('Lagerfeuer');
   await page.getByLabel('Name von Mahlzeit 5 an Tag 1').press('Enter');
   await anderes.bringToFront();
-  await expect(anderes.getByLabel('Name von Mahlzeit 4 an Tag 1')).toHaveValue('Grillen', { timeout: 15_000 });
-  await expect(anderes.getByLabel('Name von Mahlzeit 5 an Tag 1')).toHaveValue('Lagerfeuer', { timeout: 10_000 });
+  await expect(anderes.getByLabel('Name von Mahlzeit 4 an Tag 1')).toHaveValue('Grillen', {
+    timeout: 15_000,
+  });
+  await expect(anderes.getByLabel('Name von Mahlzeit 5 an Tag 1')).toHaveValue('Lagerfeuer', {
+    timeout: 10_000,
+  });
   await anderes.context().close();
 });
 
@@ -360,13 +372,13 @@ test('typing on while a meal or an invitation is saved keeps the next input', as
     await route.continue();
   });
   await page.getByLabel('Name', { exact: true }).fill('Ben Bezirk');
-  await page.getByLabel('Mailadresse').fill('ben@example.org');
+  await page.getByLabel('E-Mail-Adresse').fill('ben@example.org');
   await page.getByRole('button', { name: 'Einladen', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Cleo Chor');
-  await page.getByLabel('Mailadresse').fill('cleo@example.org');
+  await page.getByLabel('E-Mail-Adresse').fill('cleo@example.org');
   await expect(page.getByText('ben@example.org')).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Cleo Chor');
-  await expect(page.getByLabel('Mailadresse')).toHaveValue('cleo@example.org');
+  await expect(page.getByLabel('E-Mail-Adresse')).toHaveValue('cleo@example.org');
 });
 
 test('a replaced link keeps the input; drafts ask before leaving; arrow keys switch areas', async ({
@@ -404,7 +416,7 @@ test('a replaced link keeps the input; drafts ask before leaving; arrow keys swi
   await frage.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 
   // Ben's link is replaced while he types: his page stops saving but keeps the input
-  await page.getByLabel('Mailadresse').fill('ben@example.org');
+  await page.getByLabel('E-Mail-Adresse').fill('ben@example.org');
   await page.getByRole('button', { name: 'Einladen', exact: true }).click();
   const einladung = await page
     .getByRole('link', { name: /essensplanung\/planung#t=/ })
@@ -482,7 +494,9 @@ test('a meal deleted by someone else shows the unsaved input', async ({ page, br
   await page.bringToFront();
   await expect(
     page
-      .getByText('Tag 1, Mahlzeit 2 wurde gerade gelöscht. Deine Eingabe „Brunch für alle“', { exact: false })
+      .getByText('Tag 1, Mahlzeit 2 wurde gerade gelöscht. Deine Eingabe „Brunch für alle“', {
+        exact: false,
+      })
       .first()
   ).toBeVisible({ timeout: 15_000 });
   await anderes.context().close();

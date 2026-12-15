@@ -108,7 +108,10 @@ test('names the open dishes with their ID and amount, and the extra needs', () =
     'Chili (Tag 2, Mahlzeit 1) nach Gefühl',
   ]);
   // Measured in a unit of its own (a bunch), the line is named as it is
-  assert.deepEqual(herkunftTexte(h.get(4)), ['Chili (Tag 1, Mahlzeit 1) 2 Bund', 'Chili (Tag 2, Mahlzeit 1) 1 Bund']);
+  assert.deepEqual(herkunftTexte(h.get(4)), [
+    'Chili (Tag 1, Mahlzeit 1) 2 Bund',
+    'Chili (Tag 2, Mahlzeit 1) 1 Bund',
+  ]);
   assert.deepEqual(herkunftTexte(h.get(5)), ['Zusatzbedarf']);
   assert.deepEqual(herkunftTexte(h.get(99)), []);
 });

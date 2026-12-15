@@ -93,7 +93,7 @@
 </script>
 
 <ActionButton type="button" disabled={sucht} onclick={() => void suchen()}>
-  {sucht ? 'Die KI sucht …' : 'Doppelte finden (KI)'}
+  {sucht ? 'Die Suche läuft …' : 'Doppelte Zutaten finden'}
 </ActionButton>
 {#if fehler}<p class="text-sm text-danger" role="alert">{fehler}</p>{/if}
 {#if gruppen}
@@ -105,7 +105,7 @@
       </ActionButton>
     </div>
     <p class="text-sm text-neutral-700">
-      Von der KI erzeugt und ungeprüft. Entscheide selbst, was davon stimmt.
+      Automatisch erzeugt und ungeprüft. Entscheide selbst, was davon stimmt.
     </p>
     {#if offen.length}
       <ul class="divide-y divide-neutral-200 border-y border-neutral-200">

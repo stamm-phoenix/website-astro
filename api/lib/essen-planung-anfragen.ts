@@ -26,7 +26,7 @@ function ANLEGEN_NICHT_ERLAUBT(): PlanungError {
   return new PlanungError(
     403,
     'ANLEGEN_NICHT_ERLAUBT',
-    'Mit dieser Mailadresse kannst du gerade keine Planung anlegen. Frag beim Stamm Phoenix nach (kontakt@stamm-phoenix.de) oder lass dich von jemandem in eine bestehende Planung einladen.'
+    'Mit dieser E-Mail-Adresse kannst du gerade keine Planung anlegen. Frag beim Stamm Phoenix nach (kontakt@stamm-phoenix.de) oder lass dich von jemandem in eine bestehende Planung einladen.'
   );
 }
 

@@ -188,7 +188,7 @@
           disabled={fragt || kontext.ansicht.wartung}
           onclick={() => void vorschlagHolen()}
         >
-          {fragt ? 'KI überlegt …' : ki ? 'Neu vorschlagen (KI)' : 'Vorschlag der KI'}
+          {fragt ? 'Vorschlag wird geholt …' : ki ? 'Neu vorschlagen' : 'Vorschlag holen'}
         </ActionButton>
         <InfoHint
           label="Einheiten vereinheitlichen"
@@ -198,7 +198,7 @@
       {#if kiFehler}<p class="text-danger" role="alert">{kiFehler}</p>{/if}
       {#if ki}
         <p class="text-neutral-700" role="status">
-          <span class="font-semibold">KI-Schätzung, ungeprüft:</span>
+          <span class="font-semibold">Schätzung, ungeprüft:</span>
           {ki.begruendung || `Vorschlag: ${einheitText(ki.ziel)}.`}
         </p>
       {/if}

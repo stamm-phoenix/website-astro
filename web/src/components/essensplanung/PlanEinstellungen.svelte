@@ -91,7 +91,7 @@
 <div class="space-y-8">
   {#if ansicht.loeschtAm}
     <p class="text-sm text-neutral-700">
-      Die Planung wird am {datumNumerisch(ansicht.loeschtAm)} mit allen Daten gelöscht. Die Besitzer:innen
+      Die Planung wird am {datumNumerisch(ansicht.loeschtAm)} mit allen Daten gelöscht. Die Besitzer*innen
       bekommen zwei Wochen vorher eine Mail.
     </p>
   {/if}
@@ -111,7 +111,7 @@
         </label>
         <InfoHint
           label="Mitglieder verwalten"
-          text="Auch Bearbeitende laden ein, entziehen Zugänge und erzeugen die gemeinsamen Links. Besitzer:innen ernennen und löschen dürfen weiter nur Besitzer:innen."
+          text="Auch Bearbeitende laden ein, entziehen Zugänge und erzeugen die gemeinsamen Links. Besitzer*innen ernennen und löschen dürfen weiter nur Besitzer*innen."
         />
       </div>
       <ActionButton variant="primary" type="submit" disabled={kontext.busy || !entwurf}>
@@ -133,6 +133,6 @@
       </ActionButton>
     </section>
   {:else if ansicht.zugang === 'bearbeiten'}
-    <p class="text-sm text-neutral-700">Name und Löschen der Planung ändern die Besitzer:innen.</p>
+    <p class="text-sm text-neutral-700">Name und Löschen der Planung ändern die Besitzer*innen.</p>
   {/if}
 </div>

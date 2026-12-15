@@ -83,7 +83,9 @@ test('dishes are planned, ordered, copied, moved and taken off meals', async ({
   // Copy the chili to the next day's lunch, move the pudding to the evening
   await mehr(page, '1_2_2', 'Chili');
   await page.getByRole('button', { name: 'Chili bei 1_2_2 kopieren' }).click();
-  await dialog.getByLabel('Mahlzeit', { exact: true }).selectOption({ label: 'Tag 2, Mittagessen' });
+  await dialog
+    .getByLabel('Mahlzeit', { exact: true })
+    .selectOption({ label: 'Tag 2, Mittagessen' });
   await dialog.getByRole('button', { name: 'Kopieren' }).click();
   await expect(page.getByRole('list', { name: 'Gerichte bei 2_2' })).toContainText('Chili');
   await expect(page.getByRole('list', { name: 'Gerichte bei 2_2' })).toContainText('Kim Küche');

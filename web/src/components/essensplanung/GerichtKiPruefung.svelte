@@ -277,11 +277,11 @@
 
 <div class="space-y-3 rounded-md border border-neutral-200 p-3" role="status">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <p class="font-semibold text-brand-900">KI-Hinweise zu {gericht.name}</p>
+    <p class="font-semibold text-brand-900">Hinweise zu {gericht.name}</p>
     <ActionButton type="button" onclick={onausblenden}>Ausblenden</ActionButton>
   </div>
   <p class="text-sm text-neutral-700">
-    Von der KI erzeugt und ungeprüft. Entscheide selbst, was davon stimmt.
+    Automatisch erzeugt und ungeprüft. Entscheide selbst, was davon stimmt.
   </p>
   <p class="text-sm text-neutral-700">{geprueftText(pruefung)}</p>
   {#if personenGeaendert}

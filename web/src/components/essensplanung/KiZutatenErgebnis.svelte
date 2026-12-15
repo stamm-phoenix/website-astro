@@ -101,10 +101,10 @@
 
 <section class="surface space-y-3 p-4" aria-labelledby="ki-zutaten-titel">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h3 id="ki-zutaten-titel" class="font-semibold text-brand-900">KI-Prüfung der Zutaten</h3>
+    <h3 id="ki-zutaten-titel" class="font-semibold text-brand-900">Prüfung der Zutaten</h3>
     {#if fortschritt}
       <p class="text-sm text-neutral-700" role="status" aria-live="polite">
-        Die KI prüft … {fortschritt.fertig} von {fortschritt.gesamt}
+        Die Zutaten werden geprüft … {fortschritt.fertig} von {fortschritt.gesamt}
       </p>
     {:else}
       <p class="text-sm text-neutral-700" role="status" aria-live="polite">
@@ -117,10 +117,10 @@
     {/if}
   </div>
   <p class="text-sm text-neutral-700">
-    Von der KI erzeugt und ungeprüft. Entscheide selbst, was davon stimmt.
+    Automatisch erzeugt und ungeprüft. Entscheide selbst, was davon stimmt.
   </p>
 
-  <Aktionsraster role="group" aria-label="KI-Prüfung der Zutaten">
+  <Aktionsraster role="group" aria-label="Prüfung der Zutaten">
     {#if fortschritt && onabbrechen}
       <ActionButton type="button" class="col-span-2" onclick={onabbrechen}>
         Prüfung anhalten
