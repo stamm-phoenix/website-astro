@@ -172,10 +172,12 @@ test('the presentation opens in a window of its own and follows every change', a
   await expect(
     ansicht.getByRole('heading', { name: /Leitendenrunde Präsentation am/ })
   ).toBeVisible();
-  // Only the minutes: no site header, no fields, no editing buttons
+  // Only the minutes and a bar to leave: no site header, no fields, no editing buttons
   await expect(praesentation.getByRole('textbox')).toHaveCount(0);
   await expect(praesentation.getByRole('link', { name: 'Leitendenbereich' })).toHaveCount(0);
-  await expect(praesentation.getByRole('button')).toHaveCount(0);
+  await expect(praesentation.getByRole('link', { name: 'Zurück' })).toBeVisible();
+  await expect(praesentation.getByRole('button')).toHaveCount(1);
+  await expect(praesentation.getByRole('button', { name: 'Vollbild' })).toBeVisible();
 
   // Typing in the editor shows up right away, without waiting for the server
   await page.getByLabel('Text zu Punkt 4.').fill('Termin für den Stammestag steht.');

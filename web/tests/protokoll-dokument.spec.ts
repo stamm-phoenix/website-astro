@@ -141,7 +141,9 @@ test(
         };
       });
     if (testInfo.project.name === 'mobile') {
-      await expect(page.locator('[data-sticky-top]')).not.toHaveCSS('position', 'sticky');
+      // The compact status bar sticks below the header on phones too; the toolbar does not
+      await expect(page.locator('[data-sticky-top]')).toHaveCSS('position', 'sticky');
+      await expect.poll(async () => (await kanten()).leiste).toBe(0);
       await expect(page.getByRole('toolbar', { name: 'Formatierung', exact: true })).not.toHaveCSS(
         'position',
         'sticky'
