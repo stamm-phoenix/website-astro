@@ -114,6 +114,15 @@
     target?.focus();
   }
 
+  /** Moves focus to the message that answers the send and scrolls it into view. */
+  async function showResult(id: string): Promise<void> {
+    await tick();
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    // Instant: the form above may be replaced by a shorter message, which cancels smooth scrolling
+    target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
   async function handleSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (submitting || fullyBooked) return;
@@ -134,6 +143,7 @@
       if (!altcha) {
         submitError =
           'Die Prüfung, ob Sie ein Mensch sind, hat nicht geklappt. Bitte setzen Sie das Häkchen und versuchen Sie es noch einmal.';
+        await showResult('nikolaus-submit-error');
         return;
       }
       const request: NikolausBookingRequest = {
@@ -145,6 +155,7 @@
       await postApi<NikolausBookingCreated>('/nikolaus/bookings', request);
       submitted = { email: request.email, slot };
       fetchNikolausSlots(true);
+      await showResult('nikolaus-submitted');
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === 'SLOT_FULL') {
         selectedSlot = null;
@@ -160,11 +171,12 @@
         document
           .getElementById('nikolaus-duplicate')
           ?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      } else if (error instanceof ApiError && error.code) {
-        submitError = error.message;
       } else {
         submitError =
-          'Die Anmeldung konnte leider nicht gespeichert werden. Bitte versuchen Sie es später erneut.';
+          error instanceof ApiError && error.code
+            ? error.message
+            : 'Die Anmeldung konnte leider nicht gespeichert werden. Bitte versuchen Sie es später erneut.';
+        await showResult('nikolaus-submit-error');
       }
     } finally {
       submitting = false;
@@ -175,7 +187,13 @@
 </script>
 
 {#if submitted}
-  <div class="surface p-6 md:p-8 border-l-4! border-l-success!" role="status" aria-live="polite">
+  <div
+    id="nikolaus-submitted"
+    tabindex="-1"
+    class="surface scroll-mt-32 p-6 md:p-8 border-l-4! border-l-success! focus:outline-none"
+    role="status"
+    aria-live="polite"
+  >
     <h3 class="font-serif text-2xl font-semibold text-brand-900">Fast geschafft!</h3>
     <p class="mt-3 text-neutral-800 leading-relaxed">
       Wir haben Ihnen eine E-Mail an <strong>{submitted.email}</strong> geschickt. Ihr Termin am
@@ -288,9 +306,6 @@
     <fieldset class="surface p-5 md:p-6" disabled={fullyBooked}>
       <legend class="sr-only">Ihre Angaben</legend>
       <h3 class="font-serif text-xl font-semibold text-brand-900">2. Ihre Angaben</h3>
-      <p class="mt-1 text-sm text-neutral-700">
-        Alle Felder ohne den Zusatz „optional“ sind Pflichtfelder.
-      </p>
 
       <div class="mt-5">
         <NikolausDetailsFields bind:details bind:errors idPrefix={ID_PREFIX} area={settings.area} />
@@ -333,6 +348,17 @@
       </ActionButton>
     </div>
 
+    {#if submitError}
+      <p
+        id="nikolaus-submit-error"
+        tabindex="-1"
+        class="scroll-mt-32 border-l-4 border-danger py-1 pl-4 text-sm font-semibold text-danger focus:outline-none"
+        role="alert"
+      >
+        {submitError}
+      </p>
+    {/if}
+
     <p class="text-xs leading-relaxed text-neutral-700">
       Wir verwenden Ihre Angaben ausschließlich für die Planung und Durchführung des Nikolausbesuchs
       und löschen sie spätestens einen Monat nach dem letzten Besuch der Saison. Für die
@@ -341,12 +367,6 @@
       unter
       <a class="underline" href="/datenschutz#nikolaus">Datenschutz</a>.
     </p>
-
-    {#if submitError}
-      <p class="border-l-4 border-danger py-1 pl-4 text-sm font-semibold text-danger" role="alert">
-        {submitError}
-      </p>
-    {/if}
   </form>
 {/if}
 
