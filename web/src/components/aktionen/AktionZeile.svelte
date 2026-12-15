@@ -85,7 +85,7 @@
         </span>
       {/if}
       <span class="mt-1 block text-sm text-neutral-700">{facts.join(' · ')}</span>
-      {#if row.vermutet || row.entry || row.event?.archived || row.event?.keineAktion || (row.event && !row.event.zuschussfaehig) || (!row.event && row.entry?.campflowId && campflowGeladen)}
+      {#if row.vermutet || row.entry || row.event?.archived || row.event?.keineAktion || (row.event && !row.event.zuschussfaehig)}
         <span class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {#if row.vermutet}
             <StatusLabel tone="warning" label="Schon im Kalender? „{row.vermutet.title}“" />
