@@ -146,7 +146,7 @@
             <th scope="col" class="py-2 pr-2 text-right">Anzahl</th>
             <th scope="col" class="py-2 pr-2 text-right whitespace-nowrap">
               Tage
-              {@render tageHinweis('max-md:hidden ml-1')}
+              <span class="max-md:hidden">{@render tageHinweis('ml-1')}</span>
             </th>
             <th scope="col" class="py-2 text-right">Betrag</th>
           </tr>
@@ -177,7 +177,7 @@
                     min="0"
                     step="1"
                     inputmode="numeric"
-                    class="form-input w-full text-right tabular-nums md:w-20"
+                    class="form-input w-full text-right tabular-nums md:ml-auto md:w-20"
                     value={countInputs[position.id] ?? position.count}
                     aria-label={`Anzahl ${position.name}`}
                     oninput={(event) => setCount(position.id, event.currentTarget.value)}
@@ -207,7 +207,7 @@
                     min="0"
                     step="1"
                     inputmode="numeric"
-                    class="form-input w-full text-right tabular-nums md:w-20"
+                    class="form-input w-full text-right tabular-nums md:ml-auto md:w-20"
                     value={dayInputs[position.id] ??
                       session.leihgebuehren[position.id]?.days ??
                       defaultDays}
