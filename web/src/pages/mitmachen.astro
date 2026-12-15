@@ -14,13 +14,13 @@ import SchnupperAnfrageForm from '../components/SchnupperAnfrageForm.svelte';
 
 <BaseLayout
   title="Mitmachen | Stamm Phoenix"
-  description="So kommst du zum DPSG Stamm Phoenix Feldkirchen-Westerham: als Mitglied oder als Gruppenleiter."
+  description="So kommst du zum DPSG Stamm Phoenix Feldkirchen-Westerham: als Mitglied oder als Leitende."
 >
   <Header slot="header" />
 
   <PageHeader
     title="Mitmachen"
-    description="So kommst du zu uns: als Mitglied oder als Gruppenleiter."
+    description="So kommst du zu uns: als Mitglied oder als Leitende."
   />
 
   <section aria-labelledby="schnupperstunde" class="mt-6">
@@ -29,8 +29,9 @@ import SchnupperAnfrageForm from '../components/SchnupperAnfrageForm.svelte';
         Schnupperstunde anfragen
       </Heading>
       <Text class="mt-1 mb-5">
-        Komm zu einer kostenlosen <strong>Schnupperstunde</strong>. Sag uns Alter und Wunschzeit,
-        dann schicken wir dir einen Termin.
+        Kinder und Jugendliche von 7 bis 18 Jahren können zu einer kostenlosen
+        <strong>Schnupperstunde</strong> kommen. Sag uns das Alter und eine Wunschzeit, dann
+        schicken wir dir einen Termin.
       </Text>
       <SchnupperAnfrageForm client:only="svelte">
         <p slot="fallback" class="text-sm text-neutral-700">
@@ -61,11 +62,11 @@ import SchnupperAnfrageForm from '../components/SchnupperAnfrageForm.svelte';
     <!-- Path 2: Become a leader -->
     <Card class="border-l-4 border-l-[var(--color-dpsg-blue)]">
       <Heading level={2} variant="card">
-        Als Gruppenleiter
+        Als Leitende
       </Heading>
       <Text class="mt-2">
-        <strong>Zu alt für die Rover?</strong> Dann kannst du als Gruppenleiter dabeibleiben und
-        deine Erfahrung an die Jüngeren weitergeben.
+        <strong>Zu alt für die Rover?</strong> Dann kannst du als Leitende dabeibleiben und deine
+        Erfahrung an die Jüngeren weitergeben.
       </Text>
       <Text class="mt-2">
         Du leitest eine Altersstufe, planst Gruppenstunden und Aktionen und triffst dich regelmäßig

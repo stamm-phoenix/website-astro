@@ -28,7 +28,8 @@ export function isSchnupperStufe(value: unknown): value is SchnupperStufe {
 export const SCHNUPPER_STATUS = ['offen', 'bestaetigt', 'abgesagt'] as const;
 export type SchnupperStatus = (typeof SCHNUPPER_STATUS)[number];
 
-export const SCHNUPPER_ALTER = { min: 5, max: 25 } as const;
+/** The ages of the Gruppenstunden: from the Wölflinge (7) up to the Rover (18). */
+export const SCHNUPPER_ALTER = { min: 7, max: 18 } as const;
 
 export const SCHNUPPER_MAX_LENGTH = {
   kindVorname: 60,

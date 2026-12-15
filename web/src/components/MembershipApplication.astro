@@ -61,7 +61,7 @@ const membershipEmbedUrl =
       rel="noopener noreferrer"
       class="flex w-fit items-center gap-2 text-sm font-semibold text-brand-900 underline decoration-brand-200 hover:decoration-brand-900"
     >
-      In neuem Tab öffnen <span aria-hidden="true">↗</span>
+      In neuem Fenster öffnen <span aria-hidden="true">↗</span>
     </a>
   </div>
 
@@ -156,7 +156,7 @@ const membershipEmbedUrl =
             consent.hidden = false;
             if (error) {
               error.textContent =
-                'Der Mitgliedsantrag konnte nicht geladen werden. Versuche es erneut oder öffne ihn in einem neuen Tab.';
+                'Der Mitgliedsantrag konnte nicht geladen werden. Versuche es erneut oder öffne ihn über „In neuem Fenster öffnen“.';
             }
           });
           host.append(script);
@@ -176,11 +176,6 @@ const membershipEmbedUrl =
         }
       })();
     </script>
-  </div>
-
-  <div class="border-t border-neutral-200 bg-neutral-50 px-5 py-4 text-sm leading-relaxed text-neutral-700 md:px-10">
-    Das Formular wird über Campflow bereitgestellt. Du kannst den{' '}
-    <TextLink href={applicationUrl}>Mitgliedsantrag auch direkt bei Campflow öffnen</TextLink>.
   </div>
 </section>
 

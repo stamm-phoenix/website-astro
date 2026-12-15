@@ -61,7 +61,16 @@ test('a request names every invalid field in German', () => {
     'telefon',
     'wunschzeit',
   ]);
-  assert.equal(errors.alter, 'Bitte gib das Alter in Jahren an (5 bis 25).');
+  assert.equal(errors.alter, 'Bitte gib das Alter in Jahren an (7 bis 18).');
+});
+
+test('the age follows the Stufen: 7 to 18', () => {
+  for (const alter of [7, 18]) {
+    assert.equal(validateSchnupperAnfrage({ ...ANFRAGE, alter }).errors.alter, undefined, String(alter));
+  }
+  for (const alter of [6, 19]) {
+    assert.ok(validateSchnupperAnfrage({ ...ANFRAGE, alter }).errors.alter, String(alter));
+  }
 });
 
 test('a fraction or text is no age', () => {

@@ -11,6 +11,7 @@
   } from '../lib/schnupper';
   import type { SchnupperField, SchnupperSent } from '../lib/schnupper';
   import { guardUnsavedChanges } from '../lib/unsavedChanges';
+  import { showResult } from '../lib/showResult';
   const ID = 'schnupper';
   const FIELD_ORDER: SchnupperField[] = [
     'alter',
@@ -118,8 +119,10 @@
 
 {#if sentTo}
   <div
-    class="border-l-4 border-success bg-success-soft px-4 py-3 text-sm text-neutral-900"
+    class="border-l-4 border-success bg-success-soft px-4 py-3 text-sm text-neutral-900 focus:outline-none"
     role="status"
+    tabindex="-1"
+    use:showResult
   >
     <p><strong>Schnupperstunde angefragt.</strong> Deine Anfrage ist bei uns angekommen.</p>
     {#if receiptSent}
@@ -175,7 +178,7 @@
         {/snippet}
       </FormField>
 
-      <FormField id="{ID}-wunschzeit" label="Wann möchtest du kommen?" error={errors.wunschzeit}>
+      <FormField id="{ID}-wunschzeit" label="Wann möchtet ihr kommen?" error={errors.wunschzeit}>
         {#snippet children(field)}
           <input
             {...field}
@@ -197,6 +200,7 @@
             type="text"
             autocomplete="name"
             maxlength={SCHNUPPER_MAX_LENGTH.name}
+            placeholder="Name der Person, die schreibt"
             required
             bind:value={name}
             oninput={() => clearError('name')}

@@ -10,6 +10,7 @@
   import type { KontaktField } from '../lib/kontaktConfig';
   import type { KontaktSent } from '../lib/types/nikolaus';
   import { guardUnsavedChanges } from '../lib/unsavedChanges';
+  import { showResult } from '../lib/showResult';
 
   interface Props {
     initialQuestions?: QuestionAndAnswer[] | null;
@@ -111,8 +112,10 @@
 
 {#if sentTo}
   <div
-    class="border-l-4 border-success bg-success-soft px-4 py-3 text-sm text-neutral-900"
+    class="border-l-4 border-success bg-success-soft px-4 py-3 text-sm text-neutral-900 focus:outline-none"
     role="status"
+    tabindex="-1"
+    use:showResult
   >
     <p><strong>Danke für deine Nachricht!</strong> Sie ist bei uns angekommen.</p>
     {#if receiptSent}
