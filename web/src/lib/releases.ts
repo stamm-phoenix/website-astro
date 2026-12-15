@@ -15,13 +15,6 @@ export function isHistoricEntry(entry: ChangelogEntry): boolean {
   return entry.id <= '2026-12-07-01-dispo-dauer';
 }
 
-export interface ReleaseGroup {
-  historic?: boolean;
-  version: string | null;
-  date: string | null;
-  entries: ChangelogEntry[];
-}
-
 const VERSION_PATTERN = /^(\d{4})\.(\d{2})\.(\d{2})\.([1-9]\d*)$/;
 
 /** Accepts an exact release tag and rejects impossible dates and counters with leading zeroes. */
@@ -77,33 +70,6 @@ export function createPreparedRelease(
     return Number.isInteger(counter) ? Math.max(latest, counter) : latest;
   }, 0);
   return { version: `${datePrefix}.${latestCounter + 1}`, date, entryIds };
-}
-
-/** Groups entries without changing their IDs or the order used by unread tracking. */
-export function groupChangelogByRelease(
-  entries: readonly ChangelogEntry[],
-  releases: readonly Release[]
-): ReleaseGroup[] {
-  const assigned = new Set<string>();
-  const groups: ReleaseGroup[] = [...releases].reverse().map((release) => {
-    const ids = new Set(release.entryIds);
-    for (const id of ids) assigned.add(id);
-    return {
-      version: release.version,
-      date: release.date,
-      entries: sortedNewestFirst(entries).filter((entry) => ids.has(entry.id)),
-    };
-  });
-  const unassigned = sortedNewestFirst(entries).filter(
-    (entry) => !isHistoricEntry(entry) && !assigned.has(entry.id)
-  );
-  if (unassigned.length > 0) groups.unshift({ version: null, date: null, entries: unassigned });
-  const historic = sortedNewestFirst(entries).filter(
-    (entry) => isHistoricEntry(entry) && !assigned.has(entry.id)
-  );
-  if (historic.length)
-    groups.push({ version: null, date: null, historic: true, entries: historic });
-  return groups.filter((group) => group.entries.length > 0);
 }
 
 /** Checks the release index before either the web build or a release-note workflow consumes it. */
