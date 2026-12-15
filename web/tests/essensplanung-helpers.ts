@@ -44,7 +44,10 @@ export async function einplanen(
       .filter({ visible: true })
       .fill(zustaendig);
   await feld.press('Enter');
-  await expect(page.getByText(new RegExp(`bei ${kennung} eingeplant\\.`)).first()).toBeVisible();
+  // The message names the place as „Tag 1, Mittagessen“, not as `1_2`
+  await expect(
+    page.getByText(new RegExp(`bei Tag ${kennung.split('_')[0]}, .* eingeplant\\.`)).first()
+  ).toBeVisible();
   // Escape closes the suggestions first, then the fields
   await feld.press('Escape');
   if (await feld.isVisible()) await feld.press('Escape');

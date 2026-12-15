@@ -25,7 +25,11 @@ async function eintragen(
       .fill(zustaendig);
   await page.getByLabel(`Gericht bei ${mahlzeit}`).press('Enter');
   await expect(
-    page.getByText(new RegExp(`${gericht} .*bei ${mahlzeit.split(' ')[0]}`)).first()
+    page
+      .getByText(
+        new RegExp(`${gericht} .*bei Tag ${mahlzeit.split('_')[0]}, ${mahlzeit.split(' ')[1]}`)
+      )
+      .first()
   ).toBeVisible();
   // Escape closes the suggestions first, then the fields
   const feld = page.getByLabel(`Gericht bei ${mahlzeit}`);
