@@ -25,9 +25,9 @@ const vorstand = await getVorstandContent();
   />
 
   <section class="mt-6" aria-labelledby="stammesvorstaende-heading">
-    <Heading level={2} id="stammesvorstaende-heading">
+    <h2 id="stammesvorstaende-heading" class="sr-only">
       Stammesvorstände
-    </Heading>
+    </h2>
     <VorstandList client:load initial={vorstand.data} images={vorstand.images} />
   </section>
 
