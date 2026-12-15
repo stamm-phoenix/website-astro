@@ -235,7 +235,7 @@ export const STAFF_MODULES: StaffModule[] = [
     heading: 'Meine Essensplanungen',
     description: 'Deine Planungen aus der Essensplanung öffnen, ohne Link aus der Mail.',
     intro:
-      'Hier stehen die Planungen, in denen du mit der Adresse deines Stammes-Kontos Mitglied bist, als Besitzer:in oder zum Bearbeiten. Planungen, zu denen du mit einer anderen Adresse eingeladen wurdest, und der gemeinsame Lese-Link erscheinen hier nicht. Deine Links aus den Mails gelten weiter.',
+      'Hier stehen die Planungen, in denen du mit der Adresse deines Stammes-Kontos Mitglied bist, als Besitzer*in oder zum Bearbeiten. Planungen, zu denen du mit einer anderen Adresse eingeladen wurdest, und der gemeinsame Lese-Link erscheinen hier nicht. Deine Links aus den Mails gelten weiter.',
     keywords: ['essensplanung', 'essen', 'küche', 'kochen', 'einkauf', 'rezepte', 'lager'],
     icon: 'M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M6 3v5M17 21V3c-2 1-3 4-3 7h3',
   },
@@ -390,7 +390,7 @@ export const STAFF_MODULES: StaffModule[] = [
     description:
       'Fahrten und Lager als Tagebuch mit Fotos, Zeitstrahl und Karte festhalten und mit anderen Leitenden teilen.',
     intro:
-      'Ein neues Reisetagebuch sieht nur, wer es angelegt hat. Unter „Personen“ lädst du andere Leitende als Co-Autor:in, Besitzer:in oder Besucher:in ein.',
+      'Ein neues Reisetagebuch sieht nur, wer es angelegt hat. Unter „Personen“ lädst du andere Leitende als Co-Autor*in, Besitzer*in oder Besucher*in ein.',
     keywords: ['journi', 'fahrt', 'lager', 'reise', 'tagebuch', 'fotos', 'karte', 'zeitstrahl'],
     icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15',
   },
