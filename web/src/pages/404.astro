@@ -45,10 +45,10 @@ const suggestedPages: ReadonlyArray<{ href: string; label: string }> = [
       Vielleicht suchst du:
     </h2>
     <nav aria-label="Vorgeschlagene Seiten">
-      <ul class="flex flex-wrap gap-x-6 gap-y-2">
+      <ul class="flex flex-wrap gap-x-6">
         {suggestedPages.map((page) => (
           <li>
-            <TextLink href={page.href} class="text-sm">
+            <TextLink href={page.href} class="inline-flex min-h-11 items-center text-sm">
               {page.label}
             </TextLink>
           </li>

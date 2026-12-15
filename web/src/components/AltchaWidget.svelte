@@ -66,6 +66,8 @@
     --altcha-checkbox-border-radius: var(--radius-sm);
     --altcha-input-border-radius: var(--radius-sm);
     --altcha-max-width: 100%;
+    /* Touch target of at least 44 px */
+    --altcha-checkbox-size: 2.75rem;
   }
   /*
    * Centres the checkbox row vertically in the box: the footer ("Geschützt durch ALTCHA")

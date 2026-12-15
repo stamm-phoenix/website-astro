@@ -106,7 +106,7 @@
           {#if hasDetails}
             <button
               type="button"
-              class="group flex w-full items-center gap-3 text-left"
+              class="group flex min-h-11 w-full items-center gap-3 text-left"
               onclick={() => toggleExpand(gruppe.id)}
               aria-expanded={isExpanded}
               aria-controls="gruppe-{gruppe.id}-details"

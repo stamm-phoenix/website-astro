@@ -83,6 +83,7 @@
   .filter-btn {
     display: inline-flex;
     align-items: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     color: var(--color-neutral-700);
     text-decoration-line: underline;
