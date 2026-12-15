@@ -75,7 +75,7 @@ test('groups and participants give the eaters per meal', async ({ page }) => {
     page.getByText('Dann wären 4 Pfadi erst nach ihrem Ende da.', { exact: false }).first()
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: /^Tag 1 · So\., 1\.8\./ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Tag 1 · So\., 01\.08\.2027/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Teilnehmende' }).click();
 
   expect(await esser(page, '1_1')).toEqual(['10', '10', '0', '0']);
@@ -93,7 +93,7 @@ test('groups and participants give the eaters per meal', async ({ page }) => {
   await page.getByRole('tab', { name: 'Plan' }).click();
   await page.getByRole('button', { name: 'Wer isst mit bei 1_1 ändern' }).click();
   await dialog.getByLabel('Wö').uncheck();
-  await expect(page.getByText('Wö isst nicht bei 1_1 mit.').first()).toBeVisible();
+  await expect(page.getByText('Wö isst nicht bei Tag 1, Frühstück mit.').first()).toBeVisible();
   await dialog.getByRole('button', { name: 'Fertig' }).click();
   await expect(page.getByText('alle außer Wö').first()).toBeVisible();
 
