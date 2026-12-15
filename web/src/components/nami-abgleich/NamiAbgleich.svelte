@@ -9,6 +9,7 @@
   import {
     ANSICHTEN,
     anzahl,
+    nachAbweichung,
     paareIn,
     personenIn,
     personName,
@@ -93,7 +94,7 @@
         disabled={store.loading}
         onclick={refresh}
       >
-        {store.loading ? 'Lädt … (bis zu 30 Sekunden)' : 'Neu aus NaMi und CampFlow laden'}
+        {store.loading ? 'Lädt … (bis zu 30 Sekunden)' : 'Neu laden'}
       </ReloadAction>
     {/if}
   </div>
@@ -156,14 +157,34 @@
               {leer(data)}
             </p>
           {:else}
-            <ul
-              class="divide-y divide-neutral-200 border-y border-neutral-200"
-              aria-label="Personen in beiden Listen"
-            >
-              {#each paare as paar (`${paar.nami.id}|${paar.campflow.id}`)}
-                <NamiAbgleichPaar {paar} />
+            {#snippet liste(items: typeof paare, label: string)}
+              <ul
+                class="divide-y divide-neutral-200 border-y border-neutral-200"
+                aria-label={label}
+              >
+                {#each items as paar (`${paar.nami.id}|${paar.campflow.id}`)}
+                  <NamiAbgleichPaar {paar} />
+                {/each}
+              </ul>
+            {/snippet}
+            {#if ansicht === 'unterschiede'}
+              {#each nachAbweichung(paare) as gruppe (gruppe.art)}
+                <section aria-labelledby="nami-gruppe-{gruppe.art}" class="space-y-1">
+                  <h3
+                    id="nami-gruppe-{gruppe.art}"
+                    class="font-serif text-lg font-semibold text-brand-900"
+                  >
+                    {gruppe.label}
+                    <span class="font-sans text-sm font-normal text-neutral-700">
+                      ({gruppe.paare.length})
+                    </span>
+                  </h3>
+                  {@render liste(gruppe.paare, gruppe.label)}
+                </section>
               {/each}
-            </ul>
+            {:else}
+              {@render liste(paare, 'Personen in beiden Listen')}
+            {/if}
           {/if}
         {:else}
           {@const personen = personenIn(data, ansicht, filter)}

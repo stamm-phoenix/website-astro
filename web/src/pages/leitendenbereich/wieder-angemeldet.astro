@@ -1,15 +1,11 @@
 ---
 import StaffLayout from '../../layouts/StaffLayout.astro';
-import { HELP_CONTACTS } from '../../lib/helpContacts';
+import WiederAngemeldet from '../../components/WiederAngemeldet.svelte';
 ---
 
-<!-- Target of „Neu anmelden (öffnet neuen Tab)“ after the login expired (`RELOGIN_URL` in lib/api.ts) -->
-<StaffLayout>
-  <p class="text-neutral-700">
-    Klappt das Speichern im anderen Tab trotzdem nicht, schreib an{' '}
-    <a class="text-link underline" href={`mailto:${HELP_CONTACTS.technik}`}>
-      {HELP_CONTACTS.technik}
-    </a>
-    .
-  </p>
+<!-- Target of „Neu anmelden (öffnet neuen Tab)“ after the login expired (`RELOGIN_URL` in lib/api.ts). bare: a window of its own, so no link leads away from the page that waits for the save -->
+<StaffLayout bare header="none">
+  <div class="mx-auto max-w-2xl px-4 py-6">
+    <WiederAngemeldet client:only="svelte" />
+  </div>
 </StaffLayout>

@@ -3,11 +3,17 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import EditDialog from '../pflege/EditDialog.svelte';
   import FormField from '../pflege/FormField.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
   import { sendApi } from '../../lib/api';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
   import type { AbstimmungDetail, AbstimmungSichtbarkeit } from '../../lib/abstimmungen';
   import type { RescueField } from '../../lib/geretteteEingaben';
-  import { MAX_ABSTIMMUNG_OPTIONEN, SICHTBARKEIT_LABELS, terminText } from '../../lib/abstimmungen';
+  import {
+    MAX_ABSTIMMUNG_OPTIONEN,
+    SICHTBARKEIT_INFO,
+    SICHTBARKEIT_LABELS,
+    terminText,
+  } from '../../lib/abstimmungen';
 
   interface Props {
     open: boolean;
@@ -314,6 +320,7 @@
               class="form-input min-w-0 flex-1"
               maxlength="200"
               placeholder={index === 0 ? 'z. B. Sa, 12.12., 18:00 Uhr' : 'z. B. Pizza'}
+              aria-invalid={errors.optionen && index === 0 ? 'true' : undefined}
               bind:value={z.text}
               oninput={() => dialog.clearField('optionen')}
             />
@@ -339,7 +346,7 @@
       </ActionButton>
 
       <div class="mt-4 border-t border-neutral-200 pt-4">
-        <p id="abstimmung-termin-titel" class="font-semibold text-brand-900">Termin hinzufügen</p>
+        <p id="abstimmung-termin-titel" class="font-semibold text-brand-900">Datum als Option</p>
         <div class="mt-2 flex flex-wrap items-end gap-3">
           <label class="flex flex-col gap-1 text-sm">
             <span>Datum</span>
@@ -356,7 +363,7 @@
             <input type="time" class="form-input" bind:value={uhrzeit} />
           </label>
           <ActionButton variant="secondary" disabled={voll} onclick={addTermin}>
-            Termin hinzufügen
+            Datum hinzufügen
           </ActionButton>
         </div>
         {#if errors.termin}
@@ -429,7 +436,13 @@
     </div>
 
     <fieldset class="min-w-0">
-      <legend class="font-semibold text-brand-900">Wer sieht die Antworten?</legend>
+      <legend class="font-semibold text-brand-900">
+        Wer sieht die Antworten?<InfoHint
+          label="Wer sieht die Antworten?"
+          text={SICHTBARKEIT_INFO}
+          class="ml-1"
+        />
+      </legend>
       <div class="mt-1">
         {#each STUFEN as stufe, index (stufe)}
           <label class="flex min-h-11 items-center gap-3 py-1">

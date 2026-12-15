@@ -61,7 +61,9 @@
       <p class="text-sm text-neutral-700" data-testid="mitglied-seit">
         {mitgliedSeit(person, today)}{#if age !== null}&nbsp;· {age} Jahre{/if}
       </p>
-      <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[minmax(8rem,auto)_1fr]">
+      <dl
+        class="mt-4 grid items-center gap-x-6 gap-y-3 text-sm sm:grid-cols-[minmax(8rem,auto)_1fr]"
+      >
         {#each fields as field (field.key)}
           <dt class="font-semibold text-neutral-700">{field.label}</dt>
           <dd class="whitespace-pre-line break-words">
@@ -70,7 +72,7 @@
                 {#if index > 0},
                 {/if}
                 <a
-                  class="inline-flex min-h-11 max-w-full items-center break-all text-link underline"
+                  class="-my-3 inline-flex min-h-11 max-w-full items-center break-all text-link underline"
                   href={link.href}
                   target={link.href.startsWith('http') ? '_blank' : undefined}
                   rel="noopener noreferrer"

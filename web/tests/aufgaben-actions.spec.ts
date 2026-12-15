@@ -509,10 +509,10 @@ test('empty Kanban columns show an appropriate next step and administration link
   await expect(page.getByText('Keine passenden Aufgaben.', { exact: true })).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Planung und Verwaltung', exact: true });
   await expect(navigation.getByRole('link', { name: /^Projekte/ })).toHaveAccessibleName(
-    /^Projekte\s*, 1 Projekt\. Vorhaben und ihre Aufgaben verwalten$/
+    /^Projekte\s*, 1 Projekt\.$/
   );
   await expect(navigation.getByRole('link', { name: /^Vorschläge/ })).toHaveAccessibleName(
-    /^Vorschläge\s*, 0 Vorschläge\. Aufgaben aus Protokollen prüfen$/
+    /^Vorschläge\s*, 0 Vorschläge\.$/
   );
 });
 

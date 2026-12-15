@@ -320,7 +320,8 @@ test('recognition feedback is local, neutral, dismissible and cleared when conti
   const color = await result.locator('p').evaluate((element) => getComputedStyle(element).color);
   const reference = await page
     .getByRole('navigation', { name: 'Planung und Verwaltung', exact: true })
-    .getByText('Aufgaben aus Protokollen prüfen', { exact: true })
+    .locator('span[aria-hidden="true"]')
+    .first()
     .evaluate((element) => getComputedStyle(element).color);
   expect(color).toBe(reference);
   const box = await result.boundingBox();

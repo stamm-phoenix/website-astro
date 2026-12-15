@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { averageMembers, monthlyStats } from '../src/lib/anwesenheit.ts';
+import {
+  averageMembers,
+  monthlyStats,
+  nothingRecorded,
+  shownStatus,
+} from '../src/lib/anwesenheit.ts';
 import type { AnwesenheitMeeting } from '../../api/lib/anwesenheit-model.ts';
 
 function meeting(date: string, members: number, cancelled = false): AnwesenheitMeeting {
@@ -34,4 +39,47 @@ test('a month with only cancelled Gruppenstunden has an average of 0', () => {
 
   assert.equal(month.termine, 0);
   assert.equal(averageMembers(month), 0);
+});
+
+const child = (id: string, status: 'anwesend' | 'entschuldigt' | 'abwesend') => ({ id, status });
+const termin = (overrides: Partial<Parameters<typeof nothingRecorded>[0]> = {}) => ({
+  editable: true,
+  cancelled: false,
+  children: [child('per_1', 'abwesend'), child('per_2', 'abwesend')] as never,
+  guests: [],
+  anonymized: 0,
+  anonymizedExcused: 0,
+  anonymizedGuests: 0,
+  ...overrides,
+});
+
+test('a Termin without any entry counts as not recorded yet', () => {
+  assert.equal(nothingRecorded(termin()), true);
+});
+
+test('a child, a guest or a cancellation means something is recorded', () => {
+  assert.equal(
+    nothingRecorded(
+      termin({ children: [child('per_1', 'anwesend'), child('per_2', 'abwesend')] as never })
+    ),
+    false
+  );
+  assert.equal(
+    nothingRecorded(termin({ children: [child('per_1', 'entschuldigt')] as never })),
+    false
+  );
+  assert.equal(nothingRecorded(termin({ guests: [{ id: '1', name: 'Gast' }] })), false);
+  assert.equal(nothingRecorded(termin({ cancelled: true })), false);
+  assert.equal(nothingRecorded(termin({ anonymized: 2 })), false);
+});
+
+test('an old Termin that cannot be edited is never shown as not recorded', () => {
+  assert.equal(nothingRecorded(termin({ editable: false })), false);
+});
+
+test('a child nobody tapped shows no choice while nothing is recorded', () => {
+  assert.equal(shownStatus(child('per_1', 'abwesend'), true, []), 'offen');
+  assert.equal(shownStatus(child('per_1', 'abwesend'), true, ['per_1']), 'abwesend');
+  assert.equal(shownStatus(child('per_1', 'abwesend'), false, []), 'abwesend');
+  assert.equal(shownStatus(child('per_1', 'anwesend'), false, []), 'anwesend');
 });

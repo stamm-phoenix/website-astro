@@ -153,9 +153,6 @@
 
 <AufgabenLadestatus />
 <StatusNotice kind="error" message={rejectTarget ? null : actions.state.error} popup />
-<a class="inline-flex min-h-11 items-center text-link" href="/leitendenbereich/aufgaben">
-  Zur Aufgabenliste
-</a>
 {#if data}
   <section aria-labelledby="recognize-heading" class="my-5 surface-muted rounded-lg p-4">
     <h2
@@ -181,7 +178,7 @@
           {...attrs}
           type="search"
           class="form-input"
-          placeholder="Datum, Titel oder Dateiname"
+          placeholder="Datum oder Titel"
           bind:value={protocolSearch}
         />{/snippet}
     </FormField>
@@ -193,21 +190,18 @@
           </option>{#each protocolOptions as protocol (protocol.id)}<option value={protocol.id}>
               {protocolLabel(protocol.date)} · {protocol.title
                 .replace(/^(?:\d{4}-\d{2}-\d{2}|YYYY-MM-DD)[_ -]+/, '')
-                .replace(/_/g, ' ')} · {protocol.status} · {protocol.fileName}
+                .replace(/_/g, ' ')} · {protocol.status}
             </option>{/each}
         </select>
       {/snippet}
     </FormField>
     {#if data.extractionConfigured}
-      <ActionButton
-        type="button"
-        class="mt-3"
-        onclick={recognize}
-        disabled={busy || !source}
-        aria-busy={busy}
-      >
-        {busy ? 'Wird verarbeitet …' : 'Aufgaben erkennen'}
-      </ActionButton>
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <ActionButton type="button" onclick={recognize} disabled={busy || !source} aria-busy={busy}>
+          {busy ? 'Wird verarbeitet …' : 'Aufgaben erkennen'}
+        </ActionButton>
+        {#if !source}<span class="text-sm text-neutral-700">Wähle zuerst ein Protokoll.</span>{/if}
+      </div>
     {:else}<p class="mt-2 text-sm text-neutral-700">
         Die automatische Erkennung ist nicht eingerichtet. Aufgaben kannst du selbst anlegen.
       </p>{/if}

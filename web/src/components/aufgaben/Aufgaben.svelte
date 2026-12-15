@@ -13,6 +13,7 @@
   import { matchesTaskFilters, pendingTask, sortTasks } from '../../lib/aufgabenView';
   import { campflowEventsStore, fetchCampflowEvents } from '../../lib/campflowStore.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
+  import Aktionsraster from '../ui/Aktionsraster.svelte';
   import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
@@ -109,36 +110,39 @@
 <StaffPageHead href="/leitendenbereich/aufgaben">
   {#snippet actions()}
     {#if data}
-      <ActionButton
-        bind:element={addButton}
-        data-focus-fallback
-        variant="primary"
-        onclick={() => edit()}
-        disabled={busy}
-      >
-        Aufgabe anlegen
-      </ActionButton>
-      <ActionButton
-        variant="secondary"
-        onclick={() => (checklist = true)}
-        disabled={busy || !data.projects.length || !data.templates.length}
-      >
-        Checkliste aus Vorlage
-      </ActionButton>
-      <PdfDownloadButton
-        download={async () => {
-          const shown = {
-            tasks: visible,
-            projects: data.projects,
-            users: aufgabenStore.users,
-            status: statusFilter,
-            project: projectFilter,
-            ownOnly,
-          };
-          await (await import('../../lib/aufgabenPdf')).downloadAufgabenPdf(shown);
-        }}
-        errorText="Das PDF der Aufgaben konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal."
-      />
+      <Aktionsraster class="w-full">
+        <ActionButton
+          bind:element={addButton}
+          data-focus-fallback
+          variant="primary"
+          class="col-span-2"
+          onclick={() => edit()}
+          disabled={busy}
+        >
+          Aufgabe anlegen
+        </ActionButton>
+        <ActionButton
+          variant="secondary"
+          onclick={() => (checklist = true)}
+          disabled={busy || !data.projects.length || !data.templates.length}
+        >
+          Checkliste aus Vorlage
+        </ActionButton>
+        <PdfDownloadButton
+          download={async () => {
+            const shown = {
+              tasks: visible,
+              projects: data.projects,
+              users: aufgabenStore.users,
+              status: statusFilter,
+              project: projectFilter,
+              ownOnly,
+            };
+            await (await import('../../lib/aufgabenPdf')).downloadAufgabenPdf(shown);
+          }}
+          errorText="Das PDF der Aufgaben konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal."
+        />
+      </Aktionsraster>
     {/if}
   {/snippet}
 </StaffPageHead>
@@ -162,7 +166,6 @@
     <FilterTabs
       variant="segmented"
       label="Darstellung"
-      showLabel
       options={[
         { value: 'liste', label: 'Liste' },
         { value: 'kanban', label: 'Kanban' },
@@ -172,7 +175,6 @@
     />
     <FilterTabs
       label="Status"
-      showLabel
       options={statusOptions}
       value={statusFilter}
       onselect={(value) => (statusFilter = value)}

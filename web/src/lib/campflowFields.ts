@@ -2,6 +2,7 @@ import type { CampflowColumn, CampflowPerson } from '../../../api/lib/campflow';
 import type { CampflowEvent } from './types/aktionen';
 import { formatDateTime } from './format';
 import { isAktion } from './aktionArt';
+import { groupDisplayName } from './campflowGroups';
 
 /** A link inside a field value (mail, phone, upload). */
 export interface FieldLink {
@@ -181,7 +182,11 @@ export function formatValue(value: unknown, key?: string): string {
   if (isEmpty(value)) return '';
   if (Array.isArray(value)) {
     return value
-      .map((item) => formatValue(item, key))
+      .map((item) =>
+        key === 'group_names' && typeof item === 'string'
+          ? groupDisplayName(item)
+          : formatValue(item, key)
+      )
       .filter(Boolean)
       .join(', ');
   }

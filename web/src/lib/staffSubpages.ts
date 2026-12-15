@@ -92,9 +92,9 @@ export const STAFF_SUBPAGES: StaffPage[] = [
   {
     href: '/leitendenbereich/wieder-angemeldet',
     title: 'Wieder angemeldet',
-    description: 'Nach einer abgelaufenen Anmeldung zurück zum Speichern im anderen Tab.',
+    description: 'Nach einer abgelaufenen Anmeldung zurück zum Speichern im anderen Fenster.',
     intro:
-      'Du bist wieder angemeldet. Schließe diesen Tab und tippe im anderen Tab noch einmal auf „Speichern“.',
+      'Du bist wieder angemeldet. Schließe dieses Fenster und tippe im anderen Fenster noch einmal auf „Speichern“.',
     introOpen: true,
   },
   // Old addresses of single mailboxes: they only lead on to the module „Postfächer“

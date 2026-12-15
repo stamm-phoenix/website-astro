@@ -132,24 +132,28 @@
   {#snippet children({ overview, selected })}
     <div class="space-y-6">
       <div class="flex flex-wrap items-end justify-between gap-4">
-        <FilterTabs
-          label="Stufe"
-          showLabel
-          options={overview.stufen.map((s) => ({ value: s.slug, label: s.stufe }))}
-          value={slug}
-          onselect={selectStufe}
-        />
-        <FilterTabs
-          label="Ansicht"
-          variant="segmented"
-          showLabel
-          options={[
-            { value: 'erfassen', label: 'Erfassen' },
-            { value: 'verlauf', label: 'Verlauf & Statistik' },
-          ]}
-          value={view}
-          onselect={showView}
-        />
+        <div>
+          <p aria-hidden="true" class="text-sm font-semibold text-neutral-700">Stufe</p>
+          <FilterTabs
+            label="Stufe"
+            options={overview.stufen.map((s) => ({ value: s.slug, label: s.stufe }))}
+            value={slug}
+            onselect={selectStufe}
+          />
+        </div>
+        <div>
+          <p aria-hidden="true" class="text-sm font-semibold text-neutral-700">Ansicht</p>
+          <FilterTabs
+            label="Ansicht"
+            variant="segmented"
+            options={[
+              { value: 'erfassen', label: 'Erfassen' },
+              { value: 'verlauf', label: 'Verlauf & Statistik' },
+            ]}
+            value={view}
+            onselect={showView}
+          />
+        </div>
       </div>
 
       {#if view === 'erfassen'}

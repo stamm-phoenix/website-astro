@@ -1,11 +1,10 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
   import ConfirmDialog from '../ui/ConfirmDialog.svelte';
-  import InfoHint from '../ui/InfoHint.svelte';
   import LazyTextEditor from '../ui/LazyTextEditor.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import LoadState from '../ui/LoadState.svelte';
-  import ReloadAction from '../ui/ReloadAction.svelte';
+  import ReloadButton from './ReloadButton.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import { onMount } from 'svelte';
   import { ApiError, sendApi } from '../../lib/api';
@@ -15,19 +14,12 @@
   import { formatDateTime } from '../../lib/format';
   import { problemmeldungenPflege } from '../../lib/pflegeStore.svelte';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
-  import {
-    buildIssueBody,
-    isProblemOpen,
-    PROBLEM_LABELS,
-    PROBLEM_MAX_LENGTH,
-  } from '../../lib/problemMelden';
+  import { isProblemOpen, PROBLEM_LABELS, PROBLEM_MAX_LENGTH } from '../../lib/problemMelden';
   import type { ProblemLabel, StaffProblemMeldung } from '../../lib/problemMelden';
-  import {
-    assessment,
-    assessmentFailure,
-    PROBLEM_STATUS as STATUS,
-  } from '../../lib/problemAnzeige';
+  import { assessment, PROBLEM_STATUS as STATUS } from '../../lib/problemAnzeige';
   import EditDialog from './EditDialog.svelte';
+  import ProblemmeldungAngaben from './ProblemmeldungAngaben.svelte';
+  import ProblemmeldungWeitergeben from './ProblemmeldungWeitergeben.svelte';
   import FormField from './FormField.svelte';
   import StatusNotice from './StatusNotice.svelte';
 
@@ -151,13 +143,13 @@
     // The fresh version of the report must not carry fields that were loaded before another
     // leader saved: this would overwrite that draft without asking
     if (draftMoved) {
-      dialog.fail(new ApiError(409, 'Entwurf geändert'), '');
+      dialog.fail(new ApiError(409, 'Text geändert'), '');
       return false;
     }
     const { id, etag } = selected;
     const saved = await dialog.run(async () => {
       await sendApi('PATCH', `/intern/pflege/problemmeldungen/${id}`, { ...draft, etag });
-      if (announce) actions.show('Entwurf gespeichert.');
+      if (announce) actions.show('Text gespeichert.');
       await reload();
       const fresh = store.data?.items.find((item) => item.id === id);
       // A failed reload leaves the old data: it must not replace what was just saved
@@ -165,7 +157,7 @@
       else baseDraft = { ...draft };
       // Like the other forms: a saved dialog closes (and forgets its unsaved state)
       if (announce) selectedId = null;
-    }, 'Der Entwurf wurde nicht gespeichert. Deine Eingaben sind noch da. Tippe noch einmal auf „Entwurf speichern“.');
+    }, 'Der Text wurde nicht gespeichert. Deine Eingaben sind noch da. Tippe noch einmal auf „Text speichern“.');
     return saved;
   }
 
@@ -230,8 +222,8 @@
       if (
         draftChanged &&
         !(await confirmAction({
-          title: `Entwurf PM-${id} verwerfen?`,
-          message: 'Der gespeicherte Entwurf wird gesendet. Deine Änderungen gehen verloren.',
+          title: `Änderungen an PM-${id} verwerfen?`,
+          message: 'Weitergegeben wird der gespeicherte Text. Deine Änderungen gehen verloren.',
           confirmLabel: 'Änderungen verwerfen',
           tone: 'neutral',
         }))
@@ -246,7 +238,7 @@
       dialog.invalid({ title: draft.title.trim() ? '' : 'Bitte gib einen Titel an.' });
       dialog.fail(
         new Error('leer'),
-        'Schreib erst Titel und Beschreibung für GitHub, dann kannst du die Meldung senden.'
+        'Schreib erst Titel und Beschreibung, dann kannst du die Meldung weitergeben.'
       );
       return;
     }
@@ -271,11 +263,11 @@
       {
         form: dialog,
         fallback:
-          'Die Meldung wurde nicht an GitHub gesendet. Meldung und Entwurf sind unverändert. Tippe später noch einmal auf „An GitHub senden“.',
+          'Die Meldung wurde nicht weitergegeben. Meldung und Text sind unverändert. Tippe später noch einmal auf „An die Technik weitergeben“.',
         success: (result) =>
           result.found
-            ? 'Der Eintrag war schon auf GitHub. Die Meldung ist jetzt als gesendet markiert.'
-            : 'An GitHub gesendet.',
+            ? 'Die Meldung war schon weitergegeben. Sie ist jetzt als weitergegeben markiert.'
+            : 'An die Technik weitergegeben.',
         reload: problemmeldungenPflege,
       }
     );
@@ -287,50 +279,10 @@
       if (fresh && !draftChanged) fillDraft(fresh);
     }
   }
-
-  const issueBody = $derived(
-    selected
-      ? buildIssueBody(selected.draft.body, {
-          id: Number(selected.id),
-          createdAt: selected.createdAt,
-          entry: selected.entry,
-          environment: selected.environment,
-          context: selected.context,
-          contact: selected.contact,
-        })
-      : ''
-  );
-  const labelName = (id: ProblemLabel): string =>
-    PROBLEM_LABELS.find((label) => label.id === id)?.label ?? id;
-
-  const details = $derived(
-    selected
-      ? [
-          ['Meldung', `PM-${selected.id}`],
-          ['Eingang', formatDateTime(selected.createdAt)],
-          ['Bearbeitet von', selected.reviewedBy],
-          ['Bearbeitet am', selected.reviewedAt ? formatDateTime(selected.reviewedAt) : ''],
-          ['Einstieg', selected.entry === 'fehler' ? 'Fehleranzeige' : 'Footer'],
-          ['Seite', selected.context.page],
-          ['Bereich', selected.context.module],
-          ['Fehlercode', selected.context.errorCode],
-          [
-            'Status',
-            selected.context.httpStatus === null ? '' : String(selected.context.httpStatus),
-          ],
-          ['Aktion', selected.context.action],
-          ['Nummer der Anfrage', selected.context.correlationId],
-          ['Version', selected.context.appVersion],
-          ['Umgebung', selected.environment === 'vorschau' ? 'PR-Vorschau' : 'Produktion'],
-          ['Browser', selected.context.browser],
-          ['Fenstergröße', selected.context.viewport],
-        ].filter(([, value]) => value !== '')
-      : []
-  );
 </script>
 
 <div class="space-y-6">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <FilterTabs
       label="Meldungen filtern"
       countNouns={['Meldung', 'Meldungen']}
@@ -347,7 +299,7 @@
         },
         {
           value: 'uebermittelt',
-          label: 'An GitHub gesendet',
+          label: 'Weitergegeben',
           count: store.data ? count((item) => item.status === 'uebermittelt') : undefined,
         },
         { value: 'alle', label: 'Alle', count: store.data ? items.length : undefined },
@@ -355,9 +307,7 @@
       value={view}
       onselect={(value) => (view = value)}
     />
-    <ReloadAction type="button" disabled={store.loading || busy} onclick={() => void reload()}>
-      Neu laden
-    </ReloadAction>
+    <ReloadButton resource={problemmeldungenPflege} />
   </div>
 
   <StatusNotice message={actions.message} kind={actions.kind} popup />
@@ -417,12 +367,13 @@
   rescueVersion={selected?.etag}
   {busy}
   error={dialog.state.error}
-  submitLabel="Entwurf speichern"
+  submitLabel="An die Technik weitergeben"
   cancelLabel="Schließen"
-  submitDisabled={!open || selected?.github.pending === true}
+  hideSubmit={!open}
+  submitDisabled={github?.unavailable === 'preview'}
   dirty={draftChanged}
   onreload={dialog.state.conflict ? reloadCurrent : undefined}
-  onsubmit={() => void save()}
+  onsubmit={() => void startSend()}
   onclose={close}
 >
   {#snippet actions()}
@@ -435,14 +386,11 @@
       >
         Verwerfen
       </ActionButton>
-      <ActionButton
-        variant="secondary"
-        type="button"
-        disabled={busy || github?.unavailable === 'preview'}
-        onclick={() => void startSend()}
-      >
-        An GitHub senden
-      </ActionButton>
+      {#if draftChanged && selected?.github.pending !== true}
+        <ActionButton variant="secondary" type="button" disabled={busy} onclick={() => void save()}>
+          Text speichern
+        </ActionButton>
+      {/if}
     {/if}
   {/snippet}
   {#if selected}
@@ -460,7 +408,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Eintrag #{selected.github.number} auf GitHub öffnen
+            Eintrag #{selected.github.number} öffnen
           </a>
         {/if}
       </div>
@@ -470,83 +418,23 @@
       {/if}
 
       {#if open && github?.unavailable === 'preview'}
-        <p class="text-sm text-neutral-700">In der Vorschau wird nichts an GitHub gesendet.</p>
+        <p class="text-sm text-neutral-700">In der Vorschau wird nichts weitergegeben.</p>
       {:else if open && github?.unavailable === 'not-configured'}
         <p class="text-sm text-danger">
-          Das Senden an GitHub ist noch nicht eingerichtet. Schreib an {TECHNIK}.
+          Das Weitergeben ist noch nicht eingerichtet. Schreib an {TECHNIK}.
         </p>
       {/if}
       {#if open && selected.github.pending}
         <p class="text-sm text-warning">
-          Das Senden an GitHub wurde begonnen, aber nicht abgeschlossen. Tippe noch einmal auf „An
-          GitHub senden“: Vorher wird nachgesehen, ob der Eintrag schon da ist.
+          Das Weitergeben wurde begonnen, aber nicht abgeschlossen. Tippe noch einmal auf „An die
+          Technik weitergeben“: Vorher wird nachgesehen, ob der Eintrag schon da ist.
         </p>
       {/if}
 
-      <section aria-labelledby="pm-original" class="space-y-2">
-        <h3 id="pm-original" class="font-serif text-lg text-brand-900">Meldung</h3>
-        <p class="whitespace-pre-wrap [overflow-wrap:anywhere]">{selected.description}</p>
-        {#if selected.steps}
-          <p class="text-sm font-semibold">Vorher gemacht</p>
-          <p class="whitespace-pre-wrap [overflow-wrap:anywhere]">{selected.steps}</p>
-        {/if}
-        {#if selected.expected}
-          <p class="text-sm font-semibold">Erwartet</p>
-          <p class="whitespace-pre-wrap [overflow-wrap:anywhere]">{selected.expected}</p>
-        {/if}
-        {#if selected.contact}
-          <p class="text-sm font-semibold">Rückfragen an</p>
-          <p>
-            <a
-              class="text-link [overflow-wrap:anywhere]"
-              href={`mailto:${encodeURIComponent(selected.contact)}`}
-            >
-              {selected.contact}
-            </a>
-          </p>
-        {/if}
-      </section>
-
-      <section aria-labelledby="pm-details" class="space-y-2">
-        <h3 id="pm-details" class="font-serif text-lg text-brand-900">Technische Angaben</h3>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {#each details as [name, value] (name)}
-            <dt class="text-neutral-700">{name}</dt>
-            <dd class="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
-          {/each}
-        </dl>
-      </section>
-
-      <section aria-labelledby="pm-ai" class="space-y-2">
-        <h3 id="pm-ai" class="font-serif text-lg text-brand-900">Automatische Einschätzung</h3>
-        {#if selected.ai.status === 'fertig'}
-          {@const ai = assessment(selected)}
-          {#if ai}<StatusLabel label={ai.label} tone={ai.tone} dot />{/if}
-          <p class="text-sm">{selected.ai.reason}</p>
-        {:else if selected.ai.status === 'fehler'}
-          <p class="text-sm text-danger">
-            Die Einschätzung ist fehlgeschlagen: {assessmentFailure(selected.ai.error)}. Die Meldung
-            ist gespeichert.
-          </p>
-        {:else if selected.ai.status === 'nicht_eingerichtet'}
-          <p class="text-sm">Es ist keine automatische Einschätzung eingerichtet.</p>
-        {:else}
-          <p class="text-sm">Die Einschätzung steht noch aus.</p>
-        {/if}
-        {#if open && selected.ai.status !== 'fertig'}
-          <ActionButton
-            variant="secondary"
-            type="button"
-            disabled={busy}
-            onclick={() => void assess()}
-          >
-            Noch einmal einschätzen
-          </ActionButton>
-        {/if}
-      </section>
+      <ProblemmeldungAngaben meldung={selected} {open} {busy} onassess={() => void assess()} />
 
       <section aria-labelledby="pm-draft" class="space-y-4">
-        <h3 id="pm-draft" class="font-serif text-lg text-brand-900">Entwurf für GitHub</h3>
+        <h3 id="pm-draft" class="font-serif text-lg text-brand-900">Text für die Technik</h3>
         <FormField id="pm-title" label="Titel" error={dialog.state.fields.title}>
           {#snippet children(attrs)}
             <input
@@ -558,7 +446,7 @@
             />
           {/snippet}
         </FormField>
-        <FormField id="pm-label" label="Label">
+        <FormField id="pm-label" label="Art der Meldung">
           {#snippet children(attrs)}
             <select
               {...attrs}
@@ -631,37 +519,15 @@
   </div>
 </ConfirmDialog>
 
-<ConfirmDialog
-  open={sending && selected !== null}
-  title="Auf GitHub anlegen?"
-  tone="neutral"
-  submitLabel="An GitHub senden"
-  busyLabel="Wird gesendet …"
-  {busy}
-  error={dialog.state.error}
-  onclose={() => {
-    if (!busy) sending = false;
-  }}
-  onconfirm={() => void sendToGithub()}
->
-  {#if selected}
-    <div class="space-y-3">
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt class="text-neutral-700">GitHub-Projekt</dt>
-        <dd class="min-w-0 [overflow-wrap:anywhere]">{github?.repository}</dd>
-      </dl>
-      <InfoHint
-        label="An GitHub senden"
-        text="Der Eintrag ist öffentlich sichtbar. Die E-Mail-Adresse für Rückfragen und die Meldung im Original werden nicht mitgesendet."
-      />
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt class="text-neutral-700">Label</dt>
-        <dd>{labelName(selected.draft.label)}</dd>
-        <dt class="text-neutral-700">Titel</dt>
-        <dd class="[overflow-wrap:anywhere]">{selected.draft.title}</dd>
-      </dl>
-      <pre
-        class="surface-muted max-h-64 overflow-auto whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere]">{issueBody}</pre>
-    </div>
-  {/if}
-</ConfirmDialog>
+{#if sending && selected}
+  <ProblemmeldungWeitergeben
+    meldung={selected}
+    ziel={github?.repository}
+    {busy}
+    error={dialog.state.error}
+    onclose={() => {
+      if (!busy) sending = false;
+    }}
+    onconfirm={() => void sendToGithub()}
+  />
+{/if}

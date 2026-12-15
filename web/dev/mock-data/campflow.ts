@@ -6,6 +6,7 @@ import type {
   CampflowEventDetail,
 } from '../../src/lib/types/aktionen';
 import type { CampflowColumn, CampflowPerson } from '../../../api/lib/campflow';
+import { plainGroupName } from '../../../api/lib/campflow-groups';
 import { hashString } from './svg';
 import { AKTION_DATES, dayFromToday, isoFromNow, plusDays } from './util';
 import { MOCK_ICH_EMAIL } from './personen';
@@ -277,7 +278,7 @@ function personFor(eventId: string, index: number, start: string | null): Campfl
             : age < 16
               ? '🟢 Pfadfinder*in'
               : '🔴 Rover'),
-    ],
+    ].map(plainGroupName),
     creation_date: isoFromNow(-20 - rnd() * 30),
     confirmation_date: confirmed ? isoFromNow(-15 + rnd() * 5) : null,
     cancellation_date: cancelled ? isoFromNow(-3) : null,
@@ -301,7 +302,7 @@ function personFor(eventId: string, index: number, start: string | null): Campfl
       name: { first_name: 'Demo', last_name: 'L.' },
       primary_email: MOCK_ICH_EMAIL,
       birthdate: '1998-04-12',
-      group_names: ['🐦‍🔥 Leiter*in'],
+      group_names: ['🐦‍🔥 Leiter*in'].map(plainGroupName),
       confirmation_date: isoFromNow(-15),
       cancellation_date: null,
     });
