@@ -1,0 +1,31 @@
+/*
+ * Leaflet maps: attribution and zoom buttons follow the theme of the website. Leaflet's own
+ * styles load later with the map, so every selector here is one step more specific.
+ */
+.leaflet-container .leaflet-control-attribution.leaflet-control {
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  color: var(--color-neutral-700);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  padding: 0 0.375rem;
+}
+.leaflet-container .leaflet-control-attribution.leaflet-control a {
+  color: var(--color-link);
+}
+
+.leaflet-container .leaflet-bar a[role='button'] {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
+  background-color: var(--color-surface);
+  color: var(--color-neutral-900);
+  border-bottom-color: var(--color-neutral-300);
+}
+.leaflet-container .leaflet-bar a[role='button']:hover,
+.leaflet-container .leaflet-bar a[role='button']:focus-visible {
+  background-color: var(--color-neutral-100);
+}
+.leaflet-container .leaflet-bar a[role='button'][aria-disabled='true'] {
+  color: var(--color-neutral-500);
+}

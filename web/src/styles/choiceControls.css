@@ -1,0 +1,52 @@
+/*
+ * Checkboxes and radio buttons in the dark theme. The browser draws an unchecked one as a dark
+ * grey shape on the dark page, so every one gets a visible outline and a light mark when chosen.
+ */
+input:is([type='checkbox'], [type='radio']):not([role='switch']) {
+  @variant theme-dark {
+    appearance: none;
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    background-color: var(--color-field);
+    border: 2px solid var(--field-border);
+    border-radius: 0.25rem;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100%;
+  }
+}
+input[type='radio']:not([role='switch']) {
+  @variant theme-dark {
+    border-radius: 50%;
+  }
+}
+input:is([type='checkbox'], [type='radio']):not([role='switch']):checked {
+  @variant theme-dark {
+    background-color: var(--color-action);
+    border-color: var(--color-action);
+  }
+}
+input[type='checkbox']:not([role='switch']):checked,
+input[type='checkbox']:not([role='switch']):indeterminate {
+  @variant theme-dark {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23003056' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.5 3.5L15 6.5'/%3E%3C/svg%3E");
+  }
+}
+input[type='checkbox']:not([role='switch']):indeterminate {
+  @variant theme-dark {
+    background-color: var(--color-action);
+    border-color: var(--color-action);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23003056' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5.5 10h9'/%3E%3C/svg%3E");
+  }
+}
+input[type='radio']:not([role='switch']):checked {
+  @variant theme-dark {
+    background-image: radial-gradient(circle, var(--color-on-action) 0 32%, transparent 36%);
+  }
+}
+input:is([type='checkbox'], [type='radio']):not([role='switch']):disabled {
+  @variant theme-dark {
+    opacity: 0.5;
+  }
+}
