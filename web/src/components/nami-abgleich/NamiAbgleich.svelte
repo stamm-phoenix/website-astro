@@ -94,7 +94,7 @@
         disabled={store.loading}
         onclick={refresh}
       >
-        {store.loading ? 'Lädt … (bis zu 30 Sekunden)' : 'Neu aus NaMi und CampFlow laden'}
+        {store.loading ? 'Lädt … (bis zu 30 Sekunden)' : 'Neu laden'}
       </ReloadAction>
     {/if}
   </div>
