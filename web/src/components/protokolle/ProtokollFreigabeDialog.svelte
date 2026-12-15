@@ -20,6 +20,8 @@
     aufgaben?: number;
     /** Names of the people mentioned with `@`, who get a note after the approval (#547). */
     erwaehnte?: string[];
+    /** Proposals of the check for corrections nobody took over or dropped yet. */
+    offeneKorrekturen?: number;
     /** Version of the minutes being approved; a new version needs the box ticked again. */
     version: string;
     busy: boolean;
@@ -37,6 +39,7 @@
     consequence,
     aufgaben = 0,
     erwaehnte = [],
+    offeneKorrekturen = 0,
     version,
     busy,
     error,
@@ -94,9 +97,14 @@
   {/if}
   {#if erwaehnte.length > 0}
     <p class="text-sm text-neutral-700">
-      {erwaehnte.length === 1 ? 'Erwähnt ist' : 'Erwähnt sind'}
-      {erwaehnte.join(', ')}. {erwaehnte.length === 1 ? 'Sie bekommt' : 'Sie bekommen'} nach der Freigabe
-      eine Mail.
+      Eine Mail bekommen nach der Freigabe: {erwaehnte.join(', ')}.
+    </p>
+  {/if}
+  {#if offeneKorrekturen > 0}
+    <p class="text-sm text-warning">
+      {offeneKorrekturen === 1
+        ? 'Ein Korrekturvorschlag ist noch offen.'
+        : `${offeneKorrekturen} Korrekturvorschläge sind noch offen.`}
     </p>
   {/if}
   {#if draft && !own}
@@ -115,5 +123,4 @@
       Ich habe mein Protokoll selbst geprüft und gebe es ohne zweite Person frei.
     </label>
   {/if}
-  <p class="text-sm text-neutral-700">Verschickt wird es erst im nächsten Schritt.</p>
 </ConfirmDialog>

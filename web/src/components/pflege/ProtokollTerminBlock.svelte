@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatDay, formatDateTime } from '../../lib/format';
+  import { anzeigeName } from '../../lib/protokollNamen';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import EditDialog from './EditDialog.svelte';
@@ -281,7 +282,7 @@
       <span class="font-semibold">{describe(termin.confirmed)}</span>
     </p>
     <p class="text-xs text-neutral-700">
-      Bestätigt{termin.decidedBy ? ` von ${termin.decidedBy}` : ''}{termin.decidedAt
+      Bestätigt{termin.decidedBy ? ` von ${anzeigeName(termin.decidedBy)}` : ''}{termin.decidedAt
         ? ` am ${formatDateTime(termin.decidedAt)}`
         : ''}
     </p>
@@ -313,7 +314,7 @@
     <p class="text-sm text-neutral-800">Kein nächster Termin eingetragen.</p>
     {#if termin.decidedBy || termin.decidedAt}
       <p class="text-xs text-neutral-700">
-        Festgelegt{termin.decidedBy ? ` von ${termin.decidedBy}` : ''}{termin.decidedAt
+        Festgelegt{termin.decidedBy ? ` von ${anzeigeName(termin.decidedBy)}` : ''}{termin.decidedAt
           ? ` am ${formatDateTime(termin.decidedAt)}`
           : ''}
       </p>
@@ -364,7 +365,7 @@
         {#if mayDecide}
           {#if hasSuggestion}
             <ActionButton
-              variant="primary"
+              variant="secondary"
               type="button"
               disabled={anyBusy}
               onclick={() => startTermin(protokoll, true)}

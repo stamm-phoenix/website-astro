@@ -2,6 +2,7 @@
   import EditDialog from './EditDialog.svelte';
   import FormField from './FormField.svelte';
   import { ApiError, errorMessage } from '../../lib/api';
+  import { anzeigeName } from '../../lib/protokollNamen';
   import type { StaffProtokoll } from '../../../../api/lib/protokolle-model';
   interface Props {
     rejecting: { protokoll: StaffProtokoll; note: string } | null;
@@ -47,7 +48,7 @@
       id="protokoll-note"
       label="Was fehlt noch?"
       hint={rejecting.protokoll.createdBy
-        ? `Geht per Mail an ${rejecting.protokoll.createdBy}.`
+        ? `Geht per Mail an ${anzeigeName(rejecting.protokoll.createdBy)}.`
         : undefined}
       error={rejectFieldError ?? undefined}
     >

@@ -43,7 +43,11 @@ test('tasks of approved minutes become tasks and come back as open tasks', async
   await expect(page.getByRole('region', { name: /^1\. Stufenberichte/ })).toBeVisible();
 
   const planung = page.getByRole('region', { name: /^3\. Aktionsvorschau/ });
-  await planung.getByRole('button', { name: 'Projekt verknüpfen' }).click();
+  await planung.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Projekt verknüpfen', exact: true })
+    .click();
   await planung.getByLabel('Projekt für Punkt 3.').selectOption({ label: 'Herbstlager' });
   await expect(planung.getByText('Projekt: Herbstlager')).toBeVisible();
   // The open task of the project is shown and can be ticked
@@ -52,13 +56,21 @@ test('tasks of approved minutes become tasks and come back as open tasks', async
   });
   await expect(projektAufgaben.getByText('Küche vorbereiten')).toBeVisible();
 
-  await planung.getByRole('button', { name: '+ Aufgabe' }).click();
+  await planung.getByRole('button', { name: '+ Hinzufügen' }).click();
+
+  await page
+
+    .getByRole('dialog', { name: /hinzufügen/ })
+
+    .getByRole('button', { name: 'Aufgabe', exact: true })
+
+    .click();
   await planung.getByLabel('Aufgabe', { exact: true }).fill('Zelte zählen');
   await planung.getByLabel('Fällig', { exact: true }).fill('2026-11-03');
   await expect(page.getByText(/^Gespeichert um/)).toBeVisible();
 
   await approveOwn(page, 'Leitendenrunde Aufgaben');
-  await expect(page.getByText(/Eine Aufgabe im Modul Aufgaben angelegt\./).first()).toBeVisible();
+  await expect(page.getByText(/Es wurde eine Aufgabe im Modul Aufgaben angelegt\./).first()).toBeVisible();
   const review = page.getByRole('region', { name: 'Aktionen zum Protokoll' });
   await expect(review).toContainText('Aus diesem Protokoll stammt eine Aufgabe im Modul Aufgaben.');
   // The read view and the PDF show the project of the item
@@ -130,7 +142,11 @@ test('approving right after a tick waits for it, so the minutes show it as done'
 }) => {
   await createProtokoll(page, 'Leitendenrunde Langsam');
   const planung = page.getByRole('region', { name: /^3\. Aktionsvorschau/ });
-  await planung.getByRole('button', { name: 'Projekt verknüpfen' }).click();
+  await planung.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Projekt verknüpfen', exact: true })
+    .click();
   await planung.getByLabel('Projekt für Punkt 3.').selectOption({ label: 'Herbstlager' });
   await expect(page.getByText(/^Gespeichert um/)).toBeVisible();
 
@@ -162,7 +178,11 @@ test('approving while a project is being created waits for the link', async ({ p
   await dialog.getByLabel('Aktion suchen').fill('Winterlager');
   await dialog.getByRole('button', { name: /Pfadi-Winterlager/ }).click();
   const punkt = page.getByRole('region', { name: /^5\. Planung Pfadi-Winterlager/ });
-  await punkt.getByRole('button', { name: '+ Aufgabe' }).click();
+  await punkt.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Aufgabe', exact: true })
+    .click();
   await punkt.getByLabel('Aufgabe', { exact: true }).fill('Hütte buchen');
   await expect(page.getByText(/^Gespeichert um/)).toBeVisible();
 
@@ -186,7 +206,11 @@ test('approving while a project is being created waits for the link', async ({ p
 test('leaving the page while a tick is on its way asks first', async ({ page }) => {
   await createProtokoll(page, 'Leitendenrunde Verlassen');
   const planung = page.getByRole('region', { name: /^3\. Aktionsvorschau/ });
-  await planung.getByRole('button', { name: 'Projekt verknüpfen' }).click();
+  await planung.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Projekt verknüpfen', exact: true })
+    .click();
   await planung.getByLabel('Projekt für Punkt 3.').selectOption({ label: 'Herbstlager' });
   await expect(page.getByText(/^Gespeichert um/)).toBeVisible();
 
@@ -210,7 +234,11 @@ test('leaving the page while a tick is on its way asks first', async ({ page }) 
 test('a tick that fails leaves the box as it was and says so', async ({ page }) => {
   await createProtokoll(page, 'Leitendenrunde Fehler');
   const planung = page.getByRole('region', { name: /^3\. Aktionsvorschau/ });
-  await planung.getByRole('button', { name: 'Projekt verknüpfen' }).click();
+  await planung.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Projekt verknüpfen', exact: true })
+    .click();
   await planung.getByLabel('Projekt für Punkt 3.').selectOption({ label: 'Herbstlager' });
 
   await page.route('**/api/intern/pflege/protokoll-editor-aufgaben/*', (route) =>

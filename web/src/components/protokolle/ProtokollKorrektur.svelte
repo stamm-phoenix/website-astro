@@ -22,8 +22,10 @@
     onchanged: () => Promise<unknown>;
     /** The button next to „Korrekturen prüfen“ in the row of two. */
     nebenan?: Snippet;
+    /** How many proposals are still open; the approval warns about them. */
+    offen?: number;
   }
-  let { detail, onchanged, nebenan }: Props = $props();
+  let { detail, onchanged, nebenan, offen = $bindable(0) }: Props = $props();
 
   type Zustand = 'offen' | 'uebernommen' | 'verworfen';
 
@@ -41,6 +43,9 @@
     v.art !== 'rueckfrage' &&
     (zustand[v.id] ?? 'offen') === 'offen' &&
     !textGeaendert(detail.inhalt, v);
+  $effect(() => {
+    offen = sichtbar.filter(offenUndPassend).length;
+  });
   const rechtschreibung = $derived(
     sichtbar.filter((v) => v.art === 'rechtschreibung' && offenUndPassend(v))
   );
@@ -135,7 +140,11 @@
 
   {#if sichtbar.length > 0}
     {#if rechtschreibung.length > 1}
-      <ActionButton disabled={uebernehmend} onclick={() => void uebernehmen(rechtschreibung)}>
+      <ActionButton
+        variant="primary"
+        disabled={uebernehmend}
+        onclick={() => void uebernehmen(rechtschreibung)}
+      >
         Alle {rechtschreibung.length} Rechtschreibkorrekturen übernehmen
       </ActionButton>
     {/if}
@@ -172,7 +181,7 @@
             <div class="flex flex-wrap gap-2">
               {#if vorschlag.art !== 'rueckfrage' && !geaendert}
                 <ActionButton
-                  variant="primary"
+                  variant={rechtschreibung.length > 1 ? 'secondary' : 'primary'}
                   disabled={uebernehmend}
                   onclick={() => void uebernehmen([vorschlag])}
                 >
