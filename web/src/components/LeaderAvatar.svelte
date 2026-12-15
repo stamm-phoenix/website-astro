@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getLeaderImageUrl } from '../lib/api';
+  import { initialsOf } from '../lib/initials';
 
   interface Props {
     id: string;
@@ -28,15 +29,7 @@
   const imageLoaded = $derived(loadedUrl === imageUrl);
 
   const showFallback = $derived(!hasImage || !id || errorUrl === imageUrl);
-  const initials = $derived(
-    name
-      .split(/\s+/)
-      .map((part) => /\p{L}/u.exec(part)?.[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join('')
-      .toUpperCase()
-  );
+  const initials = $derived(initialsOf(name));
 
   const config = $derived(sizeConfig[size]);
 
