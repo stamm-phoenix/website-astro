@@ -70,7 +70,9 @@
   const canLink = $derived(!!targetEntry && !targetEvent);
   const linkedEvent = $derived(canLink ? (linkable.find((e) => e.id === linkId) ?? null) : null);
   const event = $derived(targetEvent ?? linkedEvent);
-  const saveFeedback = $derived(aktionSaveFeedback(!!targetEntry, !!event));
+  /** The guess of the list was taken over: the dialog links the entry instead of publishing. */
+  const linksGuess = $derived(!!target?.vermutet && adoptedEntry?.id === target.vermutet.id);
+  const saveFeedback = $derived(aktionSaveFeedback(!!targetEntry, !!event, linksGuess));
   /** Whether the Stufen were chosen by hand (or taken over); then they are never prefilled. */
   let stufenTouched = $state(false);
   /**
@@ -134,11 +136,19 @@
           (a.distance === b.distance ? 0 : a.distance - b.distance)
       )
   );
+  // A guess from the list is offered first, so one step links the entry instead of doubling it
+  untrack(() => {
+    const guess = target?.vermutet;
+    if (guess && !target?.entry && adoptable.some((e) => e.id === guess.id)) adopt(guess.id);
+  });
+
   const title = $derived(
     event
       ? targetEntry
         ? 'Kalendereintrag bearbeiten'
-        : 'Im öffentlichen Kalender veröffentlichen'
+        : linksGuess
+          ? 'Mit Kalendereintrag verknüpfen'
+          : 'Im öffentlichen Kalender veröffentlichen'
       : entry
         ? 'Aktion bearbeiten'
         : 'Aktion anlegen'
@@ -338,13 +348,12 @@
         <p class="font-semibold">{event.title}</p>
         <p class="mt-0.5">{formatEventRange(event)}</p>
         {#if event.url}
-          <p class="mt-0.5 break-all">
-            Anmeldung: <a href={event.url} target="_blank" rel="noopener noreferrer">{event.url}</a>
+          <p class="mt-0.5">
+            <a href={event.url} target="_blank" rel="noopener noreferrer">Anmeldeseite öffnen</a>
           </p>
         {:else}
           <p class="mt-0.5">Kein Anmeldelink in CampFlow.</p>
         {/if}
-        <p class="mt-2 text-xs text-neutral-700">Änderbar nur in CampFlow.</p>
       </div>
     {:else if orphaned}
       <p role="note" class="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">

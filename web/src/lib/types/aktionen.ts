@@ -54,6 +54,8 @@ export interface CampflowEventDetail {
 export interface AktionTarget {
   event: CampflowEvent | null;
   entry: StaffAktion | null;
+  /** An entry without CampFlow that probably is this event; the dialog offers it first. */
+  vermutet?: StaffAktion | null;
 }
 
 /** Something shown in the month grid (`MonthGrid.svelte`). */
@@ -69,6 +71,8 @@ export interface CalendarItem {
 export interface AktionRow extends CalendarItem {
   event: CampflowEvent | null;
   entry: StaffAktion | null;
+  /** For an event without entry: the entry without CampFlow that probably is the same. */
+  vermutet: StaffAktion | null;
 }
 
 export interface StaffAktionenData {
