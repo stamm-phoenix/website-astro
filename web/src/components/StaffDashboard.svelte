@@ -243,7 +243,7 @@
     <ul class="mt-1 divide-y divide-neutral-200">
       {#each upcoming.slice(0, CARD_LIMIT) as event (event.id)}<li class="py-2">
           <a
-            class="text-link block truncate font-semibold"
+            class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0"
             href="/leitendenbereich/aktionen/aktion?id={encodeURIComponent(event.id)}"
             title={event.title}
           >
@@ -283,7 +283,7 @@
         <li class="py-2">
           <a
             href="/leitendenbereich/aufgaben#aufgabe-{task.id}"
-            class="text-link block truncate font-semibold"
+            class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0"
             title={task.title}
           >
             {task.title}
@@ -334,7 +334,9 @@
       <li>
         <!-- The whole line is the link, so it is easy to hit on a phone -->
         <a href="/leitendenbereich/belege" class="block min-h-11 py-2" title={beleg.title}>
-          <span class="text-link block truncate font-semibold">{beleg.title}</span>
+          <span class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0">
+            {beleg.title}
+          </span>
           <span class="flex flex-wrap items-center gap-x-2 text-sm text-neutral-700">
             <span>
               {[beleg.date ? formatIsoDate(beleg.date) : '', formatEuro(beleg.amountCent)]
@@ -375,14 +377,14 @@
           <!-- Only the title is the link: the Verwendungszweck is a button that copies it -->
           <a
             href={beitrag.href}
-            class="text-link flex items-center font-semibold any-pointer-coarse:min-h-11"
+            class="text-link flex min-h-11 items-center font-semibold sm:min-h-0 any-pointer-coarse:min-h-11"
             title={beitrag.title}
           >
             <span class="truncate">{beitrag.title}</span>
           </a>
           <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
             <span class="tabular-nums">{formatEuro(beitrag.dueCent)}</span>
-            {#if beitrag.reference}<CopyCode code={beitrag.reference} compact small />{/if}
+            {#if beitrag.reference}<CopyCode code={beitrag.reference} compact />{/if}
             <StatusLabel label={beitrag.label} tone={beitrag.tone} dot />
           </span>
         </li>
@@ -408,7 +410,7 @@
         <li class="py-2">
           <a
             href="/leitendenbereich/abrechnung/{frist.event.id}"
-            class="text-link block truncate font-semibold"
+            class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0"
             title="{frist.event.title} (Ende {formatDate(frist.ende)})"
           >
             {frist.event.title}

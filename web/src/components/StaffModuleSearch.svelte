@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import { navigate } from 'astro:transitions/client';
   import { fetchNikolausStatus, nikolausStatusStore } from '../lib/nikolausStatusStore.svelte';
@@ -31,9 +32,12 @@
     collapsed?: boolean;
     /** Called by the search button of the collapsed sidebar, which opens it for typing. */
     onexpand?: () => void;
+    /** Sidebar: controls above the field that stay in view with it while the list scrolls. */
+    top?: Snippet;
   }
 
   let {
+    top,
     groups,
     variant,
     current = '',
@@ -101,69 +105,76 @@
 </script>
 
 <div class="staff-search" data-variant={variant}>
-  {#if collapsed}
-    <button
-      type="button"
-      class="flex min-h-11 w-full items-center gap-3 px-2 text-brand-900 hover:bg-[var(--color-brand-50)] pointer-fine:min-h-10"
-      aria-label="Bereich finden"
-      data-flyout="Bereich finden · Strg K"
-      data-flyout-icon="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"
-      onclick={onexpand}
-    >
-      <svg
-        aria-hidden="true"
-        class="size-4 shrink-0"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+  <!-- In the sidebar the controls stay visible when the list scrolls to the current area -->
+  <div class={variant === 'sidebar' ? 'sticky top-0 z-10 bg-neutral-50 pb-1' : undefined}>
+    {@render top?.()}
+    {#if collapsed}
+      <button
+        type="button"
+        class="flex min-h-11 w-full items-center gap-3 px-2 text-brand-900 hover:bg-[var(--color-brand-50)] pointer-fine:min-h-10"
+        aria-label="Bereich finden"
+        data-flyout="Bereich finden · Strg K"
+        data-flyout-icon="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"
+        onclick={onexpand}
       >
-        <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
-      </svg>
-    </button>
-  {:else}
-    <label for="{id}-input" class="sr-only">Bereich finden</label>
-    <div
-      class="staff-fold flex items-center gap-2 border-[1.5px] border-[var(--field-border)] bg-[var(--color-field)] px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)] {variant ===
-      'sidebar'
-        ? 'min-h-11 pointer-fine:min-h-10'
-        : 'min-h-12'}"
-    >
-      <svg
-        aria-hidden="true"
-        class="size-5 shrink-0 text-neutral-700"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
-      </svg>
-      <input
-        bind:this={input}
-        bind:value={query}
-        id="{id}-input"
-        type="search"
-        autocomplete="off"
-        enterkeyhint="go"
-        aria-describedby="{id}-status"
-        placeholder={variant === 'sidebar' ? 'Bereich finden' : 'Bereich finden, z. B. Belege'}
-        class="min-w-0 flex-1 border-0 bg-transparent py-2 text-base text-neutral-900 outline-none placeholder:text-neutral-700"
-        {onkeydown}
-      />
-      {#if variant === 'sidebar' && !searching}
-        <kbd
-          class="hidden shrink-0 border border-neutral-300 px-1.5 text-xs text-neutral-700 pointer-fine:inline"
+        <svg
+          aria-hidden="true"
+          class="size-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         >
-          Strg K
-        </kbd>
-      {/if}
-    </div>
-  {/if}
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
+        </svg>
+      </button>
+    {:else}
+      <label for="{id}-input" class="sr-only">Bereich finden</label>
+      <div
+        class="staff-fold flex items-center gap-2 border-[1.5px] border-[var(--field-border)] bg-[var(--color-field)] px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)] {variant ===
+        'sidebar'
+          ? 'min-h-11 pointer-fine:min-h-10'
+          : 'min-h-12'}"
+      >
+        <svg
+          aria-hidden="true"
+          class="size-5 shrink-0 text-neutral-700"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
+        </svg>
+        <input
+          bind:this={input}
+          bind:value={query}
+          id="{id}-input"
+          type="search"
+          autocomplete="off"
+          enterkeyhint="go"
+          aria-describedby="{id}-status"
+          placeholder={variant === 'sidebar' ? 'Bereich finden' : 'Bereich finden, z. B. Belege'}
+          class="min-w-0 flex-1 border-0 bg-transparent py-2 text-base text-neutral-900 outline-none placeholder:text-neutral-700 {variant ===
+          'sidebar'
+            ? ''
+            : 'min-h-11'}"
+          {onkeydown}
+        />
+        {#if variant === 'sidebar' && !searching}
+          <kbd
+            class="hidden shrink-0 border border-neutral-300 px-1.5 text-xs text-neutral-700 pointer-fine:inline"
+          >
+            Strg K
+          </kbd>
+        {/if}
+      </div>
+    {/if}
+  </div>
   <p
     id="{id}-status"
     role="status"

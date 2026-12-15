@@ -96,6 +96,11 @@
   });
 
   let open = $state(false);
+  $effect(() => {
+    // An open „(i)“ of the page would stay above the panel; to it, opening the panel is a tap
+    // outside, however the panel was opened (tap, keyboard or swipe)
+    if (open) document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  });
   let modal = $state<HTMLElement>();
   $effect(() => {
     if (open && modal) return isolateModal(modal);
@@ -520,7 +525,7 @@
     line-height: 1.1;
     text-align: center;
     text-decoration: none;
-    hyphens: auto;
+    hyphens: manual;
     overflow-wrap: break-word;
     cursor: pointer;
   }

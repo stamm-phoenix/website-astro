@@ -202,59 +202,7 @@
   }}
 />
 
-<!-- Only a visual repeat of the name; the item itself carries it for screen readers -->
-{#if flyout}
-  <div
-    aria-hidden="true"
-    data-testid="staff-flyout"
-    class="staff-flyout pointer-events-none fixed z-50 print:hidden flex items-center gap-3 border border-neutral-300 bg-surface pr-4 pl-2 text-[0.95rem] whitespace-nowrap text-brand-900 shadow-lift {flyout.current
-      ? 'font-semibold'
-      : ''}"
-    class:is-current={flyout.current}
-    style:top="{flyout.top}px"
-    style:left="{flyout.left}px"
-    style:min-height="{flyout.height}px"
-  >
-    {#if flyout.icon}<svg
-        class="size-4 shrink-0"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d={flyout.icon} />
-      </svg>{/if}
-    <span>{flyout.label}</span>
-  </div>
-{/if}
-
-<nav
-  bind:this={nav}
-  onfocusin={(event) => {
-    // Only the keyboard focus; a click focuses the link too, but the pointer shows its name
-    const item = itemOf(event);
-    focused = item?.matches(':focus-visible') ? item : null;
-    focusLast = true;
-  }}
-  onfocusout={() => (focused = null)}
-  {onscroll}
-  use:sidebarDrag={{
-    collapsed: () => collapsed,
-    enabled: wide,
-    onmove: (dx) => (dragged = dx),
-    oncommit: () => setCollapsed(!collapsed),
-  }}
-  style:width={dragWidth}
-  style:cursor={dragWidth && 'grabbing'}
-  aria-label="Bereiche des Leitendenbereichs"
-  class="staff-sidebar hidden shrink-0 self-start overflow-x-hidden border-r border-neutral-200 print:hidden xl:sticky xl:top-24 xl:block xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain {collapsed
-    ? 'w-14 pr-2'
-    : 'w-64 pr-4'} {animate && dragged === null
-    ? 'transition-[width,padding] duration-200 ease-out motion-reduce:transition-none'
-    : ''}"
->
+{#snippet top()}
   <button
     type="button"
     class="mb-1 flex min-h-11 w-full items-center gap-3 px-2 text-sm whitespace-nowrap text-neutral-700 hover:bg-[var(--color-brand-50)] hover:text-brand-900 pointer-fine:min-h-9"
@@ -315,7 +263,63 @@
       Übersicht
     </span>
   </a>
+{/snippet}
+
+<!-- Only a visual repeat of the name; the item itself carries it for screen readers -->
+{#if flyout}
+  <div
+    aria-hidden="true"
+    data-testid="staff-flyout"
+    class="staff-flyout pointer-events-none fixed z-50 print:hidden flex items-center gap-3 border border-neutral-300 bg-surface pr-4 pl-2 text-[0.95rem] whitespace-nowrap text-brand-900 shadow-lift {flyout.current
+      ? 'font-semibold'
+      : ''}"
+    class:is-current={flyout.current}
+    style:top="{flyout.top}px"
+    style:left="{flyout.left}px"
+    style:min-height="{flyout.height}px"
+  >
+    {#if flyout.icon}<svg
+        class="size-4 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d={flyout.icon} />
+      </svg>{/if}
+    <span>{flyout.label}</span>
+  </div>
+{/if}
+
+<nav
+  bind:this={nav}
+  onfocusin={(event) => {
+    // Only the keyboard focus; a click focuses the link too, but the pointer shows its name
+    const item = itemOf(event);
+    focused = item?.matches(':focus-visible') ? item : null;
+    focusLast = true;
+  }}
+  onfocusout={() => (focused = null)}
+  {onscroll}
+  use:sidebarDrag={{
+    collapsed: () => collapsed,
+    enabled: wide,
+    onmove: (dx) => (dragged = dx),
+    oncommit: () => setCollapsed(!collapsed),
+  }}
+  style:width={dragWidth}
+  style:cursor={dragWidth && 'grabbing'}
+  aria-label="Bereiche des Leitendenbereichs"
+  class="staff-sidebar hidden shrink-0 self-start overflow-x-hidden border-r border-neutral-200 print:hidden xl:sticky xl:top-24 xl:block xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:overscroll-contain {collapsed
+    ? 'w-14 pr-2'
+    : 'w-64 pr-4'} {animate && dragged === null
+    ? 'transition-[width,padding] duration-200 ease-out motion-reduce:transition-none'
+    : ''}"
+>
   <StaffModuleSearch
+    {top}
     {groups}
     variant="sidebar"
     {current}
