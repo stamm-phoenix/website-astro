@@ -364,8 +364,10 @@
       <div class="space-y-6">
         <header class="surface p-6">
           <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 class="font-serif text-3xl text-brand-900">{abrechnung.event.title}</h1>
+            <div class="min-w-0">
+              <h1 class="font-serif text-2xl break-words text-brand-900 sm:text-3xl">
+                {abrechnung.event.title}
+              </h1>
               <p class="mt-1 text-sm text-neutral-700">
                 {formatEventRange(abrechnung.event)} · Kostenstelle „{abrechnung.costUnit.name}“
               </p>
@@ -417,6 +419,7 @@
             title={abrechnung.event.title}
             zuschussfaehig={abrechnung.event.zuschussfaehig}
             keineAktion={abrechnung.event.keineAktion}
+            savesNote={false}
           />
           {#if session}
             <AbrechnungEingabenSpeichern
