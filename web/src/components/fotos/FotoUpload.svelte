@@ -229,10 +229,10 @@
     >
       <h2 id="foto-start-heading" class="sr-only">Hochladen</h2>
       <p class="min-w-0 flex-1 text-sm text-neutral-700">{barText}</p>
-      <ActionButton variant="primary" onclick={start}>
+      <ActionButton variant="primary" disabled={draft.files.length === 0} onclick={start}>
         {draft.files.length > 0
           ? `${draft.files.length} ${draft.files.length === 1 ? 'Datei' : 'Dateien'} hochladen`
-          : 'Hochladen'}
+          : 'Fotos hochladen'}
       </ActionButton>
     </section>
   </div>

@@ -783,6 +783,10 @@
   .foto-detail {
     color-scheme: dark;
   }
+  /* The dark blue of the page's focus ring disappears on the black background */
+  .foto-detail :focus-visible {
+    outline-color: white;
+  }
   /*
    * Registered, so the background can return with the photo when it settles back; the backdrop
    * inherits it from the dialog.

@@ -36,8 +36,8 @@
     {
       value: 'hochladen',
       label: uploading
-        ? `Hochladen (${Math.floor((uploadTotals.sent / (uploadTotals.bytes || 1)) * 100)} %)`
-        : 'Hochladen',
+        ? `Fotos hochladen (${Math.floor((uploadTotals.sent / (uploadTotals.bytes || 1)) * 100)} %)`
+        : 'Fotos hochladen',
     },
   ]);
 
