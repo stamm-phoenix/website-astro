@@ -2,6 +2,7 @@ import type { BlogWorkflow } from './blog-workflow-model';
 interface WorkflowActor {
   userId: string;
   userDetails: string;
+  claims?: { typ: string; val: string }[];
 }
 import { ValidationError } from './validation/errors';
 export function nextBlogWorkflow(
@@ -11,7 +12,9 @@ export function nextBlogWorkflow(
   lastEditor: string,
   feedback?: string
 ): BlogWorkflow {
-  const event = { at: new Date().toISOString(), by: actor.userId, name: actor.userDetails };
+  // The page shows the name of the person, not the login
+  const name = actor.claims?.find((claim) => claim.typ === 'name')?.val.trim();
+  const event = { at: new Date().toISOString(), by: actor.userId, name: name || actor.userDetails };
   const invalid = (message: string): never => {
     throw new ValidationError({ action: message });
   };

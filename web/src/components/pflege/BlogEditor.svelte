@@ -20,6 +20,8 @@
   import type { BlogImage } from '../../lib/blogTypes';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import FormField from './FormField.svelte';
+  import FormFeedback from './FormFeedback.svelte';
+  import MehrAktionen from '../ui/MehrAktionen.svelte';
   import TextEditor from '../ui/TextEditor.svelte';
   import StatusNotice from './StatusNotice.svelte';
   import { confirmAction } from '../../lib/confirm';
@@ -52,6 +54,7 @@
   let messageKind = $state<'success' | 'warning' | 'error'>('success');
   let conflict = $state(false);
   let editor = $state<TextEditor | null>(null);
+  let formElement = $state<HTMLFormElement | null>(null);
 
   const dirty = $derived(form !== null && JSON.stringify(form) !== saved);
   const usedImages = $derived(getUsedImages(form?.content ?? ''));
@@ -125,10 +128,7 @@
     )
       return;
     errors = validate(form);
-    if (Object.keys(errors).length > 0) {
-      notify('Bitte die markierten Felder prüfen.', 'error');
-      return;
-    }
+    if (Object.keys(errors).length > 0) return;
 
     busy = true;
     message = null;
@@ -139,6 +139,7 @@
       content: toCanonicalBlogHtml(form.content),
     };
     const body = { etag, ...snapshot };
+    let created = false;
     try {
       if (postId) {
         const result = await sendApi<{ etag: string }>(
@@ -156,6 +157,7 @@
         postId = result.id;
         etag = result.etag;
         history.replaceState(history.state, '', `?id=${encodeURIComponent(result.id)}`);
+        created = true;
       }
       published = snapshot.published;
       form.published = snapshot.published;
@@ -163,7 +165,11 @@
       // The list of posts asks again when it is shown next
       blogPflege.invalidate();
       workflow = { state: 'draft' };
-      notify('Als Entwurf gespeichert.');
+      notify(
+        created
+          ? 'Als Entwurf gespeichert. Jetzt kannst du Bilder hinzufügen.'
+          : 'Als Entwurf gespeichert.'
+      );
     } catch (error: unknown) {
       handleError(error);
     } finally {
@@ -240,7 +246,8 @@
   </div>
 {:else}
   <form
-    class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
+    bind:this={formElement}
+    class={['grid gap-6 lg:items-start', postId && 'lg:grid-cols-[minmax(0,1fr)_20rem]']}
     novalidate
     onsubmit={(event) => {
       event.preventDefault();
@@ -291,6 +298,7 @@
           {/snippet}
         </FormField>
       </div>
+      <FormFeedback form={formElement} />
       <StatusNotice {message} kind={messageKind} popup />
       {#if conflict && postId}
         <p class="text-sm text-neutral-700">
@@ -309,11 +317,31 @@
         <ActionButton
           variant={dirty || !postId ? 'primary' : 'secondary'}
           type="submit"
-          class="col-span-2"
+          class={postId ? '' : 'col-span-2'}
           disabled={busy || workflowBusy || imageBusy !== null}
         >
           {busy ? 'Wird gespeichert …' : postId ? 'Als Entwurf speichern' : 'Als Entwurf anlegen'}
         </ActionButton>
+        {#if postId}
+          <MehrAktionen
+            aktionen={[
+              {
+                label: 'Löschen',
+                variant: 'danger',
+                disabled: busy || workflowBusy || imageBusy !== null,
+                onclick: async () => {
+                  if (
+                    await confirmAction({
+                      title: `Beitrag „${form?.title.trim() || 'Ohne Titel'}“ löschen?`,
+                      message: 'Beitrag mit allen Bildern löschen?',
+                    })
+                  )
+                    await remove();
+                },
+              },
+            ]}
+          />
+        {/if}
       {/snippet}
       {#snippet danach()}
         {#if postId && published}
@@ -325,24 +353,6 @@
           >
             Auf der Website ansehen
           </a>
-        {/if}
-        {#if postId}
-          <ActionButton
-            variant="danger"
-            type="button"
-            disabled={busy || workflowBusy || imageBusy !== null}
-            onclick={async () => {
-              if (
-                await confirmAction({
-                  title: `Beitrag „${form?.title.trim() || 'Ohne Titel'}“ löschen?`,
-                  message: 'Beitrag mit allen Bildern löschen?',
-                })
-              )
-                await remove();
-            }}
-          >
-            Löschen
-          </ActionButton>
         {/if}
       {/snippet}
       {#if postId}
@@ -375,30 +385,32 @@
       {/if}
     </div>
 
-    <div inert={busy || workflowBusy}>
-      <BlogEditorImages
-        {published}
-        onchanged={() => {
-          published = false;
-          workflow = { state: 'draft' };
-        }}
-        {postId}
-        bind:etag
-        bind:images
-        bind:imageBusy
-        {usedImages}
-        {notify}
-        {handleError}
-        oninsert={(image) => {
-          if (postId)
-            editor?.insertImage({
-              'data-bild': image.file,
-              src: getStaffBlogImageUrl(postId, image),
-              alt: image.alt,
-            });
-        }}
-        onremove={(file) => editor?.removeImage(file)}
-      />
-    </div>
+    {#if postId}
+      <div inert={busy || workflowBusy}>
+        <BlogEditorImages
+          {published}
+          onchanged={() => {
+            published = false;
+            workflow = { state: 'draft' };
+          }}
+          {postId}
+          bind:etag
+          bind:images
+          bind:imageBusy
+          {usedImages}
+          {notify}
+          {handleError}
+          oninsert={(image) => {
+            if (postId)
+              editor?.insertImage({
+                'data-bild': image.file,
+                src: getStaffBlogImageUrl(postId, image),
+                alt: image.alt,
+              });
+          }}
+          onremove={(file) => editor?.removeImage(file)}
+        />
+      </div>
+    {/if}
   </form>
 {/if}

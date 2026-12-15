@@ -5,7 +5,11 @@
   import { onMount } from 'svelte';
   import StatusNotice from './StatusNotice.svelte';
   import { blogPflege } from '../../lib/pflegeStore.svelte';
-  import { formatBlogDate, getBlogPostUrl, getStaffBlogImageUrl } from '../../lib/blog';
+  import { getBlogPostUrl, getStaffBlogImageUrl } from '../../lib/blog';
+  import { formatDay } from '../../lib/format';
+
+  const formatBlogDate = (date: string): string =>
+    formatDay(date, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   const EDITOR_URL = '/leitendenbereich/blog/beitrag';
   const LIST_MAX_AGE_MS = 60_000;
@@ -100,7 +104,7 @@
             >
               {post.title || 'Ohne Titel'}
             </a>
-            <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-700">
+            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-700">
               <StatusLabel
                 label={post.workflow?.state === 'review'
                   ? 'Zur Prüfung'
@@ -112,9 +116,7 @@
                 tone={post.published ? 'success' : 'neutral'}
                 dot
               />
-              <span aria-hidden="true">·</span>
               <span class="whitespace-nowrap">{formatBlogDate(post.date)}</span>
-              <span aria-hidden="true">·</span>
               <span>{post.imageCount} {post.imageCount === 1 ? 'Bild' : 'Bilder'}</span>
             </p>
           </div>

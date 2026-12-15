@@ -3,6 +3,7 @@ import { nextBlogWorkflow } from '../../api/lib/blog-workflow-policy';
 import type { BlogWorkflow } from '../../api/lib/blog-workflow-model';
 import { blogEntries, blogUploads, staffBlogList, staffBlogPost } from './mock-data/content';
 import { newId, newEtag, MOCK_NOW } from './mock-data/util';
+import { PRINCIPAL } from './mockAuth';
 const json = (body: unknown, status = 200): MockResult => ({ kind: 'json', body, status });
 const error = (status: number, code: string, message: string): MockResult =>
   json({ error: code, code, message }, status);
@@ -60,7 +61,7 @@ export function registerBlogRoutes(
       const actor =
         typeof rawPrincipal === 'string'
           ? JSON.parse(Buffer.from(rawPrincipal, 'base64').toString())
-          : { userId: 'demo-author', userDetails: 'Demo-Leitung' };
+          : PRINCIPAL;
       try {
         const next = nextBlogWorkflow(
           workflow(entry.id, entry.published),
