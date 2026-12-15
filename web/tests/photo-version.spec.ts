@@ -1,5 +1,6 @@
 import { test, expect, expectNoHorizontalOverflow } from './fixtures';
 import type { StaffBeleg } from '../../api/lib/beleg-model';
+import { bearbeiten } from './belege-helpers';
 
 for (const operation of ['PUT', 'DELETE'] as const) {
   test(`photo ${operation} keeps its own write version for the unsaved person draft @dark`, async ({
@@ -117,7 +118,7 @@ for (const pathway of ['photo', 'receipt'] as const) {
     });
     await page.goto('/leitendenbereich/belege');
     await page.getByRole('button').filter({ hasText: receipt.shop }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+    await bearbeiten(page.getByRole('dialog'));
     const editor = page.getByRole('dialog').filter({
       has: page.getByLabel(receipt.art === 'Einnahme' ? 'Einnahme von' : 'Geschäft', {
         exact: true,

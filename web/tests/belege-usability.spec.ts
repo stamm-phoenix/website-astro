@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, expectNoHorizontalOverflow } from './fixtures';
+import { bearbeiten, expectZumLesen } from './belege-helpers';
 import type { BelegCheck } from '../../api/lib/beleg-check-model';
 import type { StaffBeleg } from '../../api/lib/beleg-model';
 import { latch, quiet, settle } from './settle';
@@ -128,10 +129,9 @@ test('an Auslage names who paid, the savings book names itself', async ({ page }
   const dialog = await open();
   const paidBy = dialog.getByLabel('Ausgelegt von');
   // Saving shows the receipt again; the next change starts with „Bearbeiten“
-  const bearbeiten = () => dialog.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
-  const gespeichert = () =>
-    expect(dialog.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeVisible();
-  await bearbeiten();
+  const bearbeitenOeffnen = () => bearbeiten(dialog);
+  const gespeichert = () => expectZumLesen(dialog);
+  await bearbeitenOeffnen();
   // Paid out of the demo user's pocket: an Auslage like any other, with the name to see
   await expect(
     dialog.getByRole('radio', { name: 'Privat ausgelegt – an diese Person auszahlen' })
@@ -152,14 +152,14 @@ test('an Auslage names who paid, the savings book names itself', async ({ page }
   await gespeichert();
   expect(sent.at(-1)).toMatchObject({ payout: true, paidBy: 'Robin Gast' });
 
-  await bearbeiten();
+  await bearbeitenOeffnen();
   await dialog.getByRole('radio', { name: 'Umbuchung aufs Sparbuch' }).check();
   await expect(paidBy).toBeHidden();
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await gespeichert();
   expect(sent.at(-1)).toMatchObject({ payout: true, paidBy: 'Sparbuch' });
 
-  await bearbeiten();
+  await bearbeitenOeffnen();
   await dialog.getByRole('radio', { name: 'Mit Stammeskarte / aus der Kasse' }).check();
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await gespeichert();
@@ -194,7 +194,7 @@ test('new names are saved with a warning, kept after a failed save and retried',
   await page.goto('/leitendenbereich/belege');
   await page.getByRole('button').filter({ hasText: receipt.shop }).first().click();
   const editor = page.getByRole('dialog', { name: `Beleg von ${receipt.shop}` });
-  await editor.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(editor);
   await editor.getByLabel('Kostenstelle', { exact: true }).fill('Herbstfahrt 2026');
   await editor.getByLabel('Kategorie', { exact: true }).fill('Getränke');
   await expect(editor.getByRole('status').filter({ hasText: 'neu angelegt' })).toContainText(
@@ -204,7 +204,7 @@ test('new names are saved with a warning, kept after a failed save and retried',
   await expect(editor.getByRole('alert')).toContainText('Der Beleg wurde nicht gespeichert');
   await expect(editor.getByLabel('Kostenstelle', { exact: true })).toHaveValue('Herbstfahrt 2026');
   await editor.getByRole('button', { name: 'Speichern', exact: true }).click();
-  await expect(editor.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeVisible();
+  await expectZumLesen(editor);
   expect(writes).toBe(2);
   expect(saved).toMatchObject({ kostenstelle: 'Herbstfahrt 2026', kategorie: 'Getränke' });
 });
@@ -527,7 +527,7 @@ test('choosing a suggestion on an existing receipt asks before discarding the ch
   await page.goto('/leitendenbereich/belege');
   await page.getByRole('button').filter({ hasText: receipt.shop }).first().click();
   const editor = page.getByRole('dialog', { name: `Beleg von ${receipt.shop}` });
-  await editor.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(editor);
   await editor.getByLabel('Kostenstelle', { exact: true }).fill('leite');
   await editor
     .getByRole('listbox', { name: 'Kostenstelle oder Kategorie auswählen' })
@@ -591,7 +591,7 @@ test('on a wide screen the picture of a receipt sits beside its fields, and only
   await page.goto('/leitendenbereich/belege');
   await page.getByText('REWE', { exact: true }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Beleg von REWE' });
-  await dialog.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await bearbeiten(dialog);
   const picture = dialog.getByAltText(/Foto des Belegs/);
   const shop = dialog.getByLabel('Geschäft');
   await expect(picture).toBeVisible();

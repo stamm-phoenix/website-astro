@@ -24,8 +24,9 @@
   import BelegUebersicht from './BelegUebersicht.svelte';
   import BelegePdfButton from './BelegePdfButton.svelte';
 
-  import FilterTabs from '../ui/FilterTabs.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
+  import Aktionsraster from '../ui/Aktionsraster.svelte';
+  import MehrAktionen, { type MehrAktion } from '../ui/MehrAktionen.svelte';
 
   import ActionButton from '../ui/ActionButton.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -38,7 +39,6 @@
   import { centToInput, parseEuroToCent } from '../../lib/belege';
   import { formatEuro, todayIso } from '../../lib/format';
   import {
-    BELEG_STAENDE,
     belegEintraege,
     eintragKostenstellen,
     matchesBelegFilter,
@@ -48,7 +48,7 @@
   } from '../../lib/belegEintraege';
   import { ichStore, isIch } from '../../lib/ichStore.svelte';
   import BelegLadehinweise from './BelegLadehinweise.svelte';
-  import BelegQuellenFilter from './BelegQuellenFilter.svelte';
+  import BelegFilter from './BelegFilter.svelte';
   import Toast from '../ui/Toast.svelte';
   import type { BelegStatus } from '../../../../api/lib/validation/beleg';
   import type { CampflowBeleg } from '../../../../api/lib/campflow-belege-model';
@@ -76,7 +76,6 @@
   let categoryId = $state('');
   /** The filters fold away on a phone, so the receipts come first. */
   let filtersOpen = $state(false);
-  const activeFilters = $derived([stand, costUnitId, categoryId].filter(Boolean).length);
   /** List or gallery, kept in the address so a reload or a shared link keeps it. */
   let ansicht = $state<Ansicht>('liste');
   /** Member of the Kasse: sees all receipts and accepts or rejects them. */
@@ -223,6 +222,40 @@
   /** Editing the open receipt; a stored one opens to look at, with „Bearbeiten“. */
   let bearbeiten = $state(false);
   const lesen = $derived(!!form?.id && !bearbeiten);
+
+  /**
+   * The Kasse looking at a receipt that is not accepted yet: deciding is the main step, so
+   * „Annehmen“ and „Ablehnen“ sit in the footer; editing and deleting are rarer.
+   */
+  const entscheiden = $derived(reviewer && lesen && form?.status !== 'Angenommen');
+  const loeschTitel = $derived(`Beleg von ${form?.shop || 'unbekannt'} löschen?`);
+  const loeschFrage = $derived(
+    form?.campflow?.state === 'Hochgeladen'
+      ? `In CampFlow steht Beleg ${form.campflow.number} mit dem Stand der Übertragung. Prüfe dort, ob spätere Änderungen übernommen sind, bevor du ihn hier löschst. Diesen Beleg endgültig löschen?`
+      : 'Diesen Beleg endgültig löschen?'
+  );
+  const mehrAktionen = $derived.by((): MehrAktion[] => {
+    const aktionen: MehrAktion[] = [];
+    if (form?.editable) aktionen.push({ label: 'Bearbeiten', onclick: startBearbeiten });
+    if (form?.id) {
+      aktionen.push({
+        label: 'Löschen',
+        variant: 'danger',
+        onclick: async () => {
+          if (
+            await confirmAction({
+              title: loeschTitel,
+              message: loeschFrage,
+              confirmLabel: 'Löschen',
+            })
+          ) {
+            await remove();
+          }
+        },
+      });
+    }
+    return aktionen;
+  });
 
   function startBearbeiten(): void {
     bearbeiten = true;
@@ -612,112 +645,51 @@
 
 <StaffPageHead href="/leitendenbereich/belege">
   {#snippet actions()}
-    <ActionButton variant="primary" type="button" disabled={!store.data} onclick={create}>
-      Beleg einreichen
-    </ActionButton>
-    <a href="/leitendenbereich/eigenbeleg" class="btn-secondary">Eigenbeleg erstellen</a>
-    <BelegePdfButton
-      eintraege={visible}
-      filter={{ quelle, stand, costUnitId, categoryId, search, onlyMine }}
-      {kostenstellen}
-      disabled={!store.data && !campflowStore.data}
-    />
-    <ReloadAction
-      disabled={reloading}
-      aria-busy={reloading}
-      loadedAt={campflowStore.data ? Date.parse(campflowStore.data.loadedAt) : store.loadedAt}
-      onclick={() => void reload()}
-    >
-      {reloading && store.data ? 'Lädt …' : 'Neu laden'}
-    </ReloadAction>
+    <div class="flex w-full flex-col gap-2">
+      <Aktionsraster>
+        <ActionButton variant="primary" type="button" disabled={!store.data} onclick={create}>
+          Beleg einreichen
+        </ActionButton>
+        <a href="/leitendenbereich/eigenbeleg" class="btn-secondary">Eigenbeleg erstellen</a>
+      </Aktionsraster>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <BelegePdfButton
+          eintraege={visible}
+          filter={{ quelle, stand, costUnitId, categoryId, search, onlyMine }}
+          {kostenstellen}
+          disabled={!store.data && !campflowStore.data}
+        />
+        <ReloadAction
+          disabled={reloading}
+          aria-busy={reloading}
+          loadedAt={campflowStore.data ? Date.parse(campflowStore.data.loadedAt) : store.loadedAt}
+          onclick={() => void reload()}
+        >
+          {reloading && store.data ? 'Lädt …' : 'Neu laden'}
+        </ReloadAction>
+      </div>
+    </div>
   {/snippet}
 </StaffPageHead>
 <Toast message={reloadNotice} onclose={() => (reloadNotice = null)} />
 <div class="space-y-6">
-  <form
-    class="surface grid gap-4 p-4 sm:grid-cols-3"
-    role="search"
-    aria-label="Belege filtern"
-    onsubmit={(event) => event.preventDefault()}
-  >
-    <label class="block text-sm sm:col-span-3">
-      <span class="font-semibold text-neutral-700">Suche</span>
-      <input
-        type="search"
-        class="form-input"
-        placeholder="Geschäft, Kostenstelle, Person, Belegnummer …"
-        bind:value={search}
-      />
-    </label>
-    <div class="sm:col-span-3">
-      <BelegQuellenFilter
-        entries={gefiltert}
-        websiteLoaded={store.data !== null}
-        campflowLoaded={campflowStore.data !== null}
-        value={quelle}
-        onselect={(value) => (quelle = value)}
-      />
-    </div>
-    <details class="group sm:col-span-3" bind:open={filtersOpen}>
-      <summary
-        class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-neutral-700"
-      >
-        Filter{activeFilters ? ` (${activeFilters})` : ''}
-      </summary>
-      <div class="mt-2 grid gap-4 sm:grid-cols-3">
-        <label class="block text-sm">
-          <span class="font-semibold text-neutral-700">Stand</span>
-          <select class="form-input mt-1 w-full" bind:value={stand}>
-            <option value="">Alle</option>
-            {#each BELEG_STAENDE as option (option.value)}
-              <option value={option.value}>{option.label}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="block text-sm">
-          <span class="font-semibold text-neutral-700">Kostenstelle</span>
-          <select
-            class="form-input mt-1 w-full"
-            value={costUnitId}
-            onchange={(event) => {
-              costUnitId = event.currentTarget.value;
-              categoryId = '';
-            }}
-          >
-            <option value="">Alle</option>
-            {#each kostenstellen as unit (unit.id)}
-              <option value={unit.id}>{unit.name}{unit.archived ? ' (archiviert)' : ''}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="block text-sm">
-          <span class="font-semibold text-neutral-700">Kategorie</span>
-          <select class="form-input mt-1 w-full" bind:value={categoryId} disabled={!costUnitId}>
-            <option value="">Alle</option>
-            {#each kategorien as category (category.id)}
-              <option value={category.id}>{category.name}</option>
-            {/each}
-          </select>
-        </label>
-      </div>
-    </details>
-    <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-3">
-      <label class="inline-flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" bind:checked={onlyMine} disabled={!login} />
-        Nur meine Belege
-      </label>
-      <FilterTabs
-        label="Ansicht"
-        variant="segmented"
-        options={[
-          { value: 'liste', label: 'Liste' },
-          { value: 'galerie', label: 'Galerie' },
-        ]}
-        value={ansicht}
-        onselect={selectAnsicht}
-      />
-    </div>
-  </form>
+  <BelegFilter
+    bind:search
+    bind:quelle
+    bind:stand
+    bind:costUnitId
+    bind:categoryId
+    bind:onlyMine
+    bind:open={filtersOpen}
+    {ansicht}
+    onansicht={selectAnsicht}
+    {kostenstellen}
+    {kategorien}
+    entries={gefiltert}
+    websiteLoaded={store.data !== null}
+    campflowLoaded={campflowStore.data !== null}
+    canFilterMine={!!login}
+  />
 
   <StatusNotice {message} popup />
 
@@ -765,9 +737,15 @@
   error={dialog.state.error}
   notice={dialogNotice}
   onreload={dialog.state.conflict ? reloadCurrent : undefined}
-  submitLabel={lesen ? 'Bearbeiten' : form?.id ? 'Speichern' : 'Einreichen'}
+  submitLabel={entscheiden
+    ? 'Annehmen'
+    : lesen
+      ? 'Bearbeiten'
+      : form?.id
+        ? 'Speichern'
+        : 'Einreichen'}
   cancelLabel={lesen ? 'Schließen' : 'Abbrechen'}
-  hideSubmit={lesen && !form?.editable}
+  hideSubmit={lesen && !form?.editable && !entscheiden}
   oncancel={form?.id && bearbeiten ? zurueckZumLesen : undefined}
   busyLabel={form?.id
     ? 'Wird gespeichert …'
@@ -775,14 +753,27 @@
       ? 'Beleg wird geprüft …'
       : 'Wird hochgeladen …'}
   dirty={!!photo.zuschnitt || ungespeichert(photo.draft)}
-  onsubmit={() => (lesen ? startBearbeiten() : save())}
+  onsubmit={() => (entscheiden ? save('Angenommen') : lesen ? startBearbeiten() : save())}
   onclose={close}
-  ondelete={form?.id && (reviewer || form.editable) ? remove : undefined}
-  deleteTitle={`Beleg von ${form?.shop || 'unbekannt'} löschen?`}
-  deleteQuestion={form?.campflow?.state === 'Hochgeladen'
-    ? `In CampFlow steht Beleg ${form.campflow.number} mit dem Stand der Übertragung. Prüfe dort, ob spätere Änderungen übernommen sind, bevor du ihn hier löschst. Diesen Beleg endgültig löschen?`
-    : 'Diesen Beleg endgültig löschen?'}
+  ondelete={form?.id && (reviewer || form.editable) && !entscheiden ? remove : undefined}
+  deleteTitle={loeschTitel}
+  deleteQuestion={loeschFrage}
 >
+  {#snippet actions()}
+    {#if entscheiden}
+      {#if form?.status !== 'Abgelehnt'}
+        <ActionButton
+          variant="danger"
+          type="button"
+          disabled={busy || photo.photoBusy}
+          onclick={() => void save('Abgelehnt')}
+        >
+          Ablehnen
+        </ActionButton>
+      {/if}
+      <MehrAktionen aktionen={mehrAktionen} title="Weitere Aktionen zum Beleg" />
+    {/if}
+  {/snippet}
   {#snippet aside()}
     {#if form}
       <BelegPhotoSection

@@ -3,6 +3,7 @@
   import BelegFotoEntwurf from './BelegFotoEntwurf.svelte';
   import BelegFotoPruefung from './BelegFotoPruefung.svelte';
   import BelegAiCheck from './BelegAiCheck.svelte';
+  import BelegStatusLabel from './BelegStatusLabel.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import BelegPdfSeiten from './BelegPdfSeiten.svelte';
   import { ladePdf, photoUrl, formatTimestamp, type BelegForm } from '../../lib/belegForm';
@@ -161,10 +162,15 @@
     <p id="bl-photo-error" class="text-sm text-danger">{errors.photo}</p>
   {/if}
   {#if form.id && !lesen}
-    <p class="text-xs text-neutral-700">
-      Eingereicht{form.submittedBy ? ` von ${form.submittedBy}` : ''}{form.submittedAt
-        ? ` am ${formatTimestamp(form.submittedAt)}`
-        : ''}.
+    <p class="flex flex-wrap items-baseline gap-x-2 text-xs text-neutral-700">
+      <BelegStatusLabel status={form.status} />
+      {#if form.submittedBy || form.submittedAt}
+        <span>
+          {form.submittedBy ? `von ${form.submittedBy}` : ''}{form.submittedAt
+            ? ` am ${formatTimestamp(form.submittedAt)}`
+            : ''}
+        </span>
+      {/if}
     </p>
   {/if}
 </section>

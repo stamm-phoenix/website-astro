@@ -118,7 +118,10 @@
     const first = Object.keys(result)[0];
     if (first) {
       await tick();
-      document.getElementById(`eb-${first}`)?.focus();
+      // The button is far below the first marked field: bring that field into view as well
+      const field = document.getElementById(`eb-${first}`);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center' });
       return;
     }
     busy = true;

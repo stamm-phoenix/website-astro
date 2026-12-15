@@ -57,19 +57,9 @@
             bind:value={form!.reviewNote}></textarea>
         {/snippet}
       </FormField>
-      <Aktionsraster>
-        {#if form.status !== 'Angenommen'}
-          <ActionButton
-            class={form.status === 'Abgelehnt' ? 'col-span-2' : ''}
-            variant="primary"
-            type="button"
-            disabled={busy}
-            onclick={() => onsave('Angenommen')}
-          >
-            Annehmen
-          </ActionButton>
-        {:else}
-          <!-- An accepted receipt keeps its details; taking it back opens them again -->
+      <!-- Annehmen and Ablehnen are the main step and sit in the footer of the dialog -->
+      {#if form.status !== 'Eingereicht'}
+        <Aktionsraster>
           <ActionButton
             class="col-span-2"
             variant="secondary"
@@ -77,30 +67,10 @@
             disabled={busy}
             onclick={() => onsave('Eingereicht')}
           >
-            Annahme zurücknehmen
+            {form.status === 'Angenommen' ? 'Annahme zurücknehmen' : 'Erneut einreichen'}
           </ActionButton>
-        {/if}
-        {#if form.status !== 'Abgelehnt'}
-          <ActionButton
-            variant="danger"
-            type="button"
-            disabled={busy}
-            onclick={() => onsave('Abgelehnt')}
-          >
-            Ablehnen
-          </ActionButton>
-        {:else}
-          <ActionButton
-            class="col-span-2"
-            variant="secondary"
-            type="button"
-            disabled={busy}
-            onclick={() => onsave('Eingereicht')}
-          >
-            Erneut einreichen
-          </ActionButton>
-        {/if}
-      </Aktionsraster>
+        </Aktionsraster>
+      {/if}
     {/if}
     {#if reviewer && form.status === 'Angenommen'}
       <BelegCampflowTransfer {form} {busy} {ontransfer} />
