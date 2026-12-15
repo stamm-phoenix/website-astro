@@ -109,7 +109,7 @@
     abstimmungenStore.invalidate();
     // The closed dialog no longer guards the input when the page changes
     await tick();
-    await navigate(abstimmungHref(id));
+    await navigate(`${abstimmungHref(id)}&neu=1`);
   }}
   onclose={() => (neu = false)}
 />
