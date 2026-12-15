@@ -1,5 +1,6 @@
 <script lang="ts">
   import ActionButton from './ui/ActionButton.svelte';
+  import StaffPageHead from './StaffPageHead.svelte';
   import { HELP_CONTACTS } from '../lib/helpContacts';
 
   /** After a new login in a window of its own: leads back to the window that waits for it. */
@@ -12,6 +13,7 @@
   }
 </script>
 
+<StaffPageHead href="/leitendenbereich/wieder-angemeldet" />
 <div class="space-y-3">
   <ActionButton variant="primary" type="button" onclick={close}>Fenster schließen</ActionButton>
   {#if stays}
