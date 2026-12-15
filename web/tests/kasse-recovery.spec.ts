@@ -188,7 +188,7 @@ test('a conflict reload waits for new item prices before prefilling the total @d
     .click();
   await waitingForPrice;
   releasePrice();
-  await expect(editor.getByLabel('Endgültiger Gesamtbetrag in Euro')).toHaveValue('25');
+  await expect(editor.getByLabel('Endgültiger Gesamtbetrag in Euro')).toHaveValue('25.00');
   await expect(editor.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
   await page.screenshot({ path: `/tmp/278-sammel-current-price-${test.info().project.name}.png` });
   await expectNoHorizontalOverflow(page);
