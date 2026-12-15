@@ -11,7 +11,7 @@
   import type { StaffEssenSteuerung } from '../../lib/types/essen';
 
   /**
-   * „Zutaten prüfen (KI)“ of the central list: the AI checks all ingredients, or one
+   * „Zutaten prüfen lassen“ of the central list: the AI checks all ingredients, or one
    * (`pruefen`), in portions; proposals are saved one by one or all at once.
    */
 
@@ -95,7 +95,7 @@
     disabled={fortschritt !== null}
     onclick={() => void pruefen(data.zutaten.map((z) => z.id))}
   >
-    Zutaten prüfen (KI)
+    Zutaten prüfen lassen
   </ActionButton>
 {/if}
 {#if ergebnisse}

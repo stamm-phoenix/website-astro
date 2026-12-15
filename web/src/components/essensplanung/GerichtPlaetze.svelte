@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { einplanungKennung, faktorText } from '../../lib/essensplanungEinplanung';
+  import { faktorText } from '../../lib/essensplanungEinplanung';
   import type { Platz } from '../../lib/essensplanungEinplanung';
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
 
-  /** Where a dish is planned: „Eingeplant: 1_2_1 Mittagessen ×0,5, …“. */
+  /** Where a dish is planned: „Eingeplant: Tag 1, Mittagessen ×0,5, …“. */
 
   interface Props {
     plaetze: Platz[];
@@ -12,9 +13,7 @@
   const text = $derived(
     plaetze
       .map(({ mahlzeit, einplanung }) =>
-        [einplanungKennung(mahlzeit, einplanung.id), mahlzeit.name, faktorText(einplanung.faktor)]
-          .filter(Boolean)
-          .join(' ')
+        [mahlzeitOrt(mahlzeit), faktorText(einplanung.faktor)].filter(Boolean).join(' ')
       )
       .join(', ')
   );

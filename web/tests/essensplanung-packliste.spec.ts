@@ -12,8 +12,10 @@ test('the packing list merges the tools of planned dishes; packing goes in the r
 
   // Same names once, with the dishes and their planned meals; unplanned dishes bring nothing
   await expect(liste.getByRole('listitem')).toHaveCount(3);
-  await expect(zeile('Großer Topf')).toContainText('für Chili (1_2_1, 2_2_1) · Suppe (1_2_2)');
-  await expect(zeile('Pürierstab')).toContainText('für Suppe (1_2_2)');
+  await expect(zeile('Großer Topf')).toContainText(
+    'für Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'
+  );
+  await expect(zeile('Pürierstab')).toContainText('für Suppe (Tag 1, Mahlzeit 2)');
   await expect(liste).not.toContainText('Waffeleisen');
   await expect(page.getByText('Häkchen werden sofort gespeichert.')).toBeVisible();
 
@@ -62,7 +64,9 @@ test('the packing list merges the tools of planned dishes; packing goes in the r
   );
   expect(pdf.name).toBe('Packliste E2E Packliste.pdf');
   expect(pdf.text).toContain('Großer Topf');
-  expect(pdf.text).toContain('Chili (1_2_1, 2_2_1) · Suppe (1_2_2)');
+  expect(pdf.text).toContain(
+    'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'
+  );
   expect(pdf.text).toContain('Gaskocher');
   expect(pdf.text).toContain('Rover');
   expect(pdf.text).not.toContain('Waffeleisen');
@@ -234,7 +238,7 @@ test('an entry of its own that a dish planned later needs stays one row with its
 
   const liste = page.getByRole('list', { name: 'Packliste' });
   const zeile = liste.getByRole('listitem').filter({ hasText: /gaskocher/i });
-  await expect(zeile).toContainText('für Grillen (1_2_1)', { timeout: 15_000 });
+  await expect(zeile).toContainText('für Grillen (Tag 1, Mahlzeit 2)', { timeout: 15_000 });
   await expect(zeile).toHaveCount(1);
   await expect(page.getByRole('checkbox', { name: 'Gaskocher' })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Wer packt Gaskocher ein?' })).toHaveText('Rover');
@@ -258,6 +262,6 @@ test('an entry of its own that a dish planned later needs stays one row with its
       .first()
   ).toBeVisible();
   await expect(zeile).toHaveCount(1);
-  await expect(zeile).toContainText('für Grillen (1_2_1)');
+  await expect(zeile).toContainText('für Grillen (Tag 1, Mahlzeit 2)');
   await expect(page.getByRole('checkbox', { name: 'gaskocher' })).not.toBeChecked();
 });

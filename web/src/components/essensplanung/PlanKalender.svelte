@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import { tick } from 'svelte';
   import { datumKurz } from '../../lib/essensplanung';
   import type { Auftrag } from '../../lib/essensplanungEinplanung';
@@ -31,10 +32,10 @@
   const zeilen = $derived(kalenderZeilen(ansicht.tage));
   const gruppen = $derived(new Map(ansicht.gruppen.map((g) => [g.id, g.name])));
 
-  /** „ · ohne Wö“ when groups do not eat at the meal. */
+  /** „ohne Wö“ when groups do not eat at the meal. */
   function ohneText(mahlzeit: PlanungMahlzeit): string {
     const namen = mahlzeit.ohneGruppen.map((id) => gruppen.get(id)).filter(Boolean);
-    return namen.length ? ` · ohne ${namen.join(', ')}` : '';
+    return namen.length ? `ohne ${namen.join(', ')}` : '';
   }
 
   /** The cell that has the tab stop (roving tabindex), as row and day index. */
@@ -165,7 +166,7 @@
             data-kalender={mahlzeit?.kennung}
             tabindex={tabStopp.zeile === z && tabStopp.spalte === s ? 0 : -1}
             aria-label={mahlzeit
-              ? `${mahlzeit.kennung} ${mahlzeit.name}, ${mahlzeit.einplanungen.length} ${mahlzeit.einplanungen.length === 1 ? 'Gericht' : 'Gerichte'}`
+              ? `${mahlzeitOrt(mahlzeit)}, ${mahlzeit.einplanungen.length} ${mahlzeit.einplanungen.length === 1 ? 'Gericht' : 'Gerichte'}`
               : `Tag ${tag.nummer}: keine Mahlzeit ${zeile.name}`}
             class="group flex min-h-16 flex-col gap-1 border-b border-l border-neutral-200 p-1 outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-brand-800 {mahlzeit
               ? markiert
@@ -181,9 +182,11 @@
               : undefined}
           >
             {#if mahlzeit}
-              <span class="px-0.5 text-[0.7rem] text-neutral-700" aria-hidden="true">
-                <span class="font-mono">{mahlzeit.kennung}</span>{ohneText(mahlzeit)}
-              </span>
+              {#if ohneText(mahlzeit)}
+                <span class="px-0.5 text-[0.7rem] text-neutral-700" aria-hidden="true">
+                  {ohneText(mahlzeit)}
+                </span>
+              {/if}
               {#each mahlzeit.einplanungen as einplanung, index (einplanung.id)}
                 {#if markiert && ziehen.ziel?.index === index}
                   <div class="h-0.5 rounded bg-brand-800" aria-hidden="true"></div>

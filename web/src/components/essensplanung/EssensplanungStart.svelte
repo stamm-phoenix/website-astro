@@ -200,7 +200,7 @@
               />
             {/snippet}
           </FormField>
-          <FormField id="ep-email" label="Deine Mailadresse" error={anlegenFehler.email}>
+          <FormField id="ep-email" label="Deine E-Mail-Adresse" error={anlegenFehler.email}>
             {#snippet children(attrs)}
               <input
                 {...attrs}
@@ -239,7 +239,7 @@
       <form novalidate class="space-y-4" onsubmit={meine}>
         <fieldset disabled={meineBusy} class="min-w-0 space-y-4">
           <legend class="sr-only">Meine Planungen</legend>
-          <FormField id="ep-meine-email" label="Deine Mailadresse" error={meineFehler.email}>
+          <FormField id="ep-meine-email" label="Deine E-Mail-Adresse" error={meineFehler.email}>
             {#snippet children(attrs)}
               <input
                 {...attrs}

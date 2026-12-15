@@ -49,7 +49,7 @@ test('a line takes a unit of its own, and units of one ingredient are brought in
     .getByRole('button', { name: 'TK-Petersilie steht in g, Bund: vereinheitlichen' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Einheiten von TK-Petersilie' });
-  await expect(dialog.getByText('KI-Schätzung, ungeprüft:')).toBeVisible();
+  await expect(dialog.getByText('Schätzung, ungeprüft:')).toBeVisible();
   await expect(dialog.getByLabel('Alles in')).toHaveValue('Bund');
   const zeilen = dialog.getByTestId('einheiten-zeile');
   await expect(zeilen.filter({ hasText: 'Kartoffelsuppe' })).toContainText('→ 10 Bund');

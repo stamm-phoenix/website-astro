@@ -12,7 +12,7 @@
     allergene: string;
     busy: boolean;
     onbearbeiten: () => void;
-    /** „Prüfen (KI)“; without it, the button is not shown. */
+    /** „Prüfen lassen“; without it, the button is not shown. */
     onpruefen?: () => void;
   }
   let { zutat, kategorie, allergene, busy, onbearbeiten, onpruefen }: Props = $props();
@@ -46,11 +46,11 @@
     {#if onpruefen}
       <ActionButton
         type="button"
-        aria-label="{zutat.name} prüfen lassen (KI)"
+        aria-label="{zutat.name} prüfen lassen"
         disabled={busy}
         onclick={onpruefen}
       >
-        Prüfen (KI)
+        Prüfen lassen
       </ActionButton>
     {/if}
   </div>

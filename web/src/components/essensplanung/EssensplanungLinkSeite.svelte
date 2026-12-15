@@ -118,7 +118,7 @@
       </h2>
       <InfoHint
         label="Mitplanen"
-        text="Mit deinem Namen sehen die anderen, wer was geändert hat. Mit einer Mailadresse bekommst du deinen Link später über „Meine Planungen“ wieder."
+        text="Mit deinem Namen sehen die anderen, wer was geändert hat. Mit einer E-Mail-Adresse bekommst du deinen Link später über „Meine Planungen“ wieder."
       />
     </div>
     <form novalidate class="space-y-4" onsubmit={beitreten}>
@@ -135,7 +135,12 @@
             />
           {/snippet}
         </FormField>
-        <FormField id="ep-beitritt-email" label="Deine Mailadresse" optional error={felder.email}>
+        <FormField
+          id="ep-beitritt-email"
+          label="Deine E-Mail-Adresse"
+          optional
+          error={felder.email}
+        >
           {#snippet children(attrs)}
             <input
               {...attrs}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ortText } from '../../lib/essensplanungOrt';
   import type { PostenHerkunft } from '../../lib/essensplanungHerkunft';
 
   /** The dishes a thing on a shopping list is for, „Chili (1_2_1) 2,5 kg“, and extra needs. */
@@ -18,7 +19,7 @@
   >
     {#each herkunft.gerichte as g (g.einplanungId)}
       <li>
-        {g.name} <span class="tabular-nums">({g.kennung})</span>
+        {g.name} <span class="tabular-nums">({ortText(g.kennung)})</span>
         <span class="tabular-nums">{g.menge ?? 'nach Gefühl'}</span>
       </li>
     {/each}

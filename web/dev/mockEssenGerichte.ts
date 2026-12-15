@@ -34,7 +34,7 @@ route('GET', '/api/essensplanung/planung/leitende', (req) => {
   try {
     const zugang = essenZugang(req);
     if (zugang.zugang === 'lesen')
-      return error(403, 'NICHT_ERLAUBT', 'Mitglieder einladen dürfen nur Besitzer:innen.');
+      return error(403, 'NICHT_ERLAUBT', 'Mitglieder einladen dürfen nur Besitzer*innen.');
     return json({
       leitende: [
         { name: 'Anna Ast', email: 'anna.ast@example.test' },

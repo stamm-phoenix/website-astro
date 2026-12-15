@@ -18,8 +18,8 @@ const ANLEGEN = {
   letzterTag: '2027-08-07',
 };
 
-const MAIL_FEHLT = 'Bitte eine Mailadresse eintragen.';
-const MAIL_UNGUELTIG = 'Bitte eine gültige Mailadresse eintragen, z. B. name@beispiel.de.';
+const MAIL_FEHLT = 'Bitte eine E-Mail-Adresse eintragen.';
+const MAIL_UNGUELTIG = 'Bitte eine gültige E-Mail-Adresse eintragen, z. B. name@beispiel.de.';
 
 function anlegen(patch: Record<string, unknown>): Record<string, unknown> {
   return { ...ANLEGEN, ...patch };

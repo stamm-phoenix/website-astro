@@ -1,4 +1,5 @@
 import { confirmAction } from '../../lib/confirm';
+import { mahlzeitOrt } from '../../lib/essensplanungOrt';
 import { einplanungBody } from '../../lib/essensplanungEinplanung';
 import { geplanterVerbrauch } from '../../lib/essensplanungLager';
 import { gerichtNamens, zustaendigAus } from '../../lib/essensplanungPlan';
@@ -45,7 +46,7 @@ export function planeEin(
         ...zustaendigAus(extra.zustaendig ?? '', kontext.ansicht.mitglieder),
         ...(extra.position !== undefined ? { position: extra.position } : {}),
       }),
-    `${name} bei ${mahlzeit.kennung} eingeplant.`
+    `${name} bei ${mahlzeitOrt(mahlzeit)} eingeplant.`
   );
 }
 
@@ -69,7 +70,7 @@ export async function tippeEin(
         mahlzeitId: mahlzeit.id,
         ...zustaendigAus(zustaendig, kontext.ansicht.mitglieder),
       }),
-    `${neu} angelegt und bei ${mahlzeit.kennung} eingeplant.`
+    `${neu} angelegt und bei ${mahlzeitOrt(mahlzeit)} eingeplant.`
   );
 }
 
@@ -88,12 +89,12 @@ export function verschiebe(
     void _etag;
     return kontext.aendern(
       () => kontext.api.senden('POST', '/einplanungen', neu),
-      `${name} nach ${ziel.kennung} kopiert.`
+      `${name} nach ${mahlzeitOrt(ziel)} kopiert.`
     );
   }
   return kontext.aendern(
     () => kontext.api.senden('PATCH', `/einplanungen/${einplanung.id}`, body),
-    `${name} nach ${ziel.kennung} verschoben.`
+    `${name} nach ${mahlzeitOrt(ziel)} verschoben.`
   );
 }
 
@@ -107,7 +108,7 @@ export async function nimmHeraus(
   const { id, etag } = einplanung;
   if (
     !(await confirmAction({
-      title: `${name} aus ${mahlzeit.kennung} nehmen?`,
+      title: `${name} aus ${mahlzeitOrt(mahlzeit)} nehmen?`,
       message: 'Das Gericht bleibt in der Planung und lässt sich wieder einplanen.',
       confirmLabel: 'Entfernen',
     }))

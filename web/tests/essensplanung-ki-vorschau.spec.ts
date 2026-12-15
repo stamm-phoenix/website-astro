@@ -27,7 +27,7 @@ test('back to the text and forward keeps the corrections; reading again asks', a
   });
   expect(new URL(page.url()).pathname).toBe('/essensplanung/planung');
   const karte = await gerichtOeffnen(page, 'Suppe');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Suppe' });
   await dialog.getByLabel('Rezept', { exact: true }).fill(REZEPT);
   await dialog.getByRole('button', { name: 'Zutaten erkennen' }).click();
@@ -69,7 +69,7 @@ test('a dish deleted by someone else shows the pasted recipe to copy', async ({
     tab: 'Gerichte',
   });
   const karte = await gerichtOeffnen(page, 'Eintopf');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Eintopf' });
   await dialog.getByLabel('Rezept', { exact: true }).fill(REZEPT);
   await dialog.getByRole('button', { name: 'Zutaten erkennen' }).click();
@@ -99,7 +99,7 @@ test('discarding on purpose or taking over says nothing about lost input', async
     tab: 'Gerichte',
   });
   const karte = await gerichtOeffnen(page, 'Brei');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Brei' });
   await dialog.getByLabel('Rezept', { exact: true }).fill(REZEPT);
   await dialog.getByRole('button', { name: 'Abbrechen' }).click();
@@ -116,7 +116,7 @@ test('the checkbox of a preview row has a touch area of at least 44 px', async (
     tab: 'Gerichte',
   });
   const karte = await gerichtOeffnen(page, 'Salat');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Salat' });
   await dialog.getByLabel('Rezept', { exact: true }).fill(REZEPT);
   await dialog.getByRole('button', { name: 'Zutaten erkennen' }).click();
@@ -135,7 +135,7 @@ test('an error of the whole take-over is named in the dialog', async ({ page }) 
     tab: 'Gerichte',
   });
   const karte = await gerichtOeffnen(page, 'Buffet');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Buffet' });
   await dialog.getByLabel('Rezept', { exact: true }).fill(REZEPT);
   await dialog.getByRole('button', { name: 'Zutaten erkennen' }).click();
@@ -164,7 +164,7 @@ test('an ingredient first used meanwhile is still recognised from the list', asy
     tab: 'Gerichte',
   });
   const karte = await gerichtOeffnen(page, 'Suppe');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Suppe' });
   await dialog.getByLabel('Rezept', { exact: true }).fill('500 g Zwiebeln');
 
@@ -213,7 +213,7 @@ test('a recipe sets the people of a dish without any in the same save, never hal
   });
   const karte = await gerichtOeffnen(page, 'Suppe');
   await expect(karte.getByText('Feste Mengen', { exact: true }).first()).toBeVisible();
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Suppe' });
   await dialog.getByLabel('Rezept', { exact: true }).fill(`Für 4 Personen\n${REZEPT}`);
   await dialog.getByRole('button', { name: 'Zutaten erkennen' }).click();
@@ -264,7 +264,7 @@ test('a recipe sets the people of a dish without any in the same save, never hal
 
   // Without anyone changing it, the recipe sets the people with its lines
   const zweite = await gerichtAnlegen(page, 'Eintopf');
-  await zweite.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await zweite.getByRole('button', { name: 'Rezept einfügen' }).click();
   const zweiterDialog = page.getByRole('dialog', { name: 'Rezept für Eintopf' });
   await zweiterDialog.getByLabel('Rezept', { exact: true }).fill(`Für 4 Personen\n${REZEPT}`);
   await zweiterDialog.getByRole('button', { name: 'Zutaten erkennen' }).click();

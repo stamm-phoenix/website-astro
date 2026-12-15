@@ -113,7 +113,7 @@ const vorlageGruppe = lenient(
 const whitelistEintrag = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim().toLowerCase().replace(/^@/, '') : ''),
   z.string().refine((text) => !text || EMAIL.test(text) || DOMAIN.test(text), {
-    error: 'Bitte eine Mailadresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
+    error: 'Bitte eine E-Mail-Adresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
   })
 );
 

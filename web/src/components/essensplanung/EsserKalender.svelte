@@ -60,10 +60,11 @@
               class="border-b border-l border-neutral-200 px-2 py-1.5 align-top {streifen}"
               data-esser={mahlzeit.kennung}
             >
-              <p class="text-[0.7rem] text-neutral-700">
-                <span class="font-mono">{mahlzeit.kennung}</span>{#if mahlzeit.ohneGruppen.length}
-                  · ohne {mahlzeit.ohneGruppen.map((id) => gruppenName.get(id)).join(', ')}{/if}
-              </p>
+              {#if mahlzeit.ohneGruppen.length}
+                <p class="text-[0.7rem] text-neutral-700">
+                  ohne {mahlzeit.ohneGruppen.map((id) => gruppenName.get(id)).join(', ')}
+                </p>
+              {/if}
               <p class="font-bold text-neutral-900 tabular-nums">
                 <span data-zahl>{zahl?.personen ?? 0}</span>
                 <span class="text-xs font-normal">Personen</span>

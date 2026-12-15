@@ -14,7 +14,7 @@
   import type { PlanKontext } from './planKontext';
 
   /**
-   * „Zutaten prüfen (KI)“ in „Zutaten dieser Planung“: the AI checks the Planung's own
+   * „Zutaten prüfen lassen“ in „Zutaten dieser Planung“: the AI checks the Planung's own
    * ingredients (the central ones are checked in the central list), all or one (`pruefen`).
    */
 
@@ -89,7 +89,7 @@
     disabled={fortschritt !== null || kontext.busy}
     onclick={() => void pruefen(eigene)}
   >
-    Zutaten prüfen (KI)
+    Zutaten prüfen lassen
   </ActionButton>
 {/if}
 {#if ergebnisse}

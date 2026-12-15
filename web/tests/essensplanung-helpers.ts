@@ -11,7 +11,10 @@ export async function anlegen(page: Page, name: string): Promise<void> {
   await page.getByLabel('Erster Tag').fill('2027-08-01');
   await page.getByLabel('Letzter Tag').fill('2027-08-02');
   await page.getByLabel('Dein Name').fill('Kim Küche');
-  await page.getByLabel('Deine Mailadresse', { exact: true }).first().fill('kim@stamm-phoenix.de');
+  await page
+    .getByLabel('Deine E-Mail-Adresse', { exact: true })
+    .first()
+    .fill('kim@stamm-phoenix.de');
   await page.getByRole('button', { name: 'Link zum Anlegen schicken' }).click();
   await expect(page.getByRole('status').getByText(/Fast geschafft/)).toBeVisible();
   await page.getByRole('link', { name: 'Planung bestätigen' }).click();
@@ -41,7 +44,10 @@ export async function einplanen(
       .filter({ visible: true })
       .fill(zustaendig);
   await feld.press('Enter');
-  await expect(page.getByText(new RegExp(`bei ${kennung} eingeplant\\.`)).first()).toBeVisible();
+  // The message names the place as „Tag 1, Mittagessen“, not as `1_2`
+  await expect(
+    page.getByText(new RegExp(`bei Tag ${kennung.split('_')[0]}, .* eingeplant\\.`)).first()
+  ).toBeVisible();
   // Escape closes the suggestions first, then the fields
   await feld.press('Escape');
   if (await feld.isVisible()) await feld.press('Escape');

@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
+  import Schalter from '../ui/Schalter.svelte';
   import FormField from '../pflege/FormField.svelte';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
@@ -245,12 +246,7 @@
           />
         </div>
         <div class="mt-4 space-y-4">
-          <label class="flex min-h-11 items-center gap-3">
-            <input type="checkbox" bind:checked={form.anlegenExtern} />
-            <span class="font-semibold text-brand-900">
-              Externe dürfen Planungen anlegen: {form.anlegenExtern ? 'an' : 'aus'}
-            </span>
-          </label>
+          <Schalter label="Externe dürfen Planungen anlegen" bind:checked={form.anlegenExtern} />
           <FormField
             id="essen-whitelist"
             label="Erlaubte Adressen und Domains"
@@ -270,7 +266,7 @@
           <FormField
             id="essen-aufbewahrung"
             label="Aufbewahrung in Monaten nach dem letzten Tag"
-            info="Danach wird eine Planung mit allen Daten gelöscht; die Besitzer:innen bekommen 14 Tage vorher eine Mail."
+            info="Danach wird eine Planung mit allen Daten gelöscht; die Besitzer*innen bekommen 14 Tage vorher eine Mail."
             error={errors.aufbewahrungMonate}
             class="max-w-xs"
           >
@@ -285,12 +281,7 @@
             {/snippet}
           </FormField>
           <div class="flex items-center gap-1">
-            <label class="flex min-h-11 items-center gap-3">
-              <input type="checkbox" bind:checked={form.wartung} />
-              <span class="font-semibold text-brand-900">
-                Wartungsmodus: {form.wartung ? 'an' : 'aus'}
-              </span>
-            </label>
+            <Schalter label="Wartungsmodus" bind:checked={form.wartung} />
             <InfoHint
               label="Wartungsmodus"
               text="Sperrt alle Änderungen an Planungen; ansehen geht weiter. Nur bei Störungen."

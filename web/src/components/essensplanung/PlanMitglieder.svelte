@@ -102,7 +102,7 @@
           etag: mitglied.etag,
           rolle: neu,
         }),
-      `${mitglied.name} ist jetzt ${neu === 'besitzer' ? 'Besitzer:in' : 'Bearbeitende:r'}.`
+      `${mitglied.name} ${neu === 'besitzer' ? 'ist jetzt Besitzer*in' : 'darf jetzt nur bearbeiten'}.`
     );
   }
 
@@ -185,7 +185,7 @@
               {mitglied.name}{mitglied.ich ? ' (du)' : ''}
             </p>
             <p class="text-sm text-neutral-700">
-              {mitglied.rolle === 'besitzer' ? 'Besitzer:in' : 'Bearbeiten'}{mitglied.email
+              {mitglied.rolle === 'besitzer' ? 'Besitzer*in' : 'Darf bearbeiten'}{mitglied.email
                 ? ` · ${mitglied.email}`
                 : ''}
             </p>
@@ -202,7 +202,9 @@
                       mitglied.rolle === 'besitzer' ? 'bearbeiten' : 'besitzer'
                     )}
                 >
-                  {mitglied.rolle === 'besitzer' ? 'Zu Bearbeiten' : 'Zur Besitzer:in'}
+                  {mitglied.rolle === 'besitzer'
+                    ? 'Nur bearbeiten lassen'
+                    : 'Zu Besitzer*in machen'}
                 </ActionButton>
               {/if}
               {#if mitglied.email && (besitzer || mitglied.rolle !== 'besitzer')}
@@ -282,7 +284,7 @@
               <input {...attrs} class="form-input" maxlength="100" bind:value={name} />
             {/snippet}
           </FormField>
-          <FormField id="einladen-email" label="Mailadresse" error={felder.email}>
+          <FormField id="einladen-email" label="E-Mail-Adresse" error={felder.email}>
             {#snippet children(attrs)}
               <input {...attrs} type="email" class="form-input" bind:value={email} />
             {/snippet}
@@ -296,7 +298,7 @@
               onchange={(event) =>
                 (rolle = event.currentTarget.checked ? 'besitzer' : 'bearbeiten')}
             />
-            Als Besitzer:in einladen (darf alles, auch die Planung löschen)
+            Als Besitzer*in einladen (darf alles, auch die Planung löschen)
           </label>
         {/if}
         <ActionButton variant="primary" type="submit" disabled={kontext.busy}>

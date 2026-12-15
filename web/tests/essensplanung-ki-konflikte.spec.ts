@@ -46,7 +46,7 @@ test('recipe amounts for old people are refused and scaled again; leaving asks',
   });
   const karte = await gerichtOeffnen(page, 'Gulasch');
   expect(await fragtVorDemVerlassen(page)).toBe(false);
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Gulasch' });
   await dialog.getByLabel('Rezept', { exact: true }).fill('Für 4 Personen\n500 g Zwiebeln');
   // A pasted recipe is not lost by leaving the page by accident
@@ -85,7 +85,7 @@ test('a late estimate is not shown under another ingredient', async ({ page }) =
   const dialog = page.getByRole('dialog', { name: 'Zutat für Pudding' });
   await dialog.getByLabel('Zutat', { exact: true }).fill('Zucker (weiß)');
   await dialog.getByRole('option', { name: 'Zucker (weiß)' }).click();
-  const schaetzen = dialog.getByRole('group', { name: /In Gramm schätzen lassen \(KI\)/ });
+  const schaetzen = dialog.getByRole('group', { name: /In Gramm schätzen lassen/ });
 
   let freigeben!: () => void;
   const frei = new Promise<void>((resolve) => (freigeben = resolve));
@@ -95,7 +95,7 @@ test('a late estimate is not shown under another ingredient', async ({ page }) =
   });
   await schaetzen.getByLabel('Maß zum Schätzen').selectOption({ label: 'EL' });
   await schaetzen.getByRole('button', { name: 'Schätzen lassen', exact: true }).click();
-  await expect(schaetzen.getByRole('button', { name: 'KI schätzt …' })).toBeVisible();
+  await expect(schaetzen.getByRole('button', { name: 'Wird geschätzt …' })).toBeVisible();
   // Meanwhile another ingredient is chosen; then the answer for sugar arrives
   await dialog.getByLabel('Zutat', { exact: true }).fill('Salz');
   await dialog.getByRole('option', { name: 'Salz', exact: true }).click();
@@ -103,7 +103,7 @@ test('a late estimate is not shown under another ingredient', async ({ page }) =
   freigeben();
   await antwort;
   await settle(page);
-  await expect(schaetzen.getByText('KI-Schätzung, ungeprüft:')).toHaveCount(0);
+  await expect(schaetzen.getByText('Schätzung, ungeprüft:')).toHaveCount(0);
   await expect(
     schaetzen.getByRole('button', { name: 'Schätzen lassen', exact: true })
   ).toBeEnabled();
@@ -113,8 +113,8 @@ test('a proposal is not saved over a change of others', async ({ page }) => {
   await planungVorbereiten(page, 'E2E KI Fremd', { gerichte: [CHILI], tab: 'Gerichte' });
   const karte = await gerichtOeffnen(page, 'Chili');
   await expect.poll(() => zeilenMenge(karte, 'Hackfleisch')).toBe('500 g');
-  await karte.getByRole('button', { name: 'Gericht prüfen (KI)' }).click();
-  const hinweise = karte.getByRole('status').filter({ hasText: 'KI-Hinweise zu Chili' });
+  await karte.getByRole('button', { name: 'Gericht prüfen lassen' }).click();
+  const hinweise = karte.getByRole('status').filter({ hasText: 'Hinweise zu Chili' });
   await expect(hinweise.getByText('Die Menge wirkt für 10 Personen knapp.')).toBeVisible();
 
   // Right after this page's write, someone else saves the same line; the answer shows that
@@ -152,8 +152,8 @@ test('a proposed amount is not taken over once the people of the dish changed', 
   await planungVorbereiten(page, 'E2E KI Personen Prüfen', { gerichte: [CHILI], tab: 'Gerichte' });
   const karte = await gerichtOeffnen(page, 'Chili');
   await expect.poll(() => zeilenMenge(karte, 'Hackfleisch')).toBe('500 g');
-  await karte.getByRole('button', { name: 'Gericht prüfen (KI)' }).click();
-  const hinweise = karte.getByRole('status').filter({ hasText: 'KI-Hinweise zu Chili' });
+  await karte.getByRole('button', { name: 'Gericht prüfen lassen' }).click();
+  const hinweise = karte.getByRole('status').filter({ hasText: 'Hinweise zu Chili' });
   await expect(hinweise.getByText('Die Menge wirkt für 10 Personen knapp.')).toBeVisible();
 
   // Someone else doubles the people; this page has not heard of it yet
@@ -188,7 +188,7 @@ test('maintenance keeps the recipe being read; taking over waits until it ends',
     tab: 'Gerichte',
   });
   const karte = await gerichtOeffnen(page, 'Suppe');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Suppe' });
   await dialog.getByLabel('Rezept', { exact: true }).fill('500 g Zwiebeln');
   await dialog.getByRole('button', { name: 'Zutaten erkennen' }).click();
@@ -225,8 +225,8 @@ test('checking again waits while a proposal is saved', async ({ page }) => {
   await planungVorbereiten(page, 'E2E KI Übernahme läuft', { gerichte: [CHILI], tab: 'Gerichte' });
   const karte = await gerichtOeffnen(page, 'Chili');
   await expect.poll(() => zeilenMenge(karte, 'Hackfleisch')).toBe('500 g');
-  await karte.getByRole('button', { name: 'Gericht prüfen (KI)' }).click();
-  const hinweise = karte.getByRole('status').filter({ hasText: 'KI-Hinweise zu Chili' });
+  await karte.getByRole('button', { name: 'Gericht prüfen lassen' }).click();
+  const hinweise = karte.getByRole('status').filter({ hasText: 'Hinweise zu Chili' });
   await expect(hinweise.getByText('Die Menge wirkt für 10 Personen knapp.')).toBeVisible();
 
   // The answer to saving the proposal is slow
@@ -241,11 +241,11 @@ test('checking again waits while a proposal is saved', async ({ page }) => {
     .getByRole('button', { name: 'Vorschlag für Hackfleisch übernehmen: 1.000 g' })
     .click();
   // A new check now could get the old take-over marked on its own hints
-  await expect(karte.getByRole('button', { name: 'Gericht prüfen (KI)' })).toBeDisabled();
+  await expect(karte.getByRole('button', { name: 'Gericht prüfen lassen' })).toBeDisabled();
   freigeben();
   await expect(page.getByText('Vorschlag für Hackfleisch übernommen.').first()).toBeVisible();
   await expect(hinweise.getByText('Übernommen.')).toHaveCount(1);
-  await expect(karte.getByRole('button', { name: 'Gericht prüfen (KI)' })).toBeEnabled();
+  await expect(karte.getByRole('button', { name: 'Gericht prüfen lassen' })).toBeEnabled();
   await page.unroute('**/api/essensplanung/planung/gericht-zutaten/*');
 });
 
@@ -269,8 +269,8 @@ test('checking a dish waits for a line saved by the click', async ({ page }) => 
     await route.fallback();
   });
   await karte.getByLabel('Menge von Hackfleisch').fill('1000');
-  await karte.getByRole('button', { name: 'Gericht prüfen (KI)' }).click();
-  await expect(karte.getByRole('status').filter({ hasText: 'KI-Hinweise zu Chili' })).toBeVisible();
+  await karte.getByRole('button', { name: 'Gericht prüfen lassen' }).click();
+  await expect(karte.getByRole('status').filter({ hasText: 'Hinweise zu Chili' })).toBeVisible();
   expect(gespeichert).toBe(true);
   expect(geprueftVorher).toBe(false);
 });

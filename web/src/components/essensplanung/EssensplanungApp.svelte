@@ -3,7 +3,12 @@
   import { onMount, tick } from 'svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import { ApiError, errorMessage } from '../../lib/api';
-  import { merkeGeoeffnet, planungApi, tokenAusHash, datumLang } from '../../lib/essensplanung';
+  import {
+    merkeGeoeffnet,
+    planungApi,
+    tokenAusHash,
+    datumNumerisch,
+  } from '../../lib/essensplanung';
   import type { PlanungAnsicht } from '../../../../api/lib/essen-planung-model';
   import PlanTage from './PlanTage.svelte';
   import PlanGerichte from './PlanGerichte.svelte';
@@ -78,7 +83,7 @@
 
   function zeige(neu: PlanungAnsicht): void {
     ansicht = neu;
-    if (token) merkeGeoeffnet(token, neu.name, neu.zugang);
+    if (token) merkeGeoeffnet(token, neu.name, neu.zugang, neu.id);
   }
 
   function hinweis(text: string | null, art: 'success' | 'error' = 'success'): void {
@@ -92,7 +97,15 @@
       zeige(await planungApi(token).laden());
       ladeFehler = null;
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.code === 'LINK_UNGUELTIG') ungueltig = true;
+      if (error instanceof ApiError && error.code === 'LINK_UNGUELTIG') {
+        ungueltig = true;
+        // The next visit must not open the dead link again from this tab's copy
+        try {
+          sessionStorage.removeItem(LINK_KEY);
+        } catch {
+          // Without browser storage there is no copy
+        }
+      }
       ladeFehler = errorMessage(
         error,
         'Die Planung konnte nicht geladen werden. Lade die Seite neu.'
@@ -244,10 +257,11 @@
 
 {#if !ansicht && (ungueltig || ladeFehler)}
   <div class="max-w-xl space-y-4">
+    <h1 class="font-serif text-xl font-bold text-brand-900">Dieser Link funktioniert nicht</h1>
     <StatusNotice message={ladeFehler ?? 'Dieser Link gilt nicht mehr.'} kind="error" />
     <p>
-      <a class="font-semibold text-link underline" href="/essensplanung">Zur Essensplanung</a> – unter
-      „Meine Planungen“ bekommst du neue Links zu deinen Planungen.
+      <a class="font-semibold text-link underline" href="/essensplanung">Zur Essensplanung</a>: Dort
+      schicken wir dir mit deiner E-Mail-Adresse neue Links.
     </p>
   </div>
 {:else if !ansicht}
@@ -264,12 +278,12 @@
         </h1>
         <p class="text-sm text-neutral-700">
           {#if ansicht.tage.length}
-            {datumLang(ansicht.tage[0].datum)} bis {datumLang(ansicht.tage.at(-1)!.datum)} ·
+            {datumNumerisch(ansicht.tage[0].datum)} bis {datumNumerisch(ansicht.tage.at(-1)!.datum)} ·
           {/if}
           {ansicht.zugang === 'lesen'
             ? 'Nur ansehen'
             : ansicht.zugang === 'besitzer'
-              ? 'Du bist Besitzer:in'
+              ? 'Du bist Besitzer*in'
               : 'Du planst mit'}
         </p>
       </div>
