@@ -80,7 +80,7 @@
 </script>
 
 <div
-  class="mt-1 flex flex-wrap items-center gap-1.5 rounded-md border bg-surface px-2 {kompakt
+  class="mt-1 flex flex-wrap items-center gap-1.5 rounded-md border bg-[var(--color-field)] px-2 {kompakt
     ? 'py-px any-pointer-coarse:py-1.5'
     : 'py-1.5'} focus-within:ring-2 focus-within:ring-[var(--color-brand-400)] {invalid
     ? 'border-danger'
@@ -108,7 +108,7 @@
     bind:input
     {id}
     wrapperClass="min-w-[10rem] flex-1"
-    class="{hoehe} w-full border-0 bg-transparent px-1 py-1 {kompakt
+    class="{hoehe} w-full border-0 bg-transparent! px-1 py-1 {kompakt
       ? 'text-sm any-pointer-coarse:text-base'
       : 'text-base'} focus:outline-none"
     {placeholder}
@@ -140,9 +140,9 @@
   <button
     type="button"
     class="{hoehe} shrink-0 px-2 text-sm font-semibold text-link disabled:opacity-50"
-    disabled={disabled || !draft.trim()}
+    {disabled}
     onmousedown={(event) => event.preventDefault()}
-    onclick={() => add(draft)}
+    onclick={() => (draft.trim() ? add(draft) : input?.focus())}
   >
     Hinzufügen
   </button>
