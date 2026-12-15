@@ -10,6 +10,7 @@
     SCHNUPPER_STATUS_LABELS,
     SCHNUPPER_STUFEN,
     SCHNUPPER_STUFE_LABELS,
+    kindText,
   } from '../../lib/schnupper';
   import type { SchnupperAntwortErgebnis, StaffSchnupperAnfrage } from '../../lib/schnupper';
 
@@ -49,9 +50,7 @@
   const fields = $derived(dialog.state.fields);
   const bestaetigen = $derived(art === 'bestaetigen');
 
-  const wer = $derived(
-    `${current.kindVorname ? `${current.kindVorname}, ` : ''}${current.alter} Jahre`
-  );
+  const wer = $derived(kindText(current));
   const titel = $derived(
     bestaetigen
       ? current.termin
@@ -155,17 +154,12 @@
         {/snippet}
       </FormField>
       <div class="grid gap-4 sm:grid-cols-2">
-        <FormField id="schnupper-datum" label="Datum" error={fields.datum}>
+        <FormField id="schnupper-datum" label="Datum (Pflicht)" error={fields.datum}>
           {#snippet children(attrs)}
-            <GermanDateInput
-              {...attrs}
-              value={datum}
-              required
-              onchange={(value) => (datum = value)}
-            />
+            <GermanDateInput {...attrs} value={datum} onchange={(value) => (datum = value)} />
           {/snippet}
         </FormField>
-        <FormField id="schnupper-zeit" label="Uhrzeit" error={fields.zeit}>
+        <FormField id="schnupper-zeit" label="Uhrzeit (Pflicht)" error={fields.zeit}>
           {#snippet children(attrs)}
             <input {...attrs} type="time" class="form-input" required bind:value={zeit} />
           {/snippet}
@@ -188,6 +182,7 @@
       id="schnupper-antwort"
       label={`Nachricht an ${current.name}`}
       optional
+      hint="Die E-Mail geht sofort raus, wenn du auf „{submitLabel}“ tippst."
       error={fields.antwort}
     >
       {#snippet children(attrs)}
