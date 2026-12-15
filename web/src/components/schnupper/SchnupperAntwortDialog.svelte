@@ -154,12 +154,12 @@
         {/snippet}
       </FormField>
       <div class="grid gap-4 sm:grid-cols-2">
-        <FormField id="schnupper-datum" label="Datum (Pflicht)" error={fields.datum}>
+        <FormField id="schnupper-datum" label="Datum" error={fields.datum}>
           {#snippet children(attrs)}
             <GermanDateInput {...attrs} value={datum} onchange={(value) => (datum = value)} />
           {/snippet}
         </FormField>
-        <FormField id="schnupper-zeit" label="Uhrzeit (Pflicht)" error={fields.zeit}>
+        <FormField id="schnupper-zeit" label="Uhrzeit" error={fields.zeit}>
           {#snippet children(attrs)}
             <input {...attrs} type="time" class="form-input" required bind:value={zeit} />
           {/snippet}
