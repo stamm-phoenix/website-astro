@@ -13,6 +13,7 @@
   import StatusNotice from './pflege/StatusNotice.svelte';
   import TagInput from './pflege/TagInput.svelte';
   import HelfendeCoverage from './nikolaus/HelfendeCoverage.svelte';
+  import InfoHint from './ui/InfoHint.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
   import type { RescueField } from '../lib/geretteteEingaben';
   import { rescueTags } from '../lib/nikolausWunschRettung';
@@ -230,8 +231,44 @@
   {#if data.persons.length === 0}
     <p class="surface p-6 text-sm text-neutral-800">Noch niemand eingetragen.</p>
   {:else}
-    <p class="text-sm text-neutral-700 md:hidden">Seitlich wischen ›</p>
-    <div class="overflow-x-auto">
+    <ul class="divide-y divide-neutral-200 md:hidden">
+      {#each data.persons as person (person.id)}
+        <li>
+          <button
+            type="button"
+            class="flex min-h-11 w-full flex-col gap-1 py-3 text-left"
+            onclick={() => openEdit(person)}
+          >
+            <span class="font-semibold text-brand-900 underline">
+              {person.name}
+              {#if isIch({ name: person.name })}
+                <span class="font-normal text-neutral-700 no-underline">(ich)</span>
+              {/if}
+              <span class="sr-only">bearbeiten</span>
+            </span>
+            {#if person.notes}
+              <span class="text-xs text-neutral-700">{person.notes}</span>
+            {/if}
+            {#each data.days as day (day.date)}
+              {@const roles = person.availability[day.date] ?? []}
+              {#if roles.length > 0}
+                <span class="text-sm text-neutral-900">
+                  <span class="text-neutral-700">{formatShortDate(day.date)}:</span>
+                  {roles.join(', ')}
+                </span>
+              {/if}
+            {/each}
+            {#each person.positiveTags as tag (tag)}
+              <span class="text-sm font-semibold text-success">Bevorzugt: {tag}</span>
+            {/each}
+            {#each person.negativeTags as tag (tag)}
+              <span class="text-sm font-semibold text-danger">Nicht zu: {tag}</span>
+            {/each}
+          </button>
+        </li>
+      {/each}
+    </ul>
+    <div class="hidden overflow-x-auto md:block">
       <table class="w-full min-w-[40rem] text-left text-sm">
         <caption class="sr-only">
           Helfende mit ihren Posten pro Tag und Wünschen zur Einteilung
@@ -348,47 +385,43 @@
     </FormField>
 
     <fieldset>
-      <legend class="form-label">Kann übernehmen (pro Tag einen davon)</legend>
-      <p class="mt-1 text-xs text-neutral-700 sm:hidden">Seitlich wischen ›</p>
+      <legend class="form-label">
+        Kann übernehmen (pro Tag einen davon)
+        <InfoHint
+          label="Kann übernehmen"
+          text="Kann die Person gar nicht, nimm alle Haken raus und ersetze sie in der Einteilung."
+          class="ml-1"
+        />
+      </legend>
       {#if fieldErrors.availability}
         <p class="mt-1 text-sm text-danger">{fieldErrors.availability}</p>
       {/if}
-      <div class="mt-2 overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr>
-              <th scope="col" class="py-1 pr-2 text-left"><span class="sr-only">Tag</span></th>
+      <ul class="mt-2 divide-y divide-neutral-200">
+        {#each data.days as day (day.date)}
+          <li class="py-2">
+            <p class="text-sm font-semibold text-brand-900">
+              {formatShortDate(day.date)}
+              {#if lockedDays.has(day.date)}
+                <span class="font-normal text-neutral-700">· gesperrt</span>
+              {/if}
+            </p>
+            <div class="flex flex-wrap gap-x-5">
               {#each HELPER_ROLES as role (role)}
-                <th scope="col" class="px-2 py-1 text-center font-semibold">{role}</th>
+                <label class="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    class="size-5"
+                    disabled={lockedDays.has(day.date)}
+                    checked={(form.availability[day.date] ?? []).includes(role)}
+                    onchange={(event) => toggleRole(day.date, role, event.currentTarget.checked)}
+                  />
+                  {role}
+                </label>
               {/each}
-            </tr>
-          </thead>
-          <tbody>
-            {#each data.days as day (day.date)}
-              <tr>
-                <th scope="row" class="py-1 pr-2 text-left font-semibold">
-                  {formatShortDate(day.date)}
-                  {#if lockedDays.has(day.date)}
-                    <span class="block text-xs font-normal text-neutral-700">gesperrt</span>
-                  {/if}
-                </th>
-                {#each HELPER_ROLES as role (role)}
-                  <td class="px-2 py-1 text-center">
-                    <input
-                      type="checkbox"
-                      class="size-5"
-                      disabled={lockedDays.has(day.date)}
-                      aria-label="{role} am {formatShortDate(day.date)}"
-                      checked={(form.availability[day.date] ?? []).includes(role)}
-                      onchange={(event) => toggleRole(day.date, role, event.currentTarget.checked)}
-                    />
-                  </td>
-                {/each}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
+            </div>
+          </li>
+        {/each}
+      </ul>
     </fieldset>
     {#if onLockedDay && !assigned}
       <p class="text-sm text-neutral-700">
@@ -396,10 +429,7 @@
       </p>
     {/if}
     {#if assigned}
-      <p class="text-sm text-neutral-700">
-        In einem Team eingeteilt, daher nicht löschbar. Kann die Person gar nicht, nimm alle Haken
-        raus und ersetze sie in der Einteilung.
-      </p>
+      <p class="text-sm text-neutral-700">In einem Team eingeteilt, daher nicht löschbar.</p>
     {/if}
 
     <FormField
@@ -426,8 +456,7 @@
       id="helper-negative-tags"
       label="Nicht zu Familien mit"
       optional
-      hint="Gleicher Begriff wie bei der Familie, z. B. die eigene Stufe."
-      info="Gilt als Nikolaus, Krampus oder Engerl, nicht als Fahrer*in."
+      info="Gleicher Begriff wie bei der Familie, z. B. die eigene Stufe. Gilt als Nikolaus, Krampus oder Engerl, nicht als Fahrer*in."
       error={fieldErrors.negativeTags}
     >
       {#snippet children(attrs)}

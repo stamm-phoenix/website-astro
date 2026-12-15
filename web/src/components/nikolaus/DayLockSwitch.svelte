@@ -26,8 +26,8 @@
   let { date, lock, version, pendingCount, dirty, onchange }: Props = $props();
 
   let busy = $state(false);
-  /** What the switch shows: the saved state, except while a change is asked for or sent. */
-  let checked = $derived(!!lock);
+  /** The switch always shows the saved state; it changes only after the day was locked or unlocked. */
+  let resync = $state(0);
   let notice = $state<Notice | null>(null);
 
   const lockedAt = $derived.by(() => {
@@ -44,7 +44,8 @@
 
   async function toggle(locked: boolean): Promise<void> {
     if (busy || locked === !!lock) return;
-    checked = locked;
+    // The tapped checkbox flips on its own; put it back until the change is confirmed
+    resync++;
     const day = formatShortDate(date);
     const confirmed = await confirmAction(
       locked
@@ -73,10 +74,7 @@
             tone: 'neutral',
           }
     );
-    if (!confirmed) {
-      checked = !!lock;
-      return;
-    }
+    if (!confirmed) return;
     busy = true;
     notice = null;
     try {
@@ -85,12 +83,9 @@
         `/intern/pflege/nikolaus-dispo/sperre?date=${encodeURIComponent(date)}`,
         locked ? { locked, version } : { locked }
       );
-      checked = !!saved.lock;
       onchange(saved.lock);
       notice = { text: saved.lock ? 'Tag gesperrt.' : 'Tag entsperrt.', kind: 'success' };
     } catch (error) {
-      // Shows the saved state again
-      checked = !!lock;
       notice = {
         text: errorMessage(
           error,
@@ -110,7 +105,7 @@
   <div class="flex flex-wrap items-center gap-x-3">
     <Schalter
       label="Tag gesperrt"
-      bind:checked={() => checked, (value) => void toggle(value)}
+      bind:checked={() => (resync, !!lock), (value) => void toggle(value)}
       disabled={busy}
     />
     <InfoHint
