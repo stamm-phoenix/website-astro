@@ -30,7 +30,7 @@ route('POST', '/api/essensplanung/anlegen', (req) => {
     return error(
       403,
       'ANLEGEN_NICHT_ERLAUBT',
-      'Mit dieser Mailadresse kannst du gerade keine Planung anlegen.'
+      'Mit dieser E-Mail-Adresse kannst du gerade keine Planung anlegen.'
     );
   const token = essenPlanung.anfrage(input);
   return json({

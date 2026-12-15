@@ -103,11 +103,11 @@ test('settings: switches, retention and whitelist rules', () => {
       wartung: 'Bitte ja oder nein wählen.',
       aufbewahrungMonate: 'Bitte eine ganze Zahl von 1 bis 120 Monaten eintragen.',
       'whitelist.1':
-        'Bitte eine Mailadresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
+        'Bitte eine E-Mail-Adresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
       'whitelist.2':
-        'Bitte eine Mailadresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
+        'Bitte eine E-Mail-Adresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
       'whitelist.3':
-        'Bitte eine Mailadresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
+        'Bitte eine E-Mail-Adresse (name@beispiel.de) oder eine Domain (beispiel.de) eintragen.',
     }
   );
   for (const monate of [0, 121, '24', null, Number.NaN, Infinity]) {

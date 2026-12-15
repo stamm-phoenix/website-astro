@@ -62,21 +62,21 @@
 </script>
 
 <section class="space-y-2 print:hidden" aria-labelledby="gericht-{gericht.id}-ki">
-  <h4 id="gericht-{gericht.id}-ki" class="sr-only">KI-Hilfe</h4>
+  <h4 id="gericht-{gericht.id}-ki" class="sr-only">Hilfe beim Rezept</h4>
   <div class="flex flex-wrap gap-2">
     <ActionButton
       type="button"
       disabled={!bearbeiten || prueft || uebernimmt || kontext.busy || !gericht.zutaten.length}
       onclick={() => void pruefen()}
     >
-      {prueft ? 'KI prüft …' : 'Gericht prüfen (KI)'}
+      {prueft ? 'Wird geprüft …' : 'Gericht prüfen lassen'}
     </ActionButton>
     <ActionButton
       type="button"
       disabled={!bearbeiten || !katalog}
       onclick={() => (rezeptOffen = true)}
     >
-      Rezept einfügen (KI)
+      Rezept einfügen
     </ActionButton>
   </div>
   {#if fehler}<p class="text-sm text-danger" role="alert">{fehler}</p>{/if}

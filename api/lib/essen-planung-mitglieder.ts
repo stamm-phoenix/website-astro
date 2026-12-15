@@ -190,7 +190,7 @@ export async function neuerLink(zugang: Zugang, mitgliedId: number): Promise<Lin
       if (!row || row.entzogen_am) throw new RecordNotFoundError();
       if (!row.email) {
         throw new ValidationError({
-          email: 'Für dieses Mitglied ist keine Mailadresse hinterlegt.',
+          email: 'Für dieses Mitglied ist keine E-Mail-Adresse hinterlegt.',
         });
       }
       if (row.rolle === 'besitzer' && aktuell.zugang !== 'besitzer') throw NICHT_ERLAUBT();
@@ -304,7 +304,7 @@ export async function mitgliedAendern(
         if (Number(besitzer.count) <= 1) {
           throw new ValidationError({
             rolle:
-              'Eine Planung braucht mindestens eine Besitzer:in. Mach zuerst jemand anderen zur Besitzer:in.',
+              'Eine Planung braucht mindestens eine Besitzer*in. Mach zuerst jemand anderen zur Besitzer*in.',
           });
         }
       }

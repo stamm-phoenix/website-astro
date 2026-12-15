@@ -387,10 +387,10 @@
           <ActionButton type="submit" variant="primary" disabled={!bearbeiten}>
             {generieren
               ? liest
-                ? 'KI schreibt das Gericht …'
+                ? 'Das Gericht wird geschrieben …'
                 : 'Gericht generieren'
               : liest
-                ? 'KI liest das Rezept …'
+                ? 'Das Rezept wird gelesen …'
                 : 'Zutaten erkennen'}
           </ActionButton>
         </div>
@@ -400,7 +400,7 @@
     <form class="min-h-0 space-y-4 overflow-y-auto px-5 py-4" onsubmit={uebernehmen}>
       <fieldset class="min-w-0 space-y-4" disabled={speichert}>
         <p class="text-sm text-neutral-700" role="status">
-          Von der KI {generieren ? 'geschrieben' : 'erkannt'} und ungeprüft.
+          Automatisch {generieren ? 'geschrieben' : 'erkannt'} und ungeprüft.
           {#if rezept.personen === null}
             Die Mengen stehen wie im Rezept{rezept.rezeptPersonen
               ? ` für ${rezept.rezeptPersonen} Personen`

@@ -20,7 +20,7 @@
   });
 
   const ROLLE: Record<LeitungPlanung['rolle'], string> = {
-    besitzer: 'Besitzer:in',
+    besitzer: 'Besitzer*in',
     bearbeiten: 'Bearbeiten',
   };
 

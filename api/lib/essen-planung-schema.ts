@@ -12,7 +12,7 @@ const ALWAYS = (): boolean => true;
 
 const EMAIL = /^[^\s@]+@([a-z0-9-]+\.)+[a-z]{2,}$/;
 
-const MAIL_INVALID = 'Bitte eine gültige Mailadresse eintragen, z. B. name@beispiel.de.';
+const MAIL_INVALID = 'Bitte eine gültige E-Mail-Adresse eintragen, z. B. name@beispiel.de.';
 
 /** A trimmed text of 1 to `max` characters; anything but a string counts as empty. */
 function text(max: number, missing: string) {
@@ -31,7 +31,7 @@ function address(required: boolean) {
     (value) => (typeof value === 'string' ? value.trim().toLowerCase() : ''),
     z
       .string({ error: MAIL_INVALID })
-      .min(required ? 1 : 0, { error: 'Bitte eine Mailadresse eintragen.' })
+      .min(required ? 1 : 0, { error: 'Bitte eine E-Mail-Adresse eintragen.' })
       .max(254, { error: MAIL_INVALID })
       .refine((value) => value === '' || EMAIL.test(value), { error: MAIL_INVALID })
   );

@@ -218,11 +218,11 @@
             {#if zutat.zutatId === null}
               <ActionButton
                 type="button"
-                aria-label="{zutat.name} prüfen lassen (KI)"
+                aria-label="{zutat.name} prüfen lassen"
                 disabled={kontext.busy}
                 onclick={() => void ki?.pruefen([zutat.id])}
               >
-                Prüfen (KI)
+                Prüfen lassen
               </ActionButton>
             {/if}
             {#if zutat.zeilen === 0}

@@ -100,7 +100,11 @@ test('the tools of all planned dishes are merged by name, with their dishes and 
   assert.deepEqual(
     zeilen.map((zeile) => [zeile.key, zeile.name, fuerText(zeile)]),
     [
-      ['w:großer topf', 'Großer Topf', 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)'],
+      [
+        'w:großer topf',
+        'Großer Topf',
+        'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)',
+      ],
       ['w:kochlöffel', 'Kochlöffel', 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2)'],
       ['w:pürierstab', 'Pürierstab', 'Suppe (Tag 1, Mahlzeit 2)'],
     ]
@@ -168,7 +172,12 @@ test('stored states belong to their tool; entries of its own join by name', () =
       fuer: 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2) · Suppe (Tag 1, Mahlzeit 2)',
       zustaendig: 'Kim',
     },
-    { gepackt: false, name: 'Kochlöffel', fuer: 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2)', zustaendig: '' },
+    {
+      gepackt: false,
+      name: 'Kochlöffel',
+      fuer: 'Chili (Tag 1, Mahlzeit 2; Tag 2, Mahlzeit 2)',
+      zustaendig: '',
+    },
     { gepackt: false, name: 'Küchenzelt', fuer: '', zustaendig: 'Rover (gepackt), Kim' },
   ]);
 });

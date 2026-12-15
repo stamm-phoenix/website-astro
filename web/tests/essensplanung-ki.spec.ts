@@ -16,7 +16,7 @@ async function gericht(page: Page, name: string, personen: string): Promise<Loca
 test('a pasted recipe becomes lines after checking the preview', async ({ page }) => {
   await anlegen(page, 'E2E KI Rezept');
   const karte = await gericht(page, 'Spaghetti Napoli', '8');
-  await karte.getByRole('button', { name: 'Rezept einfügen (KI)' }).click();
+  await karte.getByRole('button', { name: 'Rezept einfügen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rezept für Spaghetti Napoli' });
   // No explaining text in the dialog; the rule for the text is behind the (i) of the field
   await expect(dialog.getByText(/Die KI liest die Zutaten/)).toHaveCount(0);
@@ -75,7 +75,7 @@ test('a pasted recipe becomes lines after checking the preview', async ({ page }
 test('checking a dish lists hints, and a proposal is taken over with a click', async ({ page }) => {
   await anlegen(page, 'E2E KI Prüfen');
   const karte = await gericht(page, 'Chili', '10');
-  await expect(karte.getByRole('button', { name: 'Gericht prüfen (KI)' })).toBeDisabled();
+  await expect(karte.getByRole('button', { name: 'Gericht prüfen lassen' })).toBeDisabled();
   await karte.getByRole('button', { name: 'Mehr Angaben …' }).click();
   const dialog = page.getByRole('dialog', { name: 'Zutat für Chili' });
   await dialog.getByLabel('Zutat', { exact: true }).fill('Hackfl');
@@ -84,9 +84,9 @@ test('checking a dish lists hints, and a proposal is taken over with a click', a
   await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect.poll(() => zeilenMenge(karte, 'Hackfleisch')).toBe('500 g');
 
-  await karte.getByRole('button', { name: 'Gericht prüfen (KI)' }).click();
-  const hinweise = karte.getByRole('status').filter({ hasText: 'KI-Hinweise zu Chili' });
-  await expect(hinweise.getByText('Von der KI erzeugt und ungeprüft.')).toBeVisible();
+  await karte.getByRole('button', { name: 'Gericht prüfen lassen' }).click();
+  const hinweise = karte.getByRole('status').filter({ hasText: 'Hinweise zu Chili' });
+  await expect(hinweise.getByText('Automatisch erzeugt und ungeprüft.')).toBeVisible();
   await expect(hinweise.getByText('Die Menge wirkt für 10 Personen knapp.')).toBeVisible();
   await expect(hinweise.getByText('Salz fehlt vielleicht.')).toBeVisible();
   await expectNoHorizontalOverflow(page);
@@ -124,7 +124,7 @@ test('checking a dish lists hints, and a proposal is taken over with a click', a
   await zweiter.getByRole('option', { name: 'Zwiebeln', exact: true }).click();
   await zweiter.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(suppe.getByLabel('Menge von Zwiebeln', { exact: true })).toBeVisible();
-  await suppe.getByRole('button', { name: 'Gericht prüfen (KI)' }).click();
+  await suppe.getByRole('button', { name: 'Gericht prüfen lassen' }).click();
   await expect(
     suppe.getByRole('alert').filter({ hasText: 'KI gerade nicht verfügbar' })
   ).toContainText('in etwa 30 Sekunden');
@@ -144,7 +144,7 @@ test('grams without a value in the list are estimated by the AI, marked as such'
   await dialog.getByLabel('Zutat', { exact: true }).fill('Salz');
   await dialog.getByRole('option', { name: 'Salz', exact: true }).click();
   await expect(dialog.getByRole('group', { name: /In Gramm umrechnen/ })).toBeVisible();
-  const schaetzen = dialog.getByRole('group', { name: /In Gramm schätzen lassen \(KI\)/ });
+  const schaetzen = dialog.getByRole('group', { name: /In Gramm schätzen lassen/ });
   await expect(schaetzen.getByLabel('Maß zum Schätzen').locator('option')).toHaveText(['Stück']);
   // Sugar has no values at all
   await dialog.getByLabel('Zutat', { exact: true }).fill('Zucker (weiß)');
@@ -152,7 +152,7 @@ test('grams without a value in the list are estimated by the AI, marked as such'
   await schaetzen.getByLabel('Anzahl zum Schätzen').fill('3');
   await schaetzen.getByLabel('Maß zum Schätzen').selectOption({ label: 'EL' });
   await schaetzen.getByRole('button', { name: 'Schätzen lassen', exact: true }).click();
-  await expect(schaetzen.getByText('KI-Schätzung, ungeprüft:')).toBeVisible();
+  await expect(schaetzen.getByText('Schätzung, ungeprüft:')).toBeVisible();
   await expect(schaetzen.getByText(/1 EL ≈ 12 g · 3 EL ≈ 36 g/)).toBeVisible();
   await schaetzen.getByRole('button', { name: '36 g übernehmen' }).click();
   await expect(dialog.getByLabel('Menge', { exact: true })).toHaveValue('36');
