@@ -12,6 +12,7 @@
   } from '../lib/problemMelden';
   import { problemModuleOf } from '../lib/problemModul';
   import { guardUnsavedChanges } from '../lib/unsavedChanges';
+  import { showResult } from '../lib/showResult';
   import type { ProblemContext, ProblemField, ProblemSent } from '../lib/problemMelden';
 
   interface Props {
@@ -137,8 +138,10 @@
 
 {#if sentId}
   <div
-    class="border-l-4 border-success bg-success-soft px-4 py-3 text-sm text-neutral-900"
+    class="border-l-4 border-success bg-success-soft px-4 py-3 text-sm text-neutral-900 focus:outline-none"
     role="status"
+    tabindex="-1"
+    use:showResult
   >
     <p><strong>Danke, deine Meldung ist angekommen.</strong></p>
     <p class="mt-2">Meldungsnummer: <strong>{sentId}</strong></p>

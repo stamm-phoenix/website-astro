@@ -51,7 +51,8 @@ const questions = await getQuestionsContent();
     <Heading id="kontaktformular">Schreib uns direkt</Heading>
     <Card class="max-w-3xl">
       <ContactForm client:only="svelte" initialQuestions={questions.data}>
-        <p slot="fallback" class="text-sm text-neutral-700">
+        <!-- Holds the height of the form (692 px at 390 px, 588 px at md), so the page does not jump when it loads -->
+        <p slot="fallback" class="min-h-[43.25rem] text-sm text-neutral-700 md:min-h-[36.75rem]">
           Ohne JavaScript funktioniert das Formular nicht. Schreib uns stattdessen an{' '}
           <TextLink href="mailto:kontakt@stamm-phoenix.de">kontakt@stamm-phoenix.de</TextLink>.
         </p>
