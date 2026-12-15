@@ -99,13 +99,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     .essensplanung-seite button {
       min-width: 2.75rem;
     }
-    .essensplanung-seite input:is([type='checkbox'], [type='radio']) {
+    .essensplanung-seite input:is([type='checkbox'], [type='radio']):not([role='switch']) {
       width: 1.5rem;
       height: 1.5rem;
       flex-shrink: 0;
     }
     .essensplanung-seite label:has(input:is([type='checkbox'], [type='radio'])) {
       display: flex;
+      min-width: 2.75rem;
       min-height: 2.75rem;
       align-items: center;
       gap: 0.75rem;

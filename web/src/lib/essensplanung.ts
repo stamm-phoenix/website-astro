@@ -86,6 +86,8 @@ export interface ZuletztGeoeffnet {
   token: string;
   name: string;
   zugang: PlanungAnsicht['zugang'];
+  /** The Planung itself, so a second link to it replaces the first in the list; missing in old entries. */
+  planungId?: number;
   /** Epoch milliseconds. */
   geoeffnet: number;
 }
@@ -111,13 +113,18 @@ export function zuletztGeoeffnet(): ZuletztGeoeffnet[] {
 export function merkeGeoeffnet(
   token: string,
   name: string,
-  zugang: PlanungAnsicht['zugang']
+  zugang: PlanungAnsicht['zugang'],
+  planungId?: number
 ): void {
   try {
-    const rest = zuletztGeoeffnet().filter((entry) => entry.token !== token);
+    const rest = zuletztGeoeffnet().filter(
+      (entry) => entry.token !== token && (planungId === undefined || entry.planungId !== planungId)
+    );
     localStorage.setItem(
       ZULETZT_KEY,
-      JSON.stringify([{ token, name, zugang, geoeffnet: Date.now() }, ...rest].slice(0, 10))
+      JSON.stringify(
+        [{ token, name, zugang, planungId, geoeffnet: Date.now() }, ...rest].slice(0, 10)
+      )
     );
   } catch {
     // Storage may be blocked; the list is only a convenience

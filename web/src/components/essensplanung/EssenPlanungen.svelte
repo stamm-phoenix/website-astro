@@ -71,7 +71,7 @@
       text="Die Planungen selbst siehst du hier nicht, nur wer sie angelegt hat. Nach Ablauf der Aufbewahrung werden sie automatisch gelöscht."
     />
   </div>
-  <a class="text-link underline" href="/essensplanung">Zur Essensplanung</a>
+  <a class="text-link underline" href="/leitendenbereich/essensplanungen">Zu meinen Planungen</a>
   {#if data.planungen.length}
     <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
       {#each data.planungen as planung (planung.id)}
@@ -88,7 +88,7 @@
               · zuletzt geändert {formatDateTime(planung.geaendertAm)}
             </p>
             <p class="text-neutral-700 [overflow-wrap:anywhere]">
-              Besitzer:in: {planung.besitzer
+              Besitzer*in: {planung.besitzer
                 .map((person) => (person.email ? `${person.name} (${person.email})` : person.name))
                 .join(', ') || '–'}
             </p>

@@ -8,10 +8,10 @@ test('the Steuerung saves who may create Planungen and the templates', async ({ 
   const save = page.getByRole('button', { name: 'Einstellungen speichern' });
   await expect(save).toBeDisabled();
 
-  await page.getByRole('checkbox', { name: /Externe dürfen/ }).check();
+  await page.getByRole('switch', { name: /Externe dürfen/ }).check();
   await page.getByLabel(/Erlaubte Adressen und Domains/).fill('kein eintrag');
   await save.click();
-  await expect(page.getByText(/Bitte eine Mailadresse/)).toBeVisible();
+  await expect(page.getByText(/Bitte eine E-Mail-Adresse/)).toBeVisible();
 
   await page.getByLabel(/Erlaubte Adressen und Domains/).fill('dpsg-bezirk.de');
   await page.getByRole('button', { name: 'Gruppe hinzufügen' }).click();
@@ -29,7 +29,7 @@ test('the Steuerung saves who may create Planungen and the templates', async ({ 
   ).toBeVisible();
 
   // Restore the demo state for the following tests of this worker
-  await page.getByRole('checkbox', { name: /Externe dürfen/ }).uncheck();
+  await page.getByRole('switch', { name: /Externe dürfen/ }).uncheck();
   await page.getByLabel(/Erlaubte Adressen und Domains/).fill('');
   await page.getByRole('button', { name: 'Gruppe Küchenteam entfernen' }).click();
   await save.click();
@@ -76,11 +76,11 @@ test('a load asked before saving does not bring the old settings back', async ({
 test('the maintenance mode asks before it is switched on', async ({ page }) => {
   await page.goto('/leitendenbereich/essensplanung-steuerung');
   const save = page.getByRole('button', { name: 'Einstellungen speichern' });
-  await page.getByRole('checkbox', { name: /Wartungsmodus/ }).check();
+  await page.getByRole('switch', { name: /Wartungsmodus/ }).check();
   await save.click();
   await answerConfirm(page, 'Wartungsmodus einschalten?', 'Weiter bearbeiten');
   await expect(save).toBeEnabled();
-  await page.getByRole('checkbox', { name: /Wartungsmodus/ }).uncheck();
+  await page.getByRole('switch', { name: /Wartungsmodus/ }).uncheck();
   await expect(save).toBeDisabled();
 });
 

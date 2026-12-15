@@ -314,7 +314,7 @@
             </ul>
             {#if bearbeiten}
               <form
-                class="flex items-center gap-2 border-t border-neutral-200 bg-neutral-50 px-2 py-1 print:hidden"
+                class="flex flex-wrap items-center gap-2 border-t border-neutral-200 bg-neutral-50 px-2 py-1 print:hidden"
                 onsubmit={(event) => void mahlzeitHinzufuegen(event, tag)}
               >
                 <label class="sr-only" for="neue-mahlzeit-{tag.id}">
@@ -322,9 +322,9 @@
                 </label>
                 <input
                   id="neue-mahlzeit-{tag.id}"
-                  class="form-input mt-0 min-h-0 max-w-xs px-2 py-0.5 text-sm any-pointer-coarse:min-h-11"
+                  class="form-input mt-0 min-h-0 w-full min-w-0 max-w-xs flex-1 px-2 py-0.5 text-sm any-pointer-coarse:min-h-11"
                   maxlength="50"
-                  placeholder="Neue Mahlzeit, z. B. Nachtwanderungs-Snack"
+                  placeholder="z. B. Nachtwanderungs-Snack"
                   bind:value={neueMahlzeit[tag.id]}
                 />
                 <button

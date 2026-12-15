@@ -239,7 +239,7 @@ const LINK_UNGUELTIG = () =>
   new MockPlanungFehler(
     404,
     'LINK_UNGUELTIG',
-    'Dieser Link gilt nicht (mehr). Neue Links bekommst du auf der Seite „Essensplanung“ unter „Meine Planungen“.'
+    'Dieser Link gilt nicht mehr. Vielleicht wurde er durch einen neuen ersetzt oder dein Zugang wurde entzogen.'
   );
 
 export interface MockZugang {
@@ -321,7 +321,7 @@ export function ansichtVon(
 }
 
 const NICHT_ERLAUBT = () =>
-  new MockPlanungFehler(403, 'NICHT_ERLAUBT', 'Das dürfen nur die Besitzer:innen der Planung.');
+  new MockPlanungFehler(403, 'NICHT_ERLAUBT', 'Das dürfen nur die Besitzer*innen der Planung.');
 
 /** Checks the right, bumps the counter and logs the change. */
 export function aendere(
@@ -465,7 +465,7 @@ function mitgliedVon(z: MockZugang, id: number): MockMitglied {
 
 export function neuerLink(z: MockZugang, id: number): { token: string; email: string } {
   const mitglied = mitgliedVon(z, id);
-  if (!mitglied.email) throw feld('email', 'Für dieses Mitglied ist keine Mailadresse hinterlegt.');
+  if (!mitglied.email) throw feld('email', 'Für dieses Mitglied ist keine E-Mail-Adresse hinterlegt.');
   const token = neuesMockToken();
   aendere(
     z,
@@ -490,7 +490,7 @@ export function mitgliedAendern(
   if ((mitglied.rolle === 'besitzer' || rolle) && z.zugang !== 'besitzer') throw NICHT_ERLAUBT();
   const besitzer = z.planung.mitglieder.filter((m) => m.rolle === 'besitzer' && !m.entzogen);
   if (mitglied.rolle === 'besitzer' && rolle !== 'besitzer' && besitzer.length <= 1) {
-    throw feld('rolle', 'Eine Planung braucht mindestens eine Besitzer:in.');
+    throw feld('rolle', 'Eine Planung braucht mindestens eine Besitzer*in.');
   }
   aendere(
     z,
