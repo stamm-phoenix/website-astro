@@ -61,12 +61,14 @@ export function wahlAusText(text: string, optionen: ReadonlySet<number>): Abstim
 
 /** Who sees who chose what, as the form offers it. */
 export const SICHTBARKEIT_LABELS: Record<AbstimmungSichtbarkeit, string> = {
-  offen: 'Alle, die abstimmen, sehen, wer was gewählt hat',
-  anonym:
-    'Nur ich sehe, wer was gewählt hat. Die anderen sehen, wer abgestimmt hat, und ab 3 Antworten die Stimmen je Option',
-  geheim:
-    'Nur ich sehe, wer abgestimmt hat und was. Die anderen sehen ab 3 Antworten nur die Stimmen je Option',
+  offen: 'Alle sehen, wer was gewählt hat',
+  anonym: 'Alle sehen, wer abgestimmt hat, aber nicht was',
+  geheim: 'Nur ich sehe, wer abgestimmt hat und was',
 };
+
+/** Behind the „(i)“ of „Wer sieht die Antworten?“: what the labels leave out. */
+export const SICHTBARKEIT_INFO =
+  'Wer was gewählt hat, siehst nur du. Die Stimmen je Option sehen die anderen erst, wenn 3 Personen abgestimmt haben.';
 
 /** A note on the result when not everyone sees who chose what; `null` when they do. */
 export function sichtbarkeitHinweis(ergebnis: AbstimmungErgebnis, eigene: boolean): string | null {

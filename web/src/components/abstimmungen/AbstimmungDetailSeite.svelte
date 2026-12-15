@@ -105,6 +105,14 @@
   onMount(() => {
     const value = Number(new URLSearchParams(window.location.search).get('id'));
     id = Number.isInteger(value) && value > 0 ? value : null;
+    // Right after creating: say so once, and keep the message out of the address
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('neu') === '1') {
+      messageKind = 'success';
+      message = 'Abstimmung angelegt. Lade jetzt Leute ein.';
+      url.searchParams.delete('neu');
+      history.replaceState(history.state, '', url);
+    }
     void load().then(restoreAnswer);
     return guardUnsavedChanges(() => dirty);
   });
@@ -247,39 +255,7 @@
               </p>
             {/if}
           </div>
-          <div class="w-full space-y-2 sm:w-auto sm:min-w-80">
-            <Aktionsraster>
-              {#if abstimmung.eigene}
-                <ActionButton
-                  variant="secondary"
-                  disabled={busy}
-                  onclick={() => (bearbeiten = true)}
-                >
-                  Bearbeiten
-                </ActionButton>
-              {/if}
-              <PdfDownloadButton
-                download={async () => {
-                  const shown = abstimmung;
-                  await (await import('../../lib/abstimmungPdf')).downloadAbstimmungPdf(shown);
-                }}
-                errorText="Das PDF des Ergebnisses konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal."
-                onresult={(kind, text) => {
-                  messageKind = kind;
-                  message = text;
-                }}
-              />
-              {#if abstimmung.eigene}
-                <ActionButton
-                  variant="secondary"
-                  class="col-span-2"
-                  disabled={busy}
-                  onclick={() => void setGeschlossen(!abstimmung.geschlossen)}
-                >
-                  {abstimmung.geschlossen ? 'Wieder öffnen' : 'Abstimmung beenden'}
-                </ActionButton>
-              {/if}
-            </Aktionsraster>
+          <div class="w-full sm:w-auto">
             <ReloadAction
               disabled={store.loading}
               aria-busy={store.loading}
@@ -307,6 +283,7 @@
               maxAuswahl={abstimmung.maxAuswahl}
               vielleichtErlaubt={abstimmung.vielleichtErlaubt}
               zahlenVerborgen={abstimmung.zahlenVerborgen}
+              ohneZahlen
               bind:gewaehlt={wahl.gewaehlt}
               bind:vielleicht={wahl.vielleicht}
               disabled={abstimmung.geschlossen || saving}
@@ -392,6 +369,35 @@
             {/if}
           </section>
         {/if}
+
+        <Aktionsraster aria-label="Abstimmung verwalten" role="group">
+          {#if abstimmung.eigene}
+            <ActionButton variant="secondary" disabled={busy} onclick={() => (bearbeiten = true)}>
+              Bearbeiten
+            </ActionButton>
+          {/if}
+          <PdfDownloadButton
+            download={async () => {
+              const shown = abstimmung;
+              await (await import('../../lib/abstimmungPdf')).downloadAbstimmungPdf(shown);
+            }}
+            errorText="Das PDF des Ergebnisses konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal."
+            onresult={(kind, text) => {
+              messageKind = kind;
+              message = text;
+            }}
+          />
+          {#if abstimmung.eigene}
+            <ActionButton
+              variant="secondary"
+              class="col-span-2"
+              disabled={busy}
+              onclick={() => void setGeschlossen(!abstimmung.geschlossen)}
+            >
+              {abstimmung.geschlossen ? 'Wieder öffnen' : 'Abstimmung beenden'}
+            </ActionButton>
+          {/if}
+        </Aktionsraster>
       </div>
 
       <AbstimmungDialog

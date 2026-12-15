@@ -16,9 +16,9 @@ test('a leader creates an Abstimmung, invites, and a guest votes over the shared
   await dialog.getByRole('textbox', { name: 'Frage' }).fill('Wann ist die nächste Leiterrunde?');
   await dialog.getByLabel('Datum', { exact: true }).fill('2026-11-14');
   await dialog.getByLabel('Uhrzeit (optional)').fill('18:00');
-  await dialog.getByRole('button', { name: 'Termin hinzufügen' }).click();
+  await dialog.getByRole('button', { name: 'Datum hinzufügen' }).click();
   await dialog.getByLabel('Datum', { exact: true }).fill('2026-11-21');
-  await dialog.getByRole('button', { name: 'Termin hinzufügen' }).click();
+  await dialog.getByRole('button', { name: 'Datum hinzufügen' }).click();
   await expect(dialog.getByLabel('Option 1', { exact: true })).toHaveValue(
     'Sa, 14.11.2026, 18:00 Uhr'
   );
@@ -446,7 +446,7 @@ test('a limit, „Vielleicht“ and hidden answers work from creating to the tab
   await dialog
     .getByLabel('Wie viele Optionen darf man mit „Ja“ wählen?')
     .selectOption({ label: 'Nur eine' });
-  await dialog.getByRole('radio', { name: /Nur ich sehe, wer was gewählt hat/ }).check();
+  await dialog.getByRole('radio', { name: /aber nicht was/ }).check();
   await dialog.getByRole('button', { name: 'Abstimmung anlegen' }).click();
   await expect(page.getByRole('heading', { name: 'Welche Spiele machen wir?' })).toBeVisible();
 
@@ -486,7 +486,7 @@ test('a limit, „Vielleicht“ and hidden answers work from creating to the tab
   // The answers can no longer become visible to everyone
   await page.getByRole('button', { name: 'Bearbeiten' }).click();
   const edit = page.getByRole('dialog', { name: 'Abstimmung bearbeiten' });
-  await expect(edit.getByRole('radio', { name: /Alle, die abstimmen/ })).toBeDisabled();
+  await expect(edit.getByRole('radio', { name: /Alle sehen, wer was gewählt hat/ })).toBeDisabled();
   await expect(edit.getByLabel('„Vielleicht“ als Antwort erlauben')).toBeDisabled();
 });
 

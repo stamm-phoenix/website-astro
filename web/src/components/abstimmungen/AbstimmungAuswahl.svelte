@@ -16,6 +16,8 @@
     vielleicht: number[];
     /** The votes per option are held back until enough people answered. */
     zahlenVerborgen?: boolean;
+    /** No votes per option next to the choices, e.g. where the result stands right below. */
+    ohneZahlen?: boolean;
     disabled?: boolean;
   }
   let {
@@ -26,6 +28,7 @@
     gewaehlt = $bindable(),
     vielleicht = $bindable(),
     zahlenVerborgen = false,
+    ohneZahlen = false,
     disabled = false,
   }: Props = $props();
 
@@ -52,7 +55,7 @@
   }
 
   function zahlen(option: AbstimmungOption): string {
-    if (zahlenVerborgen) return '';
+    if (zahlenVerborgen || ohneZahlen) return '';
     const text = stimmenText(option.stimmen);
     return option.vielleicht > 0 ? `${text}, ${option.vielleicht} vielleicht` : text;
   }

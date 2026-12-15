@@ -263,7 +263,7 @@
 
 <Aktionsraster>
   <ActionButton
-    variant="primary"
+    variant="secondary"
     class="col-span-2"
     disabled={loading || busy || fortschritt !== null || abstimmung.geschlossen}
     aria-busy={loading}
