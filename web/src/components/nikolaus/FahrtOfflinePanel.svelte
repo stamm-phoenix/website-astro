@@ -65,7 +65,7 @@
           Route für Funklöcher speichern
         </ActionButton>
         <InfoHint
-          label="Route für Funklöcher speichern"
+          label="Funklöcher"
           text="Die Daten bleiben bis zu zwölf Stunden auf diesem Gerät. Speichere sie nur auf dem eigenen oder dem Teamhandy."
         />
       </div>
