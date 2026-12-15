@@ -152,3 +152,13 @@ test('the member list is dropped from memory a minute after it arrived', async (
   t.mock.timers.tick(1);
   assert.equal(holdsCampflowMembers(), false);
 });
+
+test('emoji of CampFlow group names are dropped when the member list is loaded', async (t) => {
+  campflow(t, () =>
+    Response.json({
+      data: [{ id: 'per_1', group_names: ['🐦‍🔥 Leiter*in', 'Rover', 7], name: 'Kim' }],
+    })
+  );
+  const [person] = await getCampflowMembers();
+  assert.deepEqual(person.group_names, ['Leiter*in', 'Rover', 7]);
+});

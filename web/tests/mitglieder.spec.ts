@@ -29,12 +29,12 @@ test('Leitende see the members by group and look up one of them, read-only', asy
   // The count of a group with a space in its name reaches screen readers (desktop tabs)
   const tabs = page.getByRole('group', { name: 'Nach Gruppe filtern' });
   if (await tabs.isVisible()) {
-    await expect(tabs.getByRole('button', { name: /Wölfling/ })).toHaveAccessibleDescription(
+    await expect(tabs.getByRole('button', { name: /Wölflinge/ })).toHaveAccessibleDescription(
       '7 Mitglieder'
     );
   }
 
-  await gruppe(page, /Wölfling/);
+  await gruppe(page, /Wölflinge/);
   await expect(page).toHaveURL(/\?gruppe=/);
   await expect(liste.getByRole('listitem')).toHaveCount(7);
   await gruppe(page, /Ausgetreten/);
@@ -64,9 +64,9 @@ test('Leitende see the members by group and look up one of them, read-only', asy
   await dialog.getByRole('button', { name: 'Details schließen' }).click();
   await expect(dialog).toBeHidden();
 
-  // „Neu aus CampFlow laden“ asks CampFlow again and says so
+  // „Neu laden“ asks CampFlow again and says so
   const refresh = page.waitForRequest((r) => r.url().includes('/intern/mitglieder?refresh=true'));
-  await page.getByRole('button', { name: 'Neu aus CampFlow laden' }).click();
+  await page.getByRole('button', { name: 'Neu laden' }).click();
   await refresh;
   await expect(page.getByText('Mitgliederliste neu aus CampFlow geladen.')).toBeVisible();
 
@@ -106,7 +106,7 @@ test('the members of the chosen group download as a PDF', async ({ page }) => {
   await expect(
     page.getByRole('list', { name: 'Mitglieder' }).getByRole('listitem').first()
   ).toBeVisible();
-  await gruppe(page, /Wölfling/);
+  await gruppe(page, /Wölflinge/);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'PDF herunterladen', exact: true }).click();
   const pdf = await download;

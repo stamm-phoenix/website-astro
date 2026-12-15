@@ -17,6 +17,28 @@ const GROUP_PREFIXES: [prefix: string, stufe: string][] = [
   ['rover', 'Rover'],
 ];
 
+/** Emoji of a group name, with the joiner, variation selector and skin tone of their sequences. */
+const EMOJI = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}‍️]/gu;
+
+/** A CampFlow group name without emoji („🐦‍🔥 Leiter*in“ → „Leiter*in“); the gender star stays. */
+export function plainGroupName(group: string): string {
+  return group.replace(EMOJI, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Groups that are a Stufe as a whole, in every spelling CampFlow has used. */
+const STUFEN_GRUPPEN: [name: RegExp, stufe: string][] = [
+  [/^wölflinge?$/i, 'Wölflinge'],
+  [/^jungpfadfinder(\*innen|\*in)?$/i, 'Jungpfadfinder'],
+  [/^pfadfinder(\*innen|\*in)?$/i, 'Pfadfinder'],
+  [/^rover(\*innen|\*in)?$/i, 'Rover'],
+];
+
+/** How a group is shown: without emoji, and a group that is a Stufe under the name of the Stufe. */
+export function groupDisplayName(group: string): string {
+  const name = plainGroupName(group);
+  return STUFEN_GRUPPEN.find(([pattern]) => pattern.test(name))?.[1] ?? name;
+}
+
 /** Maps a CampFlow group name like „🟠 Wölfling“ to a Stufe, or `undefined`. */
 export function mapGroupToStufe(group: string): string | undefined {
   const key = group

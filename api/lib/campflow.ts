@@ -1,3 +1,4 @@
+import { plainGroupName } from './campflow-groups';
 import { EnvironmentVariable, findEnvironment } from './environment';
 import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 
@@ -88,7 +89,21 @@ async function request<T>(
       `CampFlow request ${url.pathname} failed: ${response.status} ${response.statusText}`
     );
   }
-  return (await response.json()) as CampflowResponse<T>;
+  const body = (await response.json()) as CampflowResponse<T>;
+  withPlainGroups(body.data);
+  return body;
+}
+
+/** Emoji in CampFlow group names are dropped once here, so no module shows or compares them. */
+function withPlainGroups(data: unknown): void {
+  for (const item of Array.isArray(data) ? data : [data]) {
+    if (!item || typeof item !== 'object' || !('group_names' in item)) continue;
+    if (Array.isArray(item.group_names)) {
+      item.group_names = item.group_names.map((name: unknown) =>
+        typeof name === 'string' ? plainGroupName(name) : name
+      );
+    }
+  }
 }
 
 /** Loads a single CampFlow resource. */
