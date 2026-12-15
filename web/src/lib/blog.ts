@@ -180,6 +180,35 @@ function wrapInlineRuns(container: HTMLElement, doc: Document): void {
   }
 }
 
+const ATTRIBUTE_ORDER = [
+  'href',
+  'rel',
+  'data-bild',
+  'src',
+  'srcset',
+  'sizes',
+  'alt',
+  'width',
+  'height',
+  'loading',
+  'decoding',
+];
+
+/**
+ * The build (linkedom) writes attributes in the reverse order of the browser. The HTML of a post
+ * is rendered on both sides, so a fixed order keeps the two strings equal and Svelte from
+ * reporting `hydration_html_changed`.
+ */
+function orderAttributes(html: string): string {
+  return html.replace(/<(img|a)\s([^>]*)>/g, (_tag, name: string, attributes: string) => {
+    const found = Array.from(attributes.matchAll(/([\w-]+)="([^"]*)"/g), (m) => [m[1]!, m[2]!]);
+    found.sort(
+      ([a], [b]) => ATTRIBUTE_ORDER.indexOf(a!) - ATTRIBUTE_ORDER.indexOf(b!)
+    );
+    return `<${name} ${found.map(([key, value]) => `${key}="${value}"`).join(' ')}>`;
+  });
+}
+
 function clean(html: string, mode: Mode): string {
   if (!html) return '';
   // Also runs during the build, where there is no browser DOM
@@ -188,7 +217,7 @@ function clean(html: string, mode: Mode): string {
   cleanChildren(doc.body, result, mode, doc);
   if (!result.textContent?.trim() && !result.querySelector('img')) return '';
   wrapInlineRuns(result, doc);
-  return result.innerHTML;
+  return orderAttributes(result.innerHTML);
 }
 
 /** Canonical HTML as stored; mirrors `sanitizeBlogHtml` in the API. */
