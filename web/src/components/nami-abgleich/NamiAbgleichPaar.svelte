@@ -51,7 +51,9 @@
         {namiName}{#if campflowName !== namiName}
           <span class="font-normal text-neutral-700"> · in CampFlow: {campflowName}</span>{/if}
       </p>
-      <p class="text-sm text-neutral-700">{VERBINDUNG_LABEL[paar.verbindung]}</p>
+      {#if unsicher(paar.verbindung)}
+        <p class="text-sm text-neutral-700">{VERBINDUNG_LABEL[paar.verbindung]}</p>
+      {/if}
     </div>
     <span class="shrink-0 text-sm">
       {#if unsicher(paar.verbindung)}

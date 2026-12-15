@@ -3,6 +3,7 @@
  * comparison itself runs in the API (`api/lib/nami-abgleich.ts`).
  */
 import type {
+  AbgleichFeld,
   AbgleichPaar,
   AbgleichPerson,
   AbgleichVerbindung,
@@ -111,4 +112,61 @@ export function anzahl(
   return ansicht === 'unterschiede' || ansicht === 'gleich'
     ? paareIn(data, ansicht, filter).length
     : personenIn(data, ansicht, filter).length;
+}
+
+/** The kind of difference that puts a pair into the list; a pair belongs to the first one that fits. */
+export type Abweichung = 'unsicher' | 'person' | 'mitgliedschaft' | 'kontakt' | 'nichtGeladen';
+
+const FELD_ABWEICHUNG: Record<AbgleichFeld['feld'], Abweichung> = {
+  vorname: 'person',
+  nachname: 'person',
+  geburtsdatum: 'person',
+  geschlecht: 'person',
+  mitgliedsnummer: 'mitgliedschaft',
+  status: 'mitgliedschaft',
+  eintritt: 'mitgliedschaft',
+  austritt: 'mitgliedschaft',
+  stufe: 'mitgliedschaft',
+  email: 'kontakt',
+  telefon: 'kontakt',
+  strasse: 'kontakt',
+  plz: 'kontakt',
+  ort: 'kontakt',
+};
+
+export const ABWEICHUNG_LABEL: Record<Abweichung, string> = {
+  unsicher: 'Vielleicht nicht dieselbe Person',
+  person: 'Name oder Geburtsdatum weichen ab',
+  mitgliedschaft: 'Mitgliedschaft weicht ab',
+  kontakt: 'Adresse, E-Mail oder Telefon weichen ab',
+  nichtGeladen: 'Angaben aus NaMi fehlen',
+};
+
+const ABWEICHUNG_ORDER: Abweichung[] = [
+  'unsicher',
+  'person',
+  'mitgliedschaft',
+  'kontakt',
+  'nichtGeladen',
+];
+
+/** The kind of difference a pair is listed under. */
+export function abweichungVon(paar: AbgleichPaar): Abweichung {
+  if (unsicher(paar.verbindung)) return 'unsicher';
+  const differing = paar.felder.filter((feld) => feld.gleich === false);
+  return (
+    ABWEICHUNG_ORDER.find((art) => differing.some((feld) => FELD_ABWEICHUNG[feld.feld] === art)) ??
+    'nichtGeladen'
+  );
+}
+
+/** Pairs to check, grouped by the kind of difference; the order of the pairs stays within a group. */
+export function nachAbweichung(
+  paare: AbgleichPaar[]
+): { art: Abweichung; label: string; paare: AbgleichPaar[] }[] {
+  return ABWEICHUNG_ORDER.map((art) => ({
+    art,
+    label: ABWEICHUNG_LABEL[art],
+    paare: paare.filter((paar) => abweichungVon(paar) === art),
+  })).filter((gruppe) => gruppe.paare.length > 0);
 }

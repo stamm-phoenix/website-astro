@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { anzahl, paareIn, personenIn, type NamiAbgleichData } from '../src/lib/namiAbgleich';
-import type { AbgleichPaar, AbgleichPerson } from '../src/lib/namiAbgleich';
+import {
+  anzahl,
+  nachAbweichung,
+  paareIn,
+  personenIn,
+  type NamiAbgleichData,
+} from '../src/lib/namiAbgleich';
+import type { AbgleichFeld, AbgleichPaar, AbgleichPerson } from '../src/lib/namiAbgleich';
 
 function person(id: string, vorname: string, aktiv = true): AbgleichPerson {
   return {
@@ -83,4 +89,37 @@ test('a pair with fields not loaded is to check, not agreeing', () => {
   const data = { ...DATA, paare: [offen] };
   assert.equal(paareIn(data, 'unterschiede', OHNE).length, 1);
   assert.equal(paareIn(data, 'gleich', OHNE).length, 0);
+});
+
+function feld(name: AbgleichFeld['feld'], gleich: boolean | null): AbgleichFeld {
+  return { feld: name, label: name, nami: 'A', campflow: gleich ? 'A' : 'B', gleich };
+}
+
+test('pairs are grouped by the first kind of difference that fits, the weak keys first', () => {
+  const paare = [
+    paar('Anna', false, { felder: [feld('ort', false), feld('nachname', false)] }),
+    paar('Ben', false, { felder: [feld('ort', false)] }),
+    paar('Carl', false, { felder: [feld('stufe', false), feld('email', false)] }),
+    paar('Dora', true, { verbindung: 'name', felder: [feld('ort', true)] }),
+    paar('Emil', true, { felder: [feld('plz', null)] }),
+  ];
+  const gruppen = nachAbweichung(paare);
+  assert.deepEqual(
+    gruppen.map((gruppe) => [gruppe.art, gruppe.paare.map((p) => p.nami.vorname)]),
+    [
+      ['unsicher', ['Dora']],
+      ['person', ['Anna']],
+      ['mitgliedschaft', ['Carl']],
+      ['kontakt', ['Ben']],
+      ['nichtGeladen', ['Emil']],
+    ]
+  );
+});
+
+test('a group without pairs is not listed', () => {
+  assert.deepEqual(nachAbweichung([]), []);
+  assert.deepEqual(
+    nachAbweichung([paar('Ben', false)]).map((gruppe) => gruppe.art),
+    ['kontakt']
+  );
 });
