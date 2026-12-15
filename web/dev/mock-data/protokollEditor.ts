@@ -531,15 +531,15 @@ export const MOCK_VERSAND_LIST = [
       email: `${first}.${last}${i}@example.test`.toLowerCase(),
       name: `${first} ${last}`,
       reasons:
-        i === 0 ? ['Gruppe 🐦‍🔥 Leiter*in', 'Label Protokollempfang'] : ['Gruppe 🐦‍🔥 Leiter*in'],
+        i === 0 ? ['Gruppe Leiter*in', 'Protokollempfang'] : ['Gruppe Leiter*in'],
     };
   }),
   {
     email: 'elternbeirat@example.test',
     name: 'Erika Elternbeirat',
-    reasons: ['Label Protokollempfang'],
+    reasons: ['Protokollempfang'],
   },
-  { email: 'kurat@example.test', name: 'Karl Kurat', reasons: ['Label Protokollempfang'] },
+  { email: 'kurat@example.test', name: 'Karl Kurat', reasons: ['Protokollempfang'] },
 ].sort((a, b) => a.email.localeCompare(b.email));
 
 /** Number of addresses after taking out and adding, like `protokollDeliveryAddresses`. */
