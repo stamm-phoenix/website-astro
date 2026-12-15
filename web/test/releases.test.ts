@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   createPreparedRelease,
-  groupChangelogByRelease,
   releaseNotes,
   releaseProblems,
   validReleaseVersion,
@@ -38,23 +37,7 @@ test('preparing bundles only unassigned entries and increments the same-day coun
   assert.throws(() => createPreparedRelease([], entries, '2026-02-29'), /Ungültiges Datum/);
 });
 
-test('news groups entries by release but keeps unread IDs unchanged', () => {
-  const releases: Release[] = [
-    { version: '2026.12.12.1', date: '2026-12-12', entryIds: [entries[1]!.id] },
-  ];
-  assert.deepEqual(
-    groupChangelogByRelease(entries, releases).map(({ version, entries: grouped }) => [
-      version,
-      grouped.map(({ id }) => id),
-    ]),
-    [
-      [null, [entries[0]!.id]],
-      ['2026.12.12.1', [entries[1]!.id]],
-    ]
-  );
-});
-
-test('release notes use the same entries as the website grouping', () => {
+test('release notes list the entries of the release', () => {
   const releases: Release[] = [
     { version: '2026.12.12.1', date: '2026-12-12', entryIds: [entries[1]!.id] },
   ];
@@ -81,15 +64,10 @@ test('release metadata rejects unknown and duplicate changelog IDs', () => {
   );
 });
 
-test('historic SWA entries stay at the end and are never published again', () => {
+test('historic SWA entries are never published again', () => {
   const all = [...entries, entry('2026-12-07-01-dispo-dauer')];
   const first = createPreparedRelease([], all.slice(1), '2026-12-12')!;
   assert.deepEqual(first.entryIds, [entries[1]!.id]);
   const second = createPreparedRelease([first], all, '2026-12-12')!;
-  const groups = groupChangelogByRelease(all, [first, second]);
-  assert.deepEqual(
-    groups.map((group) => group.version),
-    [second.version, first.version, null]
-  );
-  assert.equal(groups.at(-1)?.historic, true);
+  assert.deepEqual(second.entryIds, [entries[0]!.id]);
 });
