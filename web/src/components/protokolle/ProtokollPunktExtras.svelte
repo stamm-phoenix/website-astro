@@ -3,6 +3,8 @@
   import PersonenAuswahl from './PersonenAuswahl.svelte';
   import ProtokollPunktProjekt from './ProtokollPunktProjekt.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
+  import ActionSheet from '../ui/ActionSheet.svelte';
+  import type { MehrAktion } from '../ui/MehrAktionen.svelte';
   import {
     MAX_AUFGABEN,
     MAX_TERMINE,
@@ -60,9 +62,34 @@
 
   const uid = $props.id();
   let projektWahl = $state(false);
+  let hinzufuegen = $state(false);
   const canLink = $derived(
     !projekt && !aktion && !projektWahl && (protokollAufgaben.state.data?.projekte.length ?? 0) > 0
   );
+
+  /** What the item can still get; one button opens the choice instead of four. */
+  const wahl = $derived<MehrAktion[]>([
+    { label: 'Aufgabe', onclick: addAufgabe, disabled: aufgaben.length >= MAX_AUFGABEN },
+    { label: 'Termin', onclick: addTermin, disabled: termine.length >= MAX_TERMINE },
+    ...(!zeitraum && !aktion ? [{ label: 'Datum', onclick: addZeitraum }] : []),
+    ...(!isSub && onAddUnterpunkt
+      ? [
+          {
+            label: 'Unterpunkt',
+            onclick: onAddUnterpunkt,
+            disabled: unterpunkte >= MAX_UNTERPUNKTE,
+          },
+        ]
+      : []),
+    ...(canLink ? [{ label: 'Projekt verknüpfen', onclick: () => (projektWahl = true) }] : []),
+  ]);
+
+  /** Closes the choice first, so the field that appears can take the focus. */
+  async function waehle(eintrag: MehrAktion): Promise<void> {
+    hinzufuegen = false;
+    await tick();
+    eintrag.onclick();
+  }
 
   function addAufgabe(): void {
     aufgaben.push({ id: newElementId(), titel: '', zustaendig: [], faellig: '' });
@@ -142,7 +169,9 @@
     {#each aufgaben as aufgabe, aufgabeIndex (aufgabe.id)}
       <li class="aufgabe space-y-2 border-l-2 border-accent-500 pl-3">
         <div class="flex items-center gap-2">
-          <label for="aufgabe-{aufgabe.id}" class="shrink-0 text-sm font-semibold">Aufgabe</label>
+          <label for="aufgabe-{aufgabe.id}" class="w-16 shrink-0 text-sm font-semibold">
+            Aufgabe
+          </label>
           <input
             id="aufgabe-{aufgabe.id}"
             type="text"
@@ -199,7 +228,7 @@
     {#each termine as termin, terminIndex (termin.id)}
       <li class="termin space-y-2 border-l-2 border-brand-400 pl-3">
         <div class="flex items-center gap-2">
-          <label for="termin-{termin.id}" class="shrink-0 text-sm font-semibold">Termin</label>
+          <label for="termin-{termin.id}" class="w-16 shrink-0 text-sm font-semibold">Termin</label>
           <input
             id="termin-{termin.id}"
             type="text"
@@ -272,23 +301,24 @@
   </ul>
 {/if}
 
-<div class="flex flex-wrap gap-2">
-  <ActionButton onclick={addAufgabe} disabled={aufgaben.length >= MAX_AUFGABEN}>
-    + Aufgabe
+<div>
+  <ActionButton aria-haspopup="dialog" onclick={() => (hinzufuegen = true)}>
+    + Hinzufügen
   </ActionButton>
-  <ActionButton onclick={addTermin} disabled={termine.length >= MAX_TERMINE}>+ Termin</ActionButton>
-  {#if !zeitraum && !aktion}
-    <ActionButton onclick={addZeitraum}>+ Datum</ActionButton>
-  {/if}
-  {#if !isSub && onAddUnterpunkt}
-    <ActionButton onclick={onAddUnterpunkt} disabled={unterpunkte >= MAX_UNTERPUNKTE}>
-      + Unterpunkt
-    </ActionButton>
-  {/if}
-  {#if canLink}
-    <ActionButton onclick={() => (projektWahl = true)}>Projekt verknüpfen</ActionButton>
-  {/if}
 </div>
+<ActionSheet
+  open={hinzufuegen}
+  title="Zu Punkt {nummer} hinzufügen"
+  onclose={() => (hinzufuegen = false)}
+>
+  <div class="grid gap-3">
+    {#each wahl as eintrag (eintrag.label)}
+      <ActionButton disabled={eintrag.disabled} onclick={() => void waehle(eintrag)}>
+        {eintrag.label}
+      </ActionButton>
+    {/each}
+  </div>
+</ActionSheet>
 
 <style>
   .icon-button {

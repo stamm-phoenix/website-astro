@@ -10,8 +10,10 @@ export const SAVE_DELAY_MS = 1000;
 export const SAVE_MAX_WAIT_MS = 5000;
 /** Waits before the next attempt while offline; the last one repeats. */
 export const RETRY_MS: readonly number[] = [2000, 5000, 10_000, 20_000, 30_000];
-/** How often readers check for changes while the page is visible. */
-export const POLL_MS = 2500;
+/** How often readers check for changes while someone writes and the page is visible. */
+export const POLL_MS = 5000;
+/** The same while nobody writes: only a new version or a new writer is to be found. */
+export const POLL_IDLE_MS = 15_000;
 
 export type SaveState = 'gespeichert' | 'ungespeichert' | 'speichert' | 'offline' | 'fehler';
 

@@ -176,7 +176,7 @@
 </script>
 
 <div class="space-y-3">
-  <label for="{uid}-text" class="sr-only">Tagesordnung als Markdown</label>
+  <label for="{uid}-text" class="sr-only">Tagesordnung als Text mit Kürzeln</label>
   <textarea
     id="{uid}-text"
     bind:this={textarea}

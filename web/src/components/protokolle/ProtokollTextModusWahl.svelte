@@ -22,13 +22,13 @@
     showLabel
     options={[
       { value: 'formatiert', label: 'Formatiert' },
-      { value: 'markdown', label: 'Markdown je Punkt' },
-      { value: 'markdown-dokument', label: 'Ein Markdown-Text' },
+      { value: 'markdown', label: 'Mit Kürzeln je Punkt' },
+      { value: 'markdown-dokument', label: 'Mit Kürzeln, ein Text' },
     ]}
     {value}
     {onselect}
   />
-  <InfoHint label="Markdown" class="markdown-hilfe">
+  <InfoHint label="Kürzel zum Formatieren" class="markdown-hilfe">
     <p>
       <code>**fett**</code>, <code>*kursiv*</code>, <code>~~durchgestrichen~~</code>
     </p>
@@ -48,7 +48,7 @@
     <p><code>| A | B |</code> mit <code>|---|---|</code> darunter für Tabellen</p>
     <p><code>`Code`</code>, drei <code>```</code> für einen Codeblock</p>
     {#if value === 'markdown-dokument'}
-      <p class="font-semibold">Im Markdown-Text, jeweils am Zeilenanfang:</p>
+      <p class="font-semibold">Im Text mit Kürzeln, jeweils am Zeilenanfang:</p>
       <p><code># Titel</code> neuer Punkt, <code>## Titel</code> Unterpunkt</p>
       <p><code>Zeitraum: 12.07.2026 – 19.07.2026</code></p>
       <p><code>Aufgabe: Zelte prüfen; zuständig: Lea, Tom; bis: 20.11.2026</code></p>

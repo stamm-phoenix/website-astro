@@ -71,7 +71,7 @@ test('the formatting editor keeps mentions as they are stored', () => {
 test('the message after approval names the notified people', () => {
   assert.equal(
     freigabeMeldung({ fileName: 'a.pdf', aufgaben: 1, benachrichtigt: 2 }, 'x'),
-    'Freigegeben. „a.pdf“ liegt jetzt im Protokoll-Ordner. Eine Aufgabe im Modul Aufgaben angelegt. 2 erwähnte Personen wurden benachrichtigt.'
+    'Freigegeben. „a.pdf“ liegt jetzt im Protokoll-Ordner. Es wurde eine Aufgabe im Modul Aufgaben angelegt. 2 erwähnte Personen wurden benachrichtigt.'
   );
   assert.equal(
     freigabeMeldung({ benachrichtigt: 1 }, 'Runde'),

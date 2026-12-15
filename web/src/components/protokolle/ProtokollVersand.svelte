@@ -106,7 +106,9 @@
   aria-busy={busy}
   onclick={startSend}
 >
-  {detail.versand ? 'Erneut senden' : 'Protokoll verschicken'}
+  {#if busy && sending === null}Empfänger werden geladen …{:else}{detail.versand
+      ? 'Erneut senden'
+      : 'Protokoll verschicken'}{/if}
 </ActionButton>
 
 <EditDialog

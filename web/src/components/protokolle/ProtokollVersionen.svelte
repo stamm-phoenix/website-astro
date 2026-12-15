@@ -6,7 +6,9 @@
   import ModalDialog from '../ui/ModalDialog.svelte';
   import { errorMessage, fetchApi } from '../../lib/api';
   import { REVISION_REASON_LABELS, formatDateTime } from '../../lib/protokollEditor';
+  import { anzeigeName } from '../../lib/protokollNamen';
   import type {
+    PersonOption,
     ProtokollRevision,
     ProtokollRevisionListItem,
   } from '../../../../api/lib/protokoll-editor-model';
@@ -18,8 +20,10 @@
     canRestore: boolean;
     onclose: () => void;
     onrestore: (revision: ProtokollRevision) => void;
+    /** The people of the minutes; their names stand where a login would. */
+    personen?: PersonOption[];
   }
-  let { open, protokollId, canRestore, onclose, onrestore }: Props = $props();
+  let { open, protokollId, canRestore, onclose, onrestore, personen = [] }: Props = $props();
 
   let list = $state.raw<ProtokollRevisionListItem[] | null>(null);
   let selected = $state.raw<ProtokollRevision | null>(null);
@@ -107,7 +111,10 @@
             >
               <span class="font-semibold">{formatDateTime(revision.savedAt)}</span>
               <span class="text-sm text-neutral-700">
-                {REVISION_REASON_LABELS[revision.reason]} · {revision.savedBy}
+                {REVISION_REASON_LABELS[revision.reason]} · {anzeigeName(
+                  revision.savedBy,
+                  personen
+                )}
               </span>
             </button>
           </li>

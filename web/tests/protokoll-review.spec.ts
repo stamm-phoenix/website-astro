@@ -11,7 +11,7 @@ test('the writer gives minutes to the review; saving stops and the PDF is a draf
   await expect(page.getByRole('heading', { name: 'Kopfdaten' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Texte schreiben als' })
-    .getByRole('button', { name: 'Markdown je Punkt' })
+    .getByRole('button', { name: 'Mit Kürzeln je Punkt' })
     .click();
 
   // Typed right before: saved first, then given to the review
@@ -44,7 +44,7 @@ test('the author approves their own draft directly after confirming it', async (
   await expect(page.getByRole('heading', { name: 'Kopfdaten' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Texte schreiben als' })
-    .getByRole('button', { name: 'Markdown je Punkt' })
+    .getByRole('button', { name: 'Mit Kürzeln je Punkt' })
     .click();
 
   await page.getByLabel('Text zu Punkt 2.').fill('Ohne Review fertig.');
@@ -97,7 +97,7 @@ test('any leader approves minutes in review and sends them to all leaders', asyn
   const send = page.getByRole('dialog', { name: 'Protokoll verschicken?' });
   // The list says why someone is on it; one is taken out and one address is added
   const list = send.getByRole('list', { name: 'Empfänger*innen aus CampFlow' });
-  await expect(list.getByText('Label Protokollempfang', { exact: true })).toHaveCount(2);
+  await expect(list.getByText('Protokollempfang', { exact: true })).toHaveCount(2);
   await list.getByRole('checkbox', { name: /Karl Kurat/ }).uncheck();
   await expect(send.getByRole('button', { name: 'An 22 Personen schicken' })).toBeVisible();
   await send.getByLabel('Weitere E-Mail-Adresse').fill('gast@example.test');
@@ -159,7 +159,7 @@ test('a newer version after a conflict needs the own approval confirmed again', 
   await expect(page.getByRole('heading', { name: 'Kopfdaten' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Texte schreiben als' })
-    .getByRole('button', { name: 'Markdown je Punkt' })
+    .getByRole('button', { name: 'Mit Kürzeln je Punkt' })
     .click();
   await page.getByRole('button', { name: 'Zur Prüfung geben' }).click();
   const confirm = page.getByRole('dialog', { name: 'Zur Prüfung geben?' });
@@ -299,7 +299,7 @@ test('a changed CampFlow list is reloaded after the refusal and the selection st
     preview.list.push({
       email: 'gast@example.test',
       name: 'Gerd Gast',
-      reasons: ['Label Protokollempfang'],
+      reasons: ['Protokollempfang'],
     });
     preview.recipients = preview.list.length;
     preview.version = 'mock-neu';

@@ -51,6 +51,7 @@
     settingsStore,
   } from '../../lib/staffSettingsStore.svelte';
   import { punktHatInhalt } from '../../lib/protokollPunktInhalt';
+  import { anzeigeName } from '../../lib/protokollNamen';
   import type {
     ProtokollAktion,
     ProtokollEditorPersonen,
@@ -149,6 +150,8 @@
   const mode = $derived(session.mode);
   const editable = $derived(detail?.status === 'entwurf');
   const writerActive = $derived(sperre !== null && !sperre.expired && !sperre.mine);
+  /** The draft can go to the review: then that is the next step, not writing. */
+  const canFinish = $derived(editable && (mode === 'schreiben' || !writerActive));
   const usedAktionen = $derived(
     new Set(
       (session.stand?.inhalt.punkte ?? [])
@@ -477,7 +480,7 @@
   {:else}
     <div
       data-sticky-top
-      class="leiste flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2"
+      class="leiste flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 md:py-2"
       style:--header-height="{headerHeight}px"
     >
       {#if mode === 'schreiben'}
@@ -511,7 +514,7 @@
         <ActionButton onclick={requestStop}>Bearbeitung beenden</ActionButton>
       {:else if editable}
         <ActionButton
-          variant="primary"
+          variant={canFinish ? 'secondary' : 'primary'}
           disabled={session.starting}
           aria-busy={session.starting}
           onclick={() =>
@@ -563,9 +566,10 @@
     <ProtokollReview
       {detail}
       {login}
+      {personen}
       writing={mode === 'schreiben'}
       bind:follow={mitlesen.follow}
-      canFinish={editable && (mode === 'schreiben' || !writerActive)}
+      {canFinish}
       onfinish={(action) => {
         submitting = action;
         submitError = null;
@@ -743,7 +747,10 @@
         active={writerActive ? (sperre?.aktiverPunkt ?? null) : null}
       />
       <p class="text-sm text-neutral-700">
-        Zuletzt gespeichert {formatDateTime(detail.updatedAt)} von {detail.updatedBy}.
+        Zuletzt gespeichert {formatDateTime(detail.updatedAt)} von {anzeigeName(
+          detail.updatedBy,
+          personen
+        )}.
       </p>
       {#if detail.canDelete && !writerActive}
         <ActionButton variant="danger" onclick={() => (deleting = true)}>
@@ -759,6 +766,7 @@
     open={versionsOpen}
     protokollId={session.id}
     canRestore={mode === 'schreiben'}
+    {personen}
     onclose={() => (versionsOpen = false)}
     onrestore={restoreRevision}
   />
@@ -912,15 +920,10 @@
 
 <style>
   .leiste {
-    position: relative;
+    position: sticky;
+    top: var(--header-height);
     z-index: 20;
     background: var(--color-neutral-50);
     border-bottom: 1px solid var(--color-neutral-200);
-  }
-  @media (min-width: 48rem) {
-    .leiste {
-      top: var(--header-height);
-      position: sticky;
-    }
   }
 </style>

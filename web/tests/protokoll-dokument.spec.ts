@@ -155,7 +155,7 @@ test('Backspace at the start of a list first removes the bullet, then goes to th
 }) => {
   await createProtokoll(page, 'Leitendenrunde Liste');
   const modus = page.getByRole('group', { name: 'Texte schreiben als' });
-  await modus.getByRole('button', { name: 'Markdown je Punkt' }).click();
+  await modus.getByRole('button', { name: 'Mit Kürzeln je Punkt' }).click();
   await page.getByLabel('Text zu Punkt 2.').fill('- Eintrag\n- Zwei');
   await page.getByLabel('Text zu Punkt 3.').fill('> Zitat');
   await modus.getByRole('button', { name: 'Formatiert' }).click();
@@ -258,7 +258,11 @@ test('the last item is emptied instead of removed', async ({ page }) => {
 
   // Select all and delete cannot empty the only item, its task stays
   const sonstiges = page.getByRole('region', { name: /^1\. Sonstiges/ });
-  await sonstiges.getByRole('button', { name: '+ Aufgabe' }).click();
+  await sonstiges.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Aufgabe', exact: true })
+    .click();
   await sonstiges.getByLabel('Aufgabe', { exact: true }).fill('Kasse prüfen');
   await sonstiges.locator('.punkt-text').click();
   await page.keyboard.press('Control+a');
@@ -394,13 +398,25 @@ test('tasks, dates, sub-items and an Aktion live in the document and are kept', 
 }) => {
   await createProtokoll(page, 'Leitendenrunde Bausteine');
   const reflexion = page.getByRole('region', { name: /^2\. / });
-  await reflexion.getByRole('button', { name: '+ Aufgabe' }).click();
+  await reflexion.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Aufgabe', exact: true })
+    .click();
   const aufgabe = reflexion.getByRole('list', { name: 'Aufgaben zu Punkt 2.' });
   await aufgabe.getByLabel('Aufgabe', { exact: true }).fill('Zelte zählen');
   await aufgabe.getByLabel('Fällig', { exact: true }).fill('2026-11-03');
-  await reflexion.getByRole('button', { name: '+ Termin' }).click();
+  await reflexion.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Termin', exact: true })
+    .click();
   await reflexion.getByLabel('Termin', { exact: true }).fill('Elternabend');
-  await reflexion.getByRole('button', { name: '+ Unterpunkt' }).click();
+  await reflexion.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Unterpunkt', exact: true })
+    .click();
   await expect.poll(aktiverPunkt(page)).toBe('2a. Tagesordnungspunkt');
   await page.keyboard.type('Rückmeldungen');
   await expect(reflexion.getByRole('list', { name: 'Aufgaben zu Punkt 2.' })).toBeVisible();
@@ -476,7 +492,11 @@ test('an item from an Aktion survives Backspace in its emptied title', async ({ 
 test('pasted items bring their tasks along and get IDs of their own', async ({ page }) => {
   await createProtokoll(page, 'Leitendenrunde Kopie');
   const reflexion = page.getByRole('region', { name: /^2\. / });
-  await reflexion.getByRole('button', { name: '+ Aufgabe' }).click();
+  await reflexion.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Aufgabe', exact: true })
+    .click();
   await reflexion.getByLabel('Aufgabe', { exact: true }).fill('Zelte zählen');
   const saved = gespeichert(page);
   await expect.poll(saved).toContain('Zelte zählen');
@@ -525,10 +545,14 @@ test('switching to Markdown and back keeps the texts and the blocks', async ({ p
     .getByRole('button', { name: 'Fett' })
     .click();
   await page.keyboard.type('wichtig');
-  await reflexion.getByRole('button', { name: '+ Aufgabe' }).click();
+  await reflexion.getByRole('button', { name: '+ Hinzufügen' }).click();
+  await page
+    .getByRole('dialog', { name: /hinzufügen/ })
+    .getByRole('button', { name: 'Aufgabe', exact: true })
+    .click();
   await reflexion.getByLabel('Aufgabe', { exact: true }).fill('Nachfragen');
   const modus = page.getByRole('group', { name: 'Texte schreiben als' });
-  await modus.getByRole('button', { name: 'Markdown je Punkt' }).click();
+  await modus.getByRole('button', { name: 'Mit Kürzeln je Punkt' }).click();
   await expect(page.getByLabel('Text zu Punkt 2.')).toHaveValue('Erstens **wichtig**');
   await expect(page.getByLabel('Aufgabe', { exact: true })).toHaveValue('Nachfragen');
   await page.getByLabel('Text zu Punkt 2.').fill('Erstens **wichtig**\n\n- [ ] Zweitens');
