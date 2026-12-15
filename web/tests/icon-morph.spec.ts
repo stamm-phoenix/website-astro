@@ -110,7 +110,7 @@ async function checkMorph(
 test('the theme switch turns the moon into the sun and back', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const button = page.getByRole('button', { name: 'Dunkles Theme', exact: true });
+  const button = page.getByRole('button', { name: 'Dunkle Ansicht', exact: true });
   await expect(button).toBeVisible();
   const parts = {
     moon: button.locator('[data-theme-icon="moon"]'),

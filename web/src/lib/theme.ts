@@ -26,7 +26,7 @@ export function initTheme(): void {
     document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
       button.hidden = false;
       button.setAttribute('aria-pressed', String(dark));
-      button.title = 'Dunkles Theme';
+      button.title = dark ? 'Dunkle Ansicht ausschalten' : 'Dunkle Ansicht einschalten';
     });
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
       meta.removeAttribute('media');

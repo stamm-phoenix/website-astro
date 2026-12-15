@@ -253,7 +253,7 @@ test('manual theme choice overrides the system and persists through navigation a
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const toggle = page.getByRole('button', { name: 'Dunkles Theme', exact: true });
+  const toggle = page.getByRole('button', { name: 'Dunkle Ansicht', exact: true });
   const lily = page.locator('.brand-mark--phoenix use[clip-path]').first();
   const contour = page.locator('.brand-mark--phoenix use[fill*="--contour-color"]').first();
   // Dark keeps the black lily and draws a muted outline around it.
@@ -317,7 +317,7 @@ test('theme switch works when local storage is blocked and survives Astro naviga
   });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const toggle = page.getByRole('button', { name: 'Dunkles Theme', exact: true });
+  const toggle = page.getByRole('button', { name: 'Dunkle Ansicht', exact: true });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await navigate(page, 'Gruppenstunden');
