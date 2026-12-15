@@ -6,6 +6,9 @@
   import ReloadButton from '../pflege/ReloadButton.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
+  import MehrAktionen from '../ui/MehrAktionen.svelte';
+  import { errorMessage } from '../../lib/api';
+  import { formatDay } from '../../lib/format';
   import { inventurPflege } from '../../lib/inventurStore.svelte';
   import {
     INVENTAR_KATEGORIEN,
@@ -89,10 +92,25 @@
     if (!aktiv || aktiv === document.body) document.getElementById('inventur-suche')?.focus();
   }
 
+  let schildFehler = $state<string | null>(null);
+  /** The sign of one article as a PDF; the button above does the same for all shown ones. */
+  async function schild(artikel: InventarArtikel): Promise<void> {
+    schildFehler = null;
+    try {
+      const { inventurSchilderPdf } = await import('../../lib/inventurQrPdf');
+      await inventurSchilderPdf([artikel], window.location.origin);
+    } catch (cause) {
+      schildFehler = errorMessage(
+        cause,
+        'Das Schild konnte nicht erstellt werden. Tippe noch einmal auf „Schild als PDF“.'
+      );
+    }
+  }
+
   function gezaehltText(artikel: InventarArtikel): string {
     const letzte = letzteZaehlung(artikel);
     if (!letzte) return 'Noch nicht gezählt';
-    const datum = new Date(letzte.am).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+    const datum = formatDay(letzte.am);
     return letzte.von
       ? `Gezählt am ${datum} von ${nameAusLogin(letzte.von)}`
       : `Gezählt am ${datum}`;
@@ -161,6 +179,7 @@
   </div>
 
   <StatusNotice {message} popup />
+  <StatusNotice message={schildFehler} kind="error" />
 
   <LoadState
     data={store.data}
@@ -214,25 +233,24 @@
               <span class="font-semibold">{artikel.bestand} {artikel.einheit}</span>
               {#if varianten}<span class="text-neutral-700"> · {varianten}</span>{/if}
             </p>
-            <div class="flex flex-wrap gap-x-4 gap-y-1">
-              {#if artikel.zustand !== 'gut'}
+            {#if artikel.zustand !== 'gut'}
+              <p>
                 <StatusLabel
                   label={ZUSTAND_LABELS[artikel.zustand]}
                   tone={ZUSTAND_TONES[artikel.zustand]}
                   dot
                 />
-              {/if}
-              {#if artikel.fehlend}
-                <StatusLabel label="Teile fehlen oder defekt" tone="warning" dot />
-              {/if}
-            </div>
+              </p>
+            {/if}
             {#if artikel.fehlend}
-              <p class="text-sm text-neutral-900 [overflow-wrap:anywhere]">{artikel.fehlend}</p>
+              <p class="text-sm text-neutral-900 [overflow-wrap:anywhere]">
+                <span class="font-semibold text-warning">Fehlt oder defekt:</span>
+                {artikel.fehlend}
+              </p>
             {/if}
             <p class="text-sm text-neutral-700">{gezaehltText(artikel)}</p>
           </div>
-          <div class="flex shrink-0 flex-wrap gap-2">
-            <InventurQrButton artikel={[artikel]} />
+          <div class="grid shrink-0 grid-cols-2 gap-2 sm:w-64">
             <ActionButton
               variant="secondary"
               type="button"
@@ -241,14 +259,14 @@
             >
               Zählen
             </ActionButton>
-            <ActionButton
-              variant="secondary"
-              type="button"
-              aria-label={`Bearbeiten: ${artikel.bezeichnung}`}
-              onclick={() => (bearbeiten = { artikel })}
-            >
-              Bearbeiten
-            </ActionButton>
+            <MehrAktionen
+              bezug={artikel.bezeichnung}
+              title={`Weitere Aktionen: ${artikel.bezeichnung}`}
+              aktionen={[
+                { label: 'Bearbeiten', onclick: () => (bearbeiten = { artikel }) },
+                { label: 'Schild als PDF', onclick: () => void schild(artikel) },
+              ]}
+            />
           </div>
         </li>
       {/each}
