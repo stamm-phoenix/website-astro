@@ -13,6 +13,7 @@
   import { verleihResource } from '../../lib/verleihStore.svelte';
   import { inventurPflege } from '../../lib/inventurStore.svelte';
   import { sendApi, errorMessage } from '../../lib/api';
+  import { formatDateTime, formatDay } from '../../lib/format';
   import type { VerleihVorgang, VerleihStatus } from '../../../../api/lib/verleih-model';
   type Aktion = 'rueckgabe' | 'stornieren';
   const store = verleihResource.state;
@@ -117,13 +118,13 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <ReloadButton resource={verleihResource} />
-      {#if store.data?.darfEinrichten}<ActionButton
+      {#if store.data?.darfEinrichten}<button
           type="button"
-          variant="secondary"
+          class="inline-flex min-h-11 items-center px-2 text-sm text-link underline underline-offset-[0.2em]"
           onclick={() => (einrichten = true)}
         >
           Materialwart festlegen
-        </ActionButton>{/if}
+        </button>{/if}
       <ActionButton
         type="button"
         variant="primary"
@@ -174,7 +175,7 @@
               <h2 class="font-serif text-xl text-brand-900 [overflow-wrap:anywhere]">
                 {v.entleiher}
               </h2>
-              <p class="text-sm text-neutral-700">{v.von} bis {v.bis}</p>
+              <p class="text-sm text-neutral-700">{formatDay(v.von)} bis {formatDay(v.bis)}</p>
             </div>
             <StatusLabel
               label={ueberfaellig(v) ? 'Überfällig' : namen[v.status]}
@@ -196,7 +197,7 @@
               {#if v.notizen}<p>{v.notizen}</p>{/if}
               <ol class="space-y-2 text-sm text-neutral-700">
                 {#each v.verlauf as e, i (i)}<li>
-                    {new Date(e.am).toLocaleString('de-DE')} · {e.von}<br />{e.text}
+                    {formatDateTime(e.am)} Uhr · {e.von}<br />{e.text}
                   </li>{/each}
               </ol>
             </div>

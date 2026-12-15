@@ -2,6 +2,7 @@
   import EditDialog from '../pflege/EditDialog.svelte';
   import FormField from '../pflege/FormField.svelte';
   import { sendApi } from '../../lib/api';
+  import { formatDay } from '../../lib/format';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
   import type { VerleihVorgang } from '../../../../api/lib/verleih-model';
   interface Props {
@@ -64,7 +65,7 @@
   {onclose}
 >
   <fieldset disabled={dialog.state.busy} class="min-w-0 space-y-4">
-    <p>{vorgang.von} bis {vorgang.bis}</p>
+    <p>{formatDay(vorgang.von)} bis {formatDay(vorgang.bis)}</p>
     {#if aktion === 'rueckgabe'}
       {#each zeilen as z (z.id)}
         <div class="space-y-3 border-b border-neutral-200 pb-4">
