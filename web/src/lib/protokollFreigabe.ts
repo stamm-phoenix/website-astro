@@ -34,7 +34,9 @@ export function freigabeMeldung(
     `Freigegeben. „${result.fileName ?? fallbackName}“ liegt jetzt im Protokoll-Ordner.`,
   ];
   if (result.aufgaben) {
-    teile.push(`${aufgabenAnzahl(result.aufgaben).replace(/^e/, 'E')} im Modul Aufgaben angelegt.`);
+    teile.push(
+      `${result.aufgaben === 1 ? 'Es wurde' : 'Es wurden'} ${aufgabenAnzahl(result.aufgaben)} im Modul Aufgaben angelegt.`
+    );
   }
   if (result.benachrichtigt) {
     teile.push(

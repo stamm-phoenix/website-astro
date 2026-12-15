@@ -18,7 +18,7 @@
    * seconds, like the read view. Each change scrolls to the item being written.
    */
 
-  const POLL_MS = 2500;
+  const POLL_MS = 5000;
   /** After a change from the writing tab, the server is behind for a moment; ignore it then. */
   const DIRECT_MS = 15_000;
 
@@ -31,6 +31,7 @@
   let writer = $state<string | null>(null);
   let loadError = $state<string | null>(null);
   let lastDirect = 0;
+  let vollbild = $state(false);
   let changedTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Shows a new version, lights up what changed and scrolls to where it happened. */
@@ -119,7 +120,20 @@
       .join(' · ')
   );
 
+  async function vollbildUmschalten(): Promise<void> {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      // Some phones (iPhone) have no full screen for pages; the view still works
+    }
+  }
+
   onMount(() => {
+    const vollbildGeaendert = (): void => {
+      vollbild = document.fullscreenElement !== null;
+    };
+    document.addEventListener('fullscreenchange', vollbildGeaendert);
     const parsed = Number(new URL(window.location.href).searchParams.get('id'));
     if (!Number.isInteger(parsed) || parsed <= 0) {
       loadError = 'Kein Protokoll ausgewählt.';
@@ -149,11 +163,27 @@
     const timer = setInterval(() => void poll(), POLL_MS);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('fullscreenchange', vollbildGeaendert);
       clearTimeout(changedTimer);
       channel?.close();
     };
   });
 </script>
+
+<div class="leiste">
+  <a
+    href={id === null
+      ? '/leitendenbereich/protokolle'
+      : `/leitendenbereich/protokolle/protokoll?id=${id}`}
+    class="inline-flex min-h-11 items-center underline"
+  >
+    Zurück
+  </a>
+  <p class="min-w-0 text-sm text-neutral-700" aria-live="polite">{statusLine}</p>
+  <button type="button" class="min-h-11 underline" onclick={() => void vollbildUmschalten()}>
+    {vollbild ? 'Vollbild beenden' : 'Vollbild'}
+  </button>
+</div>
 
 <div class="praesentation">
   {#if !stand && loadError}
@@ -179,24 +209,24 @@
   {/if}
 </div>
 
-<p class="hinweis" aria-live="polite">{statusLine}</p>
-
 <style>
   .praesentation {
     display: flex;
     justify-content: center;
-    padding: 2.5rem 3rem 50vh;
+    padding: 1.5rem 3rem 50vh;
   }
-  .hinweis {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--color-neutral-200);
+  .leiste {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0 1rem;
     background: var(--color-surface);
-    font-size: 0.875rem;
-    color: var(--color-neutral-700);
-    opacity: 0.85;
+    border-bottom: 1px solid var(--color-neutral-200);
   }
   @media (max-width: 40rem) {
     .praesentation {

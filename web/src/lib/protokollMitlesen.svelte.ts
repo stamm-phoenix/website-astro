@@ -5,7 +5,7 @@
 import { fetchApi } from './api';
 import { systemClock, type Clock } from './clock';
 import { changedPunkte } from './protokollEditor';
-import { POLL_MS } from './protokollSpeichern';
+import { POLL_IDLE_MS, POLL_MS } from './protokollSpeichern';
 import type {
   ProtokollEditorDetail,
   ProtokollLiveResponse,
@@ -52,8 +52,17 @@ export class ProtokollMitlesen {
 
   start(): void {
     this.stop();
+    let idleTicks = 0;
     this.stopPolling = this.clock.every(() => {
-      if (this.options.visible()) void this.poll();
+      if (!this.options.visible()) return;
+      // Without a writer a slower check is enough
+      const sperre = this.quelle.sperre;
+      const writing = sperre !== null && !sperre.expired;
+      idleTicks = writing ? 0 : idleTicks + 1;
+      if (writing || idleTicks >= POLL_IDLE_MS / POLL_MS) {
+        idleTicks = 0;
+        void this.poll();
+      }
     }, POLL_MS);
   }
 
@@ -83,7 +92,8 @@ export class ProtokollMitlesen {
         undefined,
         this.quelle.tabHeader()
       );
-      if (this.quelle.mode !== 'lesen') return;
+      // A step of this page (reviewing, approving) loaded newer minutes meanwhile: this answer is older
+      if (this.quelle.mode !== 'lesen' || this.quelle.detail?.etag !== detail.etag) return;
       const previousActive = this.quelle.sperre?.aktiverPunkt ?? null;
       this.quelle.sperre = live.sperre;
       const shown = this.quelle.detail;

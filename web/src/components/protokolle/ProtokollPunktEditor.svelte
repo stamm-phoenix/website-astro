@@ -196,7 +196,7 @@
           <span>Aktion{zeitraum ? `, ${zeitraum}` : ''}</span>
           <button
             type="button"
-            class="text-link text-sm"
+            class="text-link min-h-11 px-2 text-sm"
             onclick={() => (punkt.aktion = null)}
             aria-label="Verknüpfung mit der Aktion {punkt.aktion.titel} lösen"
           >

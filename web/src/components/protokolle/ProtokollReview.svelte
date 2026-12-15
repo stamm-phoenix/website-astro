@@ -11,9 +11,11 @@
   import ProtokollVersand from './ProtokollVersand.svelte';
   import { ApiError, errorMessage, fetchFile, saveFile, sendApi } from '../../lib/api';
   import { HELP_CONTACTS } from '../../lib/helpContacts';
+  import { anzeigeName } from '../../lib/protokollNamen';
   import { aufgabenAnzahl, formatDateTime, freigabeAufgaben } from '../../lib/protokollEditor';
   import type {
     ProtokollEditorDetail,
+    PersonOption,
     ProtokollFreigabeResponse,
   } from '../../../../api/lib/protokoll-editor-model';
 
@@ -27,6 +29,8 @@
   interface Props {
     detail: ProtokollEditorDetail;
     login: string;
+    /** The people of the minutes; their names stand where a login would. */
+    personen?: PersonOption[];
     /** This tab writes; the check for corrections waits until the writing is finished. */
     writing?: boolean;
     /** Follow the writer while reading. */
@@ -45,6 +49,7 @@
   let {
     detail,
     login,
+    personen = [],
     writing = false,
     follow = $bindable(true),
     canFinish = false,
@@ -57,6 +62,7 @@
   }: Props = $props();
 
   let busy = $state(false);
+  let offeneKorrekturen = $state(0);
   let approving = $state(false);
   let approveError = $state<string | null>(null);
   let rejecting = $state<{ note: string } | null>(null);
@@ -64,13 +70,12 @@
   let rejectFieldError = $state<string | null>(null);
 
   const korrigierbar = $derived(detail.status === 'entwurf' || detail.status === 'review');
-  /** Versions, and in a draft that nobody else writes also approving without a review. */
-  const mehr = $derived<MehrAktion[]>([
-    { label: 'Versionen', onclick: onversionen },
-    ...(detail.status === 'entwurf' && canFinish
+  /** Approving without a review, in a draft that nobody else writes. */
+  const mehr = $derived<MehrAktion[]>(
+    detail.status === 'entwurf' && canFinish
       ? [{ label: 'Ohne Prüfung freigeben', onclick: () => onfinish('approve') }]
-      : []),
-  ]);
+      : []
+  );
   const own = $derived(login !== '' && detail.createdBy.toLowerCase() === login.toLowerCase());
   const draftPdf = $derived(detail.status === 'entwurf' || detail.status === 'review');
 
@@ -79,11 +84,13 @@
     const result: string[] = [];
     if (detail.submittedBy && detail.status !== 'entwurf') {
       result.push(
-        `Zur Prüfung gegeben von ${detail.submittedBy} am ${formatDateTime(detail.submittedAt)}`
+        `Zur Prüfung gegeben von ${anzeigeName(detail.submittedBy, personen)} am ${formatDateTime(detail.submittedAt)}`
       );
     }
     if (detail.approvedBy) {
-      result.push(`Freigegeben von ${detail.approvedBy} am ${formatDateTime(detail.approvedAt)}`);
+      result.push(
+        `Freigegeben von ${anzeigeName(detail.approvedBy, personen)} am ${formatDateTime(detail.approvedAt)}`
+      );
     }
     if (detail.versand?.state === 'sent') {
       result.push(
@@ -152,7 +159,7 @@
       rejecting = null;
       notify(
         result.mailSent
-          ? `Zurückgegeben. ${detail.createdBy} bekommt den Hinweis per Mail.`
+          ? `Zurückgegeben. ${anzeigeName(detail.createdBy, personen)} bekommt den Hinweis per Mail.`
           : 'Zurückgegeben. Die Mail mit dem Hinweis ging nicht raus.',
         result.mailSent ? 'success' : 'warning'
       );
@@ -209,13 +216,14 @@
   <Aktionsraster>
     {#if detail.status === 'entwurf'}
       {#if canFinish}
-        <ActionButton class="col-span-2" onclick={() => onfinish('review')}>
+        <ActionButton variant="primary" class="col-span-2" onclick={() => onfinish('review')}>
           Zur Prüfung geben
         </ActionButton>
       {/if}
     {:else if detail.status === 'review'}
       <ActionButton
         variant="primary"
+        class="col-span-2"
         disabled={busy}
         onclick={() => {
           approving = true;
@@ -241,6 +249,7 @@
       {draftPdf ? 'PDF-Vorschau' : 'PDF herunterladen'}
     </ActionButton>
     <ActionButton onclick={onpraesentation}>Präsentation</ActionButton>
+    <ActionButton onclick={onversionen}>Versionen</ActionButton>
   </Aktionsraster>
 
   {#snippet nebenan()}
@@ -249,7 +258,7 @@
   {#if korrigierbar}
     <!-- Hidden, not removed, while writing: the proposals stay for after the writing -->
     <div hidden={writing}>
-      <ProtokollKorrektur {detail} {onchanged} {nebenan} />
+      <ProtokollKorrektur {detail} {onchanged} {nebenan} bind:offen={offeneKorrekturen} />
     </div>
   {/if}
   {#if !korrigierbar || writing}
@@ -284,6 +293,7 @@
   consequence="Das Protokoll wird als PDF im Protokoll-Ordner abgelegt und lässt sich danach nicht mehr ändern."
   aufgaben={freigabeAufgaben(detail.inhalt)}
   erwaehnte={freigabeErwaehnte(detail.inhalt, login)}
+  {offeneKorrekturen}
   {busy}
   error={approveError}
   onclose={() => {
@@ -308,7 +318,9 @@
     <FormField
       id="protokoll-review-note"
       label="Was fehlt noch?"
-      hint={detail.createdBy ? `Geht per Mail an ${detail.createdBy}.` : undefined}
+      hint={detail.createdBy
+        ? `Geht per Mail an ${anzeigeName(detail.createdBy, personen)}.`
+        : undefined}
       error={rejectFieldError ?? undefined}
     >
       {#snippet children(attrs)}

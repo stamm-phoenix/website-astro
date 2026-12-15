@@ -173,6 +173,13 @@ const timeFormatter = new Intl.DateTimeFormat('de-DE', {
   timeStyle: 'short',
   timeZone: 'Europe/Berlin',
 });
+const shortDateFormatter = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const dateFormatter = new Intl.DateTimeFormat('de-DE', {
   weekday: 'long',
   day: 'numeric',
@@ -189,6 +196,11 @@ export function formatTime(iso: string): string {
 /** `Mittwoch, 14. Oktober 2026` for `YYYY-MM-DD` */
 export function formatMeetingDate(date: string): string {
   return date ? dateFormatter.format(new Date(`${date}T00:00:00Z`)) : '';
+}
+
+/** `Mi., 14.10.2026` for `YYYY-MM-DD`, like the other lists of dates. */
+export function formatMeetingDateShort(date: string): string {
+  return date ? shortDateFormatter.format(new Date(`${date}T00:00:00Z`)) : '';
 }
 
 /** `14.10.2026` for `YYYY-MM-DD`, empty for empty. */
