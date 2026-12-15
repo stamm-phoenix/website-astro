@@ -22,7 +22,7 @@ export const LINK_UNGUELTIG = () =>
   new PlanungError(
     404,
     'LINK_UNGUELTIG',
-    'Dieser Link gilt nicht (mehr). Vielleicht wurde er durch einen neuen ersetzt oder der Zugang entzogen. Neue Links bekommst du auf der Seite „Essensplanung“ unter „Meine Planungen“.'
+    'Dieser Link gilt nicht mehr. Vielleicht wurde er durch einen neuen ersetzt oder dein Zugang wurde entzogen.'
   );
 
 export const NUR_LESEN = () =>
@@ -32,7 +32,7 @@ export const NICHT_ERLAUBT = () =>
   new PlanungError(
     403,
     'NICHT_ERLAUBT',
-    'Das dürfen nur die Besitzer:innen der Planung (oder, wenn sie es erlauben, alle Bearbeitenden).'
+    'Das dürfen nur die Besitzer*innen der Planung (oder, wenn sie es erlauben, alle Bearbeitenden).'
   );
 
 export const WARTUNG = () =>
