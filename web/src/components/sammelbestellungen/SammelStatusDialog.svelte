@@ -36,7 +36,7 @@
   /** What the field shows at the start and after a reload: cents with two decimals, „55.40“. */
   const euroText = (amount: number | undefined): string =>
     amount === undefined ? '' : amount.toFixed(2);
-  // Typing updates `total` only, so the field is not reformatted under the cursor.
+  // Typing keeps the typed text, so the field is not reformatted under the cursor.
   let shown = $state(euroText(total));
   /** Saves staff fields and reloads conflicts so a stale ETag cannot trap the editor. */
   async function saveStatus(): Promise<void> {
@@ -143,6 +143,8 @@
           value={shown}
           oninput={(event) => {
             const { value, valueAsNumber } = event.currentTarget;
+            // Keeps the state equal to the field, so a reload to the same amount still shows it
+            shown = value;
             total = value === '' || Number.isNaN(valueAsNumber) ? undefined : valueAsNumber;
           }}
           disabled={editing?.payment?.locked}
