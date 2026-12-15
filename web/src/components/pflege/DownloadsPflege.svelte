@@ -18,9 +18,12 @@
   import FormField from './FormField.svelte';
   import VorschlagFeld from '../ui/VorschlagFeld.svelte';
   import StatusNotice from './StatusNotice.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
 
   interface Upload {
     file: File;
+    /** Name shown in the list; follows a rename of the finished file. */
+    label: string;
     progress: number;
     status: 'uploading' | 'exists' | 'done' | 'error';
     error?: string;
@@ -118,7 +121,7 @@
 
   function addFiles(list: FileList | null | undefined): void {
     for (const file of Array.from(list ?? [])) {
-      uploads.push({ file, progress: 0, status: 'uploading' });
+      uploads.push({ file, label: file.name, progress: 0, status: 'uploading' });
       void upload(uploads[uploads.length - 1]);
     }
   }
@@ -158,6 +161,8 @@
           category,
           etag: target.etag,
         });
+        for (const entry of uploads)
+          if (entry.status === 'done' && entry.label === target.fileName) entry.label = name;
         renaming = null;
       },
       {
@@ -209,7 +214,7 @@
 </script>
 
 <div class="space-y-6">
-  <section aria-labelledby="upload-heading">
+  <section aria-labelledby="upload-heading" class="relative">
     <h2 id="upload-heading" class="sr-only">Dateien hochladen</h2>
     <label
       class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed p-8 text-center transition-colors {dragging
@@ -235,18 +240,20 @@
         <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
       </svg>
       <span class="font-semibold text-brand-900">Dateien hierher ziehen oder auswählen</span>
-      <span class="text-xs text-neutral-700">
-        Bis 250 MB pro Datei. Erscheint sofort auf der Website.
-      </span>
       <input type="file" multiple class="sr-only" onchange={onfilechange} />
     </label>
+    <InfoHint
+      label="Dateien hochladen"
+      text="Bis 250 MB pro Datei. Eine hochgeladene Datei erscheint sofort auf der Website."
+      class="absolute top-1 right-1"
+    />
 
     {#if uploads.length > 0}
       <ul class="mt-3 divide-y divide-neutral-200 border-b border-neutral-200" aria-live="polite">
         {#each uploads as entry, index (index)}
           <li class="py-3 text-sm">
             <div class="flex items-center justify-between gap-3">
-              <span class="truncate font-semibold">{entry.file.name}</span>
+              <span class="truncate font-semibold">{entry.label}</span>
               <span class="shrink-0 text-neutral-700">
                 {#if entry.status === 'uploading'}{entry.progress} %{:else if entry.status === 'done'}Fertig{/if}
               </span>
@@ -293,9 +300,11 @@
     {/if}
   </section>
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <StatusNotice message={actions.message} kind={actions.kind} class="min-w-0 flex-1" popup />
-    <ReloadButton resource={downloadsPflege} />
+  <div class="space-y-2">
+    <div class="flex justify-end">
+      <ReloadButton resource={downloadsPflege} />
+    </div>
+    <StatusNotice message={actions.message} kind={actions.kind} popup />
   </div>
 
   <LoadState
@@ -356,7 +365,7 @@
                 if (
                   await confirmAction({
                     title: `„${file.fileName}“ löschen?`,
-                    message: `${file.fileName} endgültig löschen?`,
+                    message: 'Die Datei verschwindet auch von der Website.',
                   })
                 )
                   await remove(file);
