@@ -272,6 +272,10 @@
 {/if}
 
 <style>
+  /* „Suche löschen“ is the one way to clear the field */
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
   .answer :global(p),
   .answer :global(ul),
   .answer :global(ol) {
