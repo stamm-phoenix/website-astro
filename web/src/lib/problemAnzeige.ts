@@ -9,7 +9,7 @@ export const PROBLEM_STATUS: Record<
   neu: { label: 'Neu', tone: 'warning' },
   in_pruefung: { label: 'In Prüfung', tone: 'neutral' },
   verworfen: { label: 'Verworfen', tone: 'neutral' },
-  uebermittelt: { label: 'An GitHub gesendet', tone: 'success' },
+  uebermittelt: { label: 'An die Technik weitergegeben', tone: 'success' },
 };
 
 /** The automatic assessment as a short label, or `null` while there is none. */
@@ -21,7 +21,7 @@ export function assessment(item: StaffProblemMeldung): { label: string; tone: St
     return { label: 'Einschätzung: unklar', tone: 'warning' };
   if (status === 'fertig' && verdict === 'spam')
     return { label: 'Einschätzung: Spam', tone: 'danger' };
-  if (status === 'fehler') return { label: 'Einschätzung fehlgeschlagen', tone: 'danger' };
+  if (status === 'fehler') return { label: 'Einschätzung fehlgeschlagen', tone: 'warning' };
   if (status === 'nicht_eingerichtet')
     return { label: 'Keine Einschätzung eingerichtet', tone: 'neutral' };
   return { label: 'Einschätzung ausstehend', tone: 'neutral' };
