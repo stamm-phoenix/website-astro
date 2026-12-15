@@ -124,9 +124,9 @@ test('the leaders and the label of the minutes get the note, children do not', (
   assert.deepEqual(
     RECIPIENTS.map((r) => [r.email, r.reasons]),
     [
-      ['anna@example.test', ['Gruppe 🐦‍🔥 Leiter*in']],
-      ['ben@example.test', ['Gruppe 🐦‍🔥 Leiter*in']],
-      ['erika@example.test', ['Label 📄 Protokollempfang']],
+      ['anna@example.test', ['Gruppe Leiter*in']],
+      ['ben@example.test', ['Gruppe Leiter*in']],
+      ['erika@example.test', ['Protokollempfang']],
     ]
   );
 });
