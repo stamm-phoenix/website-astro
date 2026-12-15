@@ -31,7 +31,8 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import { onMount, tick, untrack } from 'svelte';
-  import { fetchApi, sendApi } from '../../lib/api';
+  import { sendApi } from '../../lib/api';
+  import { ladeKassenRolle } from '../../lib/belegeRolle';
   import { authStore, fetchPrincipal, getFullName } from '../../lib/authStore.svelte';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
   import { belegePflege, campflowBelegeStore } from '../../lib/pflegeStore.svelte';
@@ -80,6 +81,8 @@
   let ansicht = $state<Ansicht>('liste');
   /** Member of the Kasse: sees all receipts and accepts or rejects them. */
   let reviewer = $state(false);
+  /** Settled once the role is known; a receipt opens only then, so its buttons do not change. */
+  let rolle: Promise<void> = Promise.resolve();
   let onlyMine = $state(false);
   let search = $state('');
   let form = $state<BelegForm | null>(null);
@@ -169,6 +172,8 @@
   async function zeigen(beleg: StaffBeleg): Promise<void> {
     oeffnen?.abort();
     vorschauWeg();
+    // „Bearbeiten“ would turn into „Annehmen“ under the finger when the role arrives late
+    await rolle;
     if (!beleg.hasImage) return edit(beleg);
     const controller = new AbortController();
     oeffnen = controller;
@@ -214,9 +219,9 @@
     readAnsicht();
     filtersOpen = window.matchMedia('(min-width: 640px)').matches;
     fetchPrincipal();
-    fetchApi<{ reviewer: boolean }>('/intern/pflege/belege/rolle')
-      .then((role) => (reviewer = role.reviewer))
-      .catch(() => undefined);
+    rolle = ladeKassenRolle().then((kasse) => {
+      reviewer = kasse;
+    });
   });
 
   /** Editing the open receipt; a stored one opens to look at, with „Bearbeiten“. */
