@@ -51,7 +51,7 @@ test('favorites are set on the areas themselves, saved for the account and survi
     route.request().method() === 'PUT' ? route.fulfill({ status: 401 }) : route.fallback()
   );
   await toggleFavoriteLikeAPerson(page, 'Belege');
-  await expect(page.getByRole('link', { name: 'Neu anmelden (öffnet neuen Tab)' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Neu anmelden (öffnet neues Fenster)' })).toBeVisible();
   await page.unroute('**/api/intern/favoriten');
   await page.getByRole('button', { name: 'Erneut speichern' }).click();
   await expect(page.getByText('Favoriten gespeichert.')).toBeVisible();

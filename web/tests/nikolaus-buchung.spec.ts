@@ -285,7 +285,7 @@ test('an expired login while saving staff tags offers the new login', async ({ p
   await tags.press('Enter');
   await dialog.getByRole('button', { name: 'Merkmale speichern', exact: true }).click();
   await expect(dialog).toContainText('Deine Anmeldung ist abgelaufen.');
-  await expect(dialog.getByRole('link', { name: 'Neu anmelden (öffnet neuen Tab)' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Neu anmelden (öffnet neues Fenster)' })).toBeVisible();
 });
 
 test(

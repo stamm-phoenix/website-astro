@@ -141,10 +141,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    /* 44 px hit area around an 18 px icon, without pushing the neighbouring text apart. */
+    /*
+     * 44 px hit area around an 18 px icon, without pushing the neighbouring text apart. On the
+     * right it reaches only 4 px past its place, so the visible icon stays inside the page gutter.
+     */
     width: 2.75rem;
     height: 2.75rem;
-    margin: -0.8125rem -0.5rem;
+    margin: -0.8125rem -0.25rem -0.8125rem -0.5rem;
     border: 0;
     border-radius: 9999px;
     background: transparent;
