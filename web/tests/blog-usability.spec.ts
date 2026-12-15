@@ -1,6 +1,6 @@
 import { test, expect, answerConfirm } from './fixtures';
 
-test('a new blog post has an accurate heading and explains when images become available', async ({
+test('a new blog post has an accurate heading and shows images only once it exists', async ({
   page,
 }) => {
   await page.goto('/leitendenbereich/blog/beitrag');
@@ -8,7 +8,7 @@ test('a new blog post has an accurate heading and explains when images become av
   await expect(
     page.getByText('Bilder fügst du im Bereich „Bilder“', { exact: false })
   ).toBeHidden();
-  await expect(page.getByText('Bilder kannst du nach dem Anlegen hinzufügen.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bilder', exact: true })).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: /Veröffentlicht/ })).toHaveCount(0);
 });
 
@@ -37,8 +37,8 @@ test('review is required before publication and failed submission preserves the 
     );
     await page.unroute('**' + path);
     await page.getByRole('button', { name: 'Zur Prüfung einreichen', exact: true }).click();
-    await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('Eine andere Person');
+    await expect(page.getByText('Eine andere Person muss den Beitrag prüfen.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Freigeben', exact: true })).toHaveCount(0);
     const post = await (await page.request.get(path)).json();
     const approved = await page.request.patch(path, {
       data: { action: 'approve', etag: post.etag },

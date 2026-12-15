@@ -37,6 +37,17 @@ test('return requires feedback and author must submit again', () => {
   assert.equal(returned.feedback, 'Bitte Datum prüfen.');
   assert.throws(() => nextBlogWorkflow(returned, 'approve', reviewer, author.userDetails));
 });
+test('workflow events name the person, falling back to the login', () => {
+  const named = { ...author, claims: [{ typ: 'name', val: 'Anna Beispiel' }] };
+  assert.equal(
+    nextBlogWorkflow({ state: 'draft' }, 'submit', named, author.userDetails).submitted?.name,
+    'Anna Beispiel'
+  );
+  assert.equal(
+    nextBlogWorkflow({ state: 'draft' }, 'submit', author, author.userDetails).submitted?.name,
+    'a@example.test'
+  );
+});
 test('legacy publications remain visible and malformed metadata fails closed', () => {
   assert.equal(readBlogWorkflow(null, true).state, 'published');
   assert.equal(readBlogWorkflow('{', true).state, 'draft');

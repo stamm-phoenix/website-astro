@@ -203,9 +203,7 @@
     {/if}
   </div>
 
-  {#if !postId}
-    <p class="text-sm text-neutral-700">Bilder kannst du nach dem Anlegen hinzufügen.</p>
-  {:else}
+  {#if postId}
     <p class="text-xs text-neutral-700">Bilder werden sofort gespeichert.</p>
     <div role="status" aria-live="polite" class="text-sm text-neutral-700">
       {imageBusy ?? ''}

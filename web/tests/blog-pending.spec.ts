@@ -29,7 +29,7 @@ for (const status of [500, 401]) {
       }
     });
     await page.goto('/leitendenbereich/blog/beitrag?id=700');
-    await page.getByLabel('Rückmeldung bei Rückgabe').fill('Bitte Datum prüfen.');
+    await page.getByLabel('Was fehlt noch?').fill('Bitte Datum prüfen.');
     await page.getByRole('button', { name: 'Zurückgeben', exact: true }).click();
     await expect(page.getByText('Wird geändert …', { exact: true })).toBeVisible();
     expect(await page.locator('#blog-title').evaluate((node) => !!node.closest('[inert]'))).toBe(
@@ -53,7 +53,7 @@ for (const status of [500, 401]) {
         page.getByRole('alert').getByRole('link', { name: 'Neu anmelden' })
       ).toBeVisible();
     else await expect(page.getByRole('alert')).toContainText('Der Stand wurde nicht geändert.');
-    await expect(page.getByLabel('Rückmeldung bei Rückgabe')).toHaveValue('Bitte Datum prüfen.');
+    await expect(page.getByLabel('Was fehlt noch?')).toHaveValue('Bitte Datum prüfen.');
     expect(
       await page.evaluate(
         () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
@@ -66,6 +66,6 @@ for (const status of [500, 401]) {
       .click({ noWaitAfter: true });
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Weiter bearbeiten', exact: true }).click();
-    await expect(page.getByLabel('Rückmeldung bei Rückgabe')).toHaveValue('Bitte Datum prüfen.');
+    await expect(page.getByLabel('Was fehlt noch?')).toHaveValue('Bitte Datum prüfen.');
   });
 }
