@@ -19,7 +19,7 @@
   <div class="grid grid-cols-2 gap-2">
     {#each ARTEN as a (a.id)}
       <label
-        class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-center font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 {art ===
+        class="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 px-3 py-2 text-center sm:flex-row sm:gap-2 font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 {art ===
         a.id
           ? 'border-[var(--color-dpsg-blue)] text-brand-900'
           : 'border-neutral-300 text-neutral-700'}"
@@ -33,8 +33,10 @@
           onchange={() => onchange?.()}
         />
         <span aria-hidden="true">{a.icon}</span>
-        {a.name}
-        {#if art === a.id}<span aria-hidden="true">✓</span>{/if}
+        <span>
+          {a.name}
+          {#if art === a.id}<span aria-hidden="true">✓</span>{/if}
+        </span>
       </label>
     {/each}
   </div>

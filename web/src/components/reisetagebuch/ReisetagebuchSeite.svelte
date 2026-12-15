@@ -149,7 +149,7 @@
       },
     ];
     if (darfVerwalten(tagebuch.rolle)) {
-      aktionen.push({ label: 'Titel und Beschreibung', onclick: () => (bearbeiten = true) });
+      aktionen.push({ label: 'Titel und Beschreibung ändern', onclick: () => (bearbeiten = true) });
     }
     aktionen.push({
       label: 'Reisetagebuch verlassen',
@@ -226,12 +226,13 @@
                 Präsentation
               </ActionButton>
               <MehrAktionen
-                class="col-span-2"
                 aktionen={mehr(tagebuch)}
                 title="Weitere Aktionen zum Reisetagebuch"
                 bezug={tagebuch.titel}
               />
             </Aktionsraster>
+            <!-- Right under the buttons that cause it, not below the block where a phone hides it -->
+            <StatusNotice {message} kind={messageKind} popup />
             <ReloadAction
               disabled={store.loading}
               aria-busy={store.loading}
@@ -256,8 +257,6 @@
             {/if}
           </div>
         </section>
-
-        <StatusNotice {message} kind={messageKind} popup />
 
         {#if punkte.length > 0}
           <section aria-labelledby="reise-karte">

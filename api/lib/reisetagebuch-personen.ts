@@ -15,7 +15,7 @@ export class ReiseRegelError extends Error {
 }
 
 const LETZTE_BESITZER =
-  'Ein Reisetagebuch braucht immer mindestens eine Person mit der Rolle Besitzer:in. Gib zuerst einer anderen Person diese Rolle.';
+  'Ein Reisetagebuch braucht immer mindestens eine Person mit der Rolle Besitzer*in. Gib zuerst einer anderen Person diese Rolle.';
 
 /** Changes to the people of one diary run one after another, so the last owner stays. */
 async function sperre(trx: Transaction<Database>, tagebuchId: number): Promise<void> {

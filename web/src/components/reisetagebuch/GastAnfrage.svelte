@@ -105,7 +105,7 @@
   </section>
 {:else}
   <form class="max-w-xl space-y-4" novalidate onsubmit={senden}>
-    <h2 class="font-serif text-2xl font-semibold text-brand-900 [overflow-wrap:anywhere]">
+    <h2 class="font-serif text-xl font-semibold text-brand-900 [overflow-wrap:anywhere]">
       {titel}
     </h2>
     <p class="text-neutral-800">

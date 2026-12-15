@@ -65,7 +65,9 @@
     {/each}
     <button
       type="button"
-      class="inline-flex min-h-11 items-center rounded-full px-3 text-sm underline {link}"
+      class="inline-flex min-h-11 items-center pr-3 text-sm underline {link} {reaktionen.length > 0
+        ? 'pl-3'
+        : ''}"
       aria-expanded={auswahl}
       aria-controls={`${id}-emojis`}
       onclick={() => (auswahl = !auswahl)}
