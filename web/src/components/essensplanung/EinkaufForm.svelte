@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import ActionButton from '../ui/ActionButton.svelte';
   import FormField from '../pflege/FormField.svelte';
   import { ApiError } from '../../lib/api';
@@ -67,7 +68,7 @@
     ansicht.tage.flatMap((tag) =>
       tag.mahlzeiten.map((m) => ({
         id: m.id,
-        text: `${m.kennung} ${m.name} (${datumKurz(tag.datum)})`,
+        text: `${mahlzeitOrt(m)} (${datumKurz(tag.datum)})`,
       }))
     )
   );

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mahlzeitOrt } from '../../lib/essensplanungOrt';
   import { untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
@@ -40,6 +41,7 @@
   let { kontext, mahlzeit, einplanung, name, esser, bearbeiten, onuebernommen }: Props = $props();
   const ansicht = $derived(kontext.ansicht);
   const kennung = $derived(`${mahlzeit.kennung}_${einplanung.position}`);
+  const ort = $derived(mahlzeitOrt(mahlzeit));
 
   interface Zeile {
     planungZutatId: number;
@@ -104,7 +106,7 @@
             : `${z.name} nicht verwendet`
         )
         .join(', ');
-      const text = `„${name}“ bei ${kennung} wurde gerade entfernt (dein Verbrauch: ${eingabe}).`;
+      const text = `„${name}“ bei ${ort} wurde gerade entfernt (dein Verbrauch: ${eingabe}).`;
       // Checked after the update: the part also goes when the page closes
       setTimeout(() => {
         const bleibt = kontext.ansicht.tage.some((t) =>

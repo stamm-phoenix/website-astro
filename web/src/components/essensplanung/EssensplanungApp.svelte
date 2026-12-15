@@ -3,7 +3,12 @@
   import { onMount, tick } from 'svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import { ApiError, errorMessage } from '../../lib/api';
-  import { merkeGeoeffnet, planungApi, tokenAusHash, datumLang } from '../../lib/essensplanung';
+  import {
+    merkeGeoeffnet,
+    planungApi,
+    tokenAusHash,
+    datumNumerisch,
+  } from '../../lib/essensplanung';
   import type { PlanungAnsicht } from '../../../../api/lib/essen-planung-model';
   import PlanTage from './PlanTage.svelte';
   import PlanGerichte from './PlanGerichte.svelte';
@@ -264,7 +269,7 @@
         </h1>
         <p class="text-sm text-neutral-700">
           {#if ansicht.tage.length}
-            {datumLang(ansicht.tage[0].datum)} bis {datumLang(ansicht.tage.at(-1)!.datum)} ·
+            {datumNumerisch(ansicht.tage[0].datum)} bis {datumNumerisch(ansicht.tage.at(-1)!.datum)} ·
           {/if}
           {ansicht.zugang === 'lesen'
             ? 'Nur ansehen'

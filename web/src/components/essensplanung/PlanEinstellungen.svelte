@@ -3,7 +3,7 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import { confirmAction } from '../../lib/confirm';
-  import { datumLang, vergiss } from '../../lib/essensplanung';
+  import { datumNumerisch, vergiss } from '../../lib/essensplanung';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import type { PlanKontext } from './planKontext';
 
@@ -91,7 +91,7 @@
 <div class="space-y-8">
   {#if ansicht.loeschtAm}
     <p class="text-sm text-neutral-700">
-      Die Planung wird am {datumLang(ansicht.loeschtAm)} mit allen Daten gelöscht. Die Besitzer:innen
+      Die Planung wird am {datumNumerisch(ansicht.loeschtAm)} mit allen Daten gelöscht. Die Besitzer:innen
       bekommen zwei Wochen vorher eine Mail.
     </p>
   {/if}

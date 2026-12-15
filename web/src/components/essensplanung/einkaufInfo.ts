@@ -1,4 +1,5 @@
 import { datumKurz } from '../../lib/essensplanung';
+import { mahlzeitOrt } from '../../lib/essensplanungOrt';
 import type { Einkauf } from '../../../../api/lib/essen-einkaeufe-model';
 import type { PlanungAnsicht } from '../../../../api/lib/essen-planung-model';
 
@@ -14,7 +15,7 @@ export function einkaufInfo(
   return [
     einkauf.datum ? datumKurz(einkauf.datum) : '',
     geschaeft ?? 'alle Geschäfte',
-    mahlzeit ? `bis ${mahlzeit.kennung} ${mahlzeit.name}` : 'alle Mahlzeiten',
+    mahlzeit ? `bis ${mahlzeitOrt(mahlzeit)}` : 'alle Mahlzeiten',
   ]
     .filter(Boolean)
     .join(' · ');

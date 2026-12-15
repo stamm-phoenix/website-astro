@@ -40,17 +40,17 @@ test('groups and participants give the eaters per meal', async ({ page }) => {
   await dialog.getByLabel('Anzahl').fill('4');
   await dialog.getByLabel('Ernährung').selectOption('vegetarisch');
   await dialog.getByLabel('Gluten').check();
-  await dialog.getByLabel('Ab', { exact: true }).selectOption({ label: '2_4 Abendessen' });
-  await dialog.getByLabel('Bis', { exact: true }).selectOption({ label: '1_2 Mittagessen' });
+  await dialog.getByLabel('Ab', { exact: true }).selectOption({ label: 'Tag 2, Abendessen' });
+  await dialog.getByLabel('Bis', { exact: true }).selectOption({ label: 'Tag 1, Mittagessen' });
   await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(dialog.getByText('Bis liegt vor Von.')).toBeVisible();
-  await dialog.getByLabel('Ab', { exact: true }).selectOption({ label: '1_2 Mittagessen' });
-  await dialog.getByLabel('Bis', { exact: true }).selectOption({ label: '2_4 Abendessen' });
+  await dialog.getByLabel('Ab', { exact: true }).selectOption({ label: 'Tag 1, Mittagessen' });
+  await dialog.getByLabel('Bis', { exact: true }).selectOption({ label: 'Tag 2, Abendessen' });
   await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(dialog).toBeHidden();
   const pfadis = page.getByRole('list', { name: 'Teilnehmende Pfadi' });
   await expect(pfadis).toContainText(
-    'vegetarisch · Unverträglichkeiten: Gluten · ab 1_2 Mittagessen bis 2_4 Abendessen'
+    'vegetarisch · Unverträglichkeiten: Gluten · ab Tag 1, Mittagessen bis Tag 2, Abendessen'
   );
   await expect(page.getByText('Insgesamt 14 Personen')).toBeVisible();
 
@@ -99,9 +99,9 @@ test('groups and participants give the eaters per meal', async ({ page }) => {
 
   // Deleting the first lunch moves the start of the Pfadis to the next meal
   await page.getByRole('button', { name: 'Mittagessen löschen' }).first().click();
-  await answerConfirm(page, '1_2 Mittagessen löschen?', 'Mahlzeit löschen');
+  await answerConfirm(page, 'Tag 1, Mittagessen löschen?', 'Mahlzeit löschen');
   await page.getByRole('tab', { name: 'Teilnehmende' }).click();
-  await expect(pfadis).toContainText('ab 1_2 Kaffee & Kuchen bis 2_4 Abendessen');
+  await expect(pfadis).toContainText('ab Tag 1, Kaffee & Kuchen bis Tag 2, Abendessen');
   expect(await esser(page, '1_1')).toEqual(['0', '0', '0', '0']);
   expect(await esser(page, '1_2')).toEqual(['14', '10', '4', '0']);
 

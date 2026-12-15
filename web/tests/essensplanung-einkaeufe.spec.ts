@@ -18,7 +18,7 @@ test('two shop at once in the live mode; a rest goes to the next trip and into t
   await einkaufAnlegen(page, 'Montag', 2);
   await einkaufAnlegen(page, 'Mittwoch', 0);
   const reihe = page.getByRole('list', { name: 'Einkäufe' }).getByRole('listitem');
-  await expect(reihe.first()).toContainText('bis 1_2 Mittagessen');
+  await expect(reihe.first()).toContainText('bis Tag 1, Mittagessen');
   await expect(reihe.first()).toContainText('0 von 1 abgehakt');
 
   const montag = await oeffnen(page, 'Montag', 'liste');
@@ -40,7 +40,7 @@ test('two shop at once in the live mode; a rest goes to the next trip and into t
   await mittwoch.getByRole('checkbox', { name: 'Für welche Gerichte' }).check();
   await expect(
     mittwoch.getByRole('list', { name: 'Für welche Gerichte: Nudeln (Spaghetti)' })
-  ).toContainText(/Nudeln \(1_2_1\)\s*1 kg\s*Nudeln \(2_2_1\)\s*1 kg/);
+  ).toContainText(/Nudeln \(Tag 1, Mahlzeit 2\)\s*1 kg\s*Nudeln \(Tag 2, Mahlzeit 2\)\s*1 kg/);
   await mittwoch.getByRole('checkbox', { name: 'Für welche Gerichte' }).uncheck();
   await expectNoHorizontalOverflow(page);
 

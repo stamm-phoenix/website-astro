@@ -75,9 +75,9 @@ test('the stay reads from and until meals', () => {
       hinweis: '',
     });
   assert.equal(text(null, null), '');
-  assert.equal(text(2, null), 'ab 1_2 Mittagessen');
-  assert.equal(text(null, 3), 'bis 2_1 Frühstück');
-  assert.equal(text(1, 3), 'ab 1_1 Frühstück bis 2_1 Frühstück');
+  assert.equal(text(2, null), 'ab Tag 1, Mittagessen');
+  assert.equal(text(null, 3), 'bis Tag 2, Frühstück');
+  assert.equal(text(1, 3), 'ab Tag 1, Frühstück bis Tag 2, Frühstück');
   // A deleted start or end: the row counts nowhere, and says so
   assert.equal(text(99, 3), GRENZE_GELOESCHT);
   assert.equal(text(1, 99), GRENZE_GELOESCHT);

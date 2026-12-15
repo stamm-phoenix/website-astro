@@ -41,7 +41,7 @@ test('links carry the token in the fragment and round-trip', () => {
 });
 
 test('changes read as a sentence with name and day', () => {
-  assert.equal(datumKurz('2027-08-01'), 'So., 1.8.2027');
+  assert.equal(datumKurz('2027-08-01'), 'So., 01.08.2027');
   assert.equal(
     aenderungText({
       seq: 1,
@@ -50,7 +50,7 @@ test('changes read as a sentence with name and day', () => {
       aktion: 'mahlzeit-geaendert',
       details: { name: 'Brunch', datum: '2027-08-01' },
     }),
-    'Kim hat eine Mahlzeit geändert: Brunch (So., 1.8.2027)'
+    'Kim hat eine Mahlzeit geändert: Brunch (So., 01.08.2027)'
   );
   assert.equal(
     aenderungText({
@@ -77,11 +77,11 @@ test('changes of participants and groups at a meal read apart', () => {
   );
   assert.equal(
     text('mahlzeit-gruppen', { name: 'Frühstück', datum: '2027-08-01', gruppe: 'Wö', isst: false }),
-    'Kim nimmt eine Gruppe aus einer Mahlzeit: Wö bei Frühstück (So., 1.8.2027)'
+    'Kim nimmt eine Gruppe aus einer Mahlzeit: Wö bei Frühstück (So., 01.08.2027)'
   );
   assert.equal(
     text('mahlzeit-gruppen', { name: 'Frühstück', datum: '2027-08-01', gruppe: 'Wö', isst: true }),
-    'Kim lässt eine Gruppe mitessen: Wö bei Frühstück (So., 1.8.2027)'
+    'Kim lässt eine Gruppe mitessen: Wö bei Frühstück (So., 01.08.2027)'
   );
 });
 
@@ -136,7 +136,7 @@ test('planned dishes read with factor, place and the delete versions', () => {
       aktion: 'einplanung-geaendert',
       details: { name: 'Chili', mahlzeit: 'Abendessen', datum: '2027-08-01', verschoben: true },
     }),
-    'Kim hat ein Gericht verschoben: Chili bei Abendessen (So., 1.8.2027)'
+    'Kim hat ein Gericht verschoben: Chili bei Abendessen (So., 01.08.2027)'
   );
   const einplanung = (etag: string) => ({
     id: 1,

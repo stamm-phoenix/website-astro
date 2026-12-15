@@ -1,4 +1,5 @@
 import type { Ernaehrung, Teilnehmende } from '../../../api/lib/essen-teilnehmende-model';
+import { mahlzeitOrt } from './essensplanungOrt';
 import type { PlanungAnsicht } from '../../../api/lib/essen-planung-model';
 
 /** Helpers of the participants of a Planung (`docs/essensplanung.md`, Teilnehmende). */
@@ -20,7 +21,7 @@ export function zahlText(zahl: number): string {
 export function mahlzeitText(ansicht: PlanungAnsicht, mahlzeitId: number): string {
   for (const tag of ansicht.tage) {
     const mahlzeit = tag.mahlzeiten.find((m) => m.id === mahlzeitId);
-    if (mahlzeit) return `${mahlzeit.kennung} ${mahlzeit.name}`;
+    if (mahlzeit) return mahlzeitOrt(mahlzeit);
   }
   return '';
 }
@@ -63,4 +64,12 @@ export function unvertraeglichkeitenNamen(
   return offen
     ? [...bekannt, `${offen}${bekannt.length ? ' weitere' : ''} (Liste nicht geladen)`]
     : bekannt;
+}
+
+const PORTIONEN_GROSS = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+const PORTIONEN_KLEIN = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+/** „47“ for 47,3 portions; below 10 one decimal stays („2,5“), since a few portions matter. */
+export function portionenText(zahl: number): string {
+  return (zahl >= 10 ? PORTIONEN_GROSS : PORTIONEN_KLEIN).format(zahl);
 }

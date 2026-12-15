@@ -1,4 +1,5 @@
 import { packlisteSchluessel } from '../../../api/lib/essen-packliste-model';
+import { ortText } from './essensplanungOrt';
 import { einplanungKennung } from './essensplanungEinplanung';
 import type { PackZuteilung, PacklisteEintrag } from '../../../api/lib/essen-packliste-model';
 import type { PlanungAnsicht, PlanungMitglied } from '../../../api/lib/essen-planung-model';
@@ -118,7 +119,7 @@ export function packliste(
 /** „Chili (1_2_1, 2_2_1) · Suppe (1_3_1)“; empty for an entry of its own. */
 export function fuerText(zeile: Pick<PackZeile, 'gerichte'>): string {
   return zeile.gerichte
-    .map((gericht) => `${gericht.name} (${gericht.kennungen.join(', ')})`)
+    .map((gericht) => `${gericht.name} (${gericht.kennungen.map(ortText).join('; ')})`)
     .join(' · ');
 }
 

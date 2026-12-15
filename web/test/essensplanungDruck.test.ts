@@ -149,10 +149,10 @@ test('the plan lists each meal with its dishes, portions and amounts', () => {
   const tage = kochplan(ansicht, namen);
   assert.deepEqual(
     tage.map((tag) => tag.titel),
-    ['Tag 1 · So., 1.8.2027', 'Tag 2 · Mo., 2.8.2027']
+    ['Tag 1 · So., 01.08.2027', 'Tag 2 · Mo., 02.08.2027']
   );
   const mittag = tage[0].mahlzeiten[1];
-  assert.equal(mittag.titel, '1_2 Mittagessen');
+  assert.equal(mittag.titel, 'Tag 1, Mittagessen');
   assert.equal(mittag.gerichte[0].kennung, '1_2_1');
   assert.equal(mittag.gerichte[0].name, 'Chili');
   assert.equal(mittag.gerichte[0].portionen, 10);
@@ -215,10 +215,10 @@ test('a recipe card names what a line contains and for whom it is', () => {
 
 test('the eaters read as a calendar with the days across', () => {
   const kalender = esserKalender(ansicht);
-  assert.deepEqual(kalender.tage, ['Tag 1 · So., 1.8.2027', 'Tag 2 · Mo., 2.8.2027']);
+  assert.deepEqual(kalender.tage, ['Tag 1 · So., 01.08.2027', 'Tag 2 · Mo., 02.08.2027']);
   assert.equal(kalender.zeilen.length, 2);
   assert.deepEqual(kalender.zeilen[0][1], {
-    titel: '2_1 Frühstück',
+    titel: 'Tag 2, Frühstück',
     ohne: 'ohne Pfadi',
     personen: 2,
     vegetarisch: 0,
@@ -232,7 +232,7 @@ test('the eaters read as a calendar with the days across', () => {
 test('participants name their group, diet, intolerances, when they are there and the note', () => {
   assert.deepEqual(teilnehmendeZeilen(ansicht, namen), [
     ['Pfadi', '10', 'mit allem', '', 'die ganze Zeit', ''],
-    ['Rover', '2', 'vegan', 'Gluten', 'ab 2_1 Frühstück', 'reisen mit dem Zug an'],
+    ['Rover', '2', 'vegan', 'Gluten', 'ab Tag 2, Frühstück', 'reisen mit dem Zug an'],
   ]);
 });
 

@@ -20,7 +20,7 @@ import { postenMenge, type EinkaufsGeschaeft } from './essensplanungEinkauf';
 import type { LagerZeile } from './essensplanungLager';
 import { einkaufDruckZeile, type EinkaufListe } from './essensplanungEinkaeufe';
 import type { PackDruckZeile } from './essensplanungPackliste';
-import { zahlText } from './essensplanungTeilnehmende';
+import { portionenText } from './essensplanungTeilnehmende';
 import {
   BRAND,
   FOOTER_SPACE,
@@ -145,7 +145,7 @@ export async function downloadPlanPdf(
       if (!mahlzeit.gerichte.length) y = text(doc, 'Noch kein Gericht eingeplant.', y);
       for (const gericht of mahlzeit.gerichte) {
         const zeile = [
-          `${gericht.kennung} ${gericht.name}: ${zahlText(gericht.portionen)} Portionen`,
+          `${gericht.name}: ${portionenText(gericht.portionen)} Portionen`,
           gericht.festeMengen && 'feste Mengen',
           gericht.zustaendig && `zuständig: ${gericht.zustaendig}`,
         ]

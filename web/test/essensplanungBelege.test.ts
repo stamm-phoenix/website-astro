@@ -137,7 +137,7 @@ test('the change log names receipts paid back', () => {
     aenderungText({ seq: 1, at: '', wer: 'Kim', aktion: 'beleg-geaendert', details });
   assert.equal(
     text({ name: 'Rewe', erstattet: true, datum: '2027-08-01' }),
-    'Kim hat einen Beleg als erstattet markiert: Rewe (So., 1.8.2027)'
+    'Kim hat einen Beleg als erstattet markiert: Rewe (So., 01.08.2027)'
   );
   assert.match(text({ name: 'Rewe', erstattet: false }), /aufgehoben/);
   assert.equal(text({ name: 'Rewe' }), 'Kim hat einen Beleg geändert: Rewe');
