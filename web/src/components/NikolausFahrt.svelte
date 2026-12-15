@@ -10,6 +10,7 @@
   import FahrtOfflinePanel from './nikolaus/FahrtOfflinePanel.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
   import FilterTabs from './ui/FilterTabs.svelte';
+  import InfoHint from './ui/InfoHint.svelte';
   import Fortschrittsbalken from './ui/Fortschrittsbalken.svelte';
 
   import LoadState from './ui/LoadState.svelte';
@@ -252,6 +253,12 @@
     notice = null;
     try {
       await markNikolausVisit(date, team ?? '', stop, visited);
+      notice = {
+        text: visited
+          ? `Familie ${stop.familyName} besucht.${next ? ` Als Nächstes: Familie ${next.familyName}.` : ''}`
+          : `Familie ${stop.familyName} wieder offen.`,
+        kind: 'success',
+      };
     } catch (error: unknown) {
       notice = {
         text:
@@ -300,8 +307,11 @@
     {/snippet}
     {#snippet children(data)}
       <section aria-labelledby="fahrt-team-heading">
-        <h2 id="fahrt-team-heading" class="text-sm font-semibold text-neutral-800">
-          {team ? 'Team' : 'Welches Team seid ihr?'}
+        <h2
+          id="fahrt-team-heading"
+          class={team ? 'sr-only' : 'text-sm font-semibold text-neutral-800'}
+        >
+          {team ? 'Team' : 'Welches Team bist du?'}
         </h2>
         <div
           class="mt-1 flex flex-wrap gap-x-6 border-b border-neutral-200"
@@ -357,9 +367,18 @@
           style:border-top-color={teamInfo.color}
         >
           <div class="py-3">
-            <h2 id="fahrt-route-heading" class="font-serif text-xl font-semibold text-brand-900">
+            <h2
+              id="fahrt-route-heading"
+              class="inline font-serif text-xl font-semibold text-brand-900"
+            >
               {teamTitle(teamInfo.name, teamInfo.label)} · {formatShortDate(date)}
             </h2>
+            {#if stops.length > 0}
+              <InfoHint
+                label="Besucht abhaken"
+                text="Hake einen Besuch erst ab, wenn du wieder losfährst. Die nächsten Familien sehen dann, wann ihr kommt."
+              />
+            {/if}
             {#if members.length > 0}
               <p class="mt-1 text-sm text-neutral-800">
                 {members.map((member) => `${member.role}: ${member.name}`).join(' · ')}
@@ -392,7 +411,7 @@
             {#if data.droppedCount > 0 || data.unplannedCount > 0}
               <p class="border-l-4 border-warning py-1 pl-3 text-warning">
                 Die Dispo ist nicht mehr ganz aktuell (Termine wurden verlegt, abgesagt oder sind
-                neu dazugekommen). Bitte gebt der Dispo Bescheid.
+                neu dazugekommen). Bitte gib der Dispo Bescheid.
               </p>
             {/if}
             {#if offline}
@@ -408,14 +427,9 @@
             {:else}
               {#if next && delay >= NIKOLAUS_NOTABLE_DELAY_MINUTES}
                 <p class="border-l-4 border-danger py-1 pl-3 font-semibold text-danger">
-                  Ihr seid ca. {delay} Min hinter dem Plan.
+                  Das Team liegt ca. {delay} Min hinter dem Plan.
                 </p>
               {/if}
-
-              <p class="text-neutral-700">
-                Hakt einen Besuch erst ab, wenn ihr wieder losfahrt – die nächsten Familien sehen
-                dann, wann ihr kommt.
-              </p>
 
               <ol class="divide-y divide-neutral-200 border-y border-neutral-200">
                 {#each stops as stop, index (stop.bookingId)}

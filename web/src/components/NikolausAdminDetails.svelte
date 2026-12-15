@@ -211,7 +211,7 @@
         <StatusLabel label={STATUS_LABEL[booking.status]} tone={STATUS_TONE[booking.status]} dot />
       </div>
       <Aktionsraster
-        class="mt-3"
+        class="mt-3 [&>:last-child:nth-child(odd)]:col-span-2"
         role="group"
         aria-label="Aktionen zu Familie {booking.familyName}"
       >
@@ -267,17 +267,15 @@
           </h3>
           <InfoHint
             label="Merkmale für die Einteilung"
-            text="Steht hier z. B. „Wölflinge“ und bei einer helfenden Person unter „Nicht zu Familien mit“ ebenfalls „Wölflinge“, wird diese Person nicht zu dieser Familie eingeteilt."
+            text="Die Familie sieht die Merkmale nicht. Steht hier z. B. „Wölflinge“ und bei einer helfenden Person unter „Nicht zu Familien mit“ ebenfalls „Wölflinge“, wird diese Person nicht zu dieser Familie eingeteilt."
           />
         </div>
-        <p id="booking-tags-hint" class="text-xs text-neutral-700">Die Familie sieht das nicht.</p>
         {#key `${booking.id}:${tagsRevision}`}<TagInput
             id="booking-tags-input"
             {tags}
             disabled={tagsSaving}
             ondraftchange={(value) => (tagDraft = value)}
             suggestions={tagSuggestions}
-            describedBy="booking-tags-hint"
             onchange={(next) => {
               tags = next;
               tagsMessage = null;
@@ -318,7 +316,7 @@
           {booking.city}
           {#if mapUrl}
             <a
-              class="ml-1 text-link underline"
+              class="ml-1 inline-flex min-h-11 min-w-11 items-center text-link underline"
               href={mapUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -351,7 +349,12 @@
 
         <dt class="font-semibold text-neutral-700">E-Mail</dt>
         <dd>
-          <a class="text-link underline" href="mailto:{booking.email}">{booking.email}</a>
+          <a
+            class="inline-flex min-h-11 items-center break-all text-link underline"
+            href="mailto:{booking.email}"
+          >
+            {booking.email}
+          </a>
         </dd>
 
         <dt class="font-semibold text-neutral-700">Telefon</dt>

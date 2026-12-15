@@ -89,7 +89,9 @@
       class="inline-flex min-h-11 items-center font-semibold text-link underline"
       onclick={open}
     >
-      {label ? 'Namen ändern' : 'Namen geben'}<span class="sr-only"> (Team {team})</span>
+      {label ? 'Teamnamen ändern' : 'Teamnamen festlegen'}<span class="sr-only">
+        (Team {team})
+      </span>
     </button>
   {/if}
   <StatusNotice message={notice?.text ?? null} kind={notice?.kind} />

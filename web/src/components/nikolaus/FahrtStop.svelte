@@ -113,8 +113,12 @@
       </span>
     </button>
   </div>
+{/snippet}
+
+<!-- Below the details, so an open map does not push children and hiding place off the screen -->
+{#snippet karte(stop: StaffNikolausFahrtStop)}
   {#if stop.location}
-    <div id={karteId}>
+    <div id={karteId} class="mt-3">
       {#if karteOffen}
         <FahrtKarte location={stop.location} familyName={stop.familyName} />
       {/if}
@@ -191,6 +195,7 @@
       {/if}
       {@render actions(stop, true)}
       <div class="mt-2 text-base">{@render details(stop)}</div>
+      {@render karte(stop)}
     </article>
   {:else}
     <details
@@ -230,6 +235,7 @@
         <p class="text-neutral-700">Gebucht: {slotLabel(stop.slotKey)}</p>
         {@render details(stop)}
         {@render actions(stop, false)}
+        {@render karte(stop)}
       </div>
     </details>
   {/if}

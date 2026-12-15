@@ -30,6 +30,7 @@ test('the Einteilung downloads as a PDF, also as an unsaved draft', async ({ pag
   await page.goto('/leitendenbereich/nikolaus-helfende/?ansicht=einteilung');
   await page.getByRole('button', { name: 'Neu berechnen', exact: true }).click();
   const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Mehr', exact: true }).click();
   await page.getByRole('button', { name: 'PDF herunterladen', exact: true }).click();
   await answerConfirm(page, 'Ungespeicherten Stand exportieren?', 'Trotzdem exportieren');
   const pdf = await download;

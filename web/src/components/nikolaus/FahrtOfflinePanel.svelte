@@ -1,5 +1,6 @@
 <script lang="ts">
   import ActionButton from '../ui/ActionButton.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
   import { confirmAction } from '../../lib/confirm';
   import { formatTime } from '../../lib/nikolausFahrtView';
   import {
@@ -44,30 +45,30 @@
   >
     {#if savedHere && snapshot}
       <p>
-        Auf diesem Gerät gespeichert bis {formatTime(new Date(snapshot.expiresAt))} Uhr (höchstens zwölf
-        Stunden).
+        Auf diesem Gerät gespeichert bis {formatTime(new Date(snapshot.expiresAt))} Uhr
+        <InfoHint
+          label="Route auf diesem Gerät"
+          text="Die Daten bleiben höchstens zwölf Stunden auf diesem Gerät. Lass die Seite während der Fahrt geöffnet; neu laden klappt im selben Fenster auch ohne Verbindung."
+        />
       </p>
-      <p class="mt-1 text-neutral-700">
-        Lasst die Seite während der Fahrt geöffnet; neu laden klappt im selben Tab auch ohne
-        Verbindung.
-      </p>
-      <ActionButton variant="secondary" type="button" class="mt-2" onclick={remove}>
+      <ActionButton variant="secondary" type="button" class="mt-3" onclick={remove}>
         Route von diesem Gerät löschen
       </ActionButton>
     {:else}
-      <p>
-        Die Daten bleiben bis zu zwölf Stunden auf diesem Gerät – nur auf dem eigenen oder dem
-        Teamhandy.
-      </p>
-      <ActionButton
-        variant="secondary"
-        type="button"
-        class="mt-2"
-        disabled={offline}
-        onclick={() => saveNikolausRoute(teamInfo.name)}
-      >
-        Route für Funklöcher speichern
-      </ActionButton>
+      <div class="flex items-center gap-1">
+        <ActionButton
+          variant="secondary"
+          type="button"
+          disabled={offline}
+          onclick={() => saveNikolausRoute(teamInfo.name)}
+        >
+          Route für Funklöcher speichern
+        </ActionButton>
+        <InfoHint
+          label="Route für Funklöcher speichern"
+          text="Die Daten bleiben bis zu zwölf Stunden auf diesem Gerät. Speichere sie nur auf dem eigenen oder dem Teamhandy."
+        />
+      </div>
     {/if}
   </section>
 {/if}

@@ -157,17 +157,7 @@
 {/snippet}
 
 <div class="space-y-6">
-  <div class="max-w-3xl space-y-3">
-    <p class="text-sm text-neutral-700">
-      Vergleicht die Anmeldungen mit der Mitgliederliste in CampFlow und die Helfenden mit den
-      Leitenden und schlägt die Stufe als Merkmal vor, damit niemand zu Kindern der eigenen Stufe
-      fährt.
-      <InfoHint
-        label="Stufen-Abgleich"
-        text="Familien bekommen die Stufe ihrer Kinder als Merkmal, Leitende ihre Stufe als „Nicht zu Familien mit“. Abgelehnte Vorschläge werden nicht erneut angezeigt."
-        class="ml-1"
-      />
-    </p>
+  <div class="flex max-w-3xl items-center gap-1">
     <ActionButton
       variant="primary"
       type="button"
@@ -176,6 +166,10 @@
     >
       {stufenStore.data ? 'Erneut abgleichen' : 'Mit CampFlow abgleichen'}
     </ActionButton>
+    <InfoHint
+      label="Stufen-Abgleich"
+      text="Vergleicht die Anmeldungen mit der Mitgliederliste in CampFlow und die Helfenden mit den Leitenden. Familien bekommen die Stufe ihrer Kinder als Merkmal, Leitende ihre Stufe als „Nicht zu Familien mit“, damit niemand zu Kindern der eigenen Stufe fährt. Abgelehnte Vorschläge werden nicht erneut angezeigt."
+    />
   </div>
 
   <StatusNotice message={notice?.text ?? null} kind={notice?.kind} popup />
