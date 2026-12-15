@@ -12,8 +12,10 @@
     matrix: QrMatrix | null;
     optionen: QrOptionen;
     logo: QrLogoBild | null;
+    /** Why the button is grey; `null` once there is a code. */
+    sperrgrund?: string | null;
   }
-  let { matrix, optionen, logo }: Props = $props();
+  let { matrix, optionen, logo, sperrgrund = null }: Props = $props();
 
   let art = $state<QrPdfArt>('aushang');
   let beschriftung = $state('');
@@ -37,9 +39,11 @@
   }
 </script>
 
-<div class="mt-6 space-y-3 border-t border-neutral-200 pt-4">
+<div class="space-y-3">
   <div>
-    <p class="form-label">PDF zum Drucken</p>
+    <h2 id="qr-pdf-titel" class="font-serif text-lg font-semibold text-brand-900">
+      PDF zum Drucken
+    </h2>
     <FilterTabs
       label="PDF zum Drucken"
       variant="segmented"
@@ -65,4 +69,7 @@
     disabled={!matrix}
     errorText="Das PDF konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal."
   />
+  {#if sperrgrund}
+    <p class="text-sm text-neutral-700">{sperrgrund}</p>
+  {/if}
 </div>

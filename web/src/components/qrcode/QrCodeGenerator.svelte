@@ -57,6 +57,14 @@
       };
     }
   });
+  /** Why the downloads are grey; only while there is no code. */
+  const sperrgrund = $derived(
+    result.matrix
+      ? null
+      : result.error
+        ? 'Ändere zuerst den Inhalt, dann geht der Download.'
+        : 'Gib zuerst einen Link oder Text ein.'
+  );
   const hinweis = $derived(farbHinweis(optionen));
   const ohneProtokoll = $derived(fehltProtokoll(text));
   /** Smaller PNGs would make a module less than 6 pixels, too small to scan reliably. */
@@ -106,9 +114,10 @@
   }
 </script>
 
+<!-- On a phone the columns dissolve (`contents`): input, preview, colour and shape, PDF -->
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-  <div class="order-2 space-y-6 lg:order-1">
-    <Panel aria-labelledby="qr-inhalt-titel">
+  <div class="contents lg:block lg:space-y-6">
+    <Panel class="order-1" aria-labelledby="qr-inhalt-titel">
       <h2 id="qr-inhalt-titel" class={HEADING_CLASS}>Inhalt</h2>
       <FormField id="qr-text" label="Link oder Text" error={result.error ?? undefined} class="mt-4">
         {#snippet children(attrs)}
@@ -137,162 +146,180 @@
       {/if}
     </Panel>
 
-    <Panel aria-labelledby="qr-farbe-titel">
-      <h2 id="qr-farbe-titel" class={HEADING_CLASS}>Farbe</h2>
-      <div class="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label for="qr-vordergrund" class="form-label">Farbe des Codes</label>
-          <div class="mt-1 flex items-center gap-3">
-            <input
-              id="qr-vordergrund"
-              type="color"
-              class="h-11 w-16 cursor-pointer rounded-md border border-neutral-300 bg-surface p-1"
-              bind:value={optionen.vordergrund}
-            />
-            <span class="text-sm text-neutral-700">Farbe auswählen</span>
+    <div class="order-3 space-y-6">
+      <Panel aria-labelledby="qr-farbe-titel">
+        <h2 id="qr-farbe-titel" class={HEADING_CLASS}>Farbe</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="qr-vordergrund" class="form-label">Farbe des Codes</label>
+            <div class="mt-1 flex items-center gap-3">
+              <input
+                id="qr-vordergrund"
+                type="color"
+                class="h-11 w-16 cursor-pointer rounded-md border border-neutral-300 bg-surface p-1"
+                bind:value={optionen.vordergrund}
+              />
+              <span class="text-sm text-neutral-700">Farbe auswählen</span>
+            </div>
           </div>
-        </div>
-        <div>
-          <label for="qr-hintergrund" class="form-label">Hintergrund</label>
-          <div class="mt-1 flex items-center gap-3">
-            <input
-              id="qr-hintergrund"
-              type="color"
-              class="h-11 w-16 cursor-pointer rounded-md border border-neutral-300 bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={optionen.transparent}
-              bind:value={optionen.hintergrund}
-            />
-            <label class="flex items-center gap-2 text-sm">
-              <input type="checkbox" bind:checked={optionen.transparent} />
-              Transparent
-            </label>
-          </div>
-        </div>
-      </div>
-      <div class="mt-4">
-        <p id="qr-vorlagen" class="form-label">Stammesfarben</p>
-        <div role="group" aria-labelledby="qr-vorlagen" class="mt-1 flex flex-wrap gap-2">
-          {#each QR_FARBEN as farbe (farbe.value)}
-            <button
-              type="button"
-              class="size-11 rounded-full border-2 {optionen.vordergrund === farbe.value
-                ? 'border-brand-900 ring-2 ring-brand-900 ring-offset-2 ring-offset-[var(--color-surface)]'
-                : 'border-neutral-300'}"
-              style:background-color={farbe.value}
-              aria-label={farbe.label}
-              aria-pressed={optionen.vordergrund === farbe.value}
-              title={farbe.label}
-              onclick={() => (optionen.vordergrund = farbe.value)}
-            ></button>
-          {/each}
-        </div>
-      </div>
-      <StatusNotice class="mt-4" kind="warning" message={hinweis} />
-    </Panel>
-
-    <Panel aria-labelledby="qr-form-titel">
-      <h2 id="qr-form-titel" class={HEADING_CLASS}>Form</h2>
-      <div class="mt-3 space-y-3">
-        <div>
-          <p class="form-label">Punkte</p>
-          <FilterTabs
-            label="Form der Punkte"
-            variant="segmented"
-            options={QR_FORMEN}
-            value={optionen.form}
-            onselect={(value) => (optionen.form = value)}
-          />
-        </div>
-        <div>
-          <p class="form-label">Ecken</p>
-          <FilterTabs
-            label="Form der Ecken"
-            variant="segmented"
-            options={QR_ECKEN}
-            value={optionen.ecken}
-            onselect={(value) => (optionen.ecken = value)}
-          />
-        </div>
-        <fieldset>
-          <legend class="form-label">Logo in der Mitte</legend>
-          <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-            <label class="flex min-h-11 items-center gap-2 text-sm">
-              <input type="radio" name="qr-logo" value="ohne" bind:group={optionen.logo} />
-              Ohne
-            </label>
-            {#each QR_LOGOS as option (option.value)}
-              <label class="flex min-h-11 items-center gap-2 text-sm">
-                <!-- Only once loaded, so preview and PNG never miss the logo -->
-                <input
-                  type="radio"
-                  name="qr-logo"
-                  value={option.value}
-                  disabled={!logos[option.value]}
-                  bind:group={optionen.logo}
-                />
-                <img
-                  src={option.src}
-                  alt=""
-                  aria-hidden="true"
-                  width={Math.round(32 * option.aspect)}
-                  height="32"
-                  class="h-8 w-auto"
-                />
-                {option.label}
-                {#if logoErrors[option.value]}
-                  <span class="text-xs text-danger">(nicht geladen)</span>
-                {/if}
+          <div>
+            <label for="qr-hintergrund" class="form-label">Hintergrund</label>
+            <div class="mt-1 flex items-center gap-3">
+              <input
+                id="qr-hintergrund"
+                type="color"
+                class="h-11 w-16 cursor-pointer rounded-md border border-neutral-300 bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={optionen.transparent}
+                bind:value={optionen.hintergrund}
+              />
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" bind:checked={optionen.transparent} />
+                Transparent
               </label>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <p id="qr-vorlagen" class="form-label">Stammesfarben</p>
+          <div role="group" aria-labelledby="qr-vorlagen" class="mt-1 flex flex-wrap gap-2">
+            {#each QR_FARBEN as farbe (farbe.value)}
+              <button
+                type="button"
+                class="size-11 rounded-full border-2 {optionen.vordergrund === farbe.value
+                  ? 'border-brand-900 ring-2 ring-brand-900 ring-offset-2 ring-offset-[var(--color-surface)]'
+                  : 'border-neutral-300'}"
+                style:background-color={farbe.value}
+                aria-label={farbe.label}
+                aria-pressed={optionen.vordergrund === farbe.value}
+                title={farbe.label}
+                onclick={() => (optionen.vordergrund = farbe.value)}
+              ></button>
             {/each}
           </div>
-        </fieldset>
-      </div>
-    </Panel>
+        </div>
+        <StatusNotice class="mt-4" kind="warning" message={hinweis} />
+      </Panel>
+
+      <Panel aria-labelledby="qr-form-titel">
+        <h2 id="qr-form-titel" class={HEADING_CLASS}>Form</h2>
+        <div class="mt-3 space-y-3">
+          <div>
+            <p class="form-label">Punkte</p>
+            <FilterTabs
+              label="Form der Punkte"
+              variant="segmented"
+              options={QR_FORMEN}
+              value={optionen.form}
+              onselect={(value) => (optionen.form = value)}
+            />
+          </div>
+          <div>
+            <p class="form-label">Ecken</p>
+            <FilterTabs
+              label="Form der Ecken"
+              variant="segmented"
+              options={QR_ECKEN}
+              value={optionen.ecken}
+              onselect={(value) => (optionen.ecken = value)}
+            />
+          </div>
+          <fieldset>
+            <legend class="form-label">Logo in der Mitte</legend>
+            <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+              <label class="flex min-h-11 items-center gap-2 text-sm">
+                <input type="radio" name="qr-logo" value="ohne" bind:group={optionen.logo} />
+                Ohne
+              </label>
+              {#each QR_LOGOS as option (option.value)}
+                <label class="flex min-h-11 items-center gap-2 text-sm">
+                  <!-- Only once loaded, so preview and PNG never miss the logo -->
+                  <input
+                    type="radio"
+                    name="qr-logo"
+                    value={option.value}
+                    disabled={!logos[option.value]}
+                    bind:group={optionen.logo}
+                  />
+                  <img
+                    src={option.src}
+                    alt=""
+                    aria-hidden="true"
+                    width={Math.round(32 * option.aspect)}
+                    height="32"
+                    class="h-8 w-auto"
+                  />
+                  {option.label}
+                  {#if logoErrors[option.value]}
+                    <span class="text-xs text-danger">(nicht geladen)</span>
+                  {/if}
+                </label>
+              {/each}
+            </div>
+          </fieldset>
+        </div>
+      </Panel>
+    </div>
   </div>
 
-  <Panel aria-labelledby="qr-vorschau-titel" class="order-1 lg:order-2 lg:sticky lg:top-24">
-    <h2 id="qr-vorschau-titel" class={HEADING_CLASS}>Vorschau</h2>
-    <div
-      class="mx-auto mt-4 aspect-square w-40 sm:w-56 lg:w-full overflow-hidden rounded-md border border-neutral-200 {optionen.transparent
-        ? 'checkerboard'
-        : ''}"
-    >
-      {#if result.matrix}
-        <div role="img" aria-label="QR-Code für {text}" class="size-full" data-testid="qr-vorschau">
-          <canvas bind:this={canvas} class="block size-full" aria-hidden="true"></canvas>
-        </div>
-      {:else}
-        <p
-          class="flex size-full items-center justify-center p-6 text-center text-sm text-neutral-700"
-        >
-          {result.error ? 'Kein QR-Code möglich.' : 'Gib einen Link oder Text ein.'}
-        </p>
-      {/if}
-    </div>
+  <div class="contents lg:sticky lg:top-24 lg:block lg:space-y-6">
+    <Panel aria-labelledby="qr-vorschau-titel" class="order-2">
+      <h2 id="qr-vorschau-titel" class={HEADING_CLASS}>Vorschau</h2>
+      <div
+        class="mx-auto mt-4 aspect-square w-40 sm:w-56 lg:w-full overflow-hidden rounded-md border border-neutral-200 {optionen.transparent
+          ? 'checkerboard'
+          : ''}"
+      >
+        {#if result.matrix}
+          <div
+            role="img"
+            aria-label="QR-Code für {text}"
+            class="size-full"
+            data-testid="qr-vorschau"
+          >
+            <canvas bind:this={canvas} class="block size-full" aria-hidden="true"></canvas>
+          </div>
+        {:else}
+          <p
+            class="flex size-full items-center justify-center p-6 text-center text-sm text-neutral-700"
+          >
+            {result.error ? 'Kein QR-Code möglich.' : 'Hier erscheint dein QR-Code.'}
+          </p>
+        {/if}
+      </div>
 
-    <FormField id="qr-groesse" label="Größe" class="mt-4">
-      {#snippet children(attrs)}
-        <select {...attrs} class="form-input" bind:value={groesse}>
-          {#each QR_GROESSEN as pixels (pixels)}
-            <option value={pixels} disabled={pixels < minPixels}>{pixels} × {pixels} Pixel</option>
-          {/each}
-        </select>
-      {/snippet}
-    </FormField>
-    <StatusNotice class="mt-4" kind="error" message={error} />
-    <ActionButton
-      variant="primary"
-      type="button"
-      class="mt-4 w-full justify-center"
-      disabled={!result.matrix || busy}
-      aria-busy={busy}
-      onclick={download}
-    >
-      {busy ? 'Bild wird erstellt …' : 'Als Bild herunterladen'}
-    </ActionButton>
-    <QrCodePdf matrix={result.matrix} {optionen} {logo} />
-    <p class="mt-3 text-xs text-neutral-700">Vor dem Drucken mit dem Handy testen.</p>
-  </Panel>
+      <FormField id="qr-groesse" label="Größe" class="mt-4">
+        {#snippet children(attrs)}
+          <select {...attrs} class="form-input" bind:value={groesse}>
+            {#each QR_GROESSEN as pixels (pixels)}
+              <option value={pixels} disabled={pixels < minPixels}>
+                {pixels} × {pixels} Pixel
+              </option>
+            {/each}
+          </select>
+        {/snippet}
+      </FormField>
+      <StatusNotice class="mt-4" kind="error" message={error} />
+      <ActionButton
+        variant="primary"
+        type="button"
+        class="mt-4 w-full justify-center"
+        disabled={!result.matrix || busy}
+        aria-busy={busy}
+        aria-describedby={sperrgrund ? 'qr-sperrgrund' : undefined}
+        onclick={download}
+      >
+        {busy ? 'Bild wird erstellt …' : 'Als Bild herunterladen'}
+      </ActionButton>
+      {#if sperrgrund}
+        <p id="qr-sperrgrund" class="mt-2 text-sm text-neutral-700">{sperrgrund}</p>
+      {/if}
+    </Panel>
+
+    <Panel class="order-4" aria-labelledby="qr-pdf-titel">
+      <QrCodePdf matrix={result.matrix} {optionen} {logo} {sperrgrund} />
+      <p class="mt-3 text-xs text-neutral-700">Vor dem Drucken mit dem Handy testen.</p>
+    </Panel>
+  </div>
 </div>
 
 <style>
