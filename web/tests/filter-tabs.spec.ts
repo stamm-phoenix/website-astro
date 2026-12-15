@@ -56,7 +56,7 @@ test('Abrechnung, Sammelbestellungen and Leitende use the shared filter buttons'
 test('the two rows in Anwesenheit say what they choose', async ({ page }) => {
   await page.goto('/leitendenbereich/anwesenheit');
   for (const name of ['Stufe', 'Ansicht']) {
-    await expect(page.getByText(`${name}:`, { exact: true })).toBeVisible();
+    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('group', { name, exact: true })).toBeVisible();
   }
   await expect(
