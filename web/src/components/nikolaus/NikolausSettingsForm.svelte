@@ -7,6 +7,8 @@
   import FormField from '../pflege/FormField.svelte';
   import SettingsConflicts from './SettingsConflicts.svelte';
   import SettingsDayContact from './SettingsDayContact.svelte';
+  import SettingsStartpunkt from './SettingsStartpunkt.svelte';
+  import SettingsSwitches from './SettingsSwitches.svelte';
 
   import { confirmAction } from '../../lib/confirm';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
@@ -252,7 +254,7 @@
 {#if form}
   <form novalidate onsubmit={save}>
     <div
-      class="sticky top-20 z-20 mb-4 flex flex-wrap items-center gap-3 border-y border-neutral-300 bg-surface p-3"
+      class="sticky top-20 z-20 mb-4 flex items-center gap-3 border-y border-neutral-300 bg-surface px-3 py-2"
     >
       <ActionButton
         variant="primary"
@@ -263,53 +265,17 @@
         {saving ? 'Wird gespeichert …' : 'Einstellungen speichern'}
       </ActionButton>
       <p role="status" class="text-sm font-semibold">
-        {dirty ? 'Änderungen noch nicht gespeichert.' : 'Alle Änderungen gespeichert.'}
+        {dirty ? 'Noch nicht gespeichert.' : 'Alles gespeichert.'}
       </p>
     </div>
     <fieldset disabled={saving} inert={saving} class="min-w-0 space-y-8">
-      <section class="surface p-5 md:p-6" aria-labelledby="switches-heading">
-        <h2 id="switches-heading" class="font-serif text-xl font-bold text-brand-900">Schalter</h2>
-        <div class="mt-4 space-y-4">
-          <label class="flex gap-3">
-            <input type="checkbox" class="mt-1" bind:checked={form.publicActive} />
-            <span>
-              <span class="font-semibold text-brand-900">Online-Anmeldung aktiv</span>
-              <span class="block text-sm text-neutral-700">
-                Familien können auf der Website buchen und umbuchen.
-              </span>
-            </span>
-          </label>
-          <label class="flex gap-3">
-            <input type="checkbox" class="mt-1" bind:checked={form.staffActive} />
-            <span>
-              <span class="font-semibold text-brand-900">Nikolausverwaltung aktiv</span>
-              <span class="block text-sm text-neutral-700">
-                Zeigt die Nikolaus-Module im Leitendenbereich.
-              </span>
-            </span>
-          </label>
-          <label class="flex gap-3">
-            <input type="checkbox" class="mt-1" bind:checked={form.maintenance} />
-            <span>
-              <span class="font-semibold text-brand-900">Wartungsmodus</span>
-              <span class="block text-sm text-neutral-700">
-                Sperrt alle Änderungen (Familien und Leitende). Nur bei Störungen.
-              </span>
-            </span>
-          </label>
-        </div>
-        {#if !form.staffActive && data.settings.staffActive}
-          <p class="mt-4 text-sm text-warning">
-            Nach dem Speichern verschwinden Anmeldungen, Dispo, Route und Helfende für alle.
-          </p>
-        {/if}
-        {#if form.maintenance && !data.settings.maintenance}
-          <p class="mt-4 border-l-2 border-warning py-1 pl-3 text-sm text-warning">
-            Nach dem Speichern werden alle Änderungen abgelehnt, bis der Wartungsmodus wieder aus
-            ist.
-          </p>
-        {/if}
-      </section>
+      <SettingsSwitches
+        bind:publicActive={form.publicActive}
+        bind:staffActive={form.staffActive}
+        bind:maintenance={form.maintenance}
+        savedStaffActive={data.settings.staffActive}
+        savedMaintenance={data.settings.maintenance}
+      />
 
       <section class="surface p-5 md:p-6" aria-labelledby="days-heading">
         <h2 id="days-heading" class="inline font-serif text-xl font-bold text-brand-900">
@@ -444,49 +410,15 @@
       <section class="surface p-5 md:p-6" aria-labelledby="area-heading">
         <h2 id="area-heading" class="font-serif text-xl font-bold text-brand-900">Einsatzgebiet</h2>
         <div class="mt-4 grid gap-5 md:grid-cols-3">
-          <FormField id="baseName" label="Startpunkt der Teams" error={errors['area.base.name']}>
-            {#snippet children(attrs)}
-              <input
-                {...attrs}
-                type="text"
-                maxlength="100"
-                class="form-input"
-                bind:value={form!.baseName}
-              />
-            {/snippet}
-          </FormField>
-          <FormField
-            id="baseLat"
-            label="Startpunkt: nördliche Koordinate"
-            hint="Breitengrad aus der Karte, z. B. 47.907. Nur ändern, wenn der Startpunkt umzieht."
-            error={errors['area.base.lat']}
-          >
-            {#snippet children(attrs)}
-              <input
-                {...attrs}
-                type="text"
-                inputmode="decimal"
-                class="form-input"
-                bind:value={form!.baseLat}
-              />
-            {/snippet}
-          </FormField>
-          <FormField
-            id="baseLon"
-            label="Startpunkt: östliche Koordinate"
-            hint="Längengrad aus der Karte, z. B. 11.843."
-            error={errors['area.base.lon']}
-          >
-            {#snippet children(attrs)}
-              <input
-                {...attrs}
-                type="text"
-                inputmode="decimal"
-                class="form-input"
-                bind:value={form!.baseLon}
-              />
-            {/snippet}
-          </FormField>
+          <div class="md:col-span-3">
+            <SettingsStartpunkt
+              bind:name={form.baseName}
+              bind:lat={form.baseLat}
+              bind:lon={form.baseLon}
+              nameError={errors['area.base.name']}
+              pointError={errors['area.base.lat'] ?? errors['area.base.lon']}
+            />
+          </div>
           <FormField
             id="postalCodes"
             label="Postleitzahlen"
