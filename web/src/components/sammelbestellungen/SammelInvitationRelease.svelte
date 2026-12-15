@@ -7,6 +7,8 @@
   interface Props {
     campaignId: string;
     disabled: boolean;
+    /** Why the button is locked; shown only while it is. */
+    reason?: string;
   }
   interface Audience {
     total: number;
@@ -16,7 +18,7 @@
     started: boolean;
     version?: string;
   }
-  let { campaignId, disabled }: Props = $props();
+  let { campaignId, disabled, reason }: Props = $props();
   let audience = $state<Audience | null>(null);
   let busy = $state<'preview' | 'send' | null>(null);
   let confirm = $state(false);
@@ -60,27 +62,27 @@
 </script>
 
 <div class="mt-4">
-  <ActionButton
-    variant="primary"
-    type="button"
-    disabled={disabled || busy !== null}
-    onclick={() => void preview()}
-  >
-    {busy === 'send'
-      ? 'Versand läuft …'
-      : busy === 'preview'
-        ? 'Verteiler wird geladen …'
-        : audience?.started
-          ? 'Versand fortsetzen'
-          : 'Sammelbestellung freigeben'}
-  </ActionButton>
-  <p class="mt-2 flex flex-wrap items-center gap-1 text-sm text-neutral-700">
-    <span>Schickt die Einladung per E-Mail an alle Mitglieder.</span>
+  <div class="flex items-center gap-1">
+    <ActionButton
+      variant="primary"
+      type="button"
+      disabled={disabled || busy !== null}
+      onclick={() => void preview()}
+    >
+      {busy === 'send'
+        ? 'Versand läuft …'
+        : busy === 'preview'
+          ? 'Verteiler wird geladen …'
+          : audience?.started
+            ? 'Versand fortsetzen'
+            : 'Sammelbestellung freigeben'}
+    </ActionButton>
     <InfoHint
       label="Einladung"
-      text="Die Einladung geht an die Haupt- und CC-Adressen aller aktuellen CampFlow-Mitglieder. Jede E-Mail-Adresse erhält sie einmal, auch bei Geschwistern."
+      text="Die Einladung geht per E-Mail an die Haupt- und CC-Adressen aller aktuellen CampFlow-Mitglieder. Jede E-Mail-Adresse erhält sie einmal, auch bei Geschwistern. Der Einladungslink ist nur für Mitglieder und nicht zum öffentlichen Teilen gedacht."
     />
-  </p>
+  </div>
+  {#if reason}<p class="mt-2 text-sm text-neutral-700">{reason}</p>{/if}
   <div role="status" aria-live="polite">
     {#if audience?.started}<p class="mt-2 text-sm text-brand-900">
         {audience.sent} von {audience.total} Einladungen verschickt, {audience.pending} offen.

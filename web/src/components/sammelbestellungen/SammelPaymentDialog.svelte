@@ -526,7 +526,7 @@
           </dd>
           <dt class="text-neutral-700">Bezahlung</dt>
           <dd>
-            {view.order.paid ? 'Bezahlt' : 'Noch offen'}{view.record?.settlement
+            {view.order.paid ? 'Bezahlt' : 'Unbezahlt'}{view.record?.settlement
               ? ` · Manuell geprüft am ${formatDateTime(view.record.settlement.markedAt)}`
               : ''}
           </dd>

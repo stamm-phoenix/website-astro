@@ -84,7 +84,7 @@
     loadError = null;
     message = null;
     view = shown;
-    if (shown) document.title = `${shown.campaign.title} | Sammelbestellungen | Stamm Phoenix`;
+    if (shown) document.title = `${shown.campaign.title} | Leitendenbereich | Stamm Phoenix`;
     pricePool.reset();
     try {
       const nextView = await fetchApi<SammelStaffView>(`${BASE}/${selected}`);
@@ -92,7 +92,7 @@
         view = nextView;
         shownViews.set(selected, nextView);
         void loadPrices(nextView);
-        document.title = `${nextView.campaign.title} | Sammelbestellungen | Stamm Phoenix`;
+        document.title = `${nextView.campaign.title} | Leitendenbereich | Stamm Phoenix`;
       }
     } catch (caught) {
       if (revision === loadRevision)
@@ -192,16 +192,12 @@
   }
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <a
+{#if view?.campaign.archived}<a
     class="btn-secondary"
-    href={view?.campaign.archived
-      ? '/leitendenbereich/sammelbestellungen?archiv=1'
-      : '/leitendenbereich/sammelbestellungen'}
+    href="/leitendenbereich/sammelbestellungen?archiv=1"
   >
-    Zur Übersicht
-  </a>
-</div>
+    Zum Archiv
+  </a>{/if}
 <header class="mt-6 border-b border-neutral-200 pb-6">
   <h1 class="font-serif text-3xl font-semibold text-brand-900 md:text-4xl">
     {view?.campaign.title ?? 'Sammelbestellung'}

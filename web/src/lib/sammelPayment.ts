@@ -24,13 +24,20 @@ export function paymentSummary(
   }
 }
 
-/** An order's status is independent of its payment and delivery markers. */
-export function orderStatusTone(status: SammelStatus): StatusTone {
-  const tones: Record<SammelStatus, StatusTone> = {
-    Eingereicht: 'neutral',
-    Bestellt: 'neutral',
-    Eingetroffen: 'success',
-    Storniert: 'neutral',
-  };
-  return tones[status];
+/**
+ * Status, payment and delivery of an order as one label, e.g. „Bestellt · Unbezahlt · Nicht
+ * ausgeliefert“. It is green only when the order has arrived, is paid and was handed out.
+ */
+export function orderStateLabel(order: {
+  status: SammelStatus;
+  paid: boolean;
+  delivered: boolean;
+}): PaymentLabel {
+  const parts = [
+    order.status,
+    order.paid ? 'Bezahlt' : 'Unbezahlt',
+    order.delivered ? 'Ausgeliefert' : 'Nicht ausgeliefert',
+  ];
+  const done = order.status === 'Eingetroffen' && order.paid && order.delivered;
+  return { label: parts.join(' · '), tone: done ? 'success' : 'neutral' };
 }

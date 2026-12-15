@@ -179,7 +179,7 @@ test('an article tapped in the list of the last visit never opens another varian
   const mayr = page
     .locator('article')
     .filter({ has: page.getByRole('heading', { name: 'Familie Mayr', exact: true }) });
-  await expect(mayr.getByRole('button', { name: 'Nicht mitbestellen' }).first()).toBeVisible();
+  await expect(mayr.getByRole('button', { name: /^Mehr/ })).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Zurück' })
     .getByRole('link', { name: 'Sammelbestellungen' })
@@ -201,7 +201,12 @@ test('an article tapped in the list of the last visit never opens another varian
     await route.fulfill({ response, json: view });
   });
   await page.goBack();
-  await mayr.getByRole('button', { name: 'Nicht mitbestellen' }).first().click();
+  await mayr.getByRole('button', { name: /^Mehr/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Weitere Aktionen zur Bestellung' })
+    .getByRole('button', { name: /^Nicht mitbestellen/ })
+    .first()
+    .click();
   release();
 
   await expect(

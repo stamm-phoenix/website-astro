@@ -56,9 +56,13 @@
       </span>
     </ActionButton>
   </div>
-  <p class="mt-1 text-xs text-neutral-700">Nur für Mitglieder, nicht öffentlich teilen.</p>
   <SammelInvitationRelease
     campaignId={view.campaign.id}
     disabled={!isSammelOpen(view.campaign) || busy || loading}
+    reason={isSammelOpen(view.campaign)
+      ? undefined
+      : view.campaign.archived
+        ? 'Archivierte Sammelbestellungen lassen sich nicht freigeben.'
+        : 'Freigeben geht nur im Bestellzeitraum.'}
   />
 </section>
