@@ -8,12 +8,14 @@
     datum: string;
     nach: number | null;
     optionen: ReihenfolgeOption[];
+    /** Shown under the day while it lies far outside the trip. */
+    hinweis?: string | null;
     errorDatum?: string;
     errorNach?: string;
     ondatum: (datum: string) => void;
     onnach: (nach: number | null) => void;
   }
-  let { datum, nach, optionen, errorDatum, errorNach, ondatum, onnach }: Props = $props();
+  let { datum, nach, optionen, hinweis, errorDatum, errorNach, ondatum, onnach }: Props = $props();
 </script>
 
 <div class="grid gap-4 sm:grid-cols-2">
@@ -27,6 +29,7 @@
         required
         onchange={ondatum}
       />
+      {#if hinweis}<p role="status" class="mt-1 text-sm text-warning">{hinweis}</p>{/if}
     {/snippet}
   </FormField>
 
