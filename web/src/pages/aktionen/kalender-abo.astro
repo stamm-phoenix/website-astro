@@ -5,7 +5,8 @@ import Footer from '../../components/Footer.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import Heading from '../../components/Heading.astro';
 import TextLink from '../../components/TextLink.astro';
-import { GROUP_EMOJIS, GROUP_LABELS, type GroupKey } from '../../lib/events';
+import KalenderAboListe from '../../components/KalenderAboListe.svelte';
+import { GROUP_LABELS, type GroupKey } from '../../lib/events';
 
 const origin = (Astro.site ?? new URL('https://www.stamm-phoenix.de')).host;
 
@@ -13,7 +14,7 @@ const FEEDS = [
   { key: 'alle', label: 'Alle Termine', path: 'aktionen.ics' },
   ...(Object.keys(GROUP_LABELS) as GroupKey[]).map((key) => ({
     key,
-    label: `${GROUP_EMOJIS[key]} ${GROUP_LABELS[key]}`,
+    label: GROUP_LABELS[key],
     path: `aktionen/${key}.ics`,
   })),
 ].map((feed) => ({
@@ -34,7 +35,7 @@ const APPS = [
     name: 'Android und Google Kalender',
     steps: [
       'Öffne calendar.google.com am Computer und klicke links neben „Weitere Kalender“ auf das Plus.',
-      'Wähle „Per URL“, füge den Link deiner Stufe ein und klicke auf „Kalender hinzufügen“.',
+      'Wähle „Per URL“, füge den Link ein, den du oben bei deiner Stufe kopiert hast, und klicke auf „Kalender hinzufügen“.',
       'Der Kalender erscheint danach auch in der Google-Kalender-App auf dem Handy.',
     ],
   },
@@ -42,14 +43,14 @@ const APPS = [
     name: 'Outlook',
     steps: [
       'Wähle „Kalender hinzufügen“ und dann „Aus dem Internet abonnieren“.',
-      'Füge den Link deiner Stufe ein und bestätige mit „Importieren“.',
+      'Füge den kopierten Link ein und bestätige mit „Importieren“.',
     ],
   },
   {
     name: 'Thunderbird',
     steps: [
       'Wähle im Kalender „Neuer Kalender“, dann „Im Netzwerk“.',
-      'Wähle „iCalendar (ICS)“, trage den Link deiner Stufe bei „Ort“ ein. Eine Anmeldung brauchst du nicht.',
+      'Wähle „iCalendar (ICS)“, trage den kopierten Link bei „Ort“ ein. Eine Anmeldung brauchst du nicht.',
       'Klicke auf „Kalender suchen“ und dann auf „Abonnieren“.',
     ],
   },
@@ -77,18 +78,7 @@ const APPS = [
     <Heading level={2} variant="card" id="feeds-heading">
       Dein Kalender
     </Heading>
-    <ul class="mt-3 divide-y divide-neutral-200 border-y border-neutral-200">
-      {FEEDS.map((feed) => (
-        <li class="flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
-          <span class="min-w-40 font-semibold text-brand-900">{feed.label}</span>
-          <TextLink href={feed.subscribe} class="inline-flex min-h-11 items-center">
-            Abonnieren
-            <span class="sr-only"> ({feed.label})</span>
-          </TextLink>
-          <code class="break-all text-sm text-neutral-800">{feed.url}</code>
-        </li>
-      ))}
-    </ul>
+    <KalenderAboListe client:load feeds={FEEDS} />
     <p class="mt-3 text-sm text-neutral-800">
       In den Kalendern deiner Stufe stehen auch Termine, die für alle gedacht sind. Termine nur für
       Leitende sind nicht dabei.
