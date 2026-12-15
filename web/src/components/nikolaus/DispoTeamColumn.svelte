@@ -129,10 +129,10 @@
         {/if}
       {/each}
     </ol>
-    <p class="flex flex-wrap gap-x-4 py-3 text-sm">
+    <p class="flex flex-wrap gap-x-4 py-1 text-sm">
       {#each mapsLinks(ids, base, stopsById) as link, part (link)}
         <a
-          class="font-semibold text-link underline"
+          class="inline-flex min-h-11 items-center font-semibold text-link underline"
           href={link}
           target="_blank"
           rel="noopener noreferrer"

@@ -596,8 +596,6 @@
               onlist={(id) => void showInList(id)}
             />
           {:else}
-            <NikolausDispoMap routes={mapRoutes} {base} />
-
             <div
               class="grid gap-x-8 gap-y-10 md:grid-cols-2 {data.teams.length >= 3
                 ? 'xl:grid-cols-3'
@@ -637,6 +635,8 @@
                 />
               {/each}
             </div>
+
+            <NikolausDispoMap routes={mapRoutes} {base} />
           {/if}
         {/if}
       {/if}

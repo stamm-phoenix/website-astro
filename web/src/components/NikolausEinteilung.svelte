@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { errorMessage, sendApi } from '../lib/api';
   import { confirmAction } from '../lib/confirm';
-  import ActionButton from './ui/ActionButton.svelte';
+  import MehrAktionen from './ui/MehrAktionen.svelte';
 
   import { NIKOLAUS_TEAMS } from '../lib/nikolausConfig';
   import { formatShortDate } from '../lib/nikolausAdmin';
@@ -449,22 +449,21 @@
       onreload={reload}
       onsave={save}
     >
-      <ActionButton
-        variant="secondary"
-        type="button"
-        disabled={exporting !== null || data.persons.length === 0}
-        onclick={() => exportEinteilung('pdf')}
-      >
-        {exporting === 'pdf' ? 'Erstellt PDF …' : 'PDF herunterladen'}
-      </ActionButton>
-      <ActionButton
-        variant="secondary"
-        type="button"
-        disabled={exporting !== null || data.persons.length === 0}
-        onclick={() => exportEinteilung('bild')}
-      >
-        {exporting === 'bild' ? 'Exportiert …' : 'Bild exportieren'}
-      </ActionButton>
+      <MehrAktionen
+        title="Einteilung weitergeben"
+        aktionen={[
+          {
+            label: exporting === 'pdf' ? 'Erstellt PDF …' : 'PDF herunterladen',
+            disabled: exporting !== null || data.persons.length === 0,
+            onclick: () => exportEinteilung('pdf'),
+          },
+          {
+            label: exporting === 'bild' ? 'Exportiert …' : 'Bild exportieren',
+            disabled: exporting !== null || data.persons.length === 0,
+            onclick: () => exportEinteilung('bild'),
+          },
+        ]}
+      />
     </PlanToolbar>
   </div>
 
