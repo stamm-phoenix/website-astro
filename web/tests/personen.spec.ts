@@ -53,9 +53,10 @@ test('leaders are linked to CampFlow and find themselves in an Aktion', async ({
   // Without the link the Aktion, opened again within the app, no longer shows it as the own one
   await page.getByRole('link', { name: 'Leitendenbereich – Übersicht' }).click();
   await page
+    .getByRole('region', { name: 'Alle Bereiche', exact: true })
     .getByRole('link', { name: /^Personen/ })
-    .first()
     .click();
+  await expect(page).toHaveURL(/\/leitendenbereich\/personen$/);
   await page.getByRole('button', { name: 'Bearbeiten: Demo Leitung' }).click();
   const loesen = page.getByRole('dialog', { name: 'CampFlow-Person von Demo Leitung' });
   await loesen.getByRole('button', { name: 'Andere Person wählen' }).click();

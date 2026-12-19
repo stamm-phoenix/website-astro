@@ -1,4 +1,3 @@
-import { POSTFACH_MODULE } from './postfaecher';
 import { STAFF_MODULES } from './staffModuleList';
 import type { StaffModule } from './staffModuleTypes';
 
@@ -13,27 +12,29 @@ const byPath = (...paths: string[]): StaffModule[] =>
 export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffModule[] }[] = [
   {
     id: 'leitendenrunde',
-    title: 'Leitendenrunde',
-    modules: byPath('aufgaben', 'protokolle', 'abstimmungen', 'personen'),
-  },
-  {
-    id: 'email',
-    title: 'E-Mail',
-    modules: [POSTFACH_MODULE],
+    title: 'Leitendenrunde & E-Mail',
+    modules: byPath('aufgaben', 'protokolle', 'abstimmungen', 'email'),
   },
   {
     id: 'gruppen',
-    title: 'Gruppen & Aktionen',
+    title: 'Gruppenstunden',
     modules: byPath(
       'anwesenheit',
-      'mitglieder',
-      'nami-abgleich',
-      'schnupperanfragen',
-      'aktionen',
-      'fahrten',
-      'fotos',
-      'reisetagebuch'
+      'gruppenstunden',
+      'gruppenstunden-hinweise',
+      'schnupperanfragen'
     ),
+  },
+  {
+    id: 'mitglieder',
+    title: 'Mitglieder & Kontakte',
+    // Keep permission-dependent links last so they cannot take another link's place on load.
+    modules: byPath('mitglieder', 'personen', 'leitende', 'nami-abgleich'),
+  },
+  {
+    id: 'aktionen',
+    title: 'Aktionen & Fahrten',
+    modules: byPath('aktionen', 'fahrten', 'fotos', 'reisetagebuch'),
   },
   {
     id: 'essensplanung',
@@ -42,28 +43,19 @@ export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffM
   },
   {
     id: 'kasse',
-    title: 'Kasse & Material',
-    modules: byPath(
-      'belege',
-      'eigenbeleg',
-      'abrechnung',
-      'beitraege',
-      'kostenstellen',
-      'sphaeren',
-      'sammelbestellungen',
-      'inventur',
-      'verleih'
-    ),
+    title: 'Kasse & Beiträge',
+    modules: byPath('belege', 'eigenbeleg', 'abrechnung', 'beitraege', 'kostenstellen', 'sphaeren'),
   },
   {
-    // Modules whose content appears on the public website
+    id: 'material',
+    title: 'Material & Bestellungen',
+    modules: byPath('verleih', 'inventur', 'sammelbestellungen'),
+  },
+  {
     id: 'website',
     title: 'Website pflegen',
     modules: byPath(
       'redaktion',
-      'gruppenstunden',
-      'gruppenstunden-hinweise',
-      'leitende',
       'blog',
       'downloads',
       'fragen-und-antworten',

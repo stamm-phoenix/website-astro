@@ -8,6 +8,7 @@
   import { canOpenModule } from '../lib/staffAccess.svelte';
   import { favoriteToggle } from '../lib/staffFavoritesStore.svelte';
   import { longPress } from '../lib/longPress';
+  import StaffTopic from './StaffTopic.svelte';
   import FavoriteStar from './FavoriteStar.svelte';
   import ChangelogBadge from './changelog/ChangelogBadge.svelte';
   import { CHANGELOG_SEEN_MAX_AGE_MS, loadChangelogSeen } from '../lib/staffChangelogStore.svelte';
@@ -57,7 +58,9 @@
             : group
         )
       : groups
-    ).map((group) => ({ ...group, modules: group.modules.filter(canOpenModule) }))
+    )
+      .map((group) => ({ ...group, modules: group.modules.filter(canOpenModule) }))
+      .filter((group) => group.modules.length > 0)
   );
   onMount(() => {
     if (nikolausModules.length > 0) void fetchNikolausStatus();
@@ -191,18 +194,9 @@
   </p>
 
   {#if shown.length > 0}
-    <div class={variant === 'sidebar' ? 'mt-3 space-y-3' : 'mt-3 space-y-4'}>
+    <div class="mt-3" class:space-y-3={searching || collapsed}>
       {#each shown as group (group.id)}
-        <section aria-labelledby="{id}-{group.id}">
-          <h3
-            id="{id}-{group.id}"
-            class="staff-fold m-0 text-xs font-semibold tracking-wide whitespace-nowrap text-neutral-700 uppercase transition-opacity motion-reduce:transition-none {variant ===
-            'sidebar'
-              ? 'px-2'
-              : ''} {collapsed ? 'opacity-0' : ''}"
-          >
-            {group.title}
-          </h3>
+        {#snippet links()}
           <ul class={variant === 'start' ? 'surface mt-1 divide-y divide-neutral-200' : 'mt-1'}>
             {#each group.modules as module (module.href)}
               <li
@@ -243,7 +237,9 @@
                   </svg>
                   {#if variant === 'sidebar'}
                     <span
-                      class="staff-fold min-w-0 whitespace-nowrap transition-opacity motion-reduce:transition-none {collapsed
+                      class="staff-fold min-w-0 {collapsed
+                        ? 'whitespace-nowrap'
+                        : 'break-words hyphens-auto'} transition-opacity motion-reduce:transition-none {collapsed
                         ? 'opacity-0'
                         : ''}"
                     >
@@ -252,9 +248,11 @@
                   {:else}
                     <span class="min-w-0 flex-1">
                       <span class="block font-semibold">{module.title}</span>
-                      <span class="block whitespace-normal text-sm text-neutral-700">
-                        {module.description}
-                      </span>
+                      {#if searching || module.href !== CHANGELOG_PATH}
+                        <span class="block whitespace-normal text-sm text-neutral-700">
+                          {module.description}
+                        </span>
+                      {/if}
                     </span>
                   {/if}
                 </a>
@@ -268,7 +266,27 @@
               </li>
             {/each}
           </ul>
-        </section>
+        {/snippet}
+        {#if searching || collapsed}
+          <section aria-labelledby="{id}-{group.id}">
+            <h3
+              id="{id}-{group.id}"
+              class="staff-fold m-0 text-xs font-semibold tracking-wide whitespace-nowrap text-neutral-700 uppercase transition-opacity motion-reduce:transition-none {variant ===
+              'sidebar'
+                ? 'px-2'
+                : ''} {collapsed ? 'opacity-0' : ''}"
+            >
+              {group.title}
+            </h3>
+            {@render links()}
+          </section>
+        {:else if group.id === 'neues'}
+          {@render links()}
+        {:else}
+          <StaffTopic {group} active={group.modules.some((module) => currentState(module.href))}>
+            {@render links()}
+          </StaffTopic>
+        {/if}
       {/each}
     </div>
   {/if}
