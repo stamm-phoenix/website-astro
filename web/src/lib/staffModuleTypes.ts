@@ -39,6 +39,3 @@ export interface StaffModule extends StaffPage {
    */
   roles?: string[];
 }
-
-/** The page that lists the changes of the Leitendenbereich; its bubble counts the unread ones. */
-export const CHANGELOG_PATH = '/leitendenbereich/neuigkeiten';

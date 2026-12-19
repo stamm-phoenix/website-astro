@@ -3,7 +3,6 @@
   import StaffDashboard from '../../../../web/src/components/StaffDashboard.svelte';
   import StaffGreeting from '../../../../web/src/components/StaffGreeting.svelte';
   import StaffModuleSearch from '../../../../web/src/components/StaffModuleSearch.svelte';
-  import ChangelogNotice from '../../../../web/src/components/changelog/ChangelogNotice.svelte';
   import NikolausStaffNotice from '../../../../web/src/components/NikolausStaffNotice.svelte';
   import StaffModuleSection from '../../../../web/src/components/StaffModuleSection.svelte';
   import NikolausStaffSection from '../../../../web/src/components/NikolausStaffSection.svelte';
@@ -30,7 +29,6 @@
 </section>
 
 <ClientOnly>
-  <div class="mt-4"><ChangelogNotice /></div>
   <div class="mt-4"><NikolausStaffNotice /></div>
 </ClientOnly>
 

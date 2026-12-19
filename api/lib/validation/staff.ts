@@ -1,6 +1,5 @@
 /** Validation of what the Leitendenbereich keeps per person: settings, recent areas, favorites. */
 import { z } from 'zod';
-import { isChangelogId } from '../changelog-id';
 import { pickStaffSettings } from '../staff-settings-model';
 import type { StaffSettings } from '../staff-settings-model';
 import { lenientObject, parseWith } from './zod';
@@ -35,10 +34,6 @@ const recentVisitSchema = lenientObject({
     .transform((module) => module.replace(/\/+$/, '')),
 });
 
-const changelogSeenSchema = lenientObject({
-  lastSeenId: z.custom<string>(isChangelogId, { error: 'Die Neuigkeit ist ungültig.' }),
-});
-
 const favoritesSchema = lenientObject({
   modules: z
     .array(
@@ -66,11 +61,6 @@ export function validateStaffSettings(body: unknown): StaffSettings {
 /** The module a person just opened (`{ module }`), for the recently used areas. */
 export function validateStaffRecentVisit(body: unknown): string {
   return parseWith(recentVisitSchema, body).module;
-}
-
-/** The ID of the newest changelog entry a person has seen (`{ lastSeenId }`). */
-export function validateChangelogSeen(body: unknown): string {
-  return parseWith(changelogSeenSchema, body).lastSeenId;
 }
 
 /** The favorites of the start page (`{ modules }`): paths of Leitendenbereich modules. */

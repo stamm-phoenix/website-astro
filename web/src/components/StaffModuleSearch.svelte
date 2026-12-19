@@ -4,14 +4,12 @@
   import { navigate } from 'astro:transitions/client';
   import { fetchNikolausStatus, nikolausStatusStore } from '../lib/nikolausStatusStore.svelte';
   import { searchStaffModules, type StaffModuleGroup } from '../lib/staffSearch';
-  import { CHANGELOG_PATH, type StaffModule } from '../lib/staffModuleTypes';
+  import { type StaffModule } from '../lib/staffModuleTypes';
   import { canOpenModule } from '../lib/staffAccess.svelte';
   import { favoriteToggle } from '../lib/staffFavoritesStore.svelte';
   import { longPress } from '../lib/longPress';
   import StaffTopic from './StaffTopic.svelte';
   import FavoriteStar from './FavoriteStar.svelte';
-  import ChangelogBadge from './changelog/ChangelogBadge.svelte';
-  import { CHANGELOG_SEEN_MAX_AGE_MS, loadChangelogSeen } from '../lib/staffChangelogStore.svelte';
 
   interface Props {
     groups: StaffModuleGroup[];
@@ -64,7 +62,6 @@
   );
   onMount(() => {
     if (nikolausModules.length > 0) void fetchNikolausStatus();
-    void loadChangelogSeen({ maxAge: CHANGELOG_SEEN_MAX_AGE_MS });
   });
 
   const id = $props.id();
@@ -209,7 +206,6 @@
                   href={module.href}
                   data-astro-reload={module.reload || undefined}
                   aria-current={currentState(module.href)}
-                  aria-describedby={module.href === CHANGELOG_PATH ? `${id}-news` : undefined}
                   data-flyout={variant === 'sidebar' ? module.title : undefined}
                   data-flyout-icon={variant === 'sidebar' ? module.icon : undefined}
                   onclick={() => {
@@ -248,20 +244,12 @@
                   {:else}
                     <span class="min-w-0 flex-1">
                       <span class="block font-semibold">{module.title}</span>
-                      {#if searching || module.href !== CHANGELOG_PATH}
-                        <span class="block whitespace-normal text-sm text-neutral-700">
-                          {module.description}
-                        </span>
-                      {/if}
+                      <span class="block whitespace-normal text-sm text-neutral-700">
+                        {module.description}
+                      </span>
                     </span>
                   {/if}
                 </a>
-                {#if module.href === CHANGELOG_PATH}
-                  <!-- Folded to its icons, the count sits on the corner of the icon and takes no room -->
-                  <span class={collapsed ? 'pointer-events-none absolute top-0.5 left-5' : 'mr-1'}>
-                    <ChangelogBadge textId="{id}-news" />
-                  </span>
-                {/if}
                 {#if !collapsed}<FavoriteStar {module} compact={variant === 'sidebar'} />{/if}
               </li>
             {/each}

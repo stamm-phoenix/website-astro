@@ -479,12 +479,6 @@ export const ROUTES: RegisteredRoute[] = [
     route: 'intern/zuletzt',
   },
   {
-    name: 'internNeuigkeiten',
-    methods: ['GET', 'PUT'],
-    authLevel: 'anonymous',
-    route: 'intern/neuigkeiten',
-  },
-  {
     name: 'internPostfachStart',
     methods: ['GET'],
     authLevel: 'anonymous',

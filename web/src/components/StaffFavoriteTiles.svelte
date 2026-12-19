@@ -5,8 +5,7 @@
     toggleFavorite,
   } from '../lib/staffFavoritesStore.svelte';
   import { recentStore } from '../lib/staffRecentStore.svelte';
-  import { CHANGELOG_PATH, type StaffModule } from '../lib/staffModuleTypes';
-  import ChangelogBadge from './changelog/ChangelogBadge.svelte';
+  import { type StaffModule } from '../lib/staffModuleTypes';
   import ActionButton from './ui/ActionButton.svelte';
   import InfoHint from './ui/InfoHint.svelte';
 
@@ -184,7 +183,6 @@
             class="{tileLink} no-underline hover:border-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900"
           >
             {@render content(module)}
-            {#if module.href === CHANGELOG_PATH}<ChangelogBadge floating />{/if}
           </a>
         {/if}
       </li>

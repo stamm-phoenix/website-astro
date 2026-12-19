@@ -63,9 +63,4 @@ export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffM
       'qr-code'
     ),
   },
-  {
-    id: 'neues',
-    title: 'Neu im Leitendenbereich',
-    modules: byPath('neuigkeiten'),
-  },
 ];

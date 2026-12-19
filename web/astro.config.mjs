@@ -5,7 +5,6 @@ import sitemap from '@astrojs/sitemap';
 import svelte from '@astrojs/svelte';
 import tailwindcss from '@tailwindcss/vite';
 import bakedContent from './integrations/bakedContent';
-import changelogIds from './integrations/changelogIds';
 import optimizeSvgs from './integrations/optimizeSvg';
 
 // Baked dates and times are rendered like in the browser of our visitors
@@ -14,6 +13,7 @@ process.env.TZ ??= 'Europe/Berlin';
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
+  redirects: { '/leitendenbereich/neuigkeiten': '/leitendenbereich' },
   // Browser tests and review captures should not run the development toolbar's audits.
   devToolbar: { enabled: process.env.MOCK_API !== '1' },
   // Fixed production address, also in previews: canonical links and the sitemap must point to the live site
@@ -70,7 +70,7 @@ export default defineConfig({
       process.env.MOCK_API === '1'
         ? `node_modules/.vite-mock${process.env.VITE_CACHE_SUFFIX ?? ''}`
         : undefined,
-    plugins: [tailwindcss(), changelogIds()],
+    plugins: [tailwindcss()],
     resolve: {
       // The demo API loads the validators of api/lib, which import zod; the CI installs only web/.
       alias: { zod: fileURLToPath(new URL('./node_modules/zod', import.meta.url)) },

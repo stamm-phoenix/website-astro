@@ -3,9 +3,6 @@ import { test, expect } from './fixtures';
 test.use({ viewport: { width: 390, height: 844 } });
 test.beforeEach(async ({ page }) => {
   await page.request.post('/api/__mock/aufgaben/reset');
-  await page.route('**/api/intern/neuigkeiten', (route) =>
-    route.fulfill({ json: { lastSeenId: null } })
-  );
   await page.route('**/api/intern/zuletzt', (route) => route.fulfill({ json: { modules: [] } }));
 });
 
@@ -51,17 +48,6 @@ test('personal areas show only actual favorites and recently used modules', asyn
   await page.goto('/leitendenbereich');
   const areas = page.getByRole('region', { name: 'Deine Bereiche' });
   await expect(areas.getByRole('link')).toHaveText(['Belege', 'Aufgaben']);
-});
-
-test('news is visible above the dashboard on a phone', async ({ page }) => {
-  await page.route('**/api/intern/neuigkeiten', (route) =>
-    route.fulfill({ json: { lastSeenId: null } })
-  );
-  await page.goto('/leitendenbereich');
-  const news = page.getByRole('link', { name: 'Neuigkeiten lesen', exact: true });
-  await expect(news).toBeInViewport();
-  const dashboard = page.getByRole('heading', { name: 'Für dich', exact: true });
-  expect((await news.boundingBox())!.y).toBeLessThan((await dashboard.boundingBox())!.y);
 });
 
 test('a failed favorites request offers retry without invented personal areas', async ({
@@ -120,7 +106,6 @@ test('a delayed selection preserves a focused recent area despite mouse movement
     await route.fulfill({ json: { modules: ['/leitendenbereich/mitglieder'] } });
   });
   await page.goto('/leitendenbereich');
-  await expect(page.getByRole('link', { name: 'Neuigkeiten lesen', exact: true })).toBeVisible();
   const areas = page.getByRole('region', { name: 'Deine Bereiche' });
   const tasks = areas.getByRole('link', { name: 'Aufgaben', exact: true });
   await tasks.focus();
@@ -151,7 +136,6 @@ test('a touched recent area keeps its position until the touch is canceled', asy
     await route.fulfill({ json: { modules: ['/leitendenbereich/belege'] } });
   });
   await page.goto('/leitendenbereich');
-  await expect(page.getByRole('link', { name: 'Neuigkeiten lesen', exact: true })).toBeVisible();
   const areas = page.getByRole('region', { name: 'Deine Bereiche' });
   const tasks = areas.getByRole('link', { name: 'Aufgaben', exact: true });
   await tasks.dispatchEvent('pointerdown', { pointerType: 'touch' });
@@ -163,7 +147,7 @@ test('a touched recent area keeps its position until the touch is canceled', asy
   await expect(areas.getByRole('link')).toHaveText(['Belege', 'Aufgaben']);
 });
 
-test('Nikolaus warnings appear after news and before the dashboard', async ({ page }) => {
+test('Nikolaus warnings appear before the dashboard', async ({ page }) => {
   await page.route('**/api/intern/nikolaus/status', (route) =>
     route.fulfill({
       json: {
@@ -175,14 +159,11 @@ test('Nikolaus warnings appear after news and before the dashboard', async ({ pa
     })
   );
   await page.goto('/leitendenbereich');
-  const news = page.getByRole('link', { name: 'Neuigkeiten lesen', exact: true });
   const deletion = page.getByText('Nikolausdienst: Löschfrist erreicht.', { exact: true });
   const maintenance = page.getByText('Nikolausdienst im Wartungsmodus:', { exact: true });
   const dashboard = page.getByRole('heading', { name: 'Für dich', exact: true });
-  await expect(news).toBeVisible();
   await expect(deletion).toBeVisible();
   await expect(maintenance).toBeVisible();
-  expect((await news.boundingBox())!.y).toBeLessThan((await deletion.boundingBox())!.y);
   expect((await deletion.boundingBox())!.y).toBeLessThan((await dashboard.boundingBox())!.y);
   expect((await maintenance.boundingBox())!.y).toBeLessThan((await dashboard.boundingBox())!.y);
 });
@@ -219,3 +200,15 @@ for (const blocked of ['/api/intern/favoriten', '/api/intern/pflege/aufgaben']) 
     release();
   });
 }
+
+test('old news bookmarks open the dashboard without fetching read status', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/intern/neuigkeiten') requests.push(request.url());
+  });
+  await page.goto('/leitendenbereich/neuigkeiten');
+  await expect(page).toHaveURL(/\/leitendenbereich\/?$/);
+  await expect(page.getByRole('heading', { name: 'Für dich', exact: true })).toBeVisible();
+  await expect(page.locator('a[href*="/leitendenbereich/neuigkeiten"]')).toHaveCount(0);
+  expect(requests).toEqual([]);
+});
