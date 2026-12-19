@@ -5,6 +5,7 @@
     "enabledTimers": {
       "value": {
         "taskReminders": false,
+        "newsletter": true,
         "leitendenrundeReminders": true,
         "essensplanungAufbewahrung": false
       }

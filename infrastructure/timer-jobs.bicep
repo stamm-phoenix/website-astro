@@ -12,6 +12,7 @@ param appInsightsName string
 resource insights 'Microsoft.Insights/components@2020-02-02' existing = { name: appInsightsName }
 param enabledTimers object = {
   taskReminders: false
+  newsletter: false
   leitendenrundeReminders: false
   essensplanungAufbewahrung: false
 }

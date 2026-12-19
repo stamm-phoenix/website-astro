@@ -15,6 +15,7 @@ param deployWorkload bool = true
 @description('Per-timer schedule switches. Keep false until the equivalent Function App timer is confirmed disabled.')
 param enabledTimers object = {
   taskReminders: false
+  newsletter: false
   leitendenrundeReminders: false
   essensplanungAufbewahrung: false
 }

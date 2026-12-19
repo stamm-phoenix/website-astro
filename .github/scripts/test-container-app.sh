@@ -8,14 +8,19 @@ export prefix=stamm-phoenix-web--
 cat > "$state/traffic" <<JSON
 [{"revisionName":"${prefix}old","weight":100},{"revisionName":"${prefix}keep","label":"fallback"}]
 JSON
+date() {
+  if [[ $1 == '+%F %u%H' ]]; then echo '2026-12-20 718'; else command date "$@"; fi
+}
+export -f date
 az() {
   echo "$*" >> "$state/log"
   case "$*" in
     'containerapp ingress traffic show '*) cat "$state/traffic";;
     'containerapp ingress traffic set '*)
       jq '.[0].revisionName="stamm-phoenix-web--r123-1"' "$state/traffic" > "$state/next"; mv "$state/next" "$state/traffic";;
+    'containerapp job show '*) echo '{"properties":{"template":{"containers":[{"env":[]}]}}}';;
     'containerapp revision show '*)
-      local env='[{"name":"SESSION_SECRET","secretRef":"session-secret"},{"name":"PORT","value":"3000"}]'
+      local env='[{"name":"SESSION_SECRET","secretRef":"session-secret"},{"name":"PORT","value":"3000"},{"name":"RELEASE_BASE","value":"2026.12.12.1"}]'
       jq -n --arg image "$IMAGE" --argjson env "$env" '{properties:{healthState:"Healthy",template:{containers:[{image:$image,env:$env}]}}}';;
     'containerapp revision list '*) printf '%s\n' "${prefix}"{old,keep,pr12-old,pr123-old,pr12-r123-1,r123-1};;
     'containerapp revision deactivate '*|'containerapp update '*|'containerapp job update '*|'containerapp revision label remove '*) :;;
@@ -31,5 +36,6 @@ grep -q "RELEASE_COMMIT=$(printf "%040d" 2) RELEASE_BASE=2026.12.12.2" "$state/l
 grep -q 'update .*PORT=3000 .*SESSION_SECRET=secretref:session-secret ' "$state/log"
 [[ $(grep -c 'revision deactivate' "$state/log") == 1 ]]
 grep -q 'deactivate .*--old ' "$state/log"
-[[ $(grep -c 'job update' "$state/log") == 3 ]]
+[[ $(grep -c 'job update' "$state/log") == 4 ]]
+grep -q 'job update .*web-newsletter .*NEWSLETTER_CUTOFF=2026-12-20:2026.12.12.1' "$state/log"
 printf 'Revision checks passed\n'

@@ -128,9 +128,10 @@ test('every timer of website-astro has a job with the same schedule', async () =
     () => shim
   );
   await import('../../api/timers/index');
+  await import('../src/jobs/newsletter');
   const timers = registeredTimers();
   expect(timers.map((timer) => timer.name).sort()).toEqual(
-    ['essensplanungAufbewahrung', 'leitendenrundeReminders', 'taskReminders'].sort()
+    ['essensplanungAufbewahrung', 'leitendenrundeReminders', 'newsletter', 'taskReminders'].sort()
   );
   expect(scriptSchedules()).toEqual(
     Object.fromEntries(timers.map((timer) => [timer.name, toJobCron(timer.schedule)]))

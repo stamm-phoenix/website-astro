@@ -46,8 +46,21 @@ done
 [[ $health == Healthy ]]
 az containerapp ingress traffic set "${args[@]}" --revision-weight "$new=100" -o none
 traffic | jq -e --arg new "$new" 'any(.[]; .revisionName==$new and .weight==100)' >/dev/null
+# Keep the release that was live at 18:00 even if the first timer starts late.
+slot=$(TZ=Europe/Berlin date '+%F %u%H')
 infrastructure/retire-revisions.sh
 jobs=$(jq -er '.[].name' infrastructure/timers.json)
 for job in $jobs; do
-  az containerapp job update -g "$RESOURCE_GROUP" -n "web-$job" --image "$IMAGE" --only-show-errors -o none
+  extra=()
+  if [[ $job == newsletter && -n ${RELEASE_COMMIT:-} && ${slot#* } -ge 718 ]]; then
+    day=${slot% *}
+    cutoff=$(az containerapp job show -g "$RESOURCE_GROUP" -n web-newsletter -o json |
+      jq -r '.properties.template.containers[0].env[] | select(.name=="NEWSLETTER_CUTOFF") | .value')
+    if [[ $cutoff != "$day:"* ]]; then
+      previous=$(sed -n 's/^RELEASE_BASE=//p' <<<"$environment")
+      cutoff="$day:${previous:-none}"
+    fi
+    extra+=(--set-env-vars "NEWSLETTER_CUTOFF=$cutoff")
+  fi
+  az containerapp job update -g "$RESOURCE_GROUP" -n "web-$job" --image "$IMAGE" "${extra[@]}" --only-show-errors -o none
 done

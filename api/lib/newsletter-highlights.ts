@@ -46,7 +46,6 @@ export async function summarize(
       properties: {
         highlights: {
           type: 'array',
-          minItems: 1,
           items: {
             type: 'object',
             additionalProperties: false,

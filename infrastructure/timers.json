@@ -1,5 +1,11 @@
 [
   {
+    "name": "newsletter",
+    "timer": "newsletter",
+    "cron": "*/15 16-22 * * 0",
+    "switch": "NEWSLETTER_ENABLED"
+  },
+  {
     "name": "task-reminders",
     "timer": "taskReminders",
     "cron": "17 * * * *",

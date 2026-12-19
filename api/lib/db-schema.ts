@@ -1,3 +1,4 @@
+import type { NewsletterDeliveryTable, NewsletterIssueTable } from './db-schema-newsletter';
 import type {
   VerleihEinstellungTable,
   VerleihTable,
@@ -138,6 +139,8 @@ import type {
 
 /** The tables as Kysely sees them; mirrors `api/migrations/*.sql`. */
 export interface Database {
+  'newsletter.issue': NewsletterIssueTable;
+  'newsletter.delivery': NewsletterDeliveryTable;
   'reise.tagebuch': ReiseTagebuchTable;
   'reise.mitglied': ReiseMitgliedTable;
   'reise.beitrag': ReiseBeitragTable;
