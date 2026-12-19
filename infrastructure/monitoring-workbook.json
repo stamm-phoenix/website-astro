@@ -1,0 +1,208 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "title",
+      "content": {
+        "json": "## Website-Betrieb"
+      }
+    },
+    {
+      "type": 9,
+      "name": "time-range",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "3e41d238-b301-4fc7-a35a-b927e2bc0401",
+            "version": "KqlParameterItem/1.0",
+            "name": "Zeitraum",
+            "label": "Zeitraum",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      }
+    },
+    {
+      "type": 3,
+      "name": "UsageNanoCores",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "CPU (Kerne)",
+        "query": "AzureMetrics\n| where _ResourceId =~ '__APP_ID__' and MetricName == 'UsageNanoCores'\n| summarize Wert = avg(Average) / 1e9 by bin(TimeGenerated, 5m)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "__WORKSPACE_ID__"
+        ],
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "WorkingSetBytes",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Arbeitsspeicher (MiB)",
+        "query": "AzureMetrics\n| where _ResourceId =~ '__APP_ID__' and MetricName == 'WorkingSetBytes'\n| summarize Wert = avg(Average) / 1048576.0 by bin(TimeGenerated, 5m)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "__WORKSPACE_ID__"
+        ],
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "Requests",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "HTTP-Anfragen",
+        "query": "AzureMetrics\n| where _ResourceId =~ '__APP_ID__' and MetricName == 'Requests'\n| summarize Wert = sum(Total) by bin(TimeGenerated, 5m)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "__WORKSPACE_ID__"
+        ],
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "Replicas",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Aktive Replikate",
+        "query": "AzureMetrics\n| where _ResourceId =~ '__APP_ID__' and MetricName == 'Replicas'\n| summarize Wert = max(Maximum) by bin(TimeGenerated, 5m)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "__WORKSPACE_ID__"
+        ],
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "aca-log-counts",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "System- und Konsolenprotokolle – Anzahl",
+        "query": "let appName = extract(@'/containerapps/([^/]+)', 1, tolower('__APP_ID__'));\nunion withsource=Quelle (ContainerAppSystemLogs_CL | extend AppName = tolower(ContainerAppName_s)), (ContainerAppConsoleLogs_CL | extend AppName = tolower(ContainerAppName_s))\n| where AppName == appName\n| summarize Eintraege = count() by Quelle, bin(TimeGenerated, 1h)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "__WORKSPACE_ID__"
+        ],
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "availability",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Verfügbarkeit",
+        "query": "availabilityResults\n| summarize VerfuegbarkeitProzent = 100.0 * countif(success == true) / count() by bin(timestamp, 1h)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "requests",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "HTTP-Anfragen und Fehler",
+        "query": "requests\n| where name !startswith_cs 'job '\n| summarize Anfragen = count(), Fehler = countif(success == false) by bin(timestamp, 5m)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "latency",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Antwortzeit (95. Perzentil in ms)",
+        "query": "requests\n| where name !startswith_cs 'job '\n| summarize Millisekunden = percentile(duration, 95) by bin(timestamp, 5m)",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "dependencies",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Abhängigkeiten – Aufrufe, Fehler und Antwortzeit",
+        "query": "dependencies\n| summarize Aufrufe = count(), Fehler = countif(success == false), ['Antwortzeit p95 (ms)'] = percentile(duration, 95) by Dienst = name, bin(timestamp, 5m)\n| order by timestamp desc",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "jobs",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Container-App-Jobs",
+        "query": "requests\n| where name startswith_cs 'job '\n| summarize Laeufe = count(), Fehler = countif(success == false), ['Letzter Lauf'] = max(timestamp) by Job = name\n| order by ['Letzter Lauf'] desc",
+        "size": 0,
+        "timeContextFromParameter": "Zeitraum",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    }
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

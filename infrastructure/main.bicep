@@ -60,6 +60,7 @@ module certificate './certificate.bicep' = if (deployWorkload) {
   }
 }
 module app './container-app.bicep' = if (deployWorkload) {
+  dependsOn: [observability]
   name: 'website-container-app'
   params: {
     appName: appName
@@ -67,6 +68,7 @@ module app './container-app.bicep' = if (deployWorkload) {
     releaseCommit: releaseCommit
     releaseBase: releaseBase
     location: location
+    appInsightsName: appInsightsName
     environmentId: environment.id
     registryServer: registry.properties.loginServer
     runtimeIdentityId: identities.outputs.runtimeIdentityId
@@ -83,9 +85,11 @@ module app './container-app.bicep' = if (deployWorkload) {
   }
 }
 module jobs './timer-jobs.bicep' = if (deployWorkload) {
+  dependsOn: [observability]
   name: 'website-container-timer-jobs'
   params: {
     location: location
+    appInsightsName: appInsightsName
     environmentId: environment.id
     image: image
     registryServer: registry.properties.loginServer
@@ -106,33 +110,6 @@ output infrastructureIdentityClientId string = identities.outputs.infrastructure
 output keyVaultName string = vaultName
 output logWorkspaceId string = observability.outputs.workspaceId
 
-@description('Metric alert for Container App HTTP 5xx responses.')
-resource serverErrorAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (deployWorkload) {
-  name: '${appName}-http-5xx'
-  location: 'global'
-  properties: {
-    description: 'Container App has observed HTTP 5xx responses.'
-    severity: 2
-    enabled: true
-    evaluationFrequency: 'PT5M'
-    windowSize: 'PT5M'
-    scopes: [app!.outputs.appId]
-    criteria: {
-      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
-      allOf: [{
-        criterionType: 'StaticThresholdCriterion'
-        name: 'Http5xx'
-        metricName: 'Requests'
-        metricNamespace: 'Microsoft.App/containerApps'
-        operator: 'GreaterThan'
-        threshold: 0
-        timeAggregation: 'Total'
-        dimensions: [{ name: 'statusCodeCategory', operator: 'Include', values: ['5xx'] }]
-      }]
-    }
-  }
-}
-
 @description('First verified dual-build image, then the current dev digest. Empty until bootstrapped.')
 param devImage string = ''
 module development './dev.bicep' = if (!empty(devImage)) {
@@ -147,4 +124,10 @@ module development './dev.bicep' = if (!empty(devImage)) {
     vaultUri: identities.outputs.vaultUri
     image: devImage
   }
+}
+
+module monitoring './monitoring.bicep' = if (deployWorkload) {
+  name: 'website-monitoring'
+  dependsOn: [app, jobs, observability]
+  params: { location: location, appName: appName, appInsightsName: appInsightsName }
 }
