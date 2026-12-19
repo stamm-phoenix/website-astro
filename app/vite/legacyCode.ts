@@ -19,9 +19,15 @@ export function legacyCode(): Plugin {
   return {
     name: 'legacy-code',
     enforce: 'pre',
-    transform(code, id) {
+    transform(code, id, options) {
       // The API is CommonJS for the Functions host; its few file paths start at `__dirname`
-      if (!id.startsWith(LEGACY_API) || !code.includes('__dirname')) return;
+      if (!id.startsWith(LEGACY_API)) return;
+      // Bind direct API console calls locally. Never patch the process-wide console.
+      if (options?.ssr && id.endsWith('.ts') && code.includes('console.')) {
+        const logger = JSON.stringify(path('../src/lib/server/functions/context.ts'));
+        const operation = JSON.stringify(id.slice(LEGACY_API.length, -3));
+        code = `import { operationLogger as legacyLogger } from ${logger};\nconst console = legacyLogger(${operation});\n${code}`;
+      } else if (!code.includes('__dirname')) return;
       return { code: code.replace(/\b__dirname\b/g, 'globalThis.__legacyApiDir'), map: null };
     },
   };

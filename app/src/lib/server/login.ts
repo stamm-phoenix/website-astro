@@ -178,8 +178,8 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
     result = await getClient().acquireTokenByCode(
       tokenRequest(code, callbackUrl(url), pending.data)
     );
-  } catch (failure: unknown) {
-    console.error('[anmeldung] Code konnte nicht eingelöst werden', failure);
+  } catch {
+    console.error('[anmeldung] Code konnte nicht eingelöst werden');
     failed(returnTo);
   }
   // Only the claims are needed; the in-memory token cache would otherwise grow with every login
@@ -190,12 +190,12 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
   const tid = claim(claims, 'tid');
   const login = claim(claims, 'preferred_username') ?? claim(claims, 'email');
   if (claims.nonce !== pending.data.nonce || !oid || !login || tid !== APP_CONFIG.azure.tenantId) {
-    console.error('[anmeldung] Anmeldung abgelehnt', { oid, tid, hasLogin: Boolean(login) });
+    console.error('[anmeldung] Anmeldung abgelehnt');
     failed(returnTo);
   }
   // The test account of PR previews never gets a session elsewhere (previewLogin.ts)
   if (!mayLogInHere(login)) {
-    console.error('[anmeldung] Testkonto außerhalb einer Vorschau abgelehnt', { oid });
+    console.error('[anmeldung] Testkonto außerhalb einer Vorschau abgelehnt');
     failed(returnTo);
   }
   // Only keep the configured Teams in the cookie. Missing/overage claims grant no roles.

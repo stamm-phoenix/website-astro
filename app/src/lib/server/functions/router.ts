@@ -1,3 +1,4 @@
+import { apiOperation } from '../monitoring';
 /**
  * Answers `/api/*` with the Azure Functions endpoints of website-astro, unchanged: their
  * `app.http()` registrations (shim.ts) become routes, and the Fetch request of SvelteKit is
@@ -100,6 +101,7 @@ export async function handleApiRequest(request: Request): Promise<Response> {
     if (!route.methods.has(request.method)) continue;
     const params = matchRoute(route, path);
     if (!params) continue;
+    apiOperation(route.name);
     const context = createContext(route.name);
     try {
       return toResponse(await route.handler(toHttpRequest(request, params), context));
