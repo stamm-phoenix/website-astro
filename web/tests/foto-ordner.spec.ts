@@ -47,7 +47,10 @@ test('Upload zeigt fehlendes Ziel und unbrauchbaren Ordnernamen', async ({ page 
   await expect(
     page.getByText('Wähle einen Ordner aus oder gib einen neuen Ordnernamen ein.', { exact: false })
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Gruppenstunden', exact: true }).click();
+  await page
+    .getByRole('region', { name: /Wohin gehören die Fotos/ })
+    .getByRole('button', { name: 'Gruppenstunden', exact: true })
+    .click();
   await page.getByLabel('Neuer Ordner darin').fill('???');
   await page.getByRole('button', { name: '1 Datei hochladen', exact: true }).click();
   await expect(
@@ -110,7 +113,10 @@ test('Ordnererstellung erneuert eine noch laufende alte Elternabfrage', async ({
   await page.getByRole('button', { name: 'Ordner erstellen', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'erstellt und geöffnet' })).toBeVisible();
   release();
-  await page.getByRole('button', { name: 'Gruppenstunden', exact: true }).click();
+  await page
+    .getByRole('region', { name: /Wohin gehören die Fotos/ })
+    .getByRole('button', { name: 'Gruppenstunden', exact: true })
+    .click();
   await expect(
     page.getByRole('button', { name: 'Schuljahr Cachetest', exact: true })
   ).toBeVisible();

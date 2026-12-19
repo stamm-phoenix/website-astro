@@ -7,3 +7,10 @@ test('each module has exactly one topic in the menu and on the start page', () =
   const listed = STAFF_MODULE_SECTIONS.flatMap((section) => section.modules.map((m) => m.href));
   assert.deepEqual(listed.sort(), STAFF_MODULES.map((module) => module.href).sort());
 });
+
+test('links revealed after login do not displace other links in their topic', () => {
+  for (const { title, modules } of STAFF_MODULE_SECTIONS) {
+    const alwaysVisible = modules.filter((module) => !module.roles);
+    assert.deepEqual(modules.slice(0, alwaysVisible.length), alwaysVisible, title);
+  }
+});

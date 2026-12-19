@@ -28,7 +28,8 @@ export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffM
   {
     id: 'mitglieder',
     title: 'Mitglieder & Kontakte',
-    modules: byPath('mitglieder', 'nami-abgleich', 'personen', 'leitende'),
+    // Keep permission-dependent links last so they cannot take another link's place on load.
+    modules: byPath('mitglieder', 'personen', 'leitende', 'nami-abgleich'),
   },
   {
     id: 'aktionen',
