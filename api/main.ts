@@ -64,7 +64,6 @@ import './endpoints/intern-pflege-inventur';
 import './endpoints/intern-ich';
 import './endpoints/intern-favoriten';
 import './endpoints/intern-zuletzt';
-import './endpoints/intern-neuigkeiten';
 import './endpoints/intern-postfach';
 import './endpoints/intern-postfach-mehrere';
 import './endpoints/intern-postfach-status';

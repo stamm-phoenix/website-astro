@@ -68,7 +68,6 @@ export const MOVED_PAGES: Record<string, StaffPageOptions> = {
   '/leitendenbereich/qr-code': { header: 'page' },
   '/leitendenbereich/blog': { header: 'page' },
   '/leitendenbereich/blog/beitrag': { header: 'none' },
-  '/leitendenbereich/neuigkeiten': { header: 'page' },
 };
 
 export interface DetailPage {
@@ -101,7 +100,9 @@ export function staffPath(pathname: string): string {
  * registered detail page for a path with an ID, otherwise the path itself.
  */
 export function staffRegistryPath(pathname: string): string {
-  const path = staffPath(pathname);
+  const normalizedPath = staffPath(pathname);
+  const path =
+    normalizedPath === '/leitendenbereich/neuigkeiten' ? '/leitendenbereich' : normalizedPath;
   const detail = DETAIL_PAGES.find(({ parent }) => {
     const rest = path.startsWith(`${parent}/`) ? path.slice(parent.length + 1) : '';
     return rest !== '' && !rest.includes('/');

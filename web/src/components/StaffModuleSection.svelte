@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { CHANGELOG_PATH, type StaffModule } from '../lib/staffModuleTypes';
-  import ChangelogBadge from './changelog/ChangelogBadge.svelte';
+  import { type StaffModule } from '../lib/staffModuleTypes';
   import { favoriteToggle } from '../lib/staffFavoritesStore.svelte';
   import { longPress } from '../lib/longPress';
   import FavoriteStar from './FavoriteStar.svelte';
@@ -58,7 +57,6 @@
               class="block font-semibold break-words text-brand-900 hyphens-auto group-hover/link:underline"
             >
               {@render moduleTitle(module)}
-              {#if module.href === CHANGELOG_PATH}<ChangelogBadge />{/if}
             </span>
             <span class="mt-0.5 block text-sm text-neutral-700">{module.description}</span>
           </span>

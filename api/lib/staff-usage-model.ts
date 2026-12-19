@@ -33,7 +33,6 @@ export const STAFF_USAGE_MODULES = [
   '/leitendenbereich/fotos',
   '/leitendenbereich/downloads',
   '/leitendenbereich/blog',
-  '/leitendenbereich/neuigkeiten',
   '/leitendenbereich/email',
   '/leitendenbereich/nikolaus-steuerung',
   '/leitendenbereich/nikolaus',

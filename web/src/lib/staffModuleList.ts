@@ -1,6 +1,6 @@
 import { MATERIAL_MODULES } from './staffMaterial';
 import { POSTFACH_MODULE } from './postfaecher';
-import { CHANGELOG_PATH, type StaffModule } from './staffModuleTypes';
+import { type StaffModule } from './staffModuleTypes';
 
 export const STAFF_MODULES: StaffModule[] = [
   {
@@ -309,8 +309,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/sphaeren',
     title: 'Sphären',
-    description:
-      'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow – für Kasse und Vorstand.',
+    description: 'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow – für Kasse und Vorstand.',
     intro:
       'Summen aller Buchungen in CampFlow, aufgeteilt nach der Sphäre, die ihre Kategorie in CampFlow hat. Ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Ohne Sphäre“ sammelt Buchungen ohne Kategorie und Kategorien, denen in CampFlow keine Sphäre zugeordnet ist. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist. Nur die Kasse und der Vorstand sehen diesen Bereich.',
     roles: ['team_kasse', 'team_vorstand'],
@@ -408,16 +407,6 @@ export const STAFF_MODULES: StaffModule[] = [
     intro: 'Entwürfe sind nur hier sichtbar, nicht auf der Website.',
     keywords: ['beitrag', 'bericht', 'news', 'neuigkeiten', 'website'],
     icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
-  },
-  {
-    href: CHANGELOG_PATH,
-    title: 'Neuigkeiten',
-    description:
-      'Nachlesen, was sich im Leitendenbereich geändert hat und was du jetzt Neues nutzen kannst.',
-    intro:
-      'Hier steht, was sich im Leitendenbereich geändert hat, die neueste Änderung zuerst. Die Zahl am Menü zeigt, wie viele Neuigkeiten du noch nicht gelesen hast.',
-    keywords: ['changelog', 'änderungen', 'neu', 'update', 'version', 'was ist neu'],
-    icon: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
   },
   POSTFACH_MODULE,
 ];

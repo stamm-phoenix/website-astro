@@ -6,7 +6,6 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import adapter from '@sveltejs/adapter-node';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import changelogIds from '../web/integrations/changelogIds.ts';
 import { FUNCTIONS_SHIM, legacyCode } from './vite/legacyCode.ts';
 
 const local = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -38,7 +37,6 @@ function mockApi(): Plugin {
 export default defineConfig({
   plugins: [
     legacyCode(),
-    changelogIds(),
     mockApi(),
     tailwindcss(),
     sveltekit({

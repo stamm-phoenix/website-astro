@@ -57,7 +57,6 @@ const ONLY_IN_DEMO_API: Record<string, string> = {
   'POST /api/__mock/aufgaben/reset': 'Reset for the browser tests.',
   'POST /api/__mock/einstellungen/reset': 'Reset for the browser tests.',
   'POST /api/__mock/zuletzt/reset': 'Reset for the browser tests.',
-  'POST /api/__mock/neuigkeiten/reset': 'Reset for the browser tests.',
   'POST /api/__mock/personen/reset': 'Reset for the browser tests.',
   'POST /api/__mock/inventur/reset': 'Reset for the browser tests.',
   'POST /api/__mock/abstimmungen/reset': 'Reset for the browser tests.',

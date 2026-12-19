@@ -25,8 +25,6 @@ const NAVIGATION_SOURCES = [
   'StaffSidebar.svelte',
   'NikolausStaffSection.svelte',
   'NikolausStaffNotice.svelte',
-  'changelog/ChangelogNotice.svelte',
-  'changelog/ChangelogBadge.svelte',
 ].map((file) => `${LEGACY_COMPONENTS}/${file}`);
 const OWN_SOURCES = [
   'src/routes/leitendenbereich/+page.svelte',
@@ -45,7 +43,7 @@ function writtenPaths(file: string): string[] {
   );
 }
 
-/** Every page the start page, the menu, the sidebar, favorites and Neuigkeiten link to. */
+/** Every page the start page, the menu, the sidebar, favorites and release links point to. */
 function linkedPages(): string[] {
   const changelogLinks = CHANGELOG.flatMap((entry) =>
     entry.changes.flatMap((change) => (typeof change === 'string' ? [] : [change.href]))
@@ -63,7 +61,7 @@ function linkedPages(): string[] {
   ];
 }
 
-test('every link of the start page, the menu and Neuigkeiten leads to a page', () => {
+test('every link of the start page, the menu and release highlights leads to a page', () => {
   const pages = linkedPages();
   expect(pages.length).toBeGreaterThan(80);
   const available = new Set(websitePages());

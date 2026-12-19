@@ -3,7 +3,6 @@ import test from 'node:test';
 import { ValidationError } from '../lib/validation/errors';
 import {
   storedModulesSchema,
-  validateChangelogSeen,
   validateStaffFavorites,
   validateStaffRecentVisit,
   validateStaffSettings,
@@ -77,24 +76,6 @@ test('a visit is a path of the Leitendenbereich, without trailing slashes', () =
     assert.deepEqual(
       fields(() => validateStaffRecentVisit(body)),
       { module: 'Der Bereich ist ungültig.' },
-      JSON.stringify(body)
-    );
-});
-
-test('the seen changelog entry is an entry ID', () => {
-  const id = '2026-10-20-04-neuigkeiten';
-  assert.equal(validateChangelogSeen({ lastSeenId: id }), id);
-  for (const body of [
-    null,
-    {},
-    { lastSeenId: 4 },
-    { lastSeenId: '' },
-    { lastSeenId: '2026-10-20-4-x' },
-    { lastSeenId: `2026-10-20-04-${'a'.repeat(80)}` },
-  ])
-    assert.deepEqual(
-      fields(() => validateChangelogSeen(body)),
-      { lastSeenId: 'Die Neuigkeit ist ungültig.' },
       JSON.stringify(body)
     );
 });

@@ -19,33 +19,6 @@ export function sortedNewestFirst<E extends { id: string }>(entries: readonly E[
   return entries.toSorted((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 }
 
-/** The entries newer than `lastSeenId`; all of them while nothing has been seen. */
-export function unseenEntries<E extends { id: string }>(
-  entries: readonly E[],
-  lastSeenId: string | null
-): E[] {
-  if (lastSeenId === null) return [...entries];
-  return entries.filter((entry) => entry.id > lastSeenId);
-}
-
-/** Keeps a new account's notice useful without pretending older entries were read. */
-export function recentUnseenEntries<E extends { id: string }>(
-  entries: readonly E[],
-  lastSeenId: string | null,
-  limit: number
-): E[] {
-  const unseen = unseenEntries(entries, lastSeenId);
-  return lastSeenId === null ? unseen.slice(0, Math.max(0, limit)) : unseen;
-}
-
-/** The ID of the newest entry, or `null` for an empty changelog. */
-export function newestEntryId(entries: readonly { id: string }[]): string | null {
-  return entries.reduce<string | null>(
-    (newest, entry) => (newest === null || entry.id > newest ? entry.id : newest),
-    null
-  );
-}
-
 export function changeText(change: ChangelogChange): string {
   return typeof change === 'string' ? change : change.text;
 }
