@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { execFileSync } from 'node:child_process';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -59,9 +60,39 @@ async function main(args: string[]): Promise<void> {
     const dateIndex = options.indexOf('--date');
     const date = dateIndex >= 0 ? options[dateIndex + 1] : berlinDate();
     if (!date) fail('Verwendung: bun scripts/release.ts prepare [--date YYYY-MM-DD]');
-    const release = createPreparedRelease(releases, entries, date);
+    // A manually prepared manifest may have merged without a tag. Rebuild that
+    // pending release against the last published version, including later changes.
+    const publishedIndex = options.indexOf('--published');
+    if (publishedIndex >= 0) {
+      const published = releases.findIndex((item) => item.version === options[publishedIndex + 1]);
+      if (published < 0) fail('Veröffentlichtes Release fehlt im Index.');
+      releases.splice(published + 1);
+    }
+    const previous = releases.at(-1)?.version;
+    const paths = [
+      '--',
+      '..',
+      ':(exclude)src/lib/changelog/entries',
+      ':(exclude)src/lib/releases.json',
+    ];
+    const changed =
+      previous &&
+      execFileSync('git', ['diff', '--name-only', `refs/tags/${previous}`, 'HEAD', ...paths], {
+        cwd: webDir,
+        encoding: 'utf8',
+      }).trim();
+    const technical = changed
+      ? execFileSync('git', ['log', '--format=%s', `refs/tags/${previous}..HEAD`, ...paths], {
+          cwd: webDir,
+          encoding: 'utf8',
+        })
+          .trim()
+          .split('\n')
+          .filter(Boolean)
+      : [];
+    const release = createPreparedRelease(releases, entries, date, technical.length > 0);
     if (!release) {
-      console.log('Keine neuen Neuigkeiten; nichts zu tun.');
+      console.log('Keine Änderungen seit dem letzten Release.');
       return;
     }
     const included = new Set(releases.flatMap((item) => item.entryIds));
@@ -72,6 +103,22 @@ async function main(args: string[]): Promise<void> {
     ) {
       fail('Nicht alle neuen Neuigkeiten wurden dem vorbereiteten Release zugeordnet.');
     }
+    // The web checks run without the Azure SDK. Load it only in the preparation job.
+    const {
+      summarize,
+    }: {
+      summarize: (
+        changes: ChangelogEntry[],
+        technical: string[]
+      ) => Promise<NonNullable<Release['highlights']>>;
+    } = await import(new URL('../../api/lib/newsletter-highlights.ts', import.meta.url).href);
+    release.highlights = await summarize(
+      entries.filter((entry) => release.entryIds.includes(entry.id)),
+      technical
+    );
+    if (options.includes('--automatic')) release.automatic = true;
+    const invalid = releaseProblems([...releases, release], entries);
+    if (invalid.length) fail(invalid.join('\n'));
     await writeFile(indexPath, `${JSON.stringify([...releases, release], null, 2)}\n`);
     console.log(`Release ${release.version} vorbereitet (${release.entryIds.length} Neuigkeiten).`);
     return;

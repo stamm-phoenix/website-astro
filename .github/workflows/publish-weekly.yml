@@ -1,0 +1,33 @@
+name: Wochen-Release veröffentlichen
+on:
+  workflow_run:
+    workflows: ['Azure Static Web Apps CI/CD']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: publish-website-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      vars.ACA_RELEASES == 'true' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions: {contents: write, actions: write}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: 1.4.4}
+      - name: Publish only a tested main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: bash .github/scripts/publish-weekly.sh

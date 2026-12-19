@@ -26,6 +26,8 @@ const BROWSER_SAFE_API_MODULES = [
   'beitraege-model',
   'beleg-check-model',
   'beleg-model',
+  'newsletter-model',
+  'public-site',
   'dates',
   'campflow-belege-model',
   'campflow-groups',

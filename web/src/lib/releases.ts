@@ -1,3 +1,5 @@
+import { PRODUCTION_SITE_URL } from '../../../api/lib/public-site';
+import { validHighlights, type Highlight } from '../../../api/lib/newsletter-model';
 import { changeText, sortedNewestFirst } from './changelog';
 import type { ChangelogEntry } from './changelog';
 
@@ -6,20 +8,24 @@ export interface Release {
   /** Also used verbatim as the Git tag: YYYY.MM.DD.N, where N starts at 1 per day. */
   version: string;
   date: string;
-  /** Stable IDs keep unread tracking independent of release grouping. */
+  /** Includes changes omitted from the short summary. */
   entryIds: string[];
+  highlights?: Highlight[];
+  automatic?: boolean;
+}
+
+/** Deployed releases before the first newsletter have no summary and stay in the archive. */
+export function newsletterEntryIds(releases: readonly Release[], cutoff?: string): Set<string> {
+  if (cutoff) {
+    const index = releases.findIndex((release) => release.version === cutoff);
+    releases = releases.slice(0, index + 1);
+  }
+  return new Set(releases.flatMap((release) => (release.highlights ? release.entryIds : [])));
 }
 
 // Last changelog ID published on the unversioned Static Web App.
 export function isHistoricEntry(entry: ChangelogEntry): boolean {
   return entry.id <= '2026-12-07-01-dispo-dauer';
-}
-
-export interface ReleaseGroup {
-  historic?: boolean;
-  version: string | null;
-  date: string | null;
-  entries: ChangelogEntry[];
 }
 
 const VERSION_PATTERN = /^(\d{4})\.(\d{2})\.(\d{2})\.([1-9]\d*)$/;
@@ -61,14 +67,15 @@ function releaseDate(version: string): string {
 export function createPreparedRelease(
   releases: readonly Release[],
   entries: readonly ChangelogEntry[],
-  date: string
+  date: string,
+  hasCodeChanges = false
 ): Release | null {
   if (!isCalendarDate(date)) throw new Error(`Ungültiges Datum: ${date}`);
   const assigned = new Set(releases.flatMap((release) => release.entryIds));
   const entryIds = sortedNewestFirst(entries)
     .filter((entry) => !isHistoricEntry(entry) && !assigned.has(entry.id))
     .map((entry) => entry.id);
-  if (entryIds.length === 0) return null;
+  if (!hasCodeChanges && entryIds.length === 0) return null;
 
   const datePrefix = date.replaceAll('-', '.');
   const latestCounter = releases.reduce((latest, release) => {
@@ -77,33 +84,6 @@ export function createPreparedRelease(
     return Number.isInteger(counter) ? Math.max(latest, counter) : latest;
   }, 0);
   return { version: `${datePrefix}.${latestCounter + 1}`, date, entryIds };
-}
-
-/** Groups entries without changing their IDs or the order used by unread tracking. */
-export function groupChangelogByRelease(
-  entries: readonly ChangelogEntry[],
-  releases: readonly Release[]
-): ReleaseGroup[] {
-  const assigned = new Set<string>();
-  const groups: ReleaseGroup[] = [...releases].reverse().map((release) => {
-    const ids = new Set(release.entryIds);
-    for (const id of ids) assigned.add(id);
-    return {
-      version: release.version,
-      date: release.date,
-      entries: sortedNewestFirst(entries).filter((entry) => ids.has(entry.id)),
-    };
-  });
-  const unassigned = sortedNewestFirst(entries).filter(
-    (entry) => !isHistoricEntry(entry) && !assigned.has(entry.id)
-  );
-  if (unassigned.length > 0) groups.unshift({ version: null, date: null, entries: unassigned });
-  const historic = sortedNewestFirst(entries).filter(
-    (entry) => isHistoricEntry(entry) && !assigned.has(entry.id)
-  );
-  if (historic.length)
-    groups.push({ version: null, date: null, historic: true, entries: historic });
-  return groups.filter((group) => group.entries.length > 0);
 }
 
 /** Checks the release index before either the web build or a release-note workflow consumes it. */
@@ -118,6 +98,22 @@ export function releaseProblems(
   let previousVersion: string | null = null;
 
   for (const release of releases) {
+    if (!release.entryIds.length && !release.highlights)
+      problems.push(`${release.version}: keine Änderungen`);
+    if (release.highlights !== undefined) {
+      const links = new Set(
+        entries
+          .filter((entry) => release.entryIds.includes(entry.id))
+          .flatMap((entry) =>
+            entry.changes.flatMap((change) => (typeof change === 'string' ? [] : [change.href]))
+          )
+      );
+      if (
+        !validHighlights(release.highlights) ||
+        release.highlights.some((item) => item.href && !links.has(item.href))
+      )
+        problems.push(`${release.version}: ungültige Highlights`);
+    }
     if (!validReleaseVersion(release.version))
       problems.push(`${release.version}: ungültige Version`);
     if (!isCalendarDate(release.date)) problems.push(`${release.version}: ungültiges Datum`);
@@ -147,7 +143,7 @@ export function releaseProblems(
   return problems;
 }
 
-/** Markdown body for a GitHub Release; uses the same IDs and text rendered by Neuigkeiten. */
+/** Markdown body for a GitHub Release; older releases preserve their original notes. */
 export function releaseNotes(
   tag: string,
   releases: readonly Release[],
@@ -162,6 +158,12 @@ export function releaseNotes(
     if (!entry) throw new Error(`Neuigkeit ${id} für ${tag} fehlt`);
     return entry;
   });
+  if (release.highlights) {
+    if (!validHighlights(release.highlights)) throw new Error('Ungültige Highlights');
+    return release.highlights
+      .map(({ text, href }) => (href ? `- [${text}](${PRODUCTION_SITE_URL}${href})` : `- ${text}`))
+      .join('\n');
+  }
   const date = new Intl.DateTimeFormat('de-DE', {
     day: 'numeric',
     month: 'long',

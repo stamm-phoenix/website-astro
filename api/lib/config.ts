@@ -35,6 +35,7 @@ const AZURE_OPENAI = {
 } as const;
 
 export const CONFIG: ApiConfig = {
+  newsletter: AZURE_OPENAI,
   azure: {
     tenantId: '0e650e3e-3da0-4a47-bf6c-df3dd3980caa',
     clientId: IS_PR_PREVIEW ? PREVIEW_CLIENT_ID : '5dd5864b-e2c3-4c21-9ef2-8bb3290cd374',

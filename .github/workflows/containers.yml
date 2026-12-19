@@ -28,6 +28,7 @@ jobs:
       - run: bash .github/scripts/test-preview-request.sh
       - run: bash .github/scripts/test-isolated-preview.sh
       - run: bash .github/scripts/test-release.sh
+      - run: bash .github/scripts/test-weekly-release.sh
       - run: bash .github/scripts/test-release-state.sh
       - run: bash .github/scripts/test-dev-deploy.sh
       - run: bun run install:all

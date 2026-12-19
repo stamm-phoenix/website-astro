@@ -143,7 +143,7 @@ jobs:
         run: |
           .github/scripts/container-app.sh main
           .github/scripts/release-state.sh verify "$RELEASE_COMMIT"
-      - name: Publish the same entries shown under Neuigkeiten
+      - name: Publish the verified highlights
         if: "!inputs.rollback"
         env:
           GH_TOKEN: ${{ github.token }}
