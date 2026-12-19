@@ -1,8 +1,8 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-15-06-protokolle',
-  date: '2026-12-15',
+  id: '2026-12-19-01-protokolle',
+  date: '2026-12-19',
   title: 'Protokolle: ruhigerer Prüfablauf, Bearbeiten und Präsentation auf dem Handy',
   changes: [
     {
