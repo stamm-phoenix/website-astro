@@ -11,6 +11,8 @@ param runtimeIdentityId string
 param runtimeIdentityClientId string
 param deployIdentityPrincipalId string
 param vaultUri string
+param appInsightsName string
+resource insights 'Microsoft.Insights/components@2020-02-02' existing = { name: appInsightsName }
 @description('Cloudflare proxy egress CIDR ranges. All entries in this list must use Allow action.')
 param cloudflareCidrs array
 @description('Additional temporary IPv4 CIDRs for PR previews and controlled validation.')
@@ -81,7 +83,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
         }]
       }
       registries: [{ server: registryServer, identity: runtimeIdentityId }]
-      secrets: secrets
+      secrets: concat(secrets, [{ name: 'monitor-connection-string', value: insights.properties.ConnectionString }])
     }
     template: {
       containers: [{
@@ -93,6 +95,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'PORT', value: '3000' }
           { name: 'HOST', value: '0.0.0.0' }
           { name: 'AZURE_RUNTIME_IDENTITY_CLIENT_ID', value: runtimeIdentityClientId }
+          { name: 'MONITOR_CONNECTION_STRING', secretRef: 'monitor-connection-string' }
         ], secretEnvironment, empty(releaseCommit) ? [] : [
           { name: 'RELEASE_COMMIT', value: releaseCommit }
           { name: 'RELEASE_BASE', value: releaseBase }

@@ -8,6 +8,8 @@ param runtimeIdentityId string
 param runtimeIdentityClientId string
 param deployIdentityPrincipalId string
 param vaultUri string
+param appInsightsName string
+resource insights 'Microsoft.Insights/components@2020-02-02' existing = { name: appInsightsName }
 param enabledTimers object = {
   taskReminders: false
   leitendenrundeReminders: false
@@ -56,7 +58,7 @@ resource jobs 'Microsoft.App/jobs@2024-03-01' = [for item in timers: {
       scheduleTriggerConfig: enabledTimers[item.timer] ? { cronExpression: item.cron, parallelism: 1, replicaCompletionCount: 1 } : null
       manualTriggerConfig: enabledTimers[item.timer] ? null : { parallelism: 1, replicaCompletionCount: 1 }
       registries: [{ server: registryServer, identity: runtimeIdentityId }]
-      secrets: secrets
+      secrets: concat(secrets, [{ name: 'monitor-connection-string', value: insights.properties.ConnectionString }])
     }
     template: {
       containers: [{
@@ -66,6 +68,7 @@ resource jobs 'Microsoft.App/jobs@2024-03-01' = [for item in timers: {
         args: [enabledTimers[item.timer] ? item.timer : 'check-identity']
         env: concat(env, [
           { name: 'AZURE_RUNTIME_IDENTITY_CLIENT_ID', value: runtimeIdentityClientId }
+          { name: 'MONITOR_CONNECTION_STRING', secretRef: 'monitor-connection-string' }
           { name: item.switch, value: enabledTimers[item.timer] ? 'true' : 'false' }
         ])
         resources: { cpu: json('0.25'), memory: '0.5Gi' }
