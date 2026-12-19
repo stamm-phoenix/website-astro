@@ -3,7 +3,19 @@
 /** Teams that grant a role in the Leitendenbereich (`CONFIG.staff.teams`). */
 export type StaffTeam = 'leitende' | 'kasse' | 'vorstand' | 'admin' | 'verein';
 
+export interface AzureOpenAiDeployment {
+  /** `https://<resource>.openai.azure.com`, without a trailing slash. */
+  endpoint: string;
+  deployment: string;
+  /**
+   * For reasoning models (GPT-5 and later): how long the model thinks before answering. They
+   * refuse `temperature: 0`, so it is only sent without this.
+   */
+  reasoningEffort?: 'low' | 'medium' | 'high';
+}
+
 export interface ApiConfig {
+  newsletter: AzureOpenAiDeployment;
   /** App registration the API uses to access SharePoint, the database, Blob Storage and send mails. */
   azure: {
     tenantId: string;

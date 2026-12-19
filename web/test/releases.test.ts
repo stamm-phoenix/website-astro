@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   createPreparedRelease,
-  groupChangelogByRelease,
+  newsletterEntryIds,
   releaseNotes,
   releaseProblems,
   validReleaseVersion,
@@ -38,23 +38,7 @@ test('preparing bundles only unassigned entries and increments the same-day coun
   assert.throws(() => createPreparedRelease([], entries, '2026-02-29'), /Ungültiges Datum/);
 });
 
-test('news groups entries by release but keeps unread IDs unchanged', () => {
-  const releases: Release[] = [
-    { version: '2026.12.12.1', date: '2026-12-12', entryIds: [entries[1]!.id] },
-  ];
-  assert.deepEqual(
-    groupChangelogByRelease(entries, releases).map(({ version, entries: grouped }) => [
-      version,
-      grouped.map(({ id }) => id),
-    ]),
-    [
-      [null, [entries[0]!.id]],
-      ['2026.12.12.1', [entries[1]!.id]],
-    ]
-  );
-});
-
-test('release notes use the same entries as the website grouping', () => {
+test('legacy releases can still be verified during a rollback', () => {
   const releases: Release[] = [
     { version: '2026.12.12.1', date: '2026-12-12', entryIds: [entries[1]!.id] },
   ];
@@ -81,15 +65,49 @@ test('release metadata rejects unknown and duplicate changelog IDs', () => {
   );
 });
 
-test('historic SWA entries stay at the end and are never published again', () => {
+test('historic SWA entries are never published again', () => {
   const all = [...entries, entry('2026-12-07-01-dispo-dauer')];
   const first = createPreparedRelease([], all.slice(1), '2026-12-12')!;
   assert.deepEqual(first.entryIds, [entries[1]!.id]);
   const second = createPreparedRelease([first], all, '2026-12-12')!;
-  const groups = groupChangelogByRelease(all, [first, second]);
+  assert.deepEqual(second.entryIds, [entries[0]!.id]);
+});
+
+test('the release shows only the selected highlights and links to the original module', () => {
+  const change = { text: 'Ausführlicher Ausgangstext.', href: '/leitendenbereich/aufgaben' };
+  const source = { ...entries[0]!, changes: [change] };
+  const release = {
+    version: '2026.12.20.1',
+    date: '2026-12-20',
+    entryIds: [source.id],
+    highlights: [{ text: 'Du kannst Aufgaben kopieren.', href: change.href }],
+  };
+  const notes = releaseNotes(release.version, [release], [source]);
+  assert.match(notes, /Du kannst Aufgaben kopieren\./);
+  assert.match(notes, /\/leitendenbereich\/aufgaben/);
+  assert.doesNotMatch(notes, /Ausführlicher Ausgangstext/);
+});
+
+test('a technical release has highlights but no changes for the newsletter', () => {
+  const technical = createPreparedRelease([], [], '2026-12-20', true);
+  assert.deepEqual(technical?.entryIds, []);
+  assert.ok(technical);
   assert.deepEqual(
-    groups.map((group) => group.version),
-    [second.version, first.version, null]
+    releaseProblems([{ ...technical, highlights: [{ text: 'Der Build läuft schneller.' }] }], []),
+    []
   );
-  assert.equal(groups.at(-1)?.historic, true);
+  assert.equal(createPreparedRelease([], [], '2026-12-20', false), null);
+});
+
+test('the mail combines all live releases, omitting legacy and technical-only changes', () => {
+  const highlights = [{ text: 'Neu.' }];
+  const releases = [
+    { version: '2026.12.14.1', date: '2026-12-14', entryIds: ['archive'] },
+    { version: '2026.12.15.1', date: '2026-12-15', entryIds: ['task'], highlights },
+    { version: '2026.12.16.1', date: '2026-12-16', entryIds: [], highlights },
+    { version: '2026.12.20.1', date: '2026-12-20', entryIds: ['trip'], highlights },
+  ];
+  assert.deepEqual([...newsletterEntryIds(releases)], ['task', 'trip']);
+  assert.deepEqual([...newsletterEntryIds(releases, '2026.12.16.1')], ['task']);
+  assert.deepEqual([...newsletterEntryIds(releases, 'none')], []);
 });

@@ -1,3 +1,5 @@
+import type { AzureOpenAiDeployment } from './config-types';
+export type { AzureOpenAiDeployment } from './config-types';
 import { getCredential } from './token';
 
 import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
@@ -9,17 +11,6 @@ import { assertProductionIntegrationReadsAllowed } from './external-write-policy
  * `AZURE_OPENAI_API_KEY` the key is used, otherwise the app registration (Entra ID). See
  * docs/belege-ki-pruefung.md for the setup.
  */
-
-export interface AzureOpenAiDeployment {
-  /** `https://<resource>.openai.azure.com`, without a trailing slash. */
-  endpoint: string;
-  deployment: string;
-  /**
-   * For reasoning models (GPT-5 and later): how long the model thinks before answering. They
-   * refuse `temperature: 0`, so it is only sent without this.
-   */
-  reasoningEffort?: 'low' | 'medium' | 'high';
-}
 
 export class AzureOpenAiError extends Error {
   /** HTTP status of the deployment, when it answered with an error. */
