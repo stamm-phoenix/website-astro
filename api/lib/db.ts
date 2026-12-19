@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { ETAG_PATTERN } from './etag-version';
 import { addTiming, measureTiming } from './server-timing';
 import { Kysely, MssqlDialect, sql } from 'kysely';
@@ -48,6 +49,10 @@ export function createDatabase(target: DatabaseTarget): Kysely<Database> {
   return new Kysely<Database>({
     log: (event) => {
       addTiming('query', event.queryDurationMillis);
+      channel('website:sql').publish({
+        duration: event.queryDurationMillis,
+        failed: event.level === 'error',
+      });
     },
     dialect: new MssqlDialect({
       // Connections stay open for ten idle minutes: opening one to Azure SQL (TLS, login, token)

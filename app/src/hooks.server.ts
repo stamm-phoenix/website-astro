@@ -1,3 +1,4 @@
+import { monitor } from '#lib/server/monitoring';
 /**
  * Every request passes here: the login addresses of Static Web Apps (`/.auth/*`), the API of
  * website-astro (`/api/*`) and the protection of the pages, as `staticwebapp.config.json` does
@@ -108,7 +109,7 @@ function withBareBody(resolve: Parameters<Handle>[0]['resolve']): Parameters<Han
     });
 }
 
-export const handle: Handle = async (input) => {
+const serve: Handle = async (input) => {
   const { event } = input;
   const { pathname } = event.url;
   if (event.url.hostname === DEV_HOST && !env.dev) return new Response(null, { status: 421 });
@@ -139,4 +140,17 @@ export const handle: Handle = async (input) => {
   if (!['www.stamm-phoenix.de', 'stamm-phoenix.de'].includes(event.url.hostname))
     response.headers.set('x-robots-tag', 'noindex, nofollow');
   return response;
+};
+
+export const handle: Handle = async (input) => {
+  const { url, request, route } = input.event;
+  if (url.pathname === '/healthz' || isDevAsset(url.pathname)) return serve(input);
+  const method = /^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(request.method)
+    ? request.method
+    : 'OTHER';
+  return monitor(
+    `${method} ${route.id ?? 'page'}`,
+    async () => serve(input),
+    (response) => response.status
+  );
 };

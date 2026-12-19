@@ -1,3 +1,4 @@
+import { monitor, flushMonitoring } from '#lib/server/monitoring';
 /**
  * Entry of the Container Apps Jobs that run the timers of website-astro
  * (`.github/scripts/timer-jobs.sh`), built to `build/jobs/timer.js` by `vite.jobs.config.ts`:
@@ -9,7 +10,7 @@
 import { sql } from 'kysely';
 import { closeDatabase, getDb } from '../../../api/lib/db';
 import { env } from '#lib/server/env';
-import { loadLegacyTimers, runTimer } from '#lib/server/functions/timers';
+import { loadLegacyTimers, registeredTimers, runTimer } from '#lib/server/functions/timers';
 import { getCredential } from '../../../api/lib/token';
 
 const SCOPES = ['https://database.windows.net/.default', 'https://graph.microsoft.com/.default'];
@@ -37,11 +38,23 @@ async function checkIdentity(): Promise<number> {
   return 0;
 }
 
-async function main(args: string[]): Promise<number> {
-  if (args[0] === 'check-identity') return checkIdentity();
-  await loadLegacyTimers();
-  return runTimer(args[0]);
+const arg = process.argv[2];
+try {
+  if (arg !== 'check-identity') await loadLegacyTimers();
+  const name =
+    arg === 'check-identity'
+      ? arg
+      : (registeredTimers().find((item) => item.name === arg)?.name ?? 'unknown');
+  process.exitCode = await monitor(
+    `job ${name}`,
+    () => (arg === 'check-identity' ? checkIdentity() : runTimer(arg)),
+    (code) => (code === 0 ? 200 : 500)
+  );
+} catch {
+  console.error(JSON.stringify({ event: 'timer-start-failed' }));
+  process.exitCode = 1;
+} finally {
+  await flushMonitoring();
 }
-
-// Open database pools would keep the process alive; the job is done when the timer is
-process.exit(await main(process.argv.slice(2)));
+// Open database pools would keep the process alive.
+process.exit(process.exitCode);

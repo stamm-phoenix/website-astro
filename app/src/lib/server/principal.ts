@@ -60,8 +60,8 @@ export async function teamRoles(
         cache.set(session.oid, { roles, at: now });
         return roles;
       })
-      .catch((error: unknown) => {
-        console.error('[rollen] Teams konnten nicht gelesen werden', error);
+      .catch(() => {
+        console.error('[rollen] Teams konnten nicht gelesen werden');
         return [];
       })
       .finally(() => pending.delete(session.oid));
