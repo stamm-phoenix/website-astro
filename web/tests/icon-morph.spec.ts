@@ -246,7 +246,7 @@ test('the zoom button folds the plus into a minus', async ({ page }) => {
 test('the star of a favorite fills from its middle', async ({ page }, testInfo) => {
   await page.goto('/leitendenbereich');
   const star = page
-    .getByRole('region', { name: 'Kasse & Material' })
+    .getByRole('region', { name: 'Kasse & Beiträge' })
     .getByRole('button', { name: 'Belege als Favorit', exact: true });
   await expect(star).toHaveAttribute('aria-pressed', 'false');
   const parts = { fill: star.locator('.star-fill') };

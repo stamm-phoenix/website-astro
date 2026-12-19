@@ -26,6 +26,9 @@ test('on a wide screen the sidebar leads to every module and finds one by typing
     'aria-current',
     'true'
   );
+  const nikolaus = sidebar.getByRole('button', { name: 'Nikolausdienst', exact: true });
+  await expect(nikolaus).toHaveAttribute('aria-expanded', 'false');
+  await nikolaus.click();
   await expect(sidebar.locator('a[href="/leitendenbereich/nikolaus-steuerung"]')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Schnellzugriff' })).toBeHidden();
 
@@ -75,8 +78,15 @@ test('on a phone the bar at the bottom and the sheet „Menü“ lead to every m
 
   await bar.getByRole('button', { name: 'Menü', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Alle Bereiche' });
-  // Every group is open, the account links are at the end
-  await expect(sheet.getByRole('link', { name: /^Steuerung Nikolausdienst/ })).toBeAttached();
+  await expect(sheet.getByRole('button', { name: 'Leitendenrunde & E-Mail' })).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  );
+  const material = sheet.getByRole('button', { name: 'Material & Bestellungen' });
+  await expect(material).toHaveAttribute('aria-expanded', 'false');
+  await material.click();
+  await expect(sheet.getByRole('link', { name: /^Verleih/ })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.locator('#staff-nav').getByRole('link', { name: /^Belege/ })).toBeHidden();
   await expect(sheet.getByRole('link', { name: 'Abmelden' })).toHaveAttribute('href', '/logout');
   await sheet.getByRole('searchbox', { name: 'Bereich finden' }).fill('kassenzettel');
   // Belege by keyword, Eigenbeleg by its description
@@ -116,10 +126,16 @@ test('the start page lists every area and the recently used ones without opening
   const yours = page.getByRole('region', { name: 'Deine Bereiche' });
   await expect(yours.getByRole('link', { name: 'Eigenbeleg' })).toBeVisible();
   const all = page.getByRole('region', { name: 'Alle Bereiche' });
-  const kasse = all.getByRole('region', { name: 'Kasse & Material' });
-  for (const name of ['Belege', 'Eigenbeleg', 'Abrechnung', 'Beiträge', 'Sammelbestellungen']) {
+  const kasse = all.getByRole('region', { name: 'Kasse & Beiträge' });
+  for (const name of ['Belege', 'Eigenbeleg', 'Abrechnung', 'Beiträge']) {
     await expect(kasse.getByRole('link', { name: new RegExp(`^${name}(?:\\s|$)`) })).toBeVisible();
   }
+
+  await expect(
+    all
+      .getByRole('region', { name: 'Material & Bestellungen' })
+      .getByRole('link', { name: /^Sammelbestellungen/ })
+  ).toBeVisible();
 
   // The search above finds an area by what it is for
   const search = page.getByRole('main').getByRole('searchbox', { name: 'Bereich finden' });
