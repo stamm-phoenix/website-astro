@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-19-01-bereiche',
+  id: '2026-12-19-02-bereiche',
   date: '2026-12-19',
   title: 'Bereiche nach Themen finden',
   changes: [
