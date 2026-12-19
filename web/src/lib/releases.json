@@ -16,5 +16,22 @@
       "2026-12-12-02-release-version",
       "2026-12-12-01-anmeldung"
     ]
+  },
+  {
+    "version": "2026.12.20.1",
+    "date": "2026-12-20",
+    "entryIds": [
+      "2026-12-19-01-protokolle",
+      "2026-12-15-11-essensplanung",
+      "2026-12-15-10-reise-email-fotos",
+      "2026-12-15-09-organisation",
+      "2026-12-15-08-start-menue-qr-aktionen",
+      "2026-12-15-07-blog-pflege",
+      "2026-12-15-05-nikolaus",
+      "2026-12-15-04-sammel-inventur-verleih",
+      "2026-12-15-03-abrechnung-belege",
+      "2026-12-15-02-gemeinsam",
+      "2026-12-15-01-oeffentlich"
+    ]
   }
 ]
