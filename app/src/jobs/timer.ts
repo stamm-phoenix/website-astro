@@ -7,6 +7,7 @@ import { monitor, flushMonitoring } from '#lib/server/monitoring';
  *   node build/jobs/timer.js check-identity  only signs in to Azure SQL and Graph and reads
  *                                             `SELECT 1` from the database; sends nothing
  */
+import './newsletter';
 import { sql } from 'kysely';
 import { closeDatabase, getDb } from '../../../api/lib/db';
 import { env } from '#lib/server/env';
