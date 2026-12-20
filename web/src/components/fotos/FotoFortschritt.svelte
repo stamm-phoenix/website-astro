@@ -7,12 +7,8 @@
   import { RELOGIN_URL, reloginHereUrl, reloginOnlyHere } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
   import { formatFileSize } from '../../lib/downloadsStore.svelte';
-  import {
-    cancelFotoUpload,
-    continueFotoUpload,
-    resetFotoUpload,
-    retryFotoUpload,
-  } from '../../lib/fotoUpload.svelte';
+  import { cancelFotoUpload, resetFotoUpload, retryFotoUpload } from '../../lib/fotoUpload.svelte';
+  import { continueFotoUpload } from '../../lib/fotoUploadVerbindung.svelte';
   import { fotoUpload, uploadTotals } from '../../lib/fotoUploadState.svelte';
 
   interface Props {
