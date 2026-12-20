@@ -10,7 +10,13 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { relative, resolve } from 'node:path';
 import process from 'node:process';
-import { browserMatrix, parseDurations, withDurations } from './browser-matrix';
+import {
+  AFFECTED_TARGET_SECONDS,
+  TARGET_SECONDS,
+  browserMatrix,
+  parseDurations,
+  withDurations,
+} from './browser-matrix';
 
 interface DiscoverySuite {
   file?: string;
@@ -79,7 +85,8 @@ if (base) {
 const durations = parseDurations(
   readFileSync(new URL('./browser-durations.tsv', import.meta.url), 'utf8')
 );
-const matrix = browserMatrix(withDurations(candidates, durations));
+const target = candidates.length < found.size ? AFFECTED_TARGET_SECONDS : TARGET_SECONDS;
+const matrix = browserMatrix(withDurations(candidates, durations), target);
 for (const job of matrix.include) {
   const files = job.tests.split('\n').length;
   console.log(

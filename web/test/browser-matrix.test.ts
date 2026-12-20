@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import {
+  AFFECTED_TARGET_SECONDS,
   CHROMIUM_WORKERS,
   MAX_SHARDS,
   TARGET_SECONDS,
@@ -104,6 +105,25 @@ describe('browser test matrix', () => {
         `${job.name} takes ${job.wall} s`
       );
     }
+  });
+
+  test('the affected-only target starts more Chromium shards with the same tests', () => {
+    const groups = Array.from({ length: 10 }, (_, i) => group('desktop', `${i}.spec.ts`, 24, 4));
+    groups.push(group('webkit-tablet', 'theme.spec.ts', 20));
+    const full = browserMatrix(groups).include;
+    const affected = browserMatrix(groups, AFFECTED_TARGET_SECONDS).include;
+
+    assert.equal(full.filter((job) => job.browser === 'chromium').length, 1);
+    assert.equal(affected.filter((job) => job.browser === 'chromium').length, 2);
+    assert.ok(affected.every((job) => job.wall <= AFFECTED_TARGET_SECONDS));
+    assert.deepEqual(
+      affected.flatMap((job) => lines(job.tests)).sort(),
+      full.flatMap((job) => lines(job.tests)).sort()
+    );
+    assert.deepEqual(
+      affected.find((job) => job.browser === 'webkit'),
+      full.find((job) => job.browser === 'webkit')
+    );
   });
 
   test('each file longer than the target gets a shard of its own', () => {
