@@ -1,3 +1,4 @@
+import { formatDay } from './format';
 import type { StatusTone } from './status';
 import type { SchnupperStatus, StaffSchnupperAnfrage } from '../../../api/lib/schnupper-model';
 
@@ -67,5 +68,5 @@ export function terminText(termin: { datum: string; zeit: string }): string {
 
 /** The day of arrival in Berlin, e.g. „02.11.2026“. */
 export function eingangText(createdAt: string): string {
-  return new Date(createdAt).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  return formatDay(createdAt, { day: '2-digit', month: '2-digit', year: 'numeric' });
 }

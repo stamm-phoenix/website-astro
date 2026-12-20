@@ -4,6 +4,7 @@
   import { averageMembers, monthlyStats } from '../../lib/anwesenheit';
   import { ApiError, fetchApi, errorMessage, sendApi } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
+  import { formatDay } from '../../lib/format';
   import type {
     AnwesenheitMeeting,
     AnwesenheitTermin,
@@ -30,13 +31,12 @@
     year: 'numeric',
     timeZone: 'UTC',
   });
-  const DATE_LABEL = new Intl.DateTimeFormat('de-DE', {
+  const DATE_LABEL: Intl.DateTimeFormatOptions = {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    timeZone: 'UTC',
-  });
+  };
   const stats = $derived(monthlyStats(meetings, stufe));
   const rows = $derived(
     meetings.filter((m) => m.stufe === stufe).toSorted((a, b) => b.date.localeCompare(a.date))
@@ -57,7 +57,7 @@
   });
 
   function formatDate(date: string): string {
-    return DATE_LABEL.format(new Date(`${date}T00:00:00Z`));
+    return formatDay(`${date}T12:00:00Z`, DATE_LABEL);
   }
 
   function plural(count: number, one: string, many: string): string {

@@ -1,6 +1,7 @@
 /** Export of the Einteilung as shown: a compact PNG, e.g. for a messenger group, or a PDF. */
 import { saveFile } from './api';
 import { formatShortDate } from './nikolausAdmin';
+import { formatDay } from './format';
 import type { EinteilungAssignment, EinteilungDay } from './nikolausEinteilung';
 import {
   buildEinteilungBild,
@@ -30,7 +31,7 @@ export async function exportEinteilungFile(
   shown: EinteilungExport
 ): Promise<boolean> {
   const now = new Date();
-  const stand = now.toLocaleString('de-DE', {
+  const stand = formatDay(now, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
