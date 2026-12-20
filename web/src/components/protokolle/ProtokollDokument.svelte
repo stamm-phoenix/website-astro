@@ -25,11 +25,11 @@
   } from '../../lib/protokollDokumentNodes';
   import {
     DokumentViews,
-    extrasView,
     punktView,
     textView,
     titelView,
   } from '../../lib/protokollDokumentViews.svelte';
+  import { extrasView } from '../../lib/protokollDokumentExtrasView.svelte';
   import { PROTOKOLL_TEXT_FEATURES, neuerPunkt, newElementId } from '../../lib/protokollEditor';
   import type { Griff } from '../../lib/protokollReihenfolge';
   import type { PersonOption, ProtokollPunkt } from '../../../../api/lib/protokoll-editor-model';
