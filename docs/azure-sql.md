@@ -15,7 +15,7 @@ eigenen Blob-Container mit Testdaten ([Previews](#previews)).
 | Server und Datenbankname | `CONFIG.database` in `api/lib/config.ts` |
 | Schema | `api/migrations/*.sql`, Typen für den Code in `api/lib/db-schema.ts` |
 | Zugriff im Code | `api/lib/db.ts` (Kysely mit tedious, Anmeldung mit dem Zertifikat der App-Registrierung) |
-| Migrationen ausführen | `api/scripts/db-migrate.ts`, im Deploy-Job auf `main` |
+| Migrationen ausführen | `api/scripts/db-migrate.ts`, im Workflow „Deploy website release“ |
 | Datenbanken der Previews | `api/scripts/db-preview.ts`, im Deploy-Job eines PRs |
 | Tests | gegen einen SQL-Server-Container, siehe [Tests](#tests) |
 | Blob Storage | `CONFIG.storage` in `api/lib/config.ts`, Zugriff in `api/lib/blob-storage.ts` |
@@ -98,8 +98,8 @@ CREATE USER [website-astro] FROM EXTERNAL PROVIDER
 
 ### 5. Identität für Migrationen (GitHub Actions)
 
-Migrationen laufen im Deploy-Job auf `main` mit einer eigenen Identität, die das Schema ändern
-darf. Sie braucht kein Secret, GitHub meldet sich per OIDC an.
+Produktionsmigrationen laufen im Release-Workflow auf `main` mit einer eigenen Identität, die
+das Schema ändern darf. GitHub meldet sich per OIDC an.
 
 1. Entra ID → **App registrations** → **New registration**, Name z. B.
    `website-astro-db-migrations`, sonst Standardwerte. Die **Application (client) ID** notieren.
@@ -131,9 +131,8 @@ darf. Sie braucht kein Secret, GitHub meldet sich per OIDC an.
      --scope "$(az sql server show -g website-astro -n stamm-phoenix-website --query id -o tsv)"
    ```
 
-Fehlt `SQL_MIGRATION_CLIENT_ID`, schlägt der Deploy-Job auf `main` absichtlich fehl, bevor er
-Code ausrollt, der ein noch nicht angelegtes Schema braucht. Die bisherige Version bleibt dann
-online.
+Fehlt `SQL_MIGRATION_CLIENT_ID`, bricht der Release-Workflow vor dem Umschalten des Traffics ab.
+Die bisherige Version bleibt online.
 
 ### 6. Erste Migration von Hand
 
@@ -343,10 +342,10 @@ Das Schema gehört dem Repository. Niemand ändert Tabellen von Hand im Portal.
    angewendeten Migration geändert hat. `GO` auf einer eigenen Zeile trennt Batches wie in
    sqlcmd (`CREATE SCHEMA` braucht z. B. einen eigenen).
 2. `api/lib/db-schema.ts` an die neuen Spalten anpassen.
-3. Rückwärtskompatibel ändern (*expand/contract*): Die Migration läuft vor dem Deploy, eine
-   Weile arbeitet also noch der alte Code mit dem neuen Schema. Neue Spalten daher mit Default
-   oder `NULL`; Spalten erst in einem späteren PR entfernen, wenn kein Code sie mehr liest. Die
-   Preview des PRs wendet die Migration vorher schon an ihrer eigenen Datenbank an.
+3. Rückwärtskompatibel ändern (*expand/contract*). Bei der Migration läuft noch die vorige
+   Version. Nach einer Rücknahme arbeitet sie ebenfalls mit dem aktualisierten Schema. Neue
+   Spalten brauchen daher einen Default oder `NULL`. Spalten dürfen erst in einem späteren
+   Release wegfallen, wenn auch die Version für eine Rücknahme sie nicht mehr braucht.
 4. Die Tests laufen gegen alle Migrationen; damit ist die neue Datei vor dem Merge geprüft.
 
 Jede Migration läuft in einer eigenen Transaktion. Schlägt ein Batch fehl, bleibt die Datenbank
@@ -413,8 +412,9 @@ Bots wie dem Claude Remote Manager; Dependabot-PRs und PRs aus Forks bekommen ke
   Danach entfernt der Workflow das Label wieder, auch wenn es fehlschlug; für einen neuen
   Versuch es einfach erneut setzen. Er wartet, bis ein laufender Deploy des PRs fertig ist.
 - **PR geschlossen oder gemergt:** Der Job „Close Pull Request“ löscht Datenbank und Container.
+  Falls der Job ausfällt, versucht der tägliche Workflow „Clean up orphaned preview data“ es erneut.
 - **Migrationen eines PRs** laufen zuerst an seiner Preview-Datenbank, vor dem Merge also schon
-  einmal gegen Azure SQL. In die Produktion kommen sie erst mit dem Deploy auf `main`.
+  einmal gegen Azure SQL. Nach dem Merge laufen sie in Dev, in Produktion mit dem nächsten Release.
 - **Firewall:** Der Preview-Server lässt nur Azure herein, GitHub betreibt gehostete Runner aber
   auch außerhalb Azures (z. B. `3.42.157.0/24` bei AWS). Deshalb gibt jeder Job, der die
   Datenbank anlegt, zurücksetzt oder löscht, vorher die öffentliche IP-Adresse seines Runners in
@@ -495,7 +495,7 @@ offen ist.
    Übrig gebliebene `website-pr-*` auf dem Produktionsserver im Portal löschen.
 6. Der Identität erlauben, die Firewall des Preview-Servers zu ändern (Schritt „Firewall“ oben),
    mit der eigenen Rolle „SQL-Firewall für GitHub-Runner“, die nur Firewall-Regeln lesen, anlegen
-   und löschen darf. Die Migrationen auf `main` nutzen dieselbe Rolle am Produktionsserver
+   und löschen darf. Der Release-Workflow nutzt dieselbe Rolle am Produktionsserver
    (Abschnitt „Identität für Migrationen“, Schritt 5). Mit `az login` als Owner, z. B. in der
    Azure Cloud Shell; die Rolle wird nur einmal angelegt:
 

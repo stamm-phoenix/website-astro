@@ -66,6 +66,7 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 - Each PR has its own database `website-pr-<n>` and blob container `pr-<n>`; `reset-preview-db` as label recreates the database (`preview-db-reset.yml`).
 - Everything touching one preview shares the concurrency group `website-astro-preview-pr-<n>` (no cancel); production shares `website-astro-production`. Build and test jobs have a group per PR (or shard) and a newer push cancels them.
 - On close: `Close Pull Request` drops the database and removes the login callback; `Cache cleanup` deletes the Actions caches of the PR.
+- `Clean up orphaned preview data` retries database and container cleanup daily. It lists resources on the preview SQL server and storage account and checks that the PR is still closed inside the same per-PR concurrency group.
 - Upload logic is the composite action `.github/actions/swa-upload`; it runs inside the calling job because the Static Web App accepts OIDC only from the main workflow file.
 
 ## Merging
@@ -77,6 +78,12 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 - Dependabot PRs (weekly, `.github/dependabot.yml`) go through the same path; they get no preview, also not with the label.
 
 ## After the merge
+
+- Failed pushes to `main` in `Azure Static Web Apps CI/CD`, `Container checks` or `Container infrastructure` open or update the GitHub issue „CI auf main fehlgeschlagen“. It closes when every workflow with a reported failure has a subsequent successful run on `main`.
+- With `ACA_RELEASES=true`, pushes update dev and record the tested image digest. `Deploy website release` promotes that digest when a GitHub Release is published. `release-deployed` compares the serving commit with the site and checks the latest published release, allowing an explicit rollback. Content refreshes rebuild the serving release's commit.
+- To roll back, run `Deploy website release` on `main` with the previous published tag as `version` and `rollback` enabled. The tested candidate artifact and its digest must still exist. The workflow switches the site and timer jobs back to the selected image, and the database keeps its forward migrations.
+
+The following checks and deploys apply while `ACA_RELEASES` is disabled.
 
 - `Deploy` (production, after `Build` and `Browser tests` passed or were deselected by `queue_tested`) skips itself when a newer push run already deployed. Then `Deploy Azure task timer` runs if configured.
 - Hourly (04:17 to 21:17 UTC) `Check that main is deployed` compares the commit in `/content-version.json` of the live site with `main` (`web/scripts/main-deployed*.ts`). Outcomes: ok; pending (a push run is still active); not-deployed (error "main ist nicht ausgerollt": the newest deployable commit is not live and no run is active, usually a red check on the push run); unknown (warning, no check made). `[skip ci]` commits (e.g. the nightly `flake.lock` update of `update-lockfiles.yml`) never count.
