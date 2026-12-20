@@ -117,6 +117,20 @@
     return keys.length === 1 ? GROUP_BAR_CLASSES[keys[0]!] : SHARED_BAR_CLASS;
   }
 
+  /** Letter per Stufe in the bars, so the Stufe does not depend on colour alone. */
+  const GROUP_MARKS: Record<GroupKey, string> = {
+    woelflinge: 'W',
+    jupfis: 'J',
+    pfadis: 'P',
+    rover: 'R',
+  };
+  const SHARED_MARK = '+';
+
+  function barMark(item: AktionItem): string {
+    const keys = stufeToFilterKeys(item.aktion.stufen);
+    return keys.length === 1 ? GROUP_MARKS[keys[0]!] : SHARED_MARK;
+  }
+
   function toggleExpand(id: string) {
     expandedEvent = expandedEvent === id ? null : id;
   }
@@ -289,6 +303,7 @@
         onmonth={selectMonth}
         card={gridCard}
         {barClass}
+        mark={barMark}
         {legend}
       />
     {:else if filteredAktionen.length > 0}
@@ -345,15 +360,23 @@
     {#each Object.entries(GROUP_LABELS) as [key, label] (key)}
       <li class="flex items-center gap-1.5">
         <span
-          class="inline-block size-3 shrink-0 rounded-sm {GROUP_BAR_CLASSES[key as GroupKey]}"
+          class="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-[10px] font-bold {GROUP_BAR_CLASSES[
+            key as GroupKey
+          ]}"
           aria-hidden="true"
-        ></span>
+        >
+          {GROUP_MARKS[key as GroupKey]}
+        </span>
         {label}
       </li>
     {/each}
     <li class="flex items-center gap-1.5">
-      <span class="inline-block size-3 shrink-0 rounded-sm {SHARED_BAR_CLASS}" aria-hidden="true"
-      ></span>
+      <span
+        class="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-[10px] font-bold {SHARED_BAR_CLASS}"
+        aria-hidden="true"
+      >
+        {SHARED_MARK}
+      </span>
       Mehrere Stufen
     </li>
   </ul>
