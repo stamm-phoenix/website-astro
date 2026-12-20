@@ -42,6 +42,7 @@
   import { GROUP_CONFIG, STUFE_TO_KEY } from '../lib/types/stufen';
   import { confirmAction } from '../lib/confirm';
   import { isIchCampflow } from '../lib/ichStore.svelte';
+  import { autosText } from '../lib/fahrtenStatus';
 
   /** The URL holds the whole plan, so reloading keeps it and a link shares it. */
   let search = $state(window.location.search);
@@ -99,6 +100,12 @@
   onMount(() => {
     if (id) fetchCampflowEvent(id);
     else fetchCampflowEvents();
+  });
+
+  // Whether cars are planned follows from the participants, so each event is read once (cached)
+  $effect(() => {
+    if (id) return;
+    for (const event of upcoming) void fetchCampflowEvent(event.id);
   });
 
   function update(change: (next: URLSearchParams) => void): void {
@@ -215,7 +222,10 @@
               href={`?id=${encodeURIComponent(event.id)}`}
             >
               <span class="font-semibold text-brand-900">{event.title}</span>
-              <span class="text-sm text-neutral-700">{formatEventRange(event)}</span>
+              <span class="text-sm text-neutral-700">
+                {formatEventRange(event)}{#if autosText(campflowDetailStore.data[event.id])}
+                  · {autosText(campflowDetailStore.data[event.id])}{/if}
+              </span>
             </a>
           </li>
         {/each}
