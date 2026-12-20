@@ -56,7 +56,9 @@ async function handleUpdateNikolausBooking(
 
   let updated;
   try {
-    updated = await updateBookingDetails(booking, details);
+    updated = await updateBookingDetails(booking, details, new Date(), undefined, {
+      enforceDeadline: true,
+    });
   } catch (error: unknown) {
     // Another booking took the address between the check above and the update
     if (error instanceof BookingEmailExistsError) return emailExists;
