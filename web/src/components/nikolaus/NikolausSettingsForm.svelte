@@ -1,7 +1,6 @@
 <script lang="ts">
   import { formatDateTime } from '../../lib/format';
   import { tick, untrack } from 'svelte';
-  import { MediaQuery } from 'svelte/reactivity';
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
 
@@ -35,8 +34,6 @@
   }
   let { data, onnotice }: Props = $props();
   const store = nikolausSteuerung.state;
-  // Unten im Formular nur auf dem Handy, wo die Leiste oben nicht mitscrollt
-  const phone = new MediaQuery('max-width: 767.98px');
   let form = $state<Form | null>(null);
   /** Version the form was filled from. */
   let etag = $state('');
@@ -489,11 +486,11 @@
             Aktuelle Fassung laden
           </ActionButton>{/if}
         {#if dirty && !stale}
-          {#if phone.current}
+          <div class="md:hidden">
             <ActionButton variant="primary" type="submit" disabled={saving} aria-busy={saving}>
               {saving ? 'Wird gespeichert …' : 'Einstellungen speichern'}
             </ActionButton>
-          {/if}
+          </div>
           <ActionButton
             variant="secondary"
             type="button"
