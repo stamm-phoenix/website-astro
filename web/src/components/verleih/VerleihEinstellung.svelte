@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import EditDialog from '../pflege/EditDialog.svelte';
   import FormField from '../pflege/FormField.svelte';
-  import { fetchApi, sendApi, errorMessage } from '../../lib/api';
+  import { sendApi } from '../../lib/api';
+  import { createResource } from '../../lib/resource.svelte';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
   interface Einstellung {
     materialwart: string;
@@ -14,21 +15,17 @@
     ondone: (text: string) => Promise<void>;
   }
   let { onclose, ondone }: Props = $props();
-  let data = $state<Einstellung | null>(null);
+  const einstellung = createResource<Einstellung>('/intern/pflege/verleih/einstellung', {
+    loadError:
+      'Die Stammeskonten konnten nicht geladen werden. Schließe den Dialog und öffne ihn erneut.',
+  });
+  const data = $derived(einstellung.state.data);
+  const loadError = $derived(einstellung.state.error ?? '');
   let login = $state('');
-  let loadError = $state('');
   const dialog = createDialogForm();
   async function load(): Promise<void> {
-    loadError = '';
-    try {
-      data = await fetchApi<Einstellung>('/intern/pflege/verleih/einstellung');
-      login = data.materialwart;
-    } catch (e) {
-      loadError = errorMessage(
-        e,
-        'Die Stammeskonten konnten nicht geladen werden. Schließe den Dialog und öffne ihn erneut.'
-      );
-    }
+    await einstellung.load({ force: true });
+    if (einstellung.state.data) login = einstellung.state.data.materialwart;
   }
   onMount(() => {
     void load();
