@@ -1,0 +1,74 @@
+/* Markers, tooltips and the Großansicht page rules of the Dispo map (DispoMapView.svelte). Leaflet draws the markers outside the component, so these cannot be scoped. */
+/* Großansicht: map and panel fill the whole screen */
+body.dispo-map-large {
+  overflow: hidden;
+}
+body.dispo-map-large main {
+  z-index: 60;
+}
+/* The view has its own button to leave it */
+body.dispo-map-large .staff-bottom-bar {
+  display: none;
+}
+
+.dispo-marker-target {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.dispo-map-main .dispo-marker {
+  display: flex;
+  height: 28px;
+  width: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
+  border-radius: 9999px;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+}
+.dispo-marker.is-late {
+  outline: 3px solid var(--color-danger);
+  outline-offset: 1px;
+}
+.dispo-marker.is-visited {
+  opacity: 0.7;
+}
+.dispo-marker.is-faded {
+  opacity: 0.25;
+}
+.dispo-marker.is-selected,
+.dispo-marker.is-leg-end,
+.dispo-marker.is-pointed {
+  transform: scale(1.35);
+  opacity: 1;
+}
+.dispo-marker.is-leg-end {
+  box-shadow:
+    0 0 0 3px white,
+    0 0 0 6px var(--color-brand-900);
+}
+.dispo-tip {
+  width: max-content;
+  max-width: 18rem;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.dispo-tip-title {
+  font-weight: 700;
+}
+.dispo-tip-muted {
+  color: #4b5563;
+}
+.dispo-tip-danger {
+  color: #810a1a;
+  font-weight: 700;
+}
