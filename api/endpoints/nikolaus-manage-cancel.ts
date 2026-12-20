@@ -13,7 +13,7 @@ import {
 } from '../lib/nikolaus-api';
 
 async function handleCancelNikolausBooking(request: HttpRequest): Promise<HttpResponseInit> {
-  const result = await loadAuthorizedBooking(request, undefined, true);
+  const result = await loadAuthorizedBooking(request, true);
   if (isErrorResponse(result)) return result;
 
   const { booking, config } = result;

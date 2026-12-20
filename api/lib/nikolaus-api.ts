@@ -218,11 +218,9 @@ export interface AuthorizedBooking {
 /**
  * Reads the JSON body and loads the booking belonging to its `token`.
  * Unknown and malformed tokens get the same answer, so bookings cannot be probed.
- * @param loadBookings Source of the bookings, e.g. a short-lived cache for polling endpoints.
  */
 export async function loadAuthorizedBooking(
   request: HttpRequest,
-  loadBookings?: () => Promise<NikolausBooking[]>,
   requireVersion = false
 ): Promise<AuthorizedBooking | HttpResponseInit> {
   const body = await readJsonBody(request);
@@ -231,7 +229,7 @@ export async function loadAuthorizedBooking(
     return INVALID_LINK;
   }
 
-  const booking = await findBookingByToken(token, loadBookings);
+  const booking = await findBookingByToken(token);
   if (!booking) {
     return INVALID_LINK;
   }

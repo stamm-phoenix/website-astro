@@ -1,12 +1,8 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { campflowErrorResponse } from '../lib/campflow-api';
 import { getLeitende } from '../lib/leitende-list';
-import {
-  getAllBookings,
-  getBooking,
-  isBlocking,
-  setBookingRejectedStufen,
-} from '../lib/nikolaus-bookings';
+import { getBooking, setBookingRejectedStufen } from '../lib/nikolaus-bookings';
+import { getBlockingBookings } from '../lib/nikolaus-bookings-day';
 import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { getHelper, getHelpers, updateHelperStufen } from '../lib/nikolaus-helfende-list';
 import { buildSuggestions, getStufenMembers, hasTag, withTag } from '../lib/nikolaus-stufen';
@@ -27,7 +23,7 @@ export async function GetInternNikolausStufenEndpoint(
   const now = new Date();
   try {
     const [bookings, helpers, leitende, members] = await Promise.all([
-      getAllBookings(),
+      getBlockingBookings(now),
       getHelpers(),
       getLeitende(),
       getStufenMembers(now),
@@ -37,7 +33,7 @@ export async function GetInternNikolausStufenEndpoint(
       headers: NO_STORE_HEADERS,
       jsonBody: {
         suggestions: buildSuggestions({
-          bookings: bookings.filter((b) => isBlocking(b, now)),
+          bookings,
           helpers,
           members,
           leitende,

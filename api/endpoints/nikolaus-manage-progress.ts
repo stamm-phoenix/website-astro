@@ -1,7 +1,7 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
-import { getAllBookings } from '../lib/nikolaus-bookings';
+import { getBookingsOfDay } from '../lib/nikolaus-bookings-day';
 import { dateToLocalParts } from '../lib/nikolaus-config';
 import { getDispoRows } from '../lib/nikolaus-dispo-list';
 import type { NikolausSettings } from '../lib/nikolaus-config';
@@ -15,7 +15,9 @@ import { NO_STORE_HEADERS } from '../lib/response-utils';
 
 /**
  * On the visit day many families may keep this page open, each asking every few minutes.
- * The lists are therefore read at most every 30 seconds per instance.
+ * The lists of the day are therefore read at most every 30 seconds per instance. The family's own
+ * booking is found through the unique index on its token hash, so nobody else's data is cached
+ * under a token.
  */
 
 /** The phone contact of the day is only for emergencies: shown from this long before the slot. */
@@ -32,7 +34,8 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
-const loadBookings = (): Promise<NikolausBooking[]> => cached('bookings', getAllBookings);
+const loadBookings = (date: string): Promise<NikolausBooking[]> =>
+  cached(`bookings:${date}`, () => getBookingsOfDay(date));
 const loadDispo = (date: string): Promise<DispoRow[]> =>
   cached(`dispo:${date}`, () => getDispoRows(date));
 const loadSettings = (): Promise<NikolausSettings> =>
@@ -55,7 +58,7 @@ function respond(jsonBody: Record<string, unknown>): HttpResponseInit {
  * the contact form and never get the number.
  */
 export async function GetNikolausProgressEndpoint(request: HttpRequest): Promise<HttpResponseInit> {
-  const result = await loadAuthorizedBooking(request, loadBookings);
+  const result = await loadAuthorizedBooking(request);
   if (isErrorResponse(result)) return result;
   const { booking } = result;
 
@@ -68,7 +71,7 @@ export async function GetNikolausProgressEndpoint(request: HttpRequest): Promise
 
   const [allRows, bookings, settings] = await Promise.all([
     loadDispo(date),
-    loadBookings(),
+    loadBookings(date),
     loadSettings(),
   ]);
   const [, slotTime] = booking.slotKey.split('T');

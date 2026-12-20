@@ -1,7 +1,7 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import type { EinteilungDay } from '../lib/nikolaus-einteilung';
-import type { NikolausBooking } from '../lib/nikolaus-bookings';
-import { getAllBookingTags, getAllBookings, getBooking } from '../lib/nikolaus-bookings';
+import { getAllBookingTags, getBooking } from '../lib/nikolaus-bookings';
+import { getConfirmedBookingTags } from '../lib/nikolaus-bookings-day';
 import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { toStaffBooking } from '../lib/nikolaus-api';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
@@ -72,13 +72,10 @@ function toClientRow(row: EinteilungRow) {
  * the saved Dispo. Days without a saved Dispo get `familyTags: null`.
  */
 function getEinteilungDays(
-  bookings: NikolausBooking[],
+  confirmed: Map<string, { slotKey: string; internalTags: string[] }>,
   dispoRows: DispoRow[],
   config: NikolausConfig
 ): EinteilungDay[] {
-  const confirmed = new Map(
-    bookings.filter((b) => b.status === 'Bestaetigt').map((b) => [b.id, b])
-  );
   return configuredDates(config).map((date) => {
     const teams = getNikolausTeams(date, config).map((team) => team.name);
     const rows = dispoRows.filter((row) => row.date === date);
@@ -135,7 +132,7 @@ export async function GetInternNikolausEinteilungEndpoint(
   const access = await readAsNikolausStaff(request, () =>
     Promise.all([
       getHelpers(),
-      getAllBookings(),
+      getConfirmedBookingTags(),
       getEinteilungRows(),
       getAllDispoRows(),
       getLockedDays(),
@@ -145,7 +142,7 @@ export async function GetInternNikolausEinteilungEndpoint(
   if (isNikolausStaffError(access)) return access;
   const {
     config,
-    data: [helpers, bookings, rows, dispoRows, locked, teamNames],
+    data: [helpers, confirmed, rows, dispoRows, locked, teamNames],
   } = access;
 
   return {
@@ -153,7 +150,7 @@ export async function GetInternNikolausEinteilungEndpoint(
     headers: NO_STORE_HEADERS,
     jsonBody: {
       persons: helpers,
-      days: getEinteilungDays(bookings, dispoRows, config),
+      days: getEinteilungDays(confirmed, dispoRows, config),
       rows: rows.map(toClientRow),
       version: getEinteilungVersion(rows),
       // Days planned and locked: their posts stay as they are

@@ -25,7 +25,7 @@ async function handleUpdateNikolausBooking(
   request: HttpRequest,
   context: InvocationContext
 ): Promise<HttpResponseInit> {
-  const result = await loadAuthorizedBooking(request, undefined, true);
+  const result = await loadAuthorizedBooking(request, true);
   if (isErrorResponse(result)) return result;
 
   const { booking, slot, config, token, body } = result;
