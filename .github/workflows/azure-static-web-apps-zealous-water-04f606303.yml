@@ -376,25 +376,24 @@ jobs:
           echo "::error::A required job was cancelled and this run was not replaced (timeout or manual cancel): $RESULTS"
           exit 1
   prepare-preview:
-    # Late labels re-run this gate and both branches, reusing the checked web build.
-    needs: plan
-    if: needs.plan.outputs.preview == 'true' && github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    # Check labels alongside Plan. Late labels rerun this job and its dependents.
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     uses: ./.github/workflows/prepare-preview.yml
     with:
       check-only: true
     permissions: {contents: read, pull-requests: read, id-token: write}
 
   preview-image:
-    needs: prepare-preview
-    if: needs.prepare-preview.outputs.prepared == 'true' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
+    needs: [plan, prepare-preview]
+    if: needs.plan.outputs.preview == 'true' && needs.prepare-preview.outputs.prepared == 'true' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
     uses: ./.github/workflows/container-image.yml
     with:
       mode: preview
       commit: ${{ github.sha }}
 
   preview-database:
-    needs: prepare-preview
-    if: needs.prepare-preview.outputs.prepared == 'true'
+    needs: [plan, prepare-preview]
+    if: needs.plan.outputs.preview == 'true' && needs.prepare-preview.outputs.prepared == 'true'
     uses: ./.github/workflows/prepare-preview.yml
     permissions:
       id-token: write
