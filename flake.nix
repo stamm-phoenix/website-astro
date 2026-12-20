@@ -18,7 +18,11 @@
     flake-utils.lib.eachDefaultSystem (system: let
       pkgs = import nixpkgs {
         inherit system;
-        config = {allowUnfree = true;};
+        config = {
+          allowUnfree = true;
+          # The Android SDK of the shell `android` (docs/android-app.md).
+          android_sdk.accept_license = true;
+        };
       };
 
       azureCli = nixpkgs-azure-cli.legacyPackages.${system}.azure-cli;
@@ -159,6 +163,27 @@
           mkdir -p $out
           tar -C dist -czf $out/astro-dist.tar.gz .
         '';
+
+      # Android app in android/: JDK and SDK; Gradle comes from the wrapper (./gradlew).
+      devShells.android = let
+        androidSdk =
+          (pkgs.androidenv.composeAndroidPackages {
+            platformVersions = ["37.0"];
+            buildToolsVersions = ["36.0.0"];
+            includeEmulator = false;
+            includeNDK = false;
+            includeSources = false;
+            includeSystemImages = false;
+          }).androidsdk;
+      in
+        pkgs.mkShell {
+          buildInputs = [pkgs.jdk21 androidSdk];
+          ANDROID_HOME = "${androidSdk}/libexec/android-sdk";
+          shellHook = ''
+            echo "📱 shell: Android SDK, $(java -version 2>&1 | head -1)"
+            echo "Run in android/: ./gradlew assembleDebug — ./gradlew lint bundleRelease"
+          '';
+        };
 
       devShells.default = pkgs.mkShell {
         buildInputs = [

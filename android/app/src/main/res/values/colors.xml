@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- theme_color and background_color of web/public/leitendenbereich.webmanifest -->
+    <color name="systemBar">#181614</color>
+    <!-- Background of the app icon, as in web/public/app-icon.svg -->
+    <color name="iconBackground">#F8F5EF</color>
+</resources>

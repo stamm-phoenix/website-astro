@@ -25,7 +25,13 @@ bun install                     # Install dependencies
 bun run build                   # Compile with tsc, then bundle main.ts into dist/bundle/ (loaded by the Functions host)
 bun run lint                    # ESLint
 TEST_SQL_PASSWORD=… bun run test  # Tests; database tests need a SQL Server (docs/azure-sql.md)
+
+# Android app (nix develop .#android, then cd android)
+./gradlew assembleDebug         # Debug APK
+./gradlew lint bundleRelease    # Lint and the App Bundle for Google Play (signed with ANDROID_UPLOAD_* only)
 ```
+
+The Android app has no code of its own: it opens the Leitendenbereich in the phone's browser. Features of the Leitendenbereich are built in `web/` and `api/` as before and reach the app without a release. Change `android/` only for the shell (icon, colours, links, Android versions) and keep `web/public/.well-known/assetlinks.json` in sync with its package name and signing keys.
 
 ## Project Structure
 
@@ -38,6 +44,7 @@ web/                  # Astro frontend
 │   ├── styles/       # global.css with Tailwind v4 @theme tokens
 │   └── lib/          # Utilities, types, Svelte stores (*Store.svelte.ts)
 └── public/           # Static assets served at root (incl. staticwebapp.config.json)
+android/              # Android app for Google Play: Trusted Web Activity around the Leitendenbereich (docs/android-app.md)
 api/                  # Azure Functions backend (deployed via SWA api_location)
 └── migrations/       # SQL migrations of the Azure SQL database (Nikolaus, Blog, FAQ, Anwesenheit, Aufgaben, Protokolle, Sammelbestellungen, Abstimmungen, Essensplanung, Postfächer, Reisetagebuch)
 ```

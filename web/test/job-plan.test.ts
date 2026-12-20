@@ -75,6 +75,20 @@ test('skips everything for documentation only', () => {
   );
 });
 
+test('skips the website jobs for the Android app, which has its own workflow', () => {
+  const plan = planJobs('pull_request', [
+    'android/app/src/main/AndroidManifest.xml',
+    'android/gradle/libs.versions.toml',
+    'docs/android-app.md',
+  ]);
+  assert.deepEqual(jobs(plan), NONE);
+  assert.match(plan.reason, /Android/);
+  assert.deepEqual(
+    jobs(planJobs('pull_request', ['android/app/build.gradle.kts', 'web/public/favicon.svg'])),
+    WEB
+  );
+});
+
 test('skips the API tests and the package build without API changes', () => {
   assert.deepEqual(
     jobs(

@@ -1,6 +1,6 @@
 # Leitendenbereich als App
 
-Leitende können den Leitendenbereich auf den Startbildschirm legen. Er öffnet sich dann in einem eigenen Fenster ohne Adressleiste, mit dem Phoenix-Icon und dem Namen „Leitende“.
+Leitende können den Leitendenbereich auf den Startbildschirm legen. Für Android gibt es außerdem die App in `android/` für Google Play (`docs/android-app.md`), die dieselbe Startseite öffnet. Er öffnet sich dann in einem eigenen Fenster ohne Adressleiste, mit dem Phoenix-Icon und dem Namen „Leitende“.
 
 ## Installieren
 

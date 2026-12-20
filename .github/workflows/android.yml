@@ -1,0 +1,53 @@
+name: Android app
+
+# Builds the app in android/ (docs/android-app.md). The website jobs skip diffs that only touch
+# android/ (web/scripts/ci/job-plan.ts), so this workflow is the only check of the app.
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Checks the wrapper jar against Gradle's checksums and caches Gradle's downloads.
+      - uses: gradle/actions/setup-gradle@v6
+      # The runner image has the Android SDK; Gradle installs a missing platform itself.
+      # The release bundle stays unsigned here: it only shows that a release builds.
+      - name: Lint and build
+        run: ./gradlew --no-daemon lint assembleDebug bundleRelease -PversionCode=${{ github.run_number }}
+      - name: Upload the debug app and the lint report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-app-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+          retention-days: 14

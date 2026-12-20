@@ -1,0 +1,9 @@
+[versions]
+agp = "9.5.3"
+androidbrowserhelper = "2.8.0"
+
+[libraries]
+androidbrowserhelper = { module = "com.google.androidbrowserhelper:androidbrowserhelper", version.ref = "androidbrowserhelper" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

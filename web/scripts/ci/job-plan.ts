@@ -50,6 +50,9 @@ function changesCi(file: string): boolean {
 const isDocumentation = (file: string): boolean =>
   file.startsWith('docs/') || file.toLowerCase().endsWith('.md');
 
+// The Android app has its own workflow (android.yml); the website jobs cannot test it.
+const isAndroidApp = (file: string): boolean => file.startsWith('android/');
+
 const changesApi = (file: string): boolean =>
   file.startsWith('api/') || file.startsWith('infrastructure/');
 
@@ -90,7 +93,7 @@ export function planJobs(
   if (changed.length === 0) return all('empty diff');
   const ci = changed.find(changesCi);
   if (ci) return all(`${ci} changes CI`);
-  if (changed.every(isDocumentation)) {
+  if (changed.every((file) => isDocumentation(file) || isAndroidApp(file))) {
     return {
       web: false,
       api_tests: false,
@@ -98,7 +101,9 @@ export function planJobs(
       browser: false,
       preview: false,
       queue_tested: false,
-      reason: 'documentation only',
+      reason: changed.some(isAndroidApp)
+        ? 'Android app and documentation only'
+        : 'documentation only',
     };
   }
   const api = changed.some(changesApi);
