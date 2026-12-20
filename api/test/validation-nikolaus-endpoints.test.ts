@@ -121,7 +121,7 @@ test('deleting Nikolaus data needs a known scope and the typed confirmation', as
 test('the route paths of the map accept only known teams with a list of booking IDs', async (t) => {
   mockNikolausSettings(t);
   const path = t.mock.method(travelTimes, 'getRoutePath', async () => null);
-  t.mock.method(bookings, 'getAllBookings', async () => []);
+  t.mock.method(bookings, 'getBookingsOfDay', async () => []);
   const post = (body: unknown, date = '2026-12-05') =>
     GetInternNikolausDispoRoutesEndpoint(staffRequest(body, 'POST', `?date=${date}`));
   const invalid = async (body: unknown): Promise<void> => {

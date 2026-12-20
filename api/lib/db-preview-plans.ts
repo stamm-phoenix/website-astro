@@ -1,4 +1,4 @@
-import { getAllBookings } from './nikolaus-bookings';
+import { getBookingsOfDay } from './nikolaus-bookings';
 import { toLocation } from './nikolaus-api';
 import { NIKOLAUS_SLOT_MINUTES, getNikolausTeams } from './nikolaus-config';
 import { confirmedOfDay, getTeamMembers } from './nikolaus-day';
@@ -47,9 +47,8 @@ export async function seedPreviewPlans(): Promise<void> {
     if (assignments.length > 0) await saveEinteilung(assignments, getEinteilungVersion([]));
   }
 
-  const bookings = await getAllBookings();
   for (const date of dates) {
-    const stops = confirmedOfDay(bookings, date);
+    const stops = confirmedOfDay(await getBookingsOfDay(date), date);
     if (stops.length === 0 || (await getDispoRows(date)).length > 0) continue;
     // As in the Dispo: no family goes to a team with a helper who has a matching negative tag
     const members = await getTeamMembers(date);

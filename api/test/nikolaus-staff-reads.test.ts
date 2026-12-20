@@ -111,7 +111,7 @@ const PAGES: [string, Endpoint, string, [object, string][]][] = [
     GetInternNikolausDispoEndpoint,
     `dispo?date=${DATE}`,
     [
-      [bookingsModule, 'getAllBookings'],
+      [bookingsModule, 'getBookingsOfDay'],
       [dispoModule, 'getDispoRows'],
       [dayModule, 'getTeamMembers'],
     ],
@@ -121,7 +121,7 @@ const PAGES: [string, Endpoint, string, [object, string][]][] = [
     GetInternNikolausFahrtEndpoint,
     `fahrt?date=${DATE}`,
     [
-      [bookingsModule, 'getAllBookings'],
+      [bookingsModule, 'getBookingsOfDay'],
       [dispoModule, 'getDispoRows'],
       [dayModule, 'getTeamMembers'],
     ],
@@ -323,3 +323,17 @@ dbTest(
     }
   }
 );
+
+dbTest('the Dispo page reads only the bookings of its day', async (t) => {
+  await insertBooking(`${DATE}T17:00`);
+  await insertBooking('2026-12-06T17:00');
+  mockRouting(t);
+  const queries = recordQueries(t);
+
+  const response = await GetInternNikolausDispoEndpoint(request(`dispo?date=${DATE}`));
+
+  assert.equal(response.status, 200);
+  const bookingReads = queries.filter((query) => query.sql.includes('from "nikolaus"."booking"'));
+  assert.equal(bookingReads.length, 1);
+  assert.equal(bookingReads[0].rows.length, 1);
+});

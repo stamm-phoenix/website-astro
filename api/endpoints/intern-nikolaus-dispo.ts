@@ -1,11 +1,12 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { z } from 'zod';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
-import { getAllBookings, isBlocking } from '../lib/nikolaus-bookings';
+import { getBookingsOfDay, getFamilyNames, isBlocking } from '../lib/nikolaus-bookings';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import { getNikolausTeams } from '../lib/nikolaus-config';
 import { dispoLock, getNikolausSettings } from '../lib/nikolaus-settings';
 import {
+  getRequestSettings,
   isNikolausStaffError,
   readAsNikolausStaff,
   requireNikolausStaff,
@@ -115,7 +116,7 @@ export async function GetInternNikolausDispoEndpoint(
   const requested = readDateParam(request);
   const access = await readAsNikolausStaff(request, async (active) => {
     if (!requested) return null;
-    const bookings = getAllBookings();
+    const bookings = getBookingsOfDay(requested);
     // The driving times start with the bookings, while the Dispo and the Einteilung still load
     const travel = Promise.all([active, bookings]).then(([config, list]) => {
       const day = readDate(request, config) ? confirmedOfDay(list, requested) : [];
@@ -142,6 +143,11 @@ export async function GetInternNikolausDispoEndpoint(
   const [bookings, rows, members, travel, lock, teamNames] = data;
   const stops = confirmedOfDay(bookings, date);
   await fillMissingDrives(date, rows, stops, travel);
+  // The day's bookings do not hold a row whose booking moved to another day
+  const onDay = new Map(bookings.map((b) => [b.id, b.familyName]));
+  const elsewhere = await getFamilyNames(
+    rows.filter((row) => !onDay.has(row.bookingId)).map((row) => row.bookingId)
+  );
   const pending = bookings.filter(
     (b) => b.status === 'Ausstehend' && b.slotKey.startsWith(`${date}T`) && isBlocking(b, now)
   ).length;
@@ -162,7 +168,7 @@ export async function GetInternNikolausDispoEndpoint(
       // A saved row may belong to a booking that left the day; the page still names the family
       rows: rows.map((row) => ({
         ...toClientRow(row),
-        familyName: bookings.find((b) => b.id === row.bookingId)?.familyName ?? null,
+        familyName: onDay.get(row.bookingId) ?? elsewhere.get(row.bookingId) ?? null,
       })),
       version: getDispoVersion(rows),
       pendingCount: pending,
@@ -176,11 +182,11 @@ export async function GetInternNikolausDispoEndpoint(
 export const NikolausDispoSave = staffHandler(
   'nikolaus-dispo',
   async (request) => {
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     const date = readDate(request, config);
     if (!date) return NOT_FOUND;
 
-    const bookings = await getAllBookings();
+    const bookings = await getBookingsOfDay(date);
     const bookingSlots = new Map(confirmedOfDay(bookings, date).map((b) => [b.id, b.slotKey]));
     const teams = getNikolausTeams(date, config).map((team) => team.name);
     const input = validateDispoSave(await readJsonBody(request), teams, bookingSlots);
@@ -199,7 +205,7 @@ export const NikolausDispoSave = staffHandler(
 export const NikolausDispoLock = staffHandler(
   'nikolaus-dispo',
   async (request, _context, principal) => {
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     const date = readDate(request, config);
     if (!date) return NOT_FOUND;
     const body = await readJsonBody(request);
@@ -250,7 +256,7 @@ export async function GetInternNikolausDispoRoutesEndpoint(
   const routes = parsed.data;
 
   const locations = new Map(
-    confirmedOfDay(await getAllBookings(), date).map((b) => [b.id, toLocation(b)])
+    confirmedOfDay(await getBookingsOfDay(date), date).map((b) => [b.id, toLocation(b)])
   );
   const { base } = config.area;
   const entries = await Promise.all(
