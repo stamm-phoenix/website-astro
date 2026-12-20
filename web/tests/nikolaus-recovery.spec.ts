@@ -218,7 +218,7 @@ test('settings conflict retains the draft, offers reload, then saves the new ver
   await page.goto('/leitendenbereich/nikolaus-steuerung');
   const hold = page.getByLabel('Reservierungsdauer (Minuten)');
   await hold.fill('90');
-  await page.getByRole('button', { name: 'Einstellungen speichern', exact: true }).click();
+  await page.getByRole('button', { name: 'Einstellungen speichern', exact: true }).first().click();
   await expect(hold).toHaveValue('90');
   await page.getByRole('button', { name: 'Aktuelle Fassung laden', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Aktuelle Einstellungen laden?', exact: true });
@@ -237,7 +237,7 @@ test('settings conflict retains the draft, offers reload, then saves the new ver
   }
   await expect(hold).toHaveValue(String(current.settings.pendingHoldMinutes));
   await hold.fill('100');
-  await page.getByRole('button', { name: 'Einstellungen speichern', exact: true }).click();
+  await page.getByRole('button', { name: 'Einstellungen speichern', exact: true }).first().click();
   await expect(page.getByText(/^Gespeichert\./).first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
