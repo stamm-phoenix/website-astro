@@ -5,6 +5,13 @@ export IMAGE
 IMAGE="stammphoenixpreviewacr.azurecr.io/website@sha256:$(printf '%064d' 1)"
 export sandbox; sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
+export RUNNER_TEMP="$sandbox" HEAD=abc GITHUB_REPOSITORY=org/repo
+gh() {
+  if [[ $MODE == close || -e $sandbox/stale ]]; then echo '{"state":"closed"}'; else
+    echo '{"state":"open","head":{"repo":{"full_name":"org/repo"},"sha":"abc"},"base":{"ref":"main"},"labels":[{"name":"preview"}]}'
+  fi
+}
+export -f gh
 export GITHUB_STEP_SUMMARY="$sandbox/summary"
 echo '["https://other.invalid/callback"]' > "$sandbox/uris"
 az() {
@@ -12,16 +19,18 @@ az() {
     'containerapp list -g website-astro-previews '*) if [[ -f $sandbox/app ]]; then echo stamm-phoenix-pr-722; fi;;
     'identity show -g website-astro-previews -n website-preview-runtime '*) echo '{"id":"preview-id","clientId":"preview-client"}';;
     'containerapp create '*|'containerapp update '*)
-      [[ $* == *'-g website-astro-previews -n stamm-phoenix-pr-722 '* &&
+      [[ $* == *" --no-wait "* && $* == *'-g website-astro-previews -n stamm-phoenix-pr-722 '* &&
          $* == *'PREVIEW_DATABASE=website-pr-722 PREVIEW_CONTAINER=pr-722 '* &&
          $* != *'website-runtime'* && $* != *'CAMPFLOW_API_TOKEN'* ]]
       echo "$2" >> "$sandbox/app";;
     'containerapp show '*)
+      if [[ -e $sandbox/failed ]]; then echo '{"properties":{"provisioningState":"Failed"}}'; return; fi
+      if [[ -e $sandbox/missing ]]; then echo "(ResourceNotFound)" >&2; return 3; fi
       local ready=new
       if [[ -f $sandbox/starting ]]; then ready=old; fi
       jq -n --arg image "$IMAGE" --arg ready "$ready" '{
       identity:{userAssignedIdentities:{"preview-id":{}}},
-      properties:{latestRevisionName:"new",latestReadyRevisionName:$ready,
+      properties:{provisioningState:"Succeeded",latestRevisionName:"new",latestReadyRevisionName:$ready,
         configuration:{ingress:{fqdn:"stamm-phoenix-pr-722.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io"}},
         template:{containers:[{image:$image,env:[{name:"APP_ENVIRONMENT",value:"preview"},
           {name:"PREVIEW_DATABASE",value:"website-pr-722"},{name:"PREVIEW_CONTAINER",value:"pr-722"}]}]}}}';;
@@ -32,7 +41,7 @@ az() {
     *) exit 2;;
   esac
 }
-sleep() { rm "$sandbox/starting"; }
+sleep() { rm -f "$sandbox/starting" "$sandbox/missing"; }
 curl() { [[ ! -f $sandbox/starting ]] && echo ok; }
 export -f az curl sleep
 app=.github/scripts/isolated-preview.sh
@@ -44,6 +53,17 @@ touch "$sandbox/starting"
 [[ ! -e $sandbox/starting ]]
 [[ $(cat "$sandbox/app") == $'create\nupdate' ]]
 jq -e 'length==2 and any(.[]; startswith("https://stamm-phoenix-pr-722."))' "$sandbox/uris" >/dev/null
+touch "$sandbox/missing"
+"$app"
+[[ ! -e $sandbox/missing ]]
+touch "$sandbox/failed"
+if "$app" 2>"$sandbox/error"; then exit 1; fi
+grep -q "provisioning Failed" "$sandbox/error"
+rm "$sandbox/failed"
+touch "$sandbox/stale"
+"$app"; "$redirect"
+[[ $(wc -l < "$sandbox/app") == 4 ]]
+rm "$sandbox/stale"
 export MODE=close
 if KEEP_APP=1 "$app" 2>"$sandbox/error"; then exit 1; fi
 grep -q 'still exists after deletion' "$sandbox/error"
