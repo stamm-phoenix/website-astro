@@ -23,6 +23,17 @@ export function getNikolausSettingsForRead(): Promise<NikolausSettings> {
   return readCachedNikolausSettings(getNikolausSettings);
 }
 
+/** The settings the gate loaded for a request, so its handler does not load them again. */
+const gateSettings = new WeakMap<HttpRequest, NikolausSettings>();
+
+/**
+ * The settings of a request behind `nikolausGate`: the ones the gate just loaded, otherwise (no
+ * gate ran) fresh from the database.
+ */
+export async function getRequestSettings(request: HttpRequest): Promise<NikolausSettings> {
+  return gateSettings.get(request) ?? getNikolausSettings();
+}
+
 /**
  * The gate of the Nikolaus edit areas (`staffHandler`): they need the internal modules switched
  * on, and their writes stop during the maintenance mode and are never stored by a cache. The
@@ -35,6 +46,7 @@ export const nikolausGate: StaffGate = {
     const settings = write ? await getNikolausSettings() : await getNikolausSettingsForRead();
     if (!settings.staffActive) return NIKOLAUS_STAFF_INACTIVE;
     if (write && settings.maintenance) throw new NikolausMaintenanceError();
+    gateSettings.set(request, settings);
     return undefined;
   },
   noStore: (request: HttpRequest) => request.method !== 'GET',
