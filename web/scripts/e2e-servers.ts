@@ -55,6 +55,7 @@ if (busy.length > 0) {
 const servers: ChildProcess[] = ports.map((port) =>
   mode === 'built'
     ? spawn('bun', ['run', 'start:mock', '--port', String(port), '--fresh-state'], {
+        env: { ...process.env, MOCK_CLOCK: 'fixed' },
         stdio: ['ignore', 'inherit', 'inherit'],
       })
     : spawn(
@@ -62,7 +63,7 @@ const servers: ChildProcess[] = ports.map((port) =>
         ['run', 'dev:mock', '--host', '127.0.0.1', '--port', String(port), '--ignore-lock'],
         {
           // The Vite cache per port keeps the servers from overwriting each other's optimized deps
-          env: { ...process.env, VITE_CACHE_SUFFIX: String(port) },
+          env: { ...process.env, MOCK_CLOCK: 'fixed', VITE_CACHE_SUFFIX: String(port) },
           stdio: ['ignore', 'inherit', 'inherit'],
         }
       )

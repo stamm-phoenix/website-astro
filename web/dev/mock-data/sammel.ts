@@ -234,8 +234,8 @@ const ORDER_SEEDS: OrderSeed[] = [
   {
     id: '2202',
     campaign: C102,
-    name: 'Hugo Berendi',
-    email: 'hugo@example.org',
+    name: 'Henri Brandt',
+    email: 'henri@example.org',
     items: [],
     submitted: false,
   },

@@ -1,6 +1,7 @@
 /** In-memory direct loan records; no mail or production data. */
 import { route, json, error } from './mockCore';
 import { PRINCIPAL } from './mockAuth';
+import { dayFromToday, isoFromNow } from './mock-data/util';
 import { inventurListe } from './mock-data/inventur';
 import { validateVerleih, validateVerleihAktion } from '../../api/lib/validation/verleih';
 import type { VerleihVorgang } from '../../api/lib/verleih-model';
@@ -18,8 +19,8 @@ const vorgaenge: VerleihVorgang[] = beispiel
         entleiher: 'Roverrunde',
         kontakt: PRINCIPAL.userDetails,
         verantwortlich: 'Demo Leitung',
-        von: '2026-12-01',
-        bis: '2026-12-03',
+        von: dayFromToday(61),
+        bis: dayFromToday(63),
         notizen: 'Für das Winterwochenende.',
         mailOffen: 0,
         positionen: [
@@ -33,7 +34,7 @@ const vorgaenge: VerleihVorgang[] = beispiel
           },
         ],
         verlauf: [
-          { am: '2026-11-15T10:00:00Z', von: PRINCIPAL.userDetails, text: 'Ausleihe eingetragen.' },
+          { am: isoFromNow(45), von: PRINCIPAL.userDetails, text: 'Ausleihe eingetragen.' },
         ],
       },
     ]

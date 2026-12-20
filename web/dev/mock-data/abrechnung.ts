@@ -256,6 +256,7 @@ export function abrechnungFor(
       keineAktion: detail.event.keineAktion,
     },
     costUnit: { id: costUnit.id, name: costUnit.name },
+    ich: null,
     persons: kjrPersons(personsFor(id), detail.event.start_date),
     bilanz: summarizeEntries(entries(costUnit)),
     nachweise: toNachweise(entries(costUnit)),

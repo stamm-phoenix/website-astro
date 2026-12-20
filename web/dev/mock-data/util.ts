@@ -1,7 +1,11 @@
 /** Small helpers shared by the mock data modules. */
 
-/** Fixed demo date, independent of the real clock. */
-export const MOCK_NOW = Date.parse('2026-10-01T12:00:00Z');
+/**
+ * The demo date: 1 October 2026, which the browser tests fix in the browser as well. `dev:mock`
+ * and `start:mock` set `MOCK_CLOCK=today`, so a demo for people runs on the real date.
+ */
+export const MOCK_NOW =
+  process.env.MOCK_CLOCK === 'today' ? Date.now() : Date.parse('2026-10-01T12:00:00Z');
 
 const DAY_MS = 24 * 60 * 60_000;
 

@@ -38,7 +38,7 @@ import {
 import type { EinteilungDay, HelperRole } from '../../src/lib/nikolausEinteilung';
 import { HELPER_ROLES, KITCHEN, solveEinteilung } from '../../src/lib/nikolausEinteilung';
 import { localDateTimeToDate } from '../../../api/lib/nikolaus-config';
-import { MOCK_NOW, fingerprint, isoFromNow, newEtag, newId } from './util';
+import { MOCK_NOW, dayFromToday, fingerprint, isoFromNow, newEtag, newId } from './util';
 
 export interface MockNikolausBooking extends StaffNikolausBooking {
   etag: string;
@@ -52,8 +52,8 @@ export const MOCK_NIKOLAUS_SETTINGS: NikolausSettings = {
   pendingHoldMinutes: 120,
   changeDeadlineHours: 24,
   days: [
-    { date: '2026-12-05', start: '17:00', end: '21:00', teams: 2 },
-    { date: '2026-12-06', start: '17:00', end: '21:00', teams: 3 },
+    { date: dayFromToday(65), start: '17:00', end: '21:00', teams: 2 },
+    { date: dayFromToday(66), start: '17:00', end: '21:00', teams: 3 },
   ],
   area: {
     base: { name: 'Pfarrheim', lat: 47.90885, lon: 11.84664 },
@@ -893,7 +893,7 @@ const HELPER_SEEDS: HelperSeed[] = [
     positive: ['Hund'],
   },
   {
-    name: 'Hugo Berendi',
+    name: 'Henri Brandt',
     day1: ['Fahrer*in', 'Krampus'],
     day2: ['Fahrer*in'],
     notes: 'Habe einen VW-Bus mit 8 Sitzen.',
@@ -1168,7 +1168,7 @@ export function steuerungView(): StaffNikolausSteuerung {
       helpers: helpers.length,
       assignments: einteilungRows.length,
       lastVisit,
-      deleteBy: lastVisit ? '2027-01-06' : null,
+      deleteBy: lastVisit ? dayFromToday(97) : null,
       due: false,
     },
     confirmations: { bookings: 'ANMELDUNGEN LÖSCHEN', helpers: 'HELFENDE LÖSCHEN' },
