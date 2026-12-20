@@ -32,7 +32,7 @@
   import LoadState from '../ui/LoadState.svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { sendApi } from '../../lib/api';
-  import { ladeKassenRolle } from '../../lib/belegeRolle';
+  import { ladeKassenRolle } from '../../lib/belegeRolle.svelte';
   import { authStore, fetchPrincipal, getFullName } from '../../lib/authStore.svelte';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
   import { belegePflege, campflowBelegeStore } from '../../lib/pflegeStore.svelte';

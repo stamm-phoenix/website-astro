@@ -3,7 +3,7 @@
   import BlogContent from './BlogContent.svelte';
   import InstagramPostImages from './InstagramPostImages.svelte';
   import NewsTypeBadge from './NewsTypeBadge.svelte';
-  import { fetchApi } from '../lib/api';
+  import { createResourceMap } from '../lib/resourceMap.svelte';
   import { formatBlogDate, getBlogPostUrl } from '../lib/blog';
   import {
     shouldConfirmInstagram,
@@ -25,9 +25,7 @@
   let dialog = $state<HTMLDialogElement | null>(null);
 
   // Full blog posts, loaded when a post is opened for the first time
-  let blogPosts = $state<Record<string, BlogPost | 'failed'>>({});
-  // Not reactive on purpose: only prevents loading the same post twice at the same time
-  const loadingPosts: Record<string, boolean> = {};
+  const blogPosts = createResourceMap<BlogPost>((id) => `/blog/${encodeURIComponent(id)}`);
 
   const dateFormatter = new Intl.DateTimeFormat('de-DE', {
     day: 'numeric',
@@ -60,21 +58,9 @@
   $effect(() => {
     if (item?.type !== 'blog') return;
     const id = item.post.id;
-    // Untracked, so storing a result does not run this effect again (a failed post is only
+    // Untracked, so the state of the load does not run this effect again (a failed post is only
     // retried when it is opened again)
-    const cached = untrack(() => blogPosts[id]);
-    if ((cached && cached !== 'failed') || loadingPosts[id]) return;
-    loadingPosts[id] = true;
-    fetchApi<BlogPost>(`/blog/${encodeURIComponent(id)}`)
-      .then((post) => {
-        blogPosts = { ...blogPosts, [id]: post };
-      })
-      .catch(() => {
-        blogPosts = { ...blogPosts, [id]: 'failed' };
-      })
-      .finally(() => {
-        loadingPosts[id] = false;
-      });
+    untrack(() => void blogPosts.load(id));
   });
 
   /** Instagram posts wider than this are shown with the text below instead of beside */
@@ -177,7 +163,7 @@
       </div>
     {:else}
       {@const summary = item.post}
-      {@const full = blogPosts[summary.id]}
+      {@const full = blogPosts.state[summary.id]}
       <!-- The cover is the backdrop of the heading; the text uses the full width of the dialog -->
       <article class="modal-layout blog-article">
         <header class="blog-header" class:blog-header-cover={summary.cover}>
@@ -211,13 +197,16 @@
           </div>
         </header>
         <div class="blog-body space-y-4">
-          {#if full === 'failed'}
+          {#if full?.error && !full.data}
             <p role="alert" class="text-neutral-700">
               Der Beitrag konnte gerade nicht geladen werden. Auf der Beitragsseite findest du ihn
               vollständig.
             </p>
-          {:else if full}
-            <BlogContent html={full.content} class="text-lg leading-relaxed text-neutral-900" />
+          {:else if full?.data}
+            <BlogContent
+              html={full.data.content}
+              class="text-lg leading-relaxed text-neutral-900"
+            />
           {:else}
             <div role="status" aria-live="polite" class="space-y-3">
               <span class="sr-only">Beitrag wird geladen …</span>
