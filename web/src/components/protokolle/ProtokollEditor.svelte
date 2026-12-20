@@ -52,6 +52,7 @@
   } from '../../lib/staffSettingsStore.svelte';
   import { punktHatInhalt } from '../../lib/protokollPunktInhalt';
   import { anzeigeName } from '../../lib/protokollNamen';
+  import OffeneErwaehnungen from './OffeneErwaehnungen.svelte';
   import type {
     ProtokollAktion,
     ProtokollEditorPersonen,
@@ -684,6 +685,7 @@
               </ActionButton>
             </div>
           {/if}
+          <OffeneErwaehnungen punkte={session.stand.inhalt.punkte} />
           <ProtokollTagesordnung
             bind:punkte={session.stand.inhalt.punkte}
             {personen}

@@ -129,6 +129,29 @@
       .join(' · ')
   );
 
+  const punktIds = $derived(
+    (stand?.inhalt.punkte ?? []).flatMap((punkt) => [
+      punkt.id,
+      ...punkt.unterpunkte.map((sub) => sub.id),
+    ])
+  );
+
+  /** Scrolls to the previous or next item, counted from the item at the top of the screen. */
+  function geheZuPunkt(delta: -1 | 1): void {
+    const elements = punktIds
+      .map((punktId) => document.getElementById(`praesentation-${punktId}`))
+      .filter((element): element is HTMLElement => element !== null);
+    if (elements.length === 0) return;
+    // The item whose title is the last one at the place a jump scrolls to (or above it)
+    let current = -1;
+    elements.forEach((element, at) => {
+      const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+      if (element.getBoundingClientRect().top <= margin + 2) current = at;
+    });
+    const target = elements[Math.min(Math.max(current + delta, 0), elements.length - 1)];
+    target?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+  }
+
   async function vollbildUmschalten(): Promise<void> {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -189,6 +212,26 @@
     Zurück
   </a>
   <p class="min-w-0 text-sm text-neutral-700" aria-live="polite">{statusLine}</p>
+  {#if punktIds.length > 1}
+    <div class="flex" role="group" aria-label="Tagesordnungspunkt wechseln">
+      <button
+        type="button"
+        class="min-h-11 min-w-11 text-2xl"
+        aria-label="Voriger Punkt"
+        onclick={() => geheZuPunkt(-1)}
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        class="min-h-11 min-w-11 text-2xl"
+        aria-label="Nächster Punkt"
+        onclick={() => geheZuPunkt(1)}
+      >
+        ›
+      </button>
+    </div>
+  {/if}
   <button type="button" class="min-h-11 underline" onclick={() => void vollbildUmschalten()}>
     {vollbild ? 'Vollbild beenden' : 'Vollbild'}
   </button>

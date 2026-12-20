@@ -21,7 +21,7 @@
   const overview = $derived(store.data);
 
   /** The newest few; the rest of a long list opens on request. */
-  const FIRST = 5;
+  const FIRST = 3;
   let showAll = $state(false);
 
   let draft = $state<{ title: string; date: string; beginnJetzt: boolean } | null>(null);

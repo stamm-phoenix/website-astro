@@ -64,3 +64,37 @@ export function erwaehnungTreffer(
   }
   return ranked.flat().slice(0, max);
 }
+
+/** The one person a typed `@Name` stands for, or `null` for no or several matches. */
+export function erwaehnungEindeutig(
+  personen: readonly PersonOption[],
+  query: string
+): PersonOption | null {
+  if (query.trim().length < 2) return null;
+  const treffer = erwaehnungTreffer(personen, query, 2);
+  return treffer.length === 1 ? treffer[0] : null;
+}
+
+/**
+ * A space typed right after `@Lea` without picking from the list: the person, if exactly one
+ * matches, and where the `@` starts in `textBefore` (the text up to the cursor, with the space).
+ */
+export function erwaehnungAufloesen(
+  textBefore: string,
+  personen: readonly PersonOption[]
+): { person: PersonOption; start: number } | null {
+  if (!textBefore.endsWith(' ')) return null;
+  const suche = erwaehnungSuche(textBefore.slice(0, -1));
+  const person = suche && erwaehnungEindeutig(personen, suche.query);
+  return suche && person ? { person, start: suche.start } : null;
+}
+
+/** Names typed after an `@` that stay plain text: no mention link around them. */
+const OFFEN = /(?:^|[\s(])@([\p{L}][\p{L}\p{N}.'-]*)/gu;
+
+/** A name at the very end of the text is still being typed and not listed. */
+export function offeneErwaehnungen(text: string): string[] {
+  return [...text.matchAll(OFFEN)]
+    .filter((match) => match.index + match[0].length < text.length)
+    .map((match) => match[1]);
+}

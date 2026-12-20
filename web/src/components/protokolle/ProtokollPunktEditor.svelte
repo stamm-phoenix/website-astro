@@ -3,7 +3,11 @@
   import ProtokollPunktExtras from './ProtokollPunktExtras.svelte';
   import ErwaehnungListe from './ErwaehnungListe.svelte';
   import { ErwaehnungAuswahl } from '../../lib/erwaehnungAuswahl.svelte';
-  import { erwaehnungMarkdown, erwaehnungSuche } from '../../lib/protokollErwaehnung';
+  import {
+    erwaehnungAufloesen,
+    erwaehnungMarkdown,
+    erwaehnungSuche,
+  } from '../../lib/protokollErwaehnung';
   import {
     MAX_TEXT,
     aktionZeitraum,
@@ -83,6 +87,21 @@
     erwaehnung.setze(erwaehnungSuche(textarea.value.slice(0, textarea.selectionStart)));
   }
 
+  /** A space after `@Lea` without a pick: the one person who fits becomes the mention. */
+  function loeseErwaehnungAuf(event: Event): void {
+    if (!textarea || (event as InputEvent).data !== ' ') return;
+    const caret = textarea.selectionStart;
+    const treffer = erwaehnungAufloesen(textarea.value.slice(0, caret), personen);
+    if (!treffer) return;
+    const insert = `${erwaehnungMarkdown(treffer.person)} `;
+    const next = punkt.text.slice(0, treffer.start) + insert + punkt.text.slice(caret);
+    if (next.length > MAX_TEXT) return;
+    punkt.text = next;
+    erwaehnung.setze(null);
+    const at = treffer.start + insert.length;
+    requestAnimationFrame(() => textarea?.setSelectionRange(at, at));
+  }
+
   function addUnterpunkt(): void {
     punkt.unterpunkte.push(neuerPunkt(newElementId()));
   }
@@ -136,7 +155,10 @@
     aria-controls={erwaehnung.offen ? erwaehnung.id : undefined}
     aria-activedescendant={erwaehnung.aktiveId}
     bind:value={punkt.text}
-    oninput={sucheErwaehnung}
+    oninput={(event) => {
+      loeseErwaehnungAuf(event);
+      sucheErwaehnung();
+    }}
     onkeyup={(event) => {
       // Up and down pick from an open list; every other cursor move changes the search
       const auswahlTaste = event.key === 'ArrowUp' || event.key === 'ArrowDown';
@@ -181,7 +203,7 @@
     <span class="nummer pt-2 font-semibold tabular-nums text-brand-900" aria-hidden="true">
       {nummer}
     </span>
-    <div class="min-w-0 flex-1">
+    <div class="titel-feld min-w-0 flex-1">
       <label for="titel-{punkt.id}" class="sr-only">Titel von Punkt {nummer}</label>
       <input
         id="titel-{punkt.id}"
@@ -206,7 +228,7 @@
       {/if}
     </div>
     <div
-      class="flex shrink-0 gap-1"
+      class="aktionen flex shrink-0 gap-1"
       role="group"
       aria-label="Punkt {nummer} verschieben oder löschen"
     >
@@ -339,6 +361,25 @@
     .inhalt,
     .is-sub .inhalt {
       padding-left: 0;
+    }
+    /* Grip, number and the three buttons are one row of 44px targets; the title gets its own */
+    .kopf {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .kopf .nummer {
+      padding-top: 0;
+    }
+    .kopf .titel-feld {
+      order: 3;
+      flex-basis: 100%;
+    }
+    .kopf .aktionen {
+      margin-left: auto;
+    }
+    .kopf .aktionen .icon-button {
+      width: 2.75rem;
+      height: 2.75rem;
     }
   }
   .titel {

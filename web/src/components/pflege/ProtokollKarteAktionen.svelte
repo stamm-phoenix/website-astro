@@ -7,8 +7,8 @@
   /**
    * The buttons of one Word minutes card in rows of two, like the editor's block: the next step
    * of the workflow is the one filled button on top (give to the review, approve, mail), then
-   * the views of the file; rarely used steps (copy link, reopen, approve without a review,
-   * delete) are behind „⋯ Mehr“.
+   * the views of the file (Word, preview); rarely used steps (download, copy link, reopen,
+   * approve without a review, delete) are behind „⋯ Mehr“.
    */
   interface Props {
     protokoll: StaffProtokoll;
@@ -52,6 +52,7 @@
   const isTxt = $derived(protokoll.fileName.toLowerCase().endsWith('.txt'));
 
   const mehr = $derived<MehrAktion[]>([
+    { label: isTxt ? 'TXT herunterladen' : 'PDF herunterladen', onclick: onpdf, disabled: busy },
     ...(protokoll.webUrl ? [{ label: 'Link kopieren', onclick: oncopylink }] : []),
     ...(protokoll.status === 'Freigegeben' && !protokoll.delivery
       ? [{ label: 'Wieder bearbeiten', onclick: onreopen, disabled: busy }]
@@ -100,9 +101,6 @@
       </span>
     </a>
   {/if}
-  <ActionButton disabled={busy} onclick={onpdf}>
-    {isTxt ? 'TXT' : 'PDF'}<span class="sr-only"> von {protokoll.title} herunterladen</span>
-  </ActionButton>
   <ActionButton
     aria-expanded={previewOpen}
     aria-controls="protokoll-preview-{protokoll.id}"
