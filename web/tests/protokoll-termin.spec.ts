@@ -46,7 +46,7 @@ async function initialItem(
 
 test('recognition consumes the backend response envelope and reports success', async ({ page }) => {
   await initialItem(page, 'prot-7', { termin: null, terminStale: false });
-  await page.goto('/leitendenbereich/protokolle');
+  await page.goto('/leitendenbereich/protokolle#protokoll-prot-7');
   const block = page.locator('#protokoll-prot-7');
   await block.getByRole('button', { name: 'Termin erkennen', exact: true }).click();
   await expect(
@@ -68,7 +68,7 @@ test('a rejected metadata write keeps the date unresolved', async ({ page }) => 
       json: { error: 'TERMIN_STORAGE_REJECTED', code: 'TERMIN_STORAGE_REJECTED', message },
     });
   });
-  await page.goto('/leitendenbereich/protokolle');
+  await page.goto('/leitendenbereich/protokolle#protokoll-prot-7');
   const block = page.locator('#protokoll-prot-7');
   await block.getByRole('button', { name: 'Termin erkennen', exact: true }).click();
   await expect(page.getByText(message, { exact: true }).first()).toBeVisible();
@@ -212,7 +212,7 @@ test('an unclear quote without a date remains visible for manual correction', as
 });
 
 test('a rejected suggestion can be recognized again without a file change', async ({ page }) => {
-  await page.goto('/leitendenbereich/protokolle');
+  await page.goto('/leitendenbereich/protokolle#protokoll-prot-7');
   const block = page.locator('#protokoll-prot-7');
   await block.getByRole('button', { name: 'Kein Termin', exact: true }).click();
   await expect(block.getByText('Kein nächster Termin eingetragen.', { exact: true })).toBeVisible();
@@ -433,7 +433,7 @@ test('PDF and TXT protocols have format-appropriate actions and safe text previe
   await page.route('**/api/intern/pflege/protokolle/prot-7/vorschau', (route) =>
     route.fulfill({ json: { text: quote } })
   );
-  await page.goto('/leitendenbereich/protokolle/');
+  await page.goto('/leitendenbereich/protokolle/#protokoll-prot-7');
   const block = page.locator('#protokoll-prot-7');
   await expect(block.getByRole('link', { name: /Datei öffnen/ })).toBeVisible();
   await expect(block.getByRole('link', { name: /In Word/ })).toHaveCount(0);
@@ -459,7 +459,7 @@ test('a rejected meeting date explains the correction at the date field @dark', 
       },
     })
   );
-  await page.goto('/leitendenbereich/protokolle');
+  await page.goto('/leitendenbereich/protokolle#protokoll-prot-7');
   await page
     .locator('#protokoll-prot-7')
     .getByRole('button', { name: 'Termin eintragen', exact: true })
