@@ -4,14 +4,10 @@ import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import { getAllBookingTags, getAllBookings, getBooking } from '../lib/nikolaus-bookings';
 import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { toStaffBooking } from '../lib/nikolaus-api';
+import { getNikolausSettings } from '../lib/nikolaus-settings';
 import type { NikolausConfig } from '../lib/nikolaus-config';
 import { getNikolausTeams } from '../lib/nikolaus-config';
-import {
-  getRequestSettings,
-  isNikolausStaffError,
-  readAsNikolausStaff,
-  nikolausGate,
-} from '../lib/nikolaus-staff';
+import { isNikolausStaffError, readAsNikolausStaff, nikolausGate } from '../lib/nikolaus-staff';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
 import { getAllDispoRows } from '../lib/nikolaus-dispo-list';
 import {
@@ -174,7 +170,7 @@ export const NikolausHelfendeCollection = staffHandler(
   async (request: HttpRequest) => {
     const input = validateHelper(
       await readJsonBody(request),
-      configuredDates(await getRequestSettings(request))
+      configuredDates(await getNikolausSettings())
     );
     const id = await createHelper(input);
     return ok({ id }, 201);
@@ -203,7 +199,7 @@ export const NikolausHelfendeItem = staffHandler(
     }
 
     const body = await readJsonBody(request);
-    const input = validateHelper(body, configuredDates(await getRequestSettings(request)));
+    const input = validateHelper(body, configuredDates(await getNikolausSettings()));
     await updateHelper(id, input, readEtag(body));
     return NO_CONTENT;
   },
@@ -236,7 +232,7 @@ export const NikolausBookingTags = staffHandler(
 export const NikolausEinteilungSave = staffHandler(
   'nikolaus-einteilung',
   async (request: HttpRequest) => {
-    const [helpers, config] = await Promise.all([getHelpers(), getRequestSettings(request)]);
+    const [helpers, config] = await Promise.all([getHelpers(), getNikolausSettings()]);
     const teamsByDate = new Map(
       configuredDates(config).map((date) => [
         date,
