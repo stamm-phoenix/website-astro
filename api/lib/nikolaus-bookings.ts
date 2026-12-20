@@ -73,7 +73,10 @@ export const LINK_RESEND_COOLDOWN_MINUTES = 15;
 
 // CAPACITY_LOCK serializes every change that can take a place in a slot or an e-mail address
 // (new booking, move, e-mail change, new days in the Steuerung). Taken before the checks, so
-// two of them never see the same free place.
+// two of them never see the same free place. It stays one global lock (#633): an e-mail address
+// counts across all slots, a move touches two days, and the Steuerung, a day lock and the cleanup
+// need every slot, so per-slot locks would need a second lock per address and an ordering of
+// several locks, while the lock is held for milliseconds (geocoding runs before the transaction).
 
 type BookingRow = Selectable<BookingTable>;
 
@@ -216,6 +219,29 @@ export async function currentSlot(
 export async function getAllBookings(db: Db = getDb()): Promise<NikolausBooking[]> {
   const rows = await db.selectFrom('nikolaus.booking').selectAll().orderBy('id').execute();
   return rows.map(mapBooking);
+}
+
+/** All bookings of one visit day (index `ix_booking_visit_date`), for the pages of a single day. */
+export async function getBookingsOfDay(date: string, db: Db = getDb()): Promise<NikolausBooking[]> {
+  const rows = await db
+    .selectFrom('nikolaus.booking')
+    .selectAll()
+    .where('visit_date', '=', date)
+    .orderBy('id')
+    .execute();
+  return rows.map(mapBooking);
+}
+
+/** The family names of bookings by ID, for saved plan rows whose booking left the day. */
+export async function getFamilyNames(ids: string[]): Promise<Map<string, string>> {
+  const numeric = ids.flatMap((id) => parseId(id) ?? []);
+  if (numeric.length === 0) return new Map();
+  const rows = await getDb()
+    .selectFrom('nikolaus.booking')
+    .select(['id', 'family_name'])
+    .where('id', 'in', numeric)
+    .execute();
+  return new Map(rows.map((row) => [String(row.id), row.family_name]));
 }
 
 /** The internal tags of all bookings in the order of the bookings, for the suggestions. */

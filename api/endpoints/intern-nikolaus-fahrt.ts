@@ -1,10 +1,14 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
-import { getAllBookings } from '../lib/nikolaus-bookings';
+import { getBookingsOfDay } from '../lib/nikolaus-bookings';
 import { getNikolausTeams } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
-import { isNikolausStaffError, readAsNikolausStaff, nikolausGate } from '../lib/nikolaus-staff';
+import {
+  getRequestSettings,
+  isNikolausStaffError,
+  readAsNikolausStaff,
+  nikolausGate,
+} from '../lib/nikolaus-staff';
 import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVisitVersion, setDispoVisited } from '../lib/nikolaus-dispo-list';
 import { confirmedOfDay, getTeamMembers, readDate, readDateParam } from '../lib/nikolaus-day';
@@ -82,7 +86,7 @@ export async function GetInternNikolausFahrtEndpoint(
   const access = await readAsNikolausStaff(request, async () =>
     requested
       ? Promise.all([
-          getAllBookings(),
+          getBookingsOfDay(requested),
           getDispoRows(requested),
           getTeamMembers(requested),
           getTeamNames(),
@@ -156,11 +160,11 @@ export async function GetInternNikolausFahrtEndpoint(
 export const NikolausFahrtVisit = staffHandler(
   'nikolaus-fahrt',
   async (request) => {
-    const date = readDate(request, await getNikolausSettings());
+    const date = readDate(request, await getRequestSettings(request));
     if (!date) return NOT_FOUND;
 
     const input = validateDispoVisit(await readJsonBody(request));
-    const [bookings, rows] = await Promise.all([getAllBookings(), getDispoRows(date)]);
+    const [bookings, rows] = await Promise.all([getBookingsOfDay(date), getDispoRows(date)]);
     const row = rows.find((r) => r.bookingId === input.bookingId);
     // Like the GET: only visits of bookings still confirmed on this day
     const confirmed = confirmedOfDay(bookings, date).find((b) => b.id === input.bookingId);
