@@ -9,6 +9,7 @@ import {
   findNikolausSlot,
   getChangeDeadline,
 } from './nikolaus-config';
+import { ChangeDeadlinePassedError } from './nikolaus-change-deadline';
 import { getNikolausSettings } from './nikolaus-settings';
 import { getDayLock } from './nikolaus-day-lock';
 import { publicHandler } from './handler';
@@ -278,6 +279,8 @@ export function withBookingConflictHandling(
     try {
       return await handler(request, context);
     } catch (error: unknown) {
+      // The deadline passed between the early check and the write under the lock
+      if (error instanceof ChangeDeadlinePassedError) return deadlinePassed(error.config);
       if (getErrorStatus(error) === 412 || getErrorStatus(error) === 404) return BOOKING_CONFLICT;
       throw error;
     }

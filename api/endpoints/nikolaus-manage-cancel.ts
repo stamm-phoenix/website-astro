@@ -30,7 +30,7 @@ async function handleCancelNikolausBooking(request: HttpRequest): Promise<HttpRe
   if (await getDayLock(booking.slotKey.slice(0, 10))) return dayPlanned();
 
   try {
-    await cancelBooking(booking);
+    await cancelBooking(booking, new Date(), { enforceDeadline: true });
   } catch (error: unknown) {
     // Locked in the meantime
     if (error instanceof DayLockedError) return dayPlanned();

@@ -3,6 +3,8 @@ import type { Db } from './db';
 import { getBooking, updateBooking } from './nikolaus-bookings';
 import type { NikolausBooking } from './nikolaus-bookings';
 import { assertDayUnlocked } from './nikolaus-day-lock';
+import { assertBeforeChangeDeadline } from './nikolaus-change-deadline';
+import type { FamilyChange } from './nikolaus-change-deadline';
 import { CAPACITY_LOCK } from './nikolaus-settings';
 
 /**
@@ -14,9 +16,14 @@ import { CAPACITY_LOCK } from './nikolaus-settings';
  * Writes a change of a booking only while its day is not locked. Under the lock of the bookings,
  * which locking a day takes too, so the day cannot be locked between the check and the write.
  */
-async function writeUnlocked(date: string, write: (db: Db) => Promise<void>): Promise<void> {
+async function writeUnlocked(
+  date: string,
+  write: (db: Db) => Promise<void>,
+  deadlineOf?: { booking: NikolausBooking; now: Date }
+): Promise<void> {
   await inTransaction(async (trx) => {
     await lockResource(trx, CAPACITY_LOCK);
+    if (deadlineOf) await assertBeforeChangeDeadline(trx, deadlineOf.booking, deadlineOf.now);
     await assertDayUnlocked(date, trx);
     await write(trx);
   });
@@ -39,10 +46,13 @@ export async function setBookingTags(
 /** Cancels a booking and records when it was changed. */
 export async function cancelBooking(
   booking: NikolausBooking,
-  now: Date = new Date()
+  now: Date = new Date(),
+  { enforceDeadline = false }: FamilyChange = {}
 ): Promise<void> {
-  await writeUnlocked(booking.slotKey.slice(0, 10), (db) =>
-    updateBooking(db, booking.id, booking.etag, { status: 'Storniert', changed_at: now })
+  await writeUnlocked(
+    booking.slotKey.slice(0, 10),
+    (db) => updateBooking(db, booking.id, booking.etag, { status: 'Storniert', changed_at: now }),
+    enforceDeadline ? { booking, now } : undefined
   );
 }
 

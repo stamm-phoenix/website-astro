@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { sql } from 'kysely';
 import type { ExpressionBuilder, Selectable, Updateable } from 'kysely';
 import type { BookingTable, Database, GeoResult } from './db-schema';
 import {
@@ -22,6 +23,8 @@ import {
   isBookingClosed,
   slotKeyToDate,
 } from './nikolaus-config';
+import { assertBeforeChangeDeadline } from './nikolaus-change-deadline';
+import type { FamilyChange } from './nikolaus-change-deadline';
 import { CAPACITY_LOCK, loadNikolausDays } from './nikolaus-settings';
 import { getDayLock, getLockedDays } from './nikolaus-day-lock';
 import { EXPIRY_GRACE_MS } from './nikolaus-settings-conflicts';
@@ -337,7 +340,8 @@ export async function findBookingByToken(token: string): Promise<NikolausBooking
   const row = await getDb()
     .selectFrom('nikolaus.booking')
     .selectAll()
-    .where('token_hash', '=', hashToken(token))
+    // token_hash is char(64): a plain string binds as nvarchar and would convert the column
+    .where('token_hash', '=', sql<string>`cast(${hashToken(token)} as char(64))`)
     .executeTakeFirst();
   return row ? mapBooking(row) : undefined;
 }
@@ -406,13 +410,15 @@ export type RescheduleResult =
 export async function rescheduleBooking(
   booking: NikolausBooking,
   slot: NikolausSlotDefinition,
-  now: Date = new Date()
+  now: Date = new Date(),
+  { enforceDeadline = false }: FamilyChange = {}
 ): Promise<RescheduleResult> {
   const id = parseId(booking.id);
   const version = requireRowversion(booking.etag);
   if (id === undefined) return { ok: false, reason: 'ALREADY_CHANGED' };
   return inTransaction(async (trx) => {
     await lockResource(trx, CAPACITY_LOCK);
+    if (enforceDeadline) await assertBeforeChangeDeadline(trx, booking, now);
     // Neither the day it leaves nor the day it goes to may be locked
     for (const date of new Set([booking.slotKey.slice(0, 10), slot.date])) {
       if (await getDayLock(date, trx)) return { ok: false, reason: 'DAY_LOCKED' } as const;
