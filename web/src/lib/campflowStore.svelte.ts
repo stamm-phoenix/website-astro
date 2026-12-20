@@ -24,9 +24,17 @@ const campflowEvents = createResource<CampflowEvent[]>('/intern/aktionen', {
 /** All CampFlow events (`data`, `loading`, `error`). */
 export const campflowEventsStore = campflowEvents.state;
 
+let eventsRunning: Promise<void> | null = null;
+
 /** Loads all CampFlow events; `force` reloads even if data is already present. */
 export function fetchCampflowEvents({ force = false }: { force?: boolean } = {}): Promise<void> {
-  return campflowEvents.load({ force });
+  // A forced load joins a request that is already running instead of cancelling it
+  if (eventsRunning) return eventsRunning;
+  const promise = campflowEvents.load({ force }).finally(() => {
+    if (eventsRunning === promise) eventsRunning = null;
+  });
+  eventsRunning = promise;
+  return promise;
 }
 
 const detailPromises: Record<string, Promise<void>> = {};

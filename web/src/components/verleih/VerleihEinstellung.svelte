@@ -23,9 +23,12 @@
   const loadError = $derived(einstellung.state.error ?? '');
   let login = $state('');
   const dialog = createDialogForm();
-  async function load(): Promise<void> {
+  /** Whether the Einstellung was loaded now; only then the choice is taken from it. */
+  async function load(): Promise<boolean> {
     await einstellung.load({ force: true });
-    if (einstellung.state.data) login = einstellung.state.data.materialwart;
+    const loaded = einstellung.state.error === null ? einstellung.state.data : null;
+    if (loaded) login = loaded.materialwart;
+    return loaded !== null;
   }
   onMount(() => {
     void load();
@@ -52,8 +55,7 @@
   error={dialog.state.error || loadError}
   onreload={dialog.state.conflict
     ? async () => {
-        await load();
-        return !!data;
+        return await load();
       }
     : undefined}
   onsubmit={save}

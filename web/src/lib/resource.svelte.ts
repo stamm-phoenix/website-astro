@@ -54,6 +54,8 @@ export interface ResourceOptions<T, R = T> {
   loadError?: string;
   /** Turns the answer into the data that is shown, e.g. sorts it. */
   transform?: (answer: R) => T;
+  /** Turns a load error into the text shown (default: `errorMessage(error, loadError)`). */
+  describeError?: (error: unknown, fallback: string) => string;
   /** Adds `refresh()`, which loads the URL with `refresh=true` appended. */
   refreshable?: boolean;
 }
@@ -92,7 +94,11 @@ interface Cell<T> {
  */
 export function createCell<T, R = T>(
   state: ResourceState<T>,
-  { loadError = LOAD_FAILED, transform }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform'>
+  {
+    loadError = LOAD_FAILED,
+    transform,
+    describeError = errorMessage,
+  }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform' | 'describeError'>
 ): Cell<T> {
   let latest = 0;
   let running: AbortController | null = null;
@@ -136,7 +142,7 @@ export function createCell<T, R = T>(
         }
       } catch (error: unknown) {
         if (id === latest) {
-          state.error = errorMessage(error, loadError);
+          state.error = describeError(error, loadError);
           state.errorCode = (error instanceof ApiError && error.code) || null;
         }
       }
