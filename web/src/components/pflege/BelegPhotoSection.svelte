@@ -1,5 +1,6 @@
 <script lang="ts">
   import { anzeigeName } from '../../lib/protokollNamen';
+  import { fetchPersonenNamen, personenNamen } from '../../lib/personenNamen.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import BelegFotoEntwurf from './BelegFotoEntwurf.svelte';
   import BelegFotoPruefung from './BelegFotoPruefung.svelte';
@@ -21,6 +22,8 @@
     /** The stored photo, already loaded; without it, it loads from the server. */
     bild?: string;
   }
+  void fetchPersonenNamen();
+
   let { form, photo, busy, errors, lesen = false, bild }: Props = $props();
   /** A picture of the photo or of a page of the PDF, as wide as the dialog. */
   const SEITE = 'h-auto w-full rounded-md border border-neutral-200 bg-neutral-100';
@@ -167,9 +170,9 @@
       <BelegStatusLabel status={form.status} />
       {#if form.submittedBy || form.submittedAt}
         <span>
-          {form.submittedBy ? `von ${anzeigeName(form.submittedBy)}` : ''}{form.submittedAt
-            ? ` am ${formatTimestamp(form.submittedAt)}`
-            : ''}
+          {form.submittedBy
+            ? `von ${form.submittedByName || anzeigeName(form.submittedBy, personenNamen.personen)}`
+            : ''}{form.submittedAt ? ` am ${formatTimestamp(form.submittedAt)}` : ''}
         </span>
       {/if}
     </p>

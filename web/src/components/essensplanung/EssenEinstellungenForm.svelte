@@ -1,5 +1,6 @@
 <script lang="ts">
   import { anzeigeName } from '../../lib/protokollNamen';
+  import { fetchPersonenNamen, personenNamen } from '../../lib/personenNamen.svelte';
   import { untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
@@ -43,6 +44,8 @@
   const stale = $derived(conflict || (form !== null && etag !== data.etag));
 
   // Fill the form from the loaded settings, unless the user is editing
+  void fetchPersonenNamen();
+
   $effect(() => {
     const current = data;
     untrack(() => {
@@ -231,7 +234,10 @@
         {dirty ? 'Änderungen noch nicht gespeichert.' : 'Alle Änderungen gespeichert.'}
       </p>
       <p class="text-sm text-neutral-700">
-        Zuletzt geändert {formatDateTime(data.updatedAt)} von {anzeigeName(data.updatedBy)}
+        Zuletzt geändert {formatDateTime(data.updatedAt)} von {anzeigeName(
+          data.updatedBy,
+          personenNamen.personen
+        )}
       </p>
     </div>
 

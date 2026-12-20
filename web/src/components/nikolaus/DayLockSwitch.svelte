@@ -4,6 +4,7 @@
    * until someone unlocks it; checking visits off keeps working. Asks before both.
    */
   import { anzeigeName } from '../../lib/protokollNamen';
+  import { fetchPersonenNamen, personenNamen } from '../../lib/personenNamen.svelte';
   import Schalter from '../ui/Schalter.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
@@ -26,6 +27,8 @@
   }
   let { date, lock, version, pendingCount, dirty, onchange }: Props = $props();
 
+  void fetchPersonenNamen();
+
   let busy = $state(false);
   /** The switch always shows the saved state; it changes only after the day was locked or unlocked. */
   let resync = $state(0);
@@ -40,7 +43,7 @@
       d.toLocaleDateString('de-DE', { ...zone, day: '2-digit', month: '2-digit' });
     // The day only when it was not today, so an older lock does not look like one of today
     const when = day(at) === day(new Date()) ? `um ${time} Uhr` : `am ${day(at)} um ${time} Uhr`;
-    return `Gesperrt von ${anzeigeName(lock.by)} ${when}.`;
+    return `Gesperrt von ${anzeigeName(lock.by, personenNamen.personen)} ${when}.`;
   });
 
   async function toggle(locked: boolean): Promise<void> {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { anzeigeName } from '../../lib/protokollNamen';
+  import { fetchPersonenNamen, personenNamen } from '../../lib/personenNamen.svelte';
   import { formatDateTime } from '../../lib/format';
   import { tick, untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
@@ -57,6 +58,8 @@
   const dirty = $derived(form !== null && canonical(toSettings(form)) !== baseline);
 
   // Fill the form from the loaded settings, unless the user is editing
+  void fetchPersonenNamen();
+
   $effect(() => {
     const current = data;
     if (!current) return;
@@ -503,7 +506,7 @@
         {/if}
         <p class="text-sm text-neutral-700">
           Zuletzt geändert {formatDateTime(data.updatedAt)}{data.updatedBy
-            ? ` von ${anzeigeName(data.updatedBy)}`
+            ? ` von ${anzeigeName(data.updatedBy, personenNamen.personen)}`
             : ''}
         </p>
       </div>
