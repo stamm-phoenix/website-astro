@@ -1,46 +1,16 @@
 import { app, type HttpResponseInit } from '@azure/functions';
-import type { AbrechnungPerson, Bilanz, Nachweis } from '../lib/abrechnung';
+import type { Abrechnung } from '../lib/abrechnung';
 import { costUnitForEvent, kjrPersons, summarizeEntries, toNachweise } from '../lib/abrechnung';
 import { getAktionArt } from '../lib/aktion-art';
 import type { CampflowEvent, CampflowPerson } from '../lib/campflow';
 import { campflowGetAll, getCampflowEvents } from '../lib/campflow';
 import { campflowErrorResponse } from '../lib/campflow-api';
 import { CONFIG } from '../lib/config';
-import type { LeihgebuehrenConfig } from '../lib/config-types';
 import type { EinzelnachweiseResponse } from '../lib/playwright-api';
 import { getEinzelnachweise, playwrightErrorResponse } from '../lib/playwright-api';
 import { errorResponse, NO_STORE_HEADERS } from '../lib/response-utils';
 import { eigeneAnmeldungen } from '../lib/personen';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
-
-/** Financial overview of an Aktion with its confirmed registrations and Einzelnachweise. */
-export interface Abrechnung {
-  event: {
-    id: string;
-    title: string;
-    start_date: string | null;
-    end_date: string | null;
-    /** Whether the KJR grant is applied for; without it only income and expenses matter. */
-    zuschussfaehig: boolean;
-    /** Whether the event is no real Aktion, e.g. an order of jumpers; it never gets the grant. */
-    keineAktion: boolean;
-  };
-  costUnit: { id: string; name: string };
-  /** Only the fields relevant for the Abrechnung and the KJR's Teilnahmeliste. */
-  persons: AbrechnungPerson[];
-  /**
-   * IDs of the own registrations, matched on the server by the primary address of the linked
-   * CampFlow person, so the page marks them with „(ich)“ without getting any address; `null`
-   * when nothing could be compared, then the page goes by the names.
-   */
-  ich: string[] | null;
-  bilanz: Bilanz;
-  nachweise: Nachweis[];
-  /** When the Einzelnachweise were exported from CampFlow (ISO 8601), if the API reports it. */
-  exportedAt: string | null;
-  /** Fees for the Stamm's tents and material, from `CONFIG.abrechnung.leihgebuehren`. */
-  leihgebuehren: LeihgebuehrenConfig;
-}
 
 /** An ISO timestamp from the Playwright API, or null if it is missing or invalid. */
 function validTimestamp(value: unknown): string | null {
