@@ -19,9 +19,46 @@ test('the writing place is where the changed stretch ends', () => {
   assert.equal(schreibOrt(mitText('AB'), mitText('AXB'), 'a'), 2 / 3);
 });
 
+test('link addresses and marks are not counted, only the text on screen', () => {
+  const kopf =
+    '[Webseite](https://example.org/eine/sehr/lange/adresse/die-nicht-zu-sehen-ist) und **fett**';
+  const sichtbar = 'Webseite und fett'.length;
+  const ort = schreibOrt(mitText(kopf), mitText(`${kopf} Ende`), 'a');
+  assert.equal(ort, 1);
+  const mitte = schreibOrt(
+    mitText(`${kopf} Ende`),
+    mitText(`${kopf} Ende ${'x'.repeat(sichtbar)}`),
+    'a'
+  );
+  assert.equal(mitte, 1);
+  const vorne = schreibOrt(mitText(`${kopf}\n\nRest`), mitText(`${kopf} neu\n\nRest`), 'a');
+  assert.equal(
+    vorne?.toFixed(2),
+    ('Webseite und fett neu'.length / 'Webseite und fett neuRest'.length).toFixed(2)
+  );
+});
+
+test('a deleted line among equal lines lands on the first gap', () => {
+  const zeilen = (n: number): string => Array.from({ length: n }, () => 'gleich').join('\n\n');
+  const ort = schreibOrt(mitText(zeilen(4)), mitText(zeilen(3)), 'a');
+  assert.equal(ort, 1);
+  assert.equal(schreibOrt(mitText('eins\n\nzwei\n\ndrei'), mitText('eins\n\ndrei'), 'a'), 4 / 8);
+});
+
 test('no place without a text change or for an unknown item', () => {
   assert.equal(schreibOrt(mitText('gleich'), mitText('gleich'), 'a'), null);
   assert.equal(schreibOrt(mitText('a'), mitText('b'), 'fehlt'), null);
+});
+
+test('an empty list item written as &nbsp; is empty too', () => {
+  const [liste] = parseProtokollMarkdown('- &nbsp;\n- zwei');
+  assert.equal(liste.type, 'list');
+  assert.deepEqual(
+    liste.type === 'list'
+      ? liste.items.map((item) => (item.blocks[0] as { children: unknown[] }).children.length)
+      : [],
+    [0, 1]
+  );
 });
 
 test('an empty line written as &nbsp; is an empty paragraph', () => {

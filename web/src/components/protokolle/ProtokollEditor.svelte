@@ -577,7 +577,14 @@
       onpraesentation={showPraesentation}
       onleseansicht={() => (ownPreview = true)}
       onversionen={() => (versionsOpen = true)}
-      onchanged={() => session.loadDetail()}
+      onchanged={async () => {
+        if ((await session.loadDetail()) === null) {
+          notify(
+            'Der neue Stand konnte nicht geladen werden. Lade die Seite neu, bevor du weitermachst.',
+            'warning'
+          );
+        }
+      }}
       {notify}
     />
 

@@ -1,19 +1,45 @@
 /** Where in a long text the writing happens, so the presentation can keep that place centred. */
+import { plainText } from '../../../api/lib/protokoll-markdown';
+import type { MdBlock } from '../../../api/lib/protokoll-markdown';
 import type { ProtokollInhalt } from '../../../api/lib/protokoll-editor-model';
+import { parseProtokollMarkdown } from './protokollMarkdown';
+
+/** The text a reader sees, without Markdown syntax: link addresses and marks are not in it. */
+function sichtbar(blocks: MdBlock[]): string {
+  return blocks
+    .map((block): string => {
+      switch (block.type) {
+        case 'paragraph':
+        case 'heading':
+          return plainText(block.children);
+        case 'code':
+          return block.text;
+        case 'quote':
+          return sichtbar(block.blocks);
+        case 'list':
+          return block.items.map((item) => sichtbar(item.blocks)).join('');
+        case 'table':
+          return [block.header, ...block.rows].flat().map(plainText).join('');
+        default:
+          return '';
+      }
+    })
+    .join('');
+}
 
 function textOf(inhalt: ProtokollInhalt, id: string): string | null {
   for (const punkt of inhalt.punkte) {
-    if (punkt.id === id) return punkt.text;
-    const sub = punkt.unterpunkte.find((s) => s.id === id);
-    if (sub) return sub.text;
+    const found = punkt.id === id ? punkt : punkt.unterpunkte.find((s) => s.id === id);
+    if (found) return sichtbar(parseProtokollMarkdown(found.text));
   }
   return null;
 }
 
 /**
- * Where the text of item `id` changed, as a share of its length (0 = start, 1 = end): the end of
- * the changed stretch, which is where the cursor stands after typing or pasting. `null` when the
- * text is the same or the item is new.
+ * Where the text of item `id` changed, as a share of the visible text (0 = start, 1 = end), so
+ * it fits the text on screen: the end of the changed stretch, where the cursor stands after
+ * typing or pasting, or the first difference after a deletion. `null` when the visible text is
+ * the same or the item is new.
  */
 export function schreibOrt(
   before: ProtokollInhalt,
@@ -28,7 +54,9 @@ export function schreibOrt(
   while (start < shortest && old[start] === text[start]) start++;
   let end = 0;
   while (end < shortest - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
-  return text.length === 0 ? 0 : (text.length - end) / text.length;
+  // Prefix and suffix never overlap, so a deleted line among equal ones lands on the first gap
+  const place = text.length < old.length ? start : text.length - end;
+  return text.length === 0 ? 0 : place / text.length;
 }
 
 /** The screen rectangle of the place at `ort` (0–1) in the text of `element`, or `null`. */
