@@ -1,4 +1,4 @@
-import { protokollEditorPersonen } from './protokollEditorPersonen.svelte';
+import { ladePersonen, protokollEditorPersonen } from './protokollEditorPersonen.svelte';
 import type { BenanntePerson } from './protokollNamen';
 
 /**
@@ -8,11 +8,9 @@ import type { BenanntePerson } from './protokollNamen';
  */
 export const personenNamen: { readonly personen: BenanntePerson[] } = {
   get personen() {
-    return protokollEditorPersonen.state.data?.personen ?? [];
+    return protokollEditorPersonen()?.personen ?? [];
   },
 };
 
-export function fetchPersonenNamen(): Promise<void> {
-  // Only names to show: a failed load is asked again next time
-  return protokollEditorPersonen.load();
-}
+/** Only names to show: a failed or incomplete answer is asked again next time. */
+export const fetchPersonenNamen = ladePersonen;
