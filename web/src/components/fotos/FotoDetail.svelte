@@ -770,7 +770,7 @@
               target="_blank"
               rel="noopener"
             >
-              In SharePoint öffnen<span class="sr-only"> (öffnet neuen Tab)</span>
+              In SharePoint öffnen<span class="sr-only"> (öffnet neues Fenster)</span>
             </a>
           {/if}
         </div>

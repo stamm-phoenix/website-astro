@@ -248,7 +248,7 @@
         target="_blank"
         rel="noopener noreferrer"
       >
-        Was mit deiner Meldung passiert <span class="sr-only">(öffnet in neuem Tab)</span>
+        Was mit deiner Meldung passiert <span class="sr-only">(öffnet in neuem Fenster)</span>
       </a>
     </div>
   </form>

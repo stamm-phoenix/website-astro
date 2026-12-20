@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anzeigeName } from '../../lib/protokollNamen';
   import { untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
@@ -230,7 +231,7 @@
         {dirty ? 'Änderungen noch nicht gespeichert.' : 'Alle Änderungen gespeichert.'}
       </p>
       <p class="text-sm text-neutral-700">
-        Zuletzt geändert {formatDateTime(data.updatedAt)} von {data.updatedBy}
+        Zuletzt geändert {formatDateTime(data.updatedAt)} von {anzeigeName(data.updatedBy)}
       </p>
     </div>
 

@@ -157,12 +157,12 @@
             <a class="btn-secondary mt-2" href={reloginHereUrl()} data-astro-reload>Neu anmelden</a>
           {:else}
             <p class="mt-1">
-              Melde dich im neuen Tab wieder an, komm hierher zurück und tippe auf „Weiter
+              Melde dich im neuen Fenster wieder an, komm hierher zurück und tippe auf „Weiter
               hochladen“.
             </p>
             <div class="mt-2 flex flex-wrap gap-2">
               <a class="btn-secondary" href={RELOGIN_URL} target="_blank" rel="noopener">
-                Neu anmelden<span class="sr-only"> (öffnet neuen Tab)</span>
+                Neu anmelden<span class="sr-only"> (öffnet neues Fenster)</span>
               </a>
               <ActionButton variant="primary" onclick={continueFotoUpload}>
                 Weiter hochladen
@@ -268,7 +268,7 @@
         <ActionButton onclick={() => resetFotoUpload()}>Weitere hochladen</ActionButton>
         {#if fotoUpload.target?.webUrl}
           <a class="btn-secondary" href={fotoUpload.target.webUrl} target="_blank" rel="noopener">
-            In SharePoint<span class="sr-only"> öffnen (öffnet neuen Tab)</span>
+            In SharePoint<span class="sr-only"> öffnen (öffnet neues Fenster)</span>
           </a>
         {/if}
       </Aktionsraster>

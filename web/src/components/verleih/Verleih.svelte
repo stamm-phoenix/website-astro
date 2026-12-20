@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anzeigeName } from '../../lib/protokollNamen';
   import { onMount, tick } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
@@ -193,11 +194,11 @@
             <div class="space-y-2 py-2 [overflow-wrap:anywhere]">
               {#if v.verantwortlich}<p>Verantwortlich: {v.verantwortlich}</p>{/if}
               {#if v.kontakt}<p>Kontakt: {v.kontakt}</p>{/if}
-              <p>Eingetragen von: {v.eingetragenVon}</p>
+              <p>Eingetragen von: {anzeigeName(v.eingetragenVon)}</p>
               {#if v.notizen}<p>{v.notizen}</p>{/if}
               <ol class="space-y-2 text-sm text-neutral-700">
                 {#each v.verlauf as e, i (i)}<li>
-                    {formatDateTime(e.am)} Uhr · {e.von}<br />{e.text}
+                    {formatDateTime(e.am)} Uhr · {anzeigeName(e.von)}<br />{e.text}
                   </li>{/each}
               </ol>
             </div>

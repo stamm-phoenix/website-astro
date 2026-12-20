@@ -19,7 +19,7 @@
   const TEXTS: Record<InstagramConsentKind, { title: string; text: string; action: string }> = {
     link: {
       title: 'Weiter zu Instagram?',
-      text: 'Der Beitrag öffnet sich in einem neuen Tab auf Instagram. Dabei verlässt du unsere Website, und Instagram (Meta Platforms Ireland Ltd.) verarbeitet deine Daten nach seiner eigenen Datenschutzerklärung.',
+      text: 'Der Beitrag öffnet sich in einem neuen Fenster auf Instagram. Dabei verlässt du unsere Website, und Instagram (Meta Platforms Ireland Ltd.) verarbeitet deine Daten nach seiner eigenen Datenschutzerklärung.',
       action: 'Zu Instagram',
     },
     video: {
@@ -94,7 +94,7 @@
           class="btn-primary"
           onclick={followLink}
         >
-          {texts.action}<span class="sr-only"> (öffnet in neuem Tab)</span>
+          {texts.action}<span class="sr-only"> (öffnet in neuem Fenster)</span>
         </a>
       {:else}
         <ActionButton variant="primary" type="button" onclick={playVideo}>

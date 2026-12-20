@@ -11,6 +11,7 @@ export interface BenanntePerson {
 export function anzeigeName(login: string, personen: readonly BenanntePerson[] = []): string {
   const key = login.trim().toLowerCase();
   if (!key) return '';
+  if (!key.includes('@')) return login.trim();
   const person = personen.find((p) => p.login.toLowerCase() === key);
   if (person?.name) return person.name;
   return key

@@ -25,5 +25,5 @@
     <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
   </svg>
   @dpsg_stammphoenix <span aria-hidden="true">↗</span>
-  <span class="sr-only">auf Instagram (öffnet in neuem Tab)</span>
+  <span class="sr-only">auf Instagram (öffnet in neuem Fenster)</span>
 </a>
