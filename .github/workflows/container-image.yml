@@ -18,13 +18,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
-      artifact: container-${{ inputs.mode }}-${{ github.run_attempt }}
+      artifact: ${{ steps.package.outputs.name }}
       superseded: ${{ steps.current.outputs.superseded }}
     steps:
       # Repeat the check in publish because main can advance during the build.
       - name: Skip obsolete main and dev images
         id: current
-        if: inputs.mode == 'main' || inputs.mode == 'dev'
+        if: github.event_name != 'merge_group' && (inputs.mode == 'main' || inputs.mode == 'dev')
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ inputs.commit }}
@@ -45,16 +45,20 @@ jobs:
           name: ${{ inputs.artifact }}
           path: web/dist
       - name: Package the checked Astro artifact
+        id: package
         if: steps.current.outputs.superseded != 'true'
         env:
           COMMIT: ${{ inputs.commit }}
+          ARTIFACT: ${{ github.event_name == 'merge_group' && format('queue-dev-{0}', github.sha) || format('container-{0}-{1}', inputs.mode, github.run_attempt) }}
         run: |
           docker build --build-arg INCLUDE_DEV=${{ inputs.mode == 'dev' }} --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
           docker save website:build -o "$RUNNER_TEMP/website.tar"
+          echo "name=$ARTIFACT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: steps.current.outputs.superseded != 'true'
         with:
-          name: container-${{ inputs.mode }}-${{ github.run_attempt }}
+          name: ${{ steps.package.outputs.name }}
+          overwrite: ${{ github.event_name == 'merge_group' }}
           path: ${{ runner.temp }}/website.tar
           compression-level: 1
           retention-days: 1
