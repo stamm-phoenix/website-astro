@@ -3,11 +3,7 @@
   import ErwaehnungListe from './ErwaehnungListe.svelte';
   import ProtokollMarkdownPunkt from './ProtokollMarkdownPunkt.svelte';
   import { ErwaehnungAuswahl } from '../../lib/erwaehnungAuswahl.svelte';
-  import {
-    erwaehnungAufloesen,
-    erwaehnungMarkdown,
-    erwaehnungSuche,
-  } from '../../lib/protokollErwaehnung';
+  import { erwaehnungMarkdown, erwaehnungSuche } from '../../lib/protokollErwaehnung';
   import { newElementId } from '../../lib/protokollEditor';
   import { continueList } from '../../lib/protokollMarkdown';
   import { abgleichen } from '../../lib/protokollMarkdownAbgleich';
@@ -139,21 +135,6 @@
     }
   );
 
-  /** A space after `@Lea` without a pick: the one person who fits becomes the mention. */
-  function loeseErwaehnungAuf(event: Event): void {
-    if (!textarea || (event as InputEvent).data !== ' ') return;
-    const caret = textarea.selectionStart;
-    const treffer = erwaehnungAufloesen(text.slice(0, caret), personen);
-    if (!treffer) return;
-    const zeile = text.slice(text.lastIndexOf('\n', treffer.start - 1) + 1, treffer.start);
-    const name = schluesselOf(zeile) ? treffer.person.name : erwaehnungMarkdown(treffer.person);
-    text = `${text.slice(0, treffer.start)}${name} ${text.slice(caret)}`;
-    erwaehnung.setze(null);
-    lesen();
-    const at = treffer.start + name.length + 1;
-    requestAnimationFrame(() => textarea?.setSelectionRange(at, at));
-  }
-
   function sucheErwaehnung(): void {
     folgeCursor();
     if (!textarea || textarea.selectionStart !== textarea.selectionEnd) {
@@ -219,8 +200,7 @@
     aria-controls={erwaehnung.offen ? erwaehnung.id : undefined}
     aria-activedescendant={erwaehnung.aktiveId}
     aria-describedby={probleme.length > 0 ? `${uid}-probleme` : undefined}
-    oninput={(event) => {
-      loeseErwaehnungAuf(event);
+    oninput={() => {
       lesen();
       sucheErwaehnung();
     }}

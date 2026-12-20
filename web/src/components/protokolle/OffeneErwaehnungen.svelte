@@ -5,8 +5,10 @@
 
   interface Props {
     punkte: ProtokollPunkt[];
+    /** The item the caret is in: its last name may still be typed. */
+    aktiv: string | null;
   }
-  let { punkte }: Props = $props();
+  let { punkte, aktiv }: Props = $props();
 
   /** `@Name` typed without picking a person: plain text, nobody is notified. */
   const offen = $derived(
@@ -16,7 +18,7 @@
         ...punkt.unterpunkte.map((sub, at) => ({ nummer: punktNummer(index, at), punkt: sub })),
       ])
       .flatMap(({ nummer, punkt }) =>
-        offeneErwaehnungen(punkt.text).map((name) => ({ nummer, name }))
+        offeneErwaehnungen(punkt.text, punkt.id === aktiv).map((name) => ({ nummer, name }))
       )
   );
 </script>

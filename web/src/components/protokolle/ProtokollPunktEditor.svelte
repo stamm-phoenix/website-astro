@@ -3,11 +3,7 @@
   import ProtokollPunktExtras from './ProtokollPunktExtras.svelte';
   import ErwaehnungListe from './ErwaehnungListe.svelte';
   import { ErwaehnungAuswahl } from '../../lib/erwaehnungAuswahl.svelte';
-  import {
-    erwaehnungAufloesen,
-    erwaehnungMarkdown,
-    erwaehnungSuche,
-  } from '../../lib/protokollErwaehnung';
+  import { erwaehnungMarkdown, erwaehnungSuche } from '../../lib/protokollErwaehnung';
   import {
     MAX_TEXT,
     aktionZeitraum,
@@ -87,21 +83,6 @@
     erwaehnung.setze(erwaehnungSuche(textarea.value.slice(0, textarea.selectionStart)));
   }
 
-  /** A space after `@Lea` without a pick: the one person who fits becomes the mention. */
-  function loeseErwaehnungAuf(event: Event): void {
-    if (!textarea || (event as InputEvent).data !== ' ') return;
-    const caret = textarea.selectionStart;
-    const treffer = erwaehnungAufloesen(textarea.value.slice(0, caret), personen);
-    if (!treffer) return;
-    const insert = `${erwaehnungMarkdown(treffer.person)} `;
-    const next = punkt.text.slice(0, treffer.start) + insert + punkt.text.slice(caret);
-    if (next.length > MAX_TEXT) return;
-    punkt.text = next;
-    erwaehnung.setze(null);
-    const at = treffer.start + insert.length;
-    requestAnimationFrame(() => textarea?.setSelectionRange(at, at));
-  }
-
   function addUnterpunkt(): void {
     punkt.unterpunkte.push(neuerPunkt(newElementId()));
   }
@@ -155,10 +136,7 @@
     aria-controls={erwaehnung.offen ? erwaehnung.id : undefined}
     aria-activedescendant={erwaehnung.aktiveId}
     bind:value={punkt.text}
-    oninput={(event) => {
-      loeseErwaehnungAuf(event);
-      sucheErwaehnung();
-    }}
+    oninput={sucheErwaehnung}
     onkeyup={(event) => {
       // Up and down pick from an open list; every other cursor move changes the search
       const auswahlTaste = event.key === 'ArrowUp' || event.key === 'ArrowDown';
