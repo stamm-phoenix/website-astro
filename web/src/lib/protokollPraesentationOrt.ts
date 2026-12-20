@@ -4,8 +4,11 @@ import type { MdBlock } from '../../../api/lib/protokoll-markdown';
 import type { ProtokollInhalt } from '../../../api/lib/protokoll-editor-model';
 import { parseProtokollMarkdown } from './protokollMarkdown';
 
-/** The text a reader sees, without Markdown syntax: link addresses and marks are not in it. */
-function sichtbar(blocks: MdBlock[]): string {
+/**
+ * The text a reader sees, without Markdown syntax: link addresses and marks are not in it. The
+ * top-level blocks are told apart by `trenner`, so splitting a paragraph is a change.
+ */
+function sichtbar(blocks: MdBlock[], trenner = ''): string {
   return blocks
     .map((block): string => {
       switch (block.type) {
@@ -24,13 +27,13 @@ function sichtbar(blocks: MdBlock[]): string {
           return '';
       }
     })
-    .join('');
+    .join(trenner);
 }
 
 function textOf(inhalt: ProtokollInhalt, id: string): string | null {
   for (const punkt of inhalt.punkte) {
     const found = punkt.id === id ? punkt : punkt.unterpunkte.find((s) => s.id === id);
-    if (found) return sichtbar(parseProtokollMarkdown(found.text));
+    if (found) return sichtbar(parseProtokollMarkdown(found.text), '\n');
   }
   return null;
 }

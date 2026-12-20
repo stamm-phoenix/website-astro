@@ -103,20 +103,6 @@
       event.preventDefault();
       return;
     }
-    if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && textarea) {
-      // Tab and Shift+Tab move between the texts of the items; at the ends Tab leaves as usual
-      const felder = [
-        ...(textarea
-          .closest('.tagesordnung')
-          ?.querySelectorAll<HTMLTextAreaElement>('textarea.text') ?? []),
-      ];
-      const next = felder[felder.indexOf(textarea) + (event.shiftKey ? -1 : 1)];
-      if (next) {
-        event.preventDefault();
-        next.focus();
-      }
-      return;
-    }
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || !textarea) return;
     const { selectionStart, selectionEnd, value } = textarea;
     if (selectionStart !== selectionEnd) return;

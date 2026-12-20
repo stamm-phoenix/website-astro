@@ -109,12 +109,14 @@
   }
 
   /** Puts the cursor at the start of a line, e.g. one named in a problem. */
-  function zurZeile(zeile: number, markieren = true): void {
+  function zurZeile(zeile: number, ende = false): void {
     if (!textarea) return;
     const lines = text.split('\n');
     const at = lines.slice(0, zeile - 1).reduce((sum, line) => sum + line.length + 1, 0);
     textarea.focus();
-    textarea.setSelectionRange(at, at + (markieren ? (lines[zeile - 1]?.length ?? 0) : 0));
+    const bis = at + (lines[zeile - 1]?.length ?? 0);
+    // Selecting the line shows a problem; the caret after the title lets you type on at once
+    textarea.setSelectionRange(ende ? bis : at, bis);
     folgeCursor();
   }
 
@@ -154,7 +156,7 @@
       const next = index === null ? undefined : zeilen[index + (event.shiftKey ? -1 : 1)];
       if (next) {
         event.preventDefault();
-        zurZeile(next.zeile + 1, false);
+        zurZeile(next.zeile + 1, true);
       }
       return;
     }

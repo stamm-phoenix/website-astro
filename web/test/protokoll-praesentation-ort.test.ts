@@ -34,7 +34,7 @@ test('link addresses and marks are not counted, only the text on screen', () => 
   const vorne = schreibOrt(mitText(`${kopf}\n\nRest`), mitText(`${kopf} neu\n\nRest`), 'a');
   assert.equal(
     vorne?.toFixed(2),
-    ('Webseite und fett neu'.length / 'Webseite und fett neuRest'.length).toFixed(2)
+    ('Webseite und fett neu'.length / 'Webseite und fett neu\nRest'.length).toFixed(2)
   );
 });
 
@@ -42,7 +42,12 @@ test('a deleted line among equal lines lands on the first gap', () => {
   const zeilen = (n: number): string => Array.from({ length: n }, () => 'gleich').join('\n\n');
   const ort = schreibOrt(mitText(zeilen(4)), mitText(zeilen(3)), 'a');
   assert.equal(ort, 1);
-  assert.equal(schreibOrt(mitText('eins\n\nzwei\n\ndrei'), mitText('eins\n\ndrei'), 'a'), 4 / 8);
+  assert.equal(schreibOrt(mitText('eins\n\nzwei\n\ndrei'), mitText('eins\n\ndrei'), 'a'), 5 / 9);
+});
+
+test('splitting a paragraph is a change, although the words stay the same', () => {
+  const ort = schreibOrt(mitText('eins zwei'), mitText('eins\n\nzwei'), 'a');
+  assert.ok(ort !== null);
 });
 
 test('no place without a text change or for an unknown item', () => {
@@ -59,6 +64,16 @@ test('an empty list item written as &nbsp; is empty too', () => {
       : [],
     [0, 1]
   );
+});
+
+test('a line of only &nbsp; inside a paragraph shows nothing', () => {
+  const [absatz] = parseProtokollMarkdown('eins\n&nbsp;\nzwei');
+  assert.deepEqual(absatz.type === 'paragraph' ? absatz.children.map((node) => node.type) : [], [
+    'text',
+    'br',
+    'br',
+    'text',
+  ]);
 });
 
 test('an empty line written as &nbsp; is an empty paragraph', () => {
