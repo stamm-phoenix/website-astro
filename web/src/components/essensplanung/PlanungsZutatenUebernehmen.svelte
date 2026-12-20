@@ -6,7 +6,8 @@
   import ModalDialog from '../ui/ModalDialog.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import FormField from '../pflege/FormField.svelte';
-  import { ApiError, errorMessage, fetchApi, sendApi } from '../../lib/api';
+  import { ApiError, errorMessage, sendApi } from '../../lib/api';
+  import { createResource } from '../../lib/resource.svelte';
   import { essensplanungSteuerung } from '../../lib/pflegeStore.svelte';
   import { EINHEITENART_LABELS, ernaehrungLabel } from '../../lib/essensplanungSteuerung';
   import type { EssenEinheitenart } from '../../../../api/lib/essen-schema';
@@ -25,24 +26,15 @@
   }
   let { data, onnotice }: Props = $props();
 
-  let zutaten = $state<PlanungsZutat[] | null>(null);
-  let laedt = $state(false);
-  let ladeFehler = $state<string | null>(null);
-
-  async function laden(): Promise<void> {
-    laedt = true;
-    ladeFehler = null;
-    try {
-      zutaten = (
-        await fetchApi<{ zutaten: PlanungsZutat[] }>('/intern/essensplanung/planungs-zutaten')
-      ).zutaten;
-    } catch (error: unknown) {
-      ladeFehler = errorMessage(error, 'Die Zutaten der Planungen konnten nicht geladen werden.');
-    } finally {
-      laedt = false;
+  const planungsZutaten = createResource<PlanungsZutat[], void, { zutaten: PlanungsZutat[] }>(
+    '/intern/essensplanung/planungs-zutaten',
+    {
+      transform: (answer) => answer.zutaten,
+      loadError: 'Die Zutaten der Planungen konnten nicht geladen werden.',
     }
-  }
-  onMount(() => void laden());
+  );
+  const zutaten = $derived(planungsZutaten.state.data);
+  onMount(() => void planungsZutaten.load());
 
   const kategorieName = $derived(new Map(data.kategorien.map((k) => [k.id, k.name])));
   const allergenName = $derived(new Map(data.unvertraeglichkeiten.map((u) => [u.id, u.name])));
@@ -131,7 +123,7 @@
         planungsZutaten: PlanungsZutat[];
       }>('POST', '/intern/pflege/essensplanung-zutaten/uebernehmen', body);
       essensplanungSteuerung.set(result.view);
-      zutaten = result.planungsZutaten;
+      planungsZutaten.set(result.planungsZutaten);
       const ziel =
         f.art === 'vorhanden'
           ? (data.zutaten.find((z) => z.id === f.zielId)?.name ?? '')
@@ -167,10 +159,10 @@
     </div>
     <LoadState
       data={zutaten}
-      loading={laedt}
-      error={ladeFehler}
+      loading={planungsZutaten.state.loading}
+      error={planungsZutaten.state.error}
       loadingText="Zutaten der Planungen werden geladen …"
-      onretry={() => void laden()}
+      onretry={() => void planungsZutaten.load({ force: true })}
     >
       {#snippet children(liste)}
         {#if liste.length}

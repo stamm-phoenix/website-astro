@@ -2,23 +2,11 @@ import { errorMessage, fetchApi } from './api';
 import { createResource } from './resource.svelte';
 import type { AktionBeitraegeData, CampflowEvent, CampflowEventDetail } from './types/aktionen';
 
-interface CampflowEventsState {
-  data: CampflowEvent[] | null;
-  loading: boolean;
-  error: string | null;
-}
-
 interface CampflowDetailState {
   data: Record<string, CampflowEventDetail>;
   loading: boolean;
   error: string | null;
 }
-
-export const campflowEventsStore = $state<CampflowEventsState>({
-  data: null,
-  loading: true,
-  error: null,
-});
 
 export const campflowDetailStore = $state<CampflowDetailState>({
   data: {},
@@ -29,28 +17,16 @@ export const campflowDetailStore = $state<CampflowDetailState>({
 const LOAD_ERROR =
   'Die Termine aus CampFlow konnten nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.';
 
-let eventsPromise: Promise<void> | null = null;
+const campflowEvents = createResource<CampflowEvent[]>('/intern/aktionen', {
+  loadError: LOAD_ERROR,
+});
+
+/** All CampFlow events (`data`, `loading`, `error`). */
+export const campflowEventsStore = campflowEvents.state;
 
 /** Loads all CampFlow events; `force` reloads even if data is already present. */
 export function fetchCampflowEvents({ force = false }: { force?: boolean } = {}): Promise<void> {
-  if (campflowEventsStore.data && !force) return Promise.resolve();
-  if (eventsPromise) return eventsPromise;
-
-  campflowEventsStore.loading = true;
-  campflowEventsStore.error = null;
-
-  eventsPromise = (async () => {
-    try {
-      campflowEventsStore.data = await fetchApi<CampflowEvent[]>('/intern/aktionen');
-    } catch (error: unknown) {
-      campflowEventsStore.error = errorMessage(error, LOAD_ERROR);
-    } finally {
-      eventsPromise = null;
-      campflowEventsStore.loading = false;
-    }
-  })();
-
-  return eventsPromise;
+  return campflowEvents.load({ force });
 }
 
 const detailPromises: Record<string, Promise<void>> = {};

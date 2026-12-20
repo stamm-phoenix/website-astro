@@ -1,4 +1,4 @@
-import { ApiError, errorMessage, fetchApi } from './api';
+import { ApiError, errorMessage } from './api';
 import { createResource } from './resource.svelte';
 import type { Task, TasksOverview } from '../../../api/lib/aufgaben-model';
 import type { StaffProtokolleData } from './types/protokolle';
@@ -35,13 +35,18 @@ const overview = createResource<TasksOverview>(TASK_ENDPOINT, {
   loadError: TASK_FALLBACK,
 });
 
-const people = $state({
-  users: [] as TaskUser[],
-  usersLoading: true,
-  usersUnavailable: false,
-  usersConfigurationError: false,
-  protocols: null as StaffProtokolleData | null,
-  protocolError: null as string | null,
+interface TaskUsersAnswer {
+  users: TaskUser[];
+  unavailable: boolean;
+  configurationError?: boolean;
+}
+
+const people = createResource<TaskUsersAnswer>(`${TASK_ENDPOINT}/benutzer`, {
+  loadError: TASK_FALLBACK,
+});
+const protocols = createResource<StaffProtokolleData>('/intern/pflege/protokolle', {
+  idle: true,
+  loadError: TASK_FALLBACK,
 });
 
 /** The tasks (loaded by `loadTasks`) with the people they can go to and the minutes they come from. */
@@ -56,22 +61,22 @@ export const aufgabenStore = {
     return overview.state.error;
   },
   get users(): TaskUser[] {
-    return people.users;
+    return people.state.error ? [] : (people.state.data?.users ?? []);
   },
   get usersLoading(): boolean {
-    return people.usersLoading;
+    return people.state.loading;
   },
   get usersUnavailable(): boolean {
-    return people.usersUnavailable;
+    return people.state.error !== null || (people.state.data?.unavailable ?? false);
   },
   get usersConfigurationError(): boolean {
-    return people.usersConfigurationError;
+    return people.state.error === null && (people.state.data?.configurationError ?? false);
   },
   get protocols(): StaffProtokolleData | null {
-    return people.protocols;
+    return protocols.state.data;
   },
   get protocolError(): string | null {
-    return people.protocolError;
+    return protocols.state.error;
   },
 };
 
@@ -88,32 +93,11 @@ export async function loadTasks(): Promise<boolean> {
   await overview.load({ force: true });
   return overview.state.error === null && overview.state.data !== null;
 }
-export async function loadTaskUsers(): Promise<void> {
-  people.usersLoading = true;
-  try {
-    const result = await fetchApi<{
-      users: TaskUser[];
-      unavailable: boolean;
-      configurationError?: boolean;
-    }>(`${TASK_ENDPOINT}/benutzer`);
-    people.users = result.users;
-    people.usersUnavailable = result.unavailable;
-    people.usersConfigurationError = result.configurationError ?? false;
-  } catch {
-    people.usersUnavailable = true;
-    people.usersConfigurationError = false;
-    people.users = [];
-  } finally {
-    people.usersLoading = false;
-  }
+export function loadTaskUsers(): Promise<void> {
+  return people.load({ force: true });
 }
-export async function loadTaskProtocols(): Promise<void> {
-  people.protocolError = null;
-  try {
-    people.protocols = await fetchApi<StaffProtokolleData>('/intern/pflege/protokolle');
-  } catch (error) {
-    people.protocolError = taskProblem(error);
-  }
+export function loadTaskProtocols(): Promise<void> {
+  return protocols.load({ force: true });
 }
 
 /** Patch only the task; an in-flight overview still supplies all unrelated changes. */
