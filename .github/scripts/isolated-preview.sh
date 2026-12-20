@@ -27,11 +27,14 @@ vars=(NODE_ENV=production PORT=3000 HOST=0.0.0.0 APP_ENVIRONMENT=preview
   "PREVIEW_PLAYWRIGHT_API=${PLAYWRIGHT_URL:-}" SESSION_SECRET=secretref:session
   NIKOLAUS_STATE_SECRET=secretref:nikolaus SAMMELBESTELLUNG_LINK_SECRET=secretref:orders KONTAKT_ALTCHA_SECRET=secretref:altcha)
 if [[ -z $existing ]]; then
-  az containerapp create "${args[@]}" --environment website-preview-env --image "$IMAGE" \
-    --user-assigned "$id" --registry-identity "$id" --registry-server stammphoenixpreviewacr.azurecr.io \
-    --min-replicas 0 --max-replicas 1 --cpu 0.5 --memory 1Gi --ingress external --target-port 3000 \
-    --secrets "session=$(openssl rand -hex 32)" "nikolaus=$(openssl rand -hex 32)" \
-      "orders=$(openssl rand -hex 32)" "altcha=$(openssl rand -hex 32)" --env-vars "${vars[@]}" --no-wait -o none
+  # The CLI retries a redundant role assignment for over a minute on create.
+  scope=$(az group show -n "$rg" --query id -o tsv)
+  body=$(mktemp)
+  trap 'rm -f "$body"' EXIT
+  openssl rand -hex 128 | jq -R --arg id "$id" --arg scope "$scope" --arg app "$app" \
+    --arg image "$IMAGE" -f .github/scripts/create-preview.jq --args "${vars[@]}" > "$body"
+  az rest --method put --url "https://management.azure.com$scope/providers/Microsoft.App/containerApps/$app?api-version=2024-03-01" \
+    --body "@$body" -o none
 else
   az containerapp update "${args[@]}" --image "$IMAGE" --replace-env-vars "${vars[@]}" --no-wait -o none
 fi
