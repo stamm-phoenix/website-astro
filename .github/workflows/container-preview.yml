@@ -75,13 +75,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
         run: |
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
-          if [[ $MODE == close ]]; then
-            [[ $(jq -r .state <<<"$pr") == closed ]] || exit 0
-          else
-            jq -e '.state=="open" and .head.repo.full_name==env.GITHUB_REPOSITORY and
-              .head.sha==env.HEAD and .base.ref=="main" and any(.labels[]; .name=="preview")' <<<"$pr" >/dev/null || exit 0
-          fi
+          source .github/scripts/current-preview.sh
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
         if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
@@ -98,15 +92,20 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
         run: |
+          docker load -i "$RUNNER_TEMP/image/website.tar" &
+          loader=$!
           az acr login -n stammphoenixpreviewacr
           repo=stammphoenixpreviewacr.azurecr.io/website
           tag="pr-$PR-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          docker load -i "$RUNNER_TEMP/image/website.tar"
+          wait "$loader"
           docker tag website:build "$repo:$tag"
           docker push "$repo:$tag"
           digest=$(az acr repository show -n stammphoenixpreviewacr --image "website:$tag" --query digest -o tsv)
           echo "IMAGE=$repo@$digest" >> "$GITHUB_ENV"
       - if: steps.current.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
         run: .github/scripts/isolated-preview.sh
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
@@ -115,4 +114,7 @@ jobs:
           tenant-id: ${{ vars.ENTRA_TENANT_ID }}
           allow-no-subscriptions: true
       - if: steps.current.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
         run: .github/scripts/entra-preview-redirect.sh

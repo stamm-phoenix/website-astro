@@ -2,6 +2,7 @@
 # The preview registration has no production permissions or callbacks.
 set -euo pipefail
 [[ $PR =~ ^[1-9][0-9]{0,5}$ ]]
+source .github/scripts/current-preview.sh
 app=9061dde6-d6f4-4f7c-b047-54795c00f607
 base="https://stamm-phoenix-pr-$PR.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io"
 uri="$base/.auth/login/aad/callback"
