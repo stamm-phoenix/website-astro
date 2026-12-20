@@ -36,6 +36,7 @@
   import AktionArtSchalter from './AktionArtSchalter.svelte';
   import Aktionsraster from './ui/Aktionsraster.svelte';
   import TeilnehmendeFilter from './aktionen/TeilnehmendeFilter.svelte';
+  import AktionKalendereintrag from './aktionen/AktionKalendereintrag.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
 
   const STATUS_TONE: Record<PersonStatus, StatusTone> = {
@@ -277,6 +278,7 @@
             >
               Aufgaben
             </a>
+            <AktionKalendereintrag {event} />
             {#if event.url}
               <a href={event.url} target="_blank" rel="noopener noreferrer" class="btn-secondary">
                 Anmeldeformular<span class="sr-only"> (öffnet in neuem Fenster)</span>
