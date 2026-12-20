@@ -47,6 +47,7 @@ const people = createResource<TaskUsersAnswer>(`${TASK_ENDPOINT}/benutzer`, {
 const protocols = createResource<StaffProtokolleData>('/intern/pflege/protokolle', {
   idle: true,
   loadError: TASK_FALLBACK,
+  describeError: (error) => taskProblem(error),
 });
 
 /** The tasks (loaded by `loadTasks`) with the people they can go to and the minutes they come from. */
@@ -61,16 +62,16 @@ export const aufgabenStore = {
     return overview.state.error;
   },
   get users(): TaskUser[] {
-    return people.state.error ? [] : (people.state.data?.users ?? []);
+    return usersFailed ? [] : (people.state.data?.users ?? []);
   },
   get usersLoading(): boolean {
     return people.state.loading;
   },
   get usersUnavailable(): boolean {
-    return people.state.error !== null || (people.state.data?.unavailable ?? false);
+    return usersFailed || (people.state.data?.unavailable ?? false);
   },
   get usersConfigurationError(): boolean {
-    return people.state.error === null && (people.state.data?.configurationError ?? false);
+    return !usersFailed && (people.state.data?.configurationError ?? false);
   },
   get protocols(): StaffProtokolleData | null {
     return protocols.state.data;
@@ -93,8 +94,11 @@ export async function loadTasks(): Promise<boolean> {
   await overview.load({ force: true });
   return overview.state.error === null && overview.state.data !== null;
 }
-export function loadTaskUsers(): Promise<void> {
-  return people.load({ force: true });
+/** Whether the last load of the people failed; until one succeeds, no earlier list is offered. */
+let usersFailed = $state(false);
+export async function loadTaskUsers(): Promise<void> {
+  await people.load({ force: true });
+  usersFailed = people.state.error !== null;
 }
 export function loadTaskProtocols(): Promise<void> {
   return protocols.load({ force: true });
