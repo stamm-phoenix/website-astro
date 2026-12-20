@@ -33,10 +33,11 @@ export class BookingEmailExistsError extends Error {
 export async function updateBookingDetails(
   booking: NikolausBooking,
   details: NikolausBookingDetails,
-  now: Date = new Date(),
+  clock?: Date,
   tokenHash?: string,
   { enforceDeadline = false }: FamilyChange = {}
 ): Promise<NikolausBooking> {
+  const now = clock ?? new Date();
   const addressChanged =
     details.street !== booking.street ||
     details.postalCode !== booking.postalCode ||
@@ -49,7 +50,7 @@ export async function updateBookingDetails(
     // The address and the number of children shape the route of the day. Under the lock of the
     // bookings, which locking a day takes too
     await lockResource(trx, CAPACITY_LOCK);
-    if (enforceDeadline) await assertBeforeChangeDeadline(trx, booking, now);
+    if (enforceDeadline) await assertBeforeChangeDeadline(trx, booking, clock);
     await assertDayUnlocked(booking.slotKey.slice(0, 10), trx);
     if (normalizeEmail(details.email) !== normalizeEmail(booking.email)) {
       if (await activeByEmail(trx, details.email, now, { id })) {

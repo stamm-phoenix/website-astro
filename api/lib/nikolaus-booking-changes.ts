@@ -19,7 +19,7 @@ import { CAPACITY_LOCK } from './nikolaus-settings';
 async function writeUnlocked(
   date: string,
   write: (db: Db) => Promise<void>,
-  deadlineOf?: { booking: NikolausBooking; now: Date }
+  deadlineOf?: { booking: NikolausBooking; now?: Date }
 ): Promise<void> {
   await inTransaction(async (trx) => {
     await lockResource(trx, CAPACITY_LOCK);
@@ -46,13 +46,14 @@ export async function setBookingTags(
 /** Cancels a booking and records when it was changed. */
 export async function cancelBooking(
   booking: NikolausBooking,
-  now: Date = new Date(),
+  clock?: Date,
   { enforceDeadline = false }: FamilyChange = {}
 ): Promise<void> {
+  const now = clock ?? new Date();
   await writeUnlocked(
     booking.slotKey.slice(0, 10),
     (db) => updateBooking(db, booking.id, booking.etag, { status: 'Storniert', changed_at: now }),
-    enforceDeadline ? { booking, now } : undefined
+    enforceDeadline ? { booking, now: clock } : undefined
   );
 }
 
