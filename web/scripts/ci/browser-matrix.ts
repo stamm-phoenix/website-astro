@@ -4,8 +4,8 @@
  * `.github/workflows/browser-tests.yml`, which runs once per workflow run.
  *
  * Chromium (projects `desktop` and `mobile`) gets as few shards as keep the estimated wall time
- * of each at about `TARGET_SECONDS` (`browser-shards.ts`), WebKit (`webkit-tablet`) one job,
- * and only when one of its specs is selected.
+ * of each within the given target (`browser-shards.ts`). WebKit (`webkit-tablet`) gets one job
+ * when one of its specs is selected.
  */
 import { balanceGroups, estimateWallSeconds, totalSeconds } from './browser-shards';
 import type { TestGroup } from './browser-shards';
@@ -15,6 +15,9 @@ import type { TestGroup } from './browser-shards';
  * room for another shard before reaching the cap.
  */
 export const TARGET_SECONDS = 72;
+/** Run 50623745191 took 145 s to report the gate, including 84 s in its slowest Chromium
+ * test step. Leave room for setup, building and reporting on affected-only PRs. */
+export const AFFECTED_TARGET_SECONDS = 50;
 export const MAX_SHARDS = 16;
 const WEBKIT_PROJECT = 'webkit-tablet';
 export const CHROMIUM_WORKERS = 4;
@@ -90,24 +93,27 @@ export function withDurations(
   });
 }
 
-function fits(shards: readonly TestGroup[][]): boolean {
-  return shards.every((shard) => estimateWallSeconds(shard, CHROMIUM_WORKERS) <= TARGET_SECONDS);
+function fits(shards: readonly TestGroup[][], targetSeconds: number): boolean {
+  return shards.every((shard) => estimateWallSeconds(shard, CHROMIUM_WORKERS) <= targetSeconds);
 }
 
 /**
  * The fewest Chromium shards (1 to `MAX_SHARDS`, never more than files) whose estimated wall
- * time each stays within `TARGET_SECONDS`; `MAX_SHARDS` when no count does.
+ * time each stays within the target; `MAX_SHARDS` when no count does.
  */
-export function chromiumShards(groups: readonly TestGroup[]): TestGroup[][] {
+export function chromiumShards(
+  groups: readonly TestGroup[],
+  targetSeconds = TARGET_SECONDS
+): TestGroup[][] {
   if (groups.length === 0) return [];
   const most = Math.min(MAX_SHARDS, groups.length);
   // Fewer shards than the summed work allows can never fit; start there
   let count = Math.min(
     most,
-    Math.max(1, Math.ceil(totalSeconds(groups) / (CHROMIUM_WORKERS * TARGET_SECONDS)))
+    Math.max(1, Math.ceil(totalSeconds(groups) / (CHROMIUM_WORKERS * targetSeconds)))
   );
   let shards = balanceGroups(groups, count, CHROMIUM_WORKERS);
-  while (!fits(shards) && count < most) {
+  while (!fits(shards, targetSeconds) && count < most) {
     count += 1;
     shards = balanceGroups(groups, count, CHROMIUM_WORKERS);
   }
@@ -119,12 +125,15 @@ const testList = (groups: readonly TestGroup[]): string =>
   groups.map((g) => `[${g.project}] > ${g.file}`).join('\n');
 
 /** The matrix for the selected project/files; an empty selection gives no job. */
-export function browserMatrix(groups: readonly TestGroup[]): BrowserMatrix {
+export function browserMatrix(
+  groups: readonly TestGroup[],
+  targetSeconds = TARGET_SECONDS
+): BrowserMatrix {
   const webkit = groups.filter((g) => g.project === WEBKIT_PROJECT);
   const chromium = groups.filter((g) => g.project !== WEBKIT_PROJECT);
   const include: BrowserJob[] = [];
   if (chromium.length > 0) {
-    const shards = chromiumShards(chromium);
+    const shards = chromiumShards(chromium, targetSeconds);
     shards.forEach((shard, index) => {
       include.push({
         name: `${index + 1}/${shards.length}`,
