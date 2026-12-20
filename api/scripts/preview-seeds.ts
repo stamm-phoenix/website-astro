@@ -59,21 +59,40 @@ import { runSeedTracks } from '../lib/preview-seed-runner';
 export async function seedPreviewData(): Promise<void> {
   await runSeedTracks([
     [
-      { name: 'createTestData', run: () => createTestData(false, null) },
-      { name: 'createTestHelpers', run: () => createTestHelpers(false, true) },
+      {
+        // The plans use both the bookings and the helpers.
+        parallel: [
+          [{ name: 'createTestData', run: () => createTestData(false, null) }],
+          [{ name: 'createTestHelpers', run: () => createTestHelpers(false, true) }],
+        ],
+      },
       { name: 'seedPreviewPlans', run: () => seedPreviewPlans() },
     ],
     [
-      { name: 'seedPreviewQuestions', run: () => seedPreviewQuestions() },
-      { name: 'seedPreviewBlog', run: () => seedPreviewBlog() },
-      { name: 'seedPreviewGruppenstunden', run: () => seedPreviewGruppenstunden() },
-      { name: 'seedPreviewLeitende', run: () => seedPreviewLeitende() },
-      { name: 'seedPreviewAktionen', run: () => seedPreviewAktionen() },
+      {
+        // Reviews use the final versions of all six content types.
+        parallel: [
+          [{ name: 'seedPreviewQuestions', run: () => seedPreviewQuestions() }],
+          [{ name: 'seedPreviewBlog', run: () => seedPreviewBlog() }],
+          [{ name: 'seedPreviewGruppenstunden', run: () => seedPreviewGruppenstunden() }],
+          [{ name: 'seedPreviewLeitende', run: () => seedPreviewLeitende() }],
+          [
+            {
+              parallel: [
+                [{ name: 'seedPreviewAktionen', run: () => seedPreviewAktionen() }],
+                [{ name: 'seedPreviewDownloads', run: () => seedPreviewDownloads() }],
+              ],
+            },
+            { name: 'seedPreviewAktionDownloads', run: () => seedPreviewAktionDownloads() },
+          ],
+        ],
+      },
+      { name: 'seedPreviewContentReviews', run: () => seedPreviewContentReviews() },
+    ],
+    [
+      // Both receipt types share the same ID counter.
       { name: 'seedPreviewBelege', run: () => seedPreviewBelege() },
       { name: 'seedPreviewBelegeCampflow', run: () => seedPreviewBelegeCampflow() },
-      { name: 'seedPreviewDownloads', run: () => seedPreviewDownloads() },
-      { name: 'seedPreviewAktionDownloads', run: () => seedPreviewAktionDownloads() },
-      { name: 'seedPreviewContentReviews', run: () => seedPreviewContentReviews() },
     ],
     // Self-contained steps that alone took 40 s, 28 s and 11 s: each only touches its own
     // schema (`gruppenstunde`, `sammel`, `abstimmung`), so they must not wait for the others
@@ -96,6 +115,11 @@ export async function seedPreviewData(): Promise<void> {
       { name: 'seedPreviewProblemmeldungen', run: () => seedPreviewProblemmeldungen() },
       { name: 'seedPreviewInventur', run: () => seedPreviewInventur() },
       { name: 'seedPreviewVerleih', run: () => seedPreviewVerleih() },
+      { name: 'seedPreviewSchnupperanfragen', run: () => seedPreviewSchnupperanfragen() },
+      { name: 'seedPreviewPostfach', run: () => seedPreviewPostfach() },
+      { name: 'seedPreviewNewsletter', run: () => seedPreviewNewsletter() },
+    ],
+    [
       {
         name: 'seedPreviewReisetagebuch',
         run: async () => {
@@ -107,9 +131,6 @@ export async function seedPreviewData(): Promise<void> {
           await seedPreviewReisetagebuchUnterwegs();
         },
       },
-      { name: 'seedPreviewSchnupperanfragen', run: () => seedPreviewSchnupperanfragen() },
-      { name: 'seedPreviewPostfach', run: () => seedPreviewPostfach() },
-      { name: 'seedPreviewNewsletter', run: () => seedPreviewNewsletter() },
     ],
     [
       { name: 'seedPreviewEssensplanung', run: () => seedPreviewEssensplanung() },
