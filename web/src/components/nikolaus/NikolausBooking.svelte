@@ -1,28 +1,28 @@
 <script lang="ts">
-  import { scrollBehavior } from '../lib/motion';
-  import ActionButton from './ui/ActionButton.svelte';
-  import AltchaWidget from './AltchaWidget.svelte';
+  import { scrollBehavior } from '../../lib/motion';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import AltchaWidget from '../AltchaWidget.svelte';
   import { tick, untrack } from 'svelte';
-  import { nikolausStore, fetchNikolausSlots } from '../lib/nikolausStore.svelte';
-  import { ApiError, postApi } from '../lib/api';
-  import { formatNikolausDate } from '../lib/nikolausConfig';
-  import type { NikolausConfig } from '../lib/nikolausConfig';
+  import { nikolausStore, fetchNikolausSlots } from '../../lib/nikolausStore.svelte';
+  import { ApiError, postApi } from '../../lib/api';
+  import { formatNikolausDate } from '../../lib/nikolausConfig';
+  import type { NikolausConfig } from '../../lib/nikolausConfig';
   import {
     fetchNikolausSettings,
     nikolausSettingsStore,
-  } from '../lib/nikolausSettingsStore.svelte';
-  import { withBaked } from '../lib/storeView';
-  import { emptyDetailsForm, validateDetailsForm } from '../lib/nikolausForm';
-  import type { NikolausDetailsField } from '../lib/nikolausConfig';
+  } from '../../lib/nikolausSettingsStore.svelte';
+  import { withBaked } from '../../lib/storeView';
+  import { emptyDetailsForm, validateDetailsForm } from '../../lib/nikolausForm';
+  import type { NikolausDetailsField } from '../../lib/nikolausConfig';
   import type {
     NikolausBookingCreated,
     NikolausBookingRequest,
     NikolausSlot,
-  } from '../lib/types/nikolaus';
+  } from '../../lib/types/nikolaus';
   import NikolausSlotPicker from './NikolausSlotPicker.svelte';
   import NikolausDetailsFields from './NikolausDetailsFields.svelte';
   import NikolausLinkRequest from './NikolausLinkRequest.svelte';
-  import ProblemMeldenLink from './ui/ProblemMeldenLink.svelte';
+  import ProblemMeldenLink from '../ui/ProblemMeldenLink.svelte';
 
   interface Props {
     /** Settings baked into the page; refreshed from the API. */

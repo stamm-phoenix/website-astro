@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import LoadState from './ui/LoadState.svelte';
-  import ReloadButton from './pflege/ReloadButton.svelte';
-  import StatusNotice from './pflege/StatusNotice.svelte';
-  import { nikolausSteuerung } from '../lib/pflegeStore.svelte';
-  import { formatDay } from '../lib/nikolausSteuerungForm';
-  import NikolausSettingsForm from './nikolaus/NikolausSettingsForm.svelte';
-  import NikolausCleanup from './nikolaus/NikolausCleanup.svelte';
-  import NikolausAuditLog from './nikolaus/NikolausAuditLog.svelte';
+  import LoadState from '../ui/LoadState.svelte';
+  import ReloadButton from '../pflege/ReloadButton.svelte';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
+  import { nikolausSteuerung } from '../../lib/pflegeStore.svelte';
+  import { formatDay } from '../../lib/nikolausSteuerungForm';
+  import NikolausSettingsForm from './NikolausSettingsForm.svelte';
+  import NikolausCleanup from './NikolausCleanup.svelte';
+  import NikolausAuditLog from './NikolausAuditLog.svelte';
   const store = nikolausSteuerung.state;
   const data = $derived(store.data);
   let message = $state<string | null>(null);

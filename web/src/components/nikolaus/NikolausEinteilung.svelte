@@ -1,14 +1,14 @@
 <script lang="ts">
-  import PlanToolbar from './nikolaus/PlanToolbar.svelte';
-  import EinteilungBoard from './nikolaus/EinteilungBoard.svelte';
-  import { createPlanEditor } from '../lib/planEditor.svelte';
+  import PlanToolbar from './PlanToolbar.svelte';
+  import EinteilungBoard from './EinteilungBoard.svelte';
+  import { createPlanEditor } from '../../lib/planEditor.svelte';
   import { untrack } from 'svelte';
-  import { errorMessage, sendApi } from '../lib/api';
-  import { confirmAction } from '../lib/confirm';
-  import MehrAktionen from './ui/MehrAktionen.svelte';
+  import { errorMessage, sendApi } from '../../lib/api';
+  import { confirmAction } from '../../lib/confirm';
+  import MehrAktionen from '../ui/MehrAktionen.svelte';
 
-  import { NIKOLAUS_TEAMS } from '../lib/nikolausConfig';
-  import { formatShortDate } from '../lib/nikolausAdmin';
+  import { NIKOLAUS_TEAMS } from '../../lib/nikolausConfig';
+  import { formatShortDate } from '../../lib/nikolausAdmin';
   import {
     KITCHEN,
     REQUIRED_ROLES,
@@ -16,49 +16,49 @@
     readyTeams,
     solveEinteilung,
     teamCapacity,
-  } from '../lib/nikolausEinteilung';
+  } from '../../lib/nikolausEinteilung';
   import type {
     EinteilungAssignment,
     EinteilungDay,
     EinteilungPerson,
     EinteilungProblem,
-  } from '../lib/nikolausEinteilung';
+  } from '../../lib/nikolausEinteilung';
   import type {
     StaffNikolausEinteilungData,
     StaffNikolausEinteilungRow,
     StaffNikolausHelper,
-  } from '../lib/types/nikolausStaff';
-  import EinteilungEinsaetze from './nikolaus/EinteilungEinsaetze.svelte';
-  import EinteilungWeggefallen from './nikolaus/EinteilungWeggefallen.svelte';
-  import EinteilungAbgemeldet from './nikolaus/EinteilungAbgemeldet.svelte';
+  } from '../../lib/types/nikolausStaff';
+  import EinteilungEinsaetze from './EinteilungEinsaetze.svelte';
+  import EinteilungWeggefallen from './EinteilungWeggefallen.svelte';
+  import EinteilungAbgemeldet from './EinteilungAbgemeldet.svelte';
   import {
     abgemeldeteKuechenPosten,
     abgemeldeteTeamPosten,
     gueltigePosten,
-  } from '../lib/nikolausEinteilungAbgemeldet';
-  import { strandedAhead, strandedRows } from '../lib/nikolausEinteilungTeams';
-  import { todayIso } from '../lib/format';
-  import { teamsText } from '../lib/nikolausTeamzahl';
-  import { takeOverTeamCount } from '../lib/nikolausTeamzahlUebernehmen';
-  import EinteilungTeamzahl from './nikolaus/EinteilungTeamzahl.svelte';
+  } from '../../lib/nikolausEinteilungAbgemeldet';
+  import { strandedAhead, strandedRows } from '../../lib/nikolausEinteilungTeams';
+  import { todayIso } from '../../lib/format';
+  import { teamsText } from '../../lib/nikolausTeamzahl';
+  import { takeOverTeamCount } from '../../lib/nikolausTeamzahlUebernehmen';
+  import EinteilungTeamzahl from './EinteilungTeamzahl.svelte';
   import {
     applyParked,
     countEinsaetze,
     parkedFromRows,
     withoutParked,
-  } from '../lib/nikolausEinteilungKacheln';
-  import type { Parked } from '../lib/nikolausEinteilungKacheln';
+  } from '../../lib/nikolausEinteilungKacheln';
+  import type { Parked } from '../../lib/nikolausEinteilungKacheln';
   import {
     einteilungStore,
     einteilungToTell,
     addToTell,
     fetchEinteilung,
-  } from '../lib/nikolausHelfendeStore.svelte';
-  import StatusNotice from './pflege/StatusNotice.svelte';
-  import StatusLabel from './ui/StatusLabel.svelte';
-  import { changedLockedDay, postsToSave } from '../lib/nikolausEinteilungSperre';
-  import { officialNames } from '../lib/nikolausTeamName';
-  import { exportEinteilungFile, exportQuestion } from '../lib/nikolausEinteilungExport';
+  } from '../../lib/nikolausHelfendeStore.svelte';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
+  import StatusLabel from '../ui/StatusLabel.svelte';
+  import { changedLockedDay, postsToSave } from '../../lib/nikolausEinteilungSperre';
+  import { officialNames } from '../../lib/nikolausTeamName';
+  import { exportEinteilungFile, exportQuestion } from '../../lib/nikolausEinteilungExport';
 
   interface Props {
     data: StaffNikolausEinteilungData;

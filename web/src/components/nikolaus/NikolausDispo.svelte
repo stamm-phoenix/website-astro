@@ -1,23 +1,23 @@
 <script lang="ts">
-  import { fetchNikolausStatus, nikolausStatusStore } from '../lib/nikolausStatusStore.svelte';
-  import StaffPageHead from './StaffPageHead.svelte';
-  import { createRoutePaths } from '../lib/routePaths.svelte';
-  import DispoTeamColumn from './nikolaus/DispoTeamColumn.svelte';
-  import FilterTabs from './ui/FilterTabs.svelte';
-  import PlanToolbar from './nikolaus/PlanToolbar.svelte';
+  import { fetchNikolausStatus, nikolausStatusStore } from '../../lib/nikolausStatusStore.svelte';
+  import StaffPageHead from '../StaffPageHead.svelte';
+  import { createRoutePaths } from '../../lib/routePaths.svelte';
+  import DispoTeamColumn from './DispoTeamColumn.svelte';
+  import FilterTabs from '../ui/FilterTabs.svelte';
+  import PlanToolbar from './PlanToolbar.svelte';
 
-  import { createPlanEditor } from '../lib/planEditor.svelte';
-  import LoadState from './ui/LoadState.svelte';
+  import { createPlanEditor } from '../../lib/planEditor.svelte';
+  import LoadState from '../ui/LoadState.svelte';
   import { onMount, tick, untrack } from 'svelte';
-  import { errorMessage, sendApi } from '../lib/api';
-  import { confirmAction } from '../lib/confirm';
-  import { dateToLocalParts } from '../lib/nikolausConfig';
-  import type { NikolausConfig } from '../lib/nikolausConfig';
+  import { errorMessage, sendApi } from '../../lib/api';
+  import { confirmAction } from '../../lib/confirm';
+  import { dateToLocalParts } from '../../lib/nikolausConfig';
+  import type { NikolausConfig } from '../../lib/nikolausConfig';
   import {
     fetchNikolausSettings,
     nikolausSettingsStore,
-  } from '../lib/nikolausSettingsStore.svelte';
-  import { withBaked } from '../lib/storeView';
+  } from '../../lib/nikolausSettingsStore.svelte';
+  import { withBaked } from '../../lib/storeView';
   import {
     blockedTeams,
     drivesToNext,
@@ -25,29 +25,32 @@
     minutesToTime,
     moveStop,
     solveDispo,
-  } from '../lib/nikolausDispo';
-  import type { DispoAssignment } from '../lib/nikolausDispo';
-  import { fetchNikolausDispo, nikolausDispoStore } from '../lib/nikolausDispoStore.svelte';
-  import { formatShortDate } from '../lib/nikolausAdmin';
-  import type { StaffNikolausDispoData, StaffNikolausDispoSaved } from '../lib/types/nikolausStaff';
+  } from '../../lib/nikolausDispo';
+  import type { DispoAssignment } from '../../lib/nikolausDispo';
+  import { fetchNikolausDispo, nikolausDispoStore } from '../../lib/nikolausDispoStore.svelte';
+  import { formatShortDate } from '../../lib/nikolausAdmin';
+  import type {
+    StaffNikolausDispoData,
+    StaffNikolausDispoSaved,
+  } from '../../lib/types/nikolausStaff';
   import {
     toProblem,
     blockedHints,
     releaseBlockedPins,
     restoreDispoDraft,
     tagConflicts,
-  } from '../lib/nikolausDispoPlan';
+  } from '../../lib/nikolausDispoPlan';
 
   import NikolausDispoMap from './NikolausDispoMap.svelte';
   import type { DispoMapRoute } from './NikolausDispoMap.svelte';
-  import DispoMapView from './nikolaus/DispoMapView.svelte';
-  import { dispoMapTeam, teamKmLabel } from '../lib/nikolausDispoMap';
-  import type { DispoMapTeam } from '../lib/nikolausDispoMap';
-  import StatusNotice from './pflege/StatusNotice.svelte';
-  import InfoHint from './ui/InfoHint.svelte';
-  import ActionButton from './ui/ActionButton.svelte';
-  import DayLockSwitch from './nikolaus/DayLockSwitch.svelte';
-  import { relabel } from '../lib/nikolausTeamName';
+  import DispoMapView from './DispoMapView.svelte';
+  import { dispoMapTeam, teamKmLabel } from '../../lib/nikolausDispoMap';
+  import type { DispoMapTeam } from '../../lib/nikolausDispoMap';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import DayLockSwitch from './DayLockSwitch.svelte';
+  import { relabel } from '../../lib/nikolausTeamName';
 
   interface Props {
     /** Settings baked into the page; refreshed from the API. */
@@ -343,7 +346,7 @@
     const shown = { data, plan, date, draft: dirty, baseName: base.name };
     const km = new Map(mapTeams.map((team) => [team.name, teamKmLabel(team)]));
     try {
-      const { dispoPdfTeams, downloadDispoPdf } = await import('../lib/nikolausDispoPdf');
+      const { dispoPdfTeams, downloadDispoPdf } = await import('../../lib/nikolausDispoPdf');
       await downloadDispoPdf({
         dayLabel: formatShortDate(shown.date),
         draft: shown.draft,

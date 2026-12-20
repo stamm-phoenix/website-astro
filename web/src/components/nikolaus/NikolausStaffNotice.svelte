@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { formatNikolausDate } from '../lib/nikolausConfig';
-  import { fetchNikolausStatus, nikolausStatusStore } from '../lib/nikolausStatusStore.svelte';
+  import { formatNikolausDate } from '../../lib/nikolausConfig';
+  import { fetchNikolausStatus, nikolausStatusStore } from '../../lib/nikolausStatusStore.svelte';
 
   interface Props {
     /** On the pages of the Nikolaus modules: also says when they are switched off. */

@@ -1,39 +1,39 @@
 <script lang="ts">
-  import { HELP_CONTACTS } from '../lib/helpContacts';
-  import type { Notice } from '../lib/status';
-  import { NIKOLAUS_NOTABLE_DELAY_MINUTES } from '../lib/nikolausConfig';
-  import { mergeStops, formatTime, readStoredTeam, storeTeam } from '../lib/nikolausFahrtView';
-  import { navigationLink } from '../lib/nikolausMaps';
-  import FahrtStop from './nikolaus/FahrtStop.svelte';
-  import { fahrtWeiter } from '../lib/nikolausFahrtWeiter';
-  import { teamTitle } from '../lib/nikolausTeamName';
-  import FahrtOfflinePanel from './nikolaus/FahrtOfflinePanel.svelte';
-  import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
-  import FilterTabs from './ui/FilterTabs.svelte';
-  import InfoHint from './ui/InfoHint.svelte';
-  import Fortschrittsbalken from './ui/Fortschrittsbalken.svelte';
+  import { HELP_CONTACTS } from '../../lib/helpContacts';
+  import type { Notice } from '../../lib/status';
+  import { NIKOLAUS_NOTABLE_DELAY_MINUTES } from '../../lib/nikolausConfig';
+  import { mergeStops, formatTime, readStoredTeam, storeTeam } from '../../lib/nikolausFahrtView';
+  import { navigationLink } from '../../lib/nikolausMaps';
+  import FahrtStop from './FahrtStop.svelte';
+  import { fahrtWeiter } from '../../lib/nikolausFahrtWeiter';
+  import { teamTitle } from '../../lib/nikolausTeamName';
+  import FahrtOfflinePanel from './FahrtOfflinePanel.svelte';
+  import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
+  import FilterTabs from '../ui/FilterTabs.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
+  import Fortschrittsbalken from '../ui/Fortschrittsbalken.svelte';
 
-  import LoadState from './ui/LoadState.svelte';
+  import LoadState from '../ui/LoadState.svelte';
   import { onMount, untrack } from 'svelte';
-  import { ApiError } from '../lib/api';
+  import { ApiError } from '../../lib/api';
 
-  import { dateToLocalParts } from '../lib/nikolausConfig';
-  import type { NikolausConfig } from '../lib/nikolausConfig';
+  import { dateToLocalParts } from '../../lib/nikolausConfig';
+  import type { NikolausConfig } from '../../lib/nikolausConfig';
   import {
     fetchNikolausSettings,
     nikolausSettingsStore,
-  } from '../lib/nikolausSettingsStore.svelte';
-  import { withBaked } from '../lib/storeView';
-  import { timeToMinutes } from '../lib/nikolausDispo';
-  import { formatShortDate } from '../lib/nikolausAdmin';
+  } from '../../lib/nikolausSettingsStore.svelte';
+  import { withBaked } from '../../lib/storeView';
+  import { timeToMinutes } from '../../lib/nikolausDispo';
+  import { formatShortDate } from '../../lib/nikolausAdmin';
   import {
     markNikolausVisit,
     expireNikolausRoute,
     fetchNikolausFahrt,
     nikolausFahrtStore,
-  } from '../lib/nikolausFahrtStore.svelte';
-  import type { StaffNikolausFahrtStop } from '../lib/types/nikolausStaff';
-  import StatusNotice from './pflege/StatusNotice.svelte';
+  } from '../../lib/nikolausFahrtStore.svelte';
+  import type { StaffNikolausFahrtStop } from '../../lib/types/nikolausStaff';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
 
   /** How often the route is reloaded, to see changes of the Dispo and of the team mates. */
   const REFRESH_MS = 60_000;
@@ -189,7 +189,7 @@
     if (!data || !team) return;
     const [shown, shownTeam, shownStops, shownDate] = [data, team, stops, date];
     const stand = offline && lastSync ? ` · Stand ${formatTime(lastSync)} Uhr` : '';
-    const { downloadFahrtPdf, fahrtPdfTeam } = await import('../lib/nikolausFahrtPdf');
+    const { downloadFahrtPdf, fahrtPdfTeam } = await import('../../lib/nikolausFahrtPdf');
     await downloadFahrtPdf(
       fahrtPdfTeam(shown, shownTeam, shownStops),
       `Nikolaus-Route ${formatShortDate(shownDate)}${stand}`,

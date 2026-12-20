@@ -1,10 +1,10 @@
 <script lang="ts">
-  import StatusLabel from './ui/StatusLabel.svelte';
-  import MessageText from './ui/MessageText.svelte';
-  import ActionButton from './ui/ActionButton.svelte';
-  import Aktionsraster from './ui/Aktionsraster.svelte';
-  import ModalDialog from './ui/ModalDialog.svelte';
-  import InfoHint from './ui/InfoHint.svelte';
+  import StatusLabel from '../ui/StatusLabel.svelte';
+  import MessageText from '../ui/MessageText.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import Aktionsraster from '../ui/Aktionsraster.svelte';
+  import ModalDialog from '../ui/ModalDialog.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
   import { untrack } from 'svelte';
   import {
     STATUS_LABEL,
@@ -13,17 +13,17 @@
     formatSlotKey,
     formatTimestamp,
     isActiveBooking,
-  } from '../lib/nikolausAdmin';
-  import type { BookingProblem } from '../lib/nikolausAdmin';
-  import type { StaffNikolausBooking } from '../lib/types/nikolaus';
+  } from '../../lib/nikolausAdmin';
+  import type { BookingProblem } from '../../lib/nikolausAdmin';
+  import type { StaffNikolausBooking } from '../../lib/types/nikolaus';
 
-  import { ApiError, errorMessage, sendApi } from '../lib/api';
-  import TagInput from './pflege/TagInput.svelte';
-  import { confirmAction } from '../lib/confirm';
-  import { placeLink } from '../lib/nikolausMaps';
-  import { isVisitDayOver } from '../lib/nikolausStaffDetails';
-  import { guardUnsavedChanges } from '../lib/unsavedChanges';
-  import { fetchNikolausOverview, nikolausAdminStore } from '../lib/nikolausAdminStore.svelte';
+  import { ApiError, errorMessage, sendApi } from '../../lib/api';
+  import TagInput from '../pflege/TagInput.svelte';
+  import { confirmAction } from '../../lib/confirm';
+  import { placeLink } from '../../lib/nikolausMaps';
+  import { isVisitDayOver } from '../../lib/nikolausStaffDetails';
+  import { guardUnsavedChanges } from '../../lib/unsavedChanges';
+  import { fetchNikolausOverview, nikolausAdminStore } from '../../lib/nikolausAdminStore.svelte';
 
   interface Props {
     booking: StaffNikolausBooking | null;

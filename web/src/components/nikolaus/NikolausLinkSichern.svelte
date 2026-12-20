@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import ActionButton from './ui/ActionButton.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
 
   interface Props {
     /** Management token of the booking. */

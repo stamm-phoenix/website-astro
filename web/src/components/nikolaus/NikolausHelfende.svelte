@@ -1,15 +1,15 @@
 <script lang="ts">
-  import FilterTabs from './ui/FilterTabs.svelte';
-  import LoadState from './ui/LoadState.svelte';
+  import FilterTabs from '../ui/FilterTabs.svelte';
+  import LoadState from '../ui/LoadState.svelte';
   import { onMount } from 'svelte';
-  import { fetchPrincipal } from '../lib/authStore.svelte';
-  import { confirmAction } from '../lib/confirm';
+  import { fetchPrincipal } from '../../lib/authStore.svelte';
+  import { confirmAction } from '../../lib/confirm';
   import {
     einteilungStore,
     fetchEinteilung,
     fetchHelfende,
     helfendeStore,
-  } from '../lib/nikolausHelfendeStore.svelte';
+  } from '../../lib/nikolausHelfendeStore.svelte';
   import NikolausHelfendeList from './NikolausHelfendeList.svelte';
   import NikolausEinteilung from './NikolausEinteilung.svelte';
   import NikolausStufenAbgleich from './NikolausStufenAbgleich.svelte';

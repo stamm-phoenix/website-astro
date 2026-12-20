@@ -1,6 +1,6 @@
 <script lang="ts">
-  import StatusLabel from './ui/StatusLabel.svelte';
-  import ActionButton from './ui/ActionButton.svelte';
+  import StatusLabel from '../ui/StatusLabel.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
   import {
     ACTIVE_STATUSES,
     PROBLEM_LABEL,
@@ -9,9 +9,9 @@
     STATUS_ORDER,
     formatShortDate,
     formatSlotKey,
-  } from '../lib/nikolausAdmin';
-  import type { BookingProblem } from '../lib/nikolausAdmin';
-  import type { NikolausBookingStatus, StaffNikolausBooking } from '../lib/types/nikolaus';
+  } from '../../lib/nikolausAdmin';
+  import type { BookingProblem } from '../../lib/nikolausAdmin';
+  import type { NikolausBookingStatus, StaffNikolausBooking } from '../../lib/types/nikolaus';
 
   interface Props {
     bookings: StaffNikolausBooking[];

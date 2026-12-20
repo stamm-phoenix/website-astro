@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { ApiError, sendApi } from '../lib/api';
-  import { formatSlotKey } from '../lib/nikolausAdmin';
-  import { decideCatchUp } from '../lib/nikolausStaffDetailsCatchUp';
-  import { fetchNikolausOverview, nikolausAdminStore } from '../lib/nikolausAdminStore.svelte';
-  import { validateDetailsForm } from '../lib/nikolausForm';
+  import { ApiError, sendApi } from '../../lib/api';
+  import { formatSlotKey } from '../../lib/nikolausAdmin';
+  import { decideCatchUp } from '../../lib/nikolausStaffDetailsCatchUp';
+  import { fetchNikolausOverview, nikolausAdminStore } from '../../lib/nikolausAdminStore.svelte';
+  import { validateDetailsForm } from '../../lib/nikolausForm';
   import {
     addressChanged,
     describeDetailChanges,
@@ -11,13 +11,13 @@
     classifySaveError,
     staffDetailsForm,
     toStaffDetailsErrors,
-  } from '../lib/nikolausStaffDetails';
-  import type { NikolausBookingDetails, NikolausDetailsField } from '../lib/nikolausConfig';
-  import type { NikolausDetailsForm, StaffNikolausBooking } from '../lib/types/nikolaus';
-  import type { NikolausDetailsResult } from '../lib/types/nikolausStaff';
-  import EditDialog from './pflege/EditDialog.svelte';
-  import LazyTextEditor from './ui/LazyTextEditor.svelte';
-  import StaffDetailsFields from './nikolaus/StaffDetailsFields.svelte';
+  } from '../../lib/nikolausStaffDetails';
+  import type { NikolausBookingDetails, NikolausDetailsField } from '../../lib/nikolausConfig';
+  import type { NikolausDetailsForm, StaffNikolausBooking } from '../../lib/types/nikolaus';
+  import type { NikolausDetailsResult } from '../../lib/types/nikolausStaff';
+  import EditDialog from '../pflege/EditDialog.svelte';
+  import LazyTextEditor from '../ui/LazyTextEditor.svelte';
+  import StaffDetailsFields from './StaffDetailsFields.svelte';
 
   interface Props {
     /** Booking whose details are changed; the dialog is open while set. */
