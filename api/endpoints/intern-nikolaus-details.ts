@@ -5,7 +5,6 @@ import { getPrincipalFirstName } from '../lib/staff-auth';
 import { getBooking } from '../lib/nikolaus-bookings';
 import { BookingEmailExistsError, updateBookingDetails } from '../lib/nikolaus-booking-details';
 import { dateToLocalParts, findNikolausSlot } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { getPublicStatus, toStaffBooking } from '../lib/nikolaus-api';
 import { validateNikolausDetails } from '../lib/nikolaus-validation';
 import {
@@ -23,7 +22,7 @@ import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
 import { CONFLICT, NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { nikolausGate } from '../lib/nikolaus-staff';
+import { getRequestSettings, nikolausGate } from '../lib/nikolaus-staff';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -98,7 +97,7 @@ export const NikolausDetailsEndpoint = staffHandler(
 
     // Everything that can fail is read before the write: after it, only the mails may fail, and
     // they are reported in the answer instead of an error that would hide the saved change
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     const senderName = getPrincipalFirstName(principal);
     const manageUrl = token ? getManageUrl(getSiteUrl(request), token) : undefined;
 

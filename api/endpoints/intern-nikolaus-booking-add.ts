@@ -5,7 +5,6 @@ import { isSlotInPast, updateBooking } from '../lib/nikolaus-bookings';
 import { getDb } from '../lib/db';
 import { createStaffBooking } from '../lib/nikolaus-staff-booking';
 import { findNikolausSlot } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { toStaffBooking } from '../lib/nikolaus-api';
 import { validateNikolausDetails } from '../lib/nikolaus-validation';
 import { STAFF_DETAILS_ERRORS, toStaffDetailsErrors } from '../lib/nikolaus-details-model';
@@ -17,7 +16,7 @@ import { ValidationError } from '../lib/validation/errors';
 import { ok } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { nikolausGate } from '../lib/nikolaus-staff';
+import { getRequestSettings, nikolausGate } from '../lib/nikolaus-staff';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -41,7 +40,7 @@ export const NikolausBookingAddEndpoint = staffHandler(
         ? (body.details as Record<string, unknown>)
         : {};
     const { details, errors } = validateNikolausDetails(input);
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     const slot =
       typeof body?.slotKey === 'string' ? findNikolausSlot(body.slotKey, config) : undefined;
     const slotError = !slot || isSlotInPast(slot) ? 'Bitte einen kommenden Termin auswählen.' : '';

@@ -3,7 +3,6 @@ import type { ClientPrincipal } from '../lib/staff-auth';
 import { getPrincipalFirstName } from '../lib/staff-auth';
 import { getBooking, isSlotInPast, rescheduleBooking } from '../lib/nikolaus-bookings';
 import { findNikolausSlot } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { getPublicStatus } from '../lib/nikolaus-api';
 import { sendStaffRescheduleMail } from '../lib/nikolaus-mails';
 import { ValidationError } from '../lib/validation/errors';
@@ -11,7 +10,7 @@ import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
 import { CONFLICT, NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { nikolausGate } from '../lib/nikolaus-staff';
+import { getRequestSettings, nikolausGate } from '../lib/nikolaus-staff';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -57,7 +56,7 @@ export const NikolausRescheduleEndpoint = staffHandler(
     }
 
     // The old slot may no longer be configured (e.g. a removed day); such bookings must be movable
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     const previousSlot = findNikolausSlot(booking.slotKey, config);
     const target =
       typeof body?.toSlot === 'string' ? findNikolausSlot(body.toSlot, config) : undefined;

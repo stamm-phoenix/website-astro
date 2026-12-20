@@ -4,7 +4,6 @@ import { getPrincipalFirstName } from '../lib/staff-auth';
 import { getBooking } from '../lib/nikolaus-bookings';
 import { cancelBooking } from '../lib/nikolaus-booking-changes';
 import { findNikolausSlot } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { getPublicStatus } from '../lib/nikolaus-api';
 import { sendStaffCancellationMail } from '../lib/nikolaus-mails';
 import { ValidationError } from '../lib/validation/errors';
@@ -13,7 +12,7 @@ import { CONFLICT, NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { getSiteUrl } from '../lib/site-url';
 import { staffHandler } from '../lib/handler';
-import { nikolausGate } from '../lib/nikolaus-staff';
+import { getRequestSettings, nikolausGate } from '../lib/nikolaus-staff';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -62,7 +61,7 @@ export const NikolausCancelEndpoint = staffHandler(
       `[nikolaus] booking ${booking.id} (${booking.slotKey}) cancelled by ${principal.userDetails}`
     );
 
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     let mailSent = true;
     try {
       await sendStaffCancellationMail({

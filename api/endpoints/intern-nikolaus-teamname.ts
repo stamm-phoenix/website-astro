@@ -1,8 +1,7 @@
 import { app } from '@azure/functions';
 import { getNikolausTeams } from '../lib/nikolaus-config';
 import { readDate } from '../lib/nikolaus-day';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
-import { nikolausGate } from '../lib/nikolaus-staff';
+import { getRequestSettings, nikolausGate } from '../lib/nikolaus-staff';
 import { setTeamName } from '../lib/nikolaus-team-names';
 import { NOT_FOUND, ok } from '../lib/pflege-api';
 import { readJsonBody } from '../lib/response-utils';
@@ -16,7 +15,7 @@ import { validateTeamName } from '../lib/validation/nikolaus-team-name';
 export const NikolausTeamName = staffHandler(
   'nikolaus-teamname',
   async (request) => {
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
     const date = readDate(request, config);
     if (!date) return NOT_FOUND;
     const teams = getNikolausTeams(date, config).map((team) => team.name);

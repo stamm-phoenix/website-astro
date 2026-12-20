@@ -8,7 +8,7 @@ import { NikolausTeamName } from '../endpoints/intern-nikolaus-teamname';
 import { setDayLock } from '../lib/nikolaus-day-lock';
 import { getTeamNames, setTeamName, withTeamNames } from '../lib/nikolaus-team-names';
 import { deleteNikolausData } from '../lib/nikolaus-cleanup';
-import { dbTest } from './fixtures/database';
+import { dbTest, recordQueries } from './fixtures/database';
 
 const DATE = '2026-12-05';
 
@@ -116,4 +116,16 @@ dbTest('deleting the bookings removes stored team names', async () => {
   const result = await deleteNikolausData('bookings', 'staff@example.test');
   assert.equal(result.deleted.teamNames, 1);
   assert.deepEqual(await getTeamNames(), {});
+});
+
+dbTest('a write loads the settings once for the gate and the handler', async (t) => {
+  const queries = recordQueries(t);
+
+  const named = await NikolausTeamName(
+    request('PUT', 'pflege/nikolaus-teamname', { team: 'A', name: 'Rentiere' }),
+    context(t)
+  );
+
+  assert.equal(named.status, 200);
+  assert.equal(queries.filter((q) => q.sql.includes('"nikolaus"."settings"')).length, 1);
 });

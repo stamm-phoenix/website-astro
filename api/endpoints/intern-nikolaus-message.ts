@@ -4,14 +4,13 @@ import type { ClientPrincipal } from '../lib/staff-auth';
 import { getPrincipalFirstName } from '../lib/staff-auth';
 import { getBooking } from '../lib/nikolaus-bookings';
 import { findNikolausSlot } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { sendStaffMessageMail } from '../lib/nikolaus-mails';
 import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
 import { lenientObject, parseWith } from '../lib/validation/zod';
 import { NOT_FOUND, NO_CONTENT } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { nikolausGate } from '../lib/nikolaus-staff';
+import { getRequestSettings, nikolausGate } from '../lib/nikolaus-staff';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -65,7 +64,7 @@ export const NikolausMessageEndpoint = staffHandler(
     const input = validateMessage(await readJsonBody(request));
     const booking = await getBooking(id);
     if (!booking) return NOT_FOUND;
-    const config = await getNikolausSettings();
+    const config = await getRequestSettings(request);
 
     try {
       await sendStaffMessageMail({
