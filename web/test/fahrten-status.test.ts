@@ -35,7 +35,7 @@ test('no offered seats means no cars', () => {
 });
 
 test('equal numbers of cars in both directions are named once', () => {
-  assert.equal(autosText(detail([[4, 4]])), '1 Auto geplant');
+  assert.equal(autosText(detail([[4, 4]])), 'Vorschlag: 1 Auto');
   assert.equal(
     autosText(
       detail([
@@ -44,10 +44,15 @@ test('equal numbers of cars in both directions are named once', () => {
         [0, 0],
       ])
     ),
-    '2 Autos geplant'
+    'Vorschlag: 2 Autos'
   );
 });
 
+test('columns that are not found are named instead of zero cars', () => {
+  const unknown = { columns: [], persons: [] } as unknown as CampflowEventDetail;
+  assert.equal(autosText(unknown), 'Plätze nicht erkannt');
+});
+
 test('different numbers name both directions', () => {
-  assert.equal(autosText(detail([[4, 0]])), 'Hin 1 Auto, zurück 0 Autos');
+  assert.equal(autosText(detail([[4, 0]])), 'Vorschlag: hin 1 Auto, zurück 0 Autos');
 });

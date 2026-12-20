@@ -34,7 +34,7 @@
   </button>
 {/if}
 
-<StatusNotice {message} popup />
+{#if message}<StatusNotice {message} popup class="col-span-2" />{/if}
 
 {#if target}
   {#key target}

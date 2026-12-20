@@ -102,10 +102,24 @@
     else fetchCampflowEvents();
   });
 
-  // Whether cars are planned follows from the participants, so each event is read once (cached)
+  /** Events whose participants could not be read, so the row says so instead of staying empty. */
+  let failed = $state<Record<string, boolean>>({});
+  const queued: Record<string, true> = {};
+
+  // Whether cars are planned follows from the participants: read three events at a time, cached
   $effect(() => {
     if (id) return;
-    for (const event of upcoming) void fetchCampflowEvent(event.id);
+    const todo = upcoming.map((e) => e.id).filter((eventId) => !queued[eventId]);
+    for (const eventId of todo) queued[eventId] = true;
+    void (async () => {
+      const workers = Array.from({ length: Math.min(3, todo.length) }, async () => {
+        for (let next = todo.shift(); next; next = todo.shift()) {
+          await fetchCampflowEvent(next);
+          failed[next] = !campflowDetailStore.data[next];
+        }
+      });
+      await Promise.all(workers);
+    })();
   });
 
   function update(change: (next: URLSearchParams) => void): void {
@@ -223,7 +237,8 @@
             >
               <span class="font-semibold text-brand-900">{event.title}</span>
               <span class="text-sm text-neutral-700">
-                {formatEventRange(event)}{#if autosText(campflowDetailStore.data[event.id])}
+                {formatEventRange(event)}{#if failed[event.id]}
+                  · Autos nicht geladen{:else if autosText(campflowDetailStore.data[event.id])}
                   · {autosText(campflowDetailStore.data[event.id])}{/if}
               </span>
             </a>

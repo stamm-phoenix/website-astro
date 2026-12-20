@@ -24,8 +24,10 @@ function autos(count: number): string {
 /** The line of the Fahrten list; `null` while the participants are not loaded. */
 export function autosText(detail: CampflowEventDetail | null | undefined): string | null {
   if (!detail) return null;
+  if (!guessSeatColumn(detail.columns, 'hin') && !guessSeatColumn(detail.columns, 'rueck'))
+    return 'Plätze nicht erkannt';
   const { hin, rueck } = autosGeplant(detail);
   if (hin === 0 && rueck === 0) return 'Noch keine Autos';
-  if (hin === rueck) return `${autos(hin)} geplant`;
-  return `Hin ${autos(hin)}, zurück ${autos(rueck)}`;
+  if (hin === rueck) return `Vorschlag: ${autos(hin)}`;
+  return `Vorschlag: hin ${autos(hin)}, zurück ${autos(rueck)}`;
 }
