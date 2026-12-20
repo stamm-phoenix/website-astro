@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "dev:mock": "MOCK_API=1 vite dev",
+    "dev:mock": "MOCK_CLOCK=${MOCK_CLOCK:-today} MOCK_API=1 vite dev",
     "build": "vite build && vite build --config vite.jobs.config.ts && vite build --config vite.worker.config.ts && node scripts/check-build.mjs",
     "start": "node build/index.js",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --threshold error",
@@ -12,7 +12,7 @@
     "format": "prettier --write src test scripts vite vite.config.ts vite.jobs.config.ts vite.worker.config.ts",
     "format:check": "prettier --check src test scripts vite vite.config.ts vite.jobs.config.ts vite.worker.config.ts",
     "bundle:mock": "bun build ../web/dev/mockApi.ts --target=node --outfile=../web/dev/mock-data/mock.mjs",
-    "start:mock": "bun run bundle:mock && node scripts/mock.mjs"
+    "start:mock": "bun run bundle:mock && MOCK_CLOCK=${MOCK_CLOCK:-today} node scripts/mock.mjs"
   },
   "dependencies": {
     "@azure/functions": "4.17.1",
