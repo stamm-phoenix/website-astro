@@ -191,7 +191,7 @@
 
         <a
           href="/aktionen?gruppe={stufeToFilterKey[gruppe.stufe]}"
-          class="mt-4 inline-flex items-center gap-2 font-semibold text-brand-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-current"
+          class="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-brand-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-current"
         >
           <svg
             class="h-4 w-4"

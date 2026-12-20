@@ -57,7 +57,7 @@ const isCurrent = (href: string) =>
           <li>
             <a
               href={item.href}
-              class="nav-link inline-flex items-center px-3 py-2 text-sm font-semibold no-underline text-brand-900 decoration-2 underline-offset-8 hover:underline active:text-link aria-[current=page]:underline aria-[current=page]:decoration-[var(--color-accent-500)]"
+              class="nav-link inline-flex min-h-11 items-center px-3 py-2 text-sm font-semibold no-underline text-brand-900 decoration-2 underline-offset-8 hover:underline active:text-link aria-[current=page]:underline aria-[current=page]:decoration-[var(--color-accent-500)]"
               aria-current={isCurrent(item.href) ? 'page' : undefined}
             >
               {item.label}
