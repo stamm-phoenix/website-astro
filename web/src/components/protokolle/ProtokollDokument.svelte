@@ -7,6 +7,7 @@
   import ErwaehnungListe from './ErwaehnungListe.svelte';
   import { ErwaehnungAuswahl } from '../../lib/erwaehnungAuswahl.svelte';
   import { ErwaehnungSuchePlugin, erwaehnen } from '../../lib/erwaehnungNode';
+  import { erwaehnungEindeutig } from '../../lib/protokollErwaehnung';
   import { dokumentExtensions } from '../../lib/protokollDokument';
   import {
     appendUnterpunkt,
@@ -265,6 +266,7 @@
             erwaehnungOrt = ort;
           },
           taste: (event) => erwaehnung.taste(event),
+          finde: (query) => erwaehnungEindeutig(personen, query),
         },
       }),
       Placeholder.configure({

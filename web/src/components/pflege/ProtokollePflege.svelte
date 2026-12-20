@@ -86,7 +86,7 @@
   );
 
   /** The newest few cards; the rest of a long list opens on request. */
-  const FIRST = 5;
+  const FIRST = 3;
   let showAll = $state(false);
   const shown = $derived(showAll ? visible : visible.slice(0, FIRST));
 

@@ -87,6 +87,8 @@ export const Erwaehnung = Node.create({
 export interface ErwaehnungSteuerung {
   setze(suche: ErwaehnungSuche | null, position: { left: number; top: number } | null): void;
   taste(event: KeyboardEvent): boolean;
+  /** The person a typed `@Name` clearly stands for, or `null`. */
+  finde(query: string): PersonOption | null;
 }
 
 const sucheKey = new PluginKey('erwaehnung-suche');
@@ -119,6 +121,7 @@ export const ErwaehnungSuchePlugin = Extension.create<{ steuerung: ErwaehnungSte
 
   addProseMirrorPlugins() {
     const steuerung = this.options.steuerung;
+    const editor = this.editor;
     if (!steuerung) return [];
     const melde = (view: EditorView): void => {
       const suche = sucheIn(view);
@@ -138,6 +141,15 @@ export const ErwaehnungSuchePlugin = Extension.create<{ steuerung: ErwaehnungSte
         }),
         props: {
           handleKeyDown: (_view, event) => steuerung.taste(event),
+          // A space after `@Lea` without a pick makes the mention when only one person fits
+          handleTextInput: (view, _from, _to, text) => {
+            if (text !== ' ') return false;
+            const suche = sucheIn(view);
+            const person = suche && steuerung.finde(suche.query);
+            if (!suche || !person) return false;
+            erwaehnen(editor, person, suche);
+            return true;
+          },
           handleDOMEvents: {
             blur: () => {
               steuerung.setze(null, null);
