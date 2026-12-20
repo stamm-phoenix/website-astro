@@ -162,7 +162,7 @@ export const STAFF_MODULES: StaffModule[] = [
     description:
       'Die Mitglieder in NaMi und CampFlow vergleichen: Unterschiede und wer nur in einer Liste steht.',
     intro:
-      'Vergleicht die Mitglieder in NaMi mit der Mitgliederliste in CampFlow. Gleiche Personen werden über die Mitgliedsnummer, den Namen und das Geburtsdatum gefunden. Geändert wird nichts, weder in NaMi noch in CampFlow. Nur die Teams Admin und Vorstand sehen diesen Bereich.',
+      'Vergleicht die Mitglieder in NaMi mit der Mitgliederliste in CampFlow. Gleiche Personen werden über die Mitgliedsnummer, den Namen und das Geburtsdatum gefunden. Geändert wird nichts, weder in NaMi noch in CampFlow.',
     roles: ['team_admin', 'team_vorstand'],
     keywords: [
       'nami',
@@ -247,7 +247,7 @@ export const STAFF_MODULES: StaffModule[] = [
     description:
       'Essensplanung einrichten: wer Planungen anlegen darf, Vorlagen, Aufbewahrung und alle Planungen – für Admins und Vorstand.',
     intro:
-      'Die Essensplanung ist ein öffentliches Werkzeug, mit dem Küchenteams – auch außerhalb des Stammes – Mahlzeiten, Gerichte und Einkäufe für Aktionen planen. Hier legst du fest, wer Planungen anlegen darf und wie lange sie aufbewahrt werden. Nur die Teams Admin und Vorstand sehen diesen Bereich.',
+      'Die Essensplanung ist ein öffentliches Werkzeug, mit dem Küchenteams – auch außerhalb des Stammes – Mahlzeiten, Gerichte und Einkäufe für Aktionen planen. Hier legst du fest, wer Planungen anlegen darf und wie lange sie aufbewahrt werden.',
     roles: ['team_admin', 'team_vorstand'],
     keywords: [
       'essensplanung',
@@ -289,7 +289,7 @@ export const STAFF_MODULES: StaffModule[] = [
     description:
       'Einnahmen, Ausgaben und Saldo je Kostenstelle und Kategorie aus CampFlow – für Kasse und Vorstand.',
     intro:
-      'Summen aller Buchungen in CampFlow über den gesamten Zeitraum, je Kostenstelle und je Kategorie; ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist: bei Einnahmen zum Beispiel unbezahlte Beiträge, bei Ausgaben noch nicht erstattete Auslagen. Nur die Kasse und der Vorstand sehen diesen Bereich.',
+      'Summen aller Buchungen in CampFlow über den gesamten Zeitraum, je Kostenstelle und je Kategorie; ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist: bei Einnahmen zum Beispiel unbezahlte Beiträge, bei Ausgaben noch nicht erstattete Auslagen.',
     roles: ['team_kasse', 'team_vorstand'],
     keywords: [
       'kasse',
@@ -311,7 +311,7 @@ export const STAFF_MODULES: StaffModule[] = [
     title: 'Sphären',
     description: 'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow – für Kasse und Vorstand.',
     intro:
-      'Summen aller Buchungen in CampFlow, aufgeteilt nach der Sphäre, die ihre Kategorie in CampFlow hat. Ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Ohne Sphäre“ sammelt Buchungen ohne Kategorie und Kategorien, denen in CampFlow keine Sphäre zugeordnet ist. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist. Nur die Kasse und der Vorstand sehen diesen Bereich.',
+      'Summen aller Buchungen in CampFlow, aufgeteilt nach der Sphäre, die ihre Kategorie in CampFlow hat. Ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Ohne Sphäre“ sammelt Buchungen ohne Kategorie und Kategorien, denen in CampFlow keine Sphäre zugeordnet ist. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist.',
     roles: ['team_kasse', 'team_vorstand'],
     keywords: [
       'kasse',
