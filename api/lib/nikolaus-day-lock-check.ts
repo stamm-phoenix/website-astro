@@ -7,7 +7,7 @@ import { KITCHEN } from './nikolaus-einteilung';
 import { loadNikolausDays } from './nikolaus-settings';
 
 /** A day cannot be locked as it is; the message says what to do first. Answered with 423. */
-export class DayNotLockableError extends Error {
+class DayNotLockableError extends Error {
   readonly statusCode = 423;
 
   constructor(message: string) {

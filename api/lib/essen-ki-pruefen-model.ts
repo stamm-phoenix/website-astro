@@ -21,7 +21,7 @@ export const KI_HINWEIS_ARTEN = [
   'tippfehler',
   'sonstiges',
 ] as const;
-export type KiHinweisArt = (typeof KI_HINWEIS_ARTEN)[number];
+type KiHinweisArt = (typeof KI_HINWEIS_ARTEN)[number];
 
 /**
  * The ingredient a line becomes or a new line uses: one of the lists (`wahl`), or a name that is

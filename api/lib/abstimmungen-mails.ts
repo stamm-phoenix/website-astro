@@ -183,7 +183,7 @@ export async function sendNextAbstimmungMail(
 }
 
 /** Reserves the next mail to send; concurrent steps never get the same one. */
-export async function reserveAbstimmungMail(id: number): Promise<AbstimmungMail | undefined> {
+async function reserveAbstimmungMail(id: number): Promise<AbstimmungMail | undefined> {
   // READCOMMITTEDLOCK: READPAST needs locking reads, Azure SQL reads row versions by default
   const result = await sql<{
     id: number;
@@ -216,7 +216,7 @@ export async function reserveAbstimmungMail(id: number): Promise<AbstimmungMail 
 }
 
 /** Marks a reserved mail as sent. */
-export async function markAbstimmungMailSent(mail: AbstimmungMail): Promise<void> {
+async function markAbstimmungMailSent(mail: AbstimmungMail): Promise<void> {
   const now = new Date().toISOString();
   await getDb()
     .updateTable('abstimmung.teilnahme')

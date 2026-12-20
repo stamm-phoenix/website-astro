@@ -28,13 +28,13 @@ import { ValidationError } from './validation/errors';
  */
 
 /** Longest text of the minutes sent to the model, so the check stays within the time limit. */
-export const MAX_KORREKTUR_ZEICHEN = 24_000;
+const MAX_KORREKTUR_ZEICHEN = 24_000;
 const ENTFERNT = '[Gast]';
 
 const takeCheck = dailyLimit(() => CONFIG.protokolle.korrektur.maxExtractionsPerDay);
 
 /** Whether the deployment is set and a daily limit allows checks at all. */
-export function isKorrekturConfigured(): boolean {
+function isKorrekturConfigured(): boolean {
   return (
     isDeploymentConfigured(CONFIG.protokolle.korrektur) &&
     CONFIG.protokolle.korrektur.maxExtractionsPerDay > 0
@@ -92,7 +92,7 @@ export function korrekturDaten(inhalt: ProtokollInhalt): { punkte: ModellPunkt[]
  * The proposals of the model that fit the minutes: a replacement only if its passage stands
  * exactly once in its field, a note only if its passage can be found. Doubles are dropped.
  */
-export function pruefeVorschlaege(
+function pruefeVorschlaege(
   inhalt: ProtokollInhalt,
   vorschlaege: readonly Omit<KorrekturVorschlag, 'id'>[]
 ): Omit<KorrekturVorschlag, 'id'>[] {
@@ -153,7 +153,7 @@ const SCHEMA = {
  * Leitendenrunde took longer than the time limit (#553), so the items are checked in parts, side
  * by side.
  */
-export const MAX_TEIL_ZEICHEN = 6000;
+const MAX_TEIL_ZEICHEN = 6000;
 /** Time for one part; the Static Web App ends a request after 45 s. */
 const TEIL_TIMEOUT_MS = 35_000;
 

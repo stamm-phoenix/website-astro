@@ -27,7 +27,7 @@ const CACHE_MAX = 500;
 /** The answer comes after this at the latest; legs not routed by then stay straight. */
 const FRIST_MS = 20_000;
 /** Most legs routed for one diary, so one request stays short. */
-export const MAX_GEROUTETE_STRECKEN = 60;
+const MAX_GEROUTETE_STRECKEN = 60;
 /** Longer legs are not routed: by car across a continent, on foot or by bike a long day. */
 export const MAX_KM = { strasse: 2500, weg: 300 } as const;
 const GLEICHZEITIG = 4;
@@ -36,7 +36,7 @@ const MAX_PUNKTE = 400;
 
 const cache = new Map<string, { punkte: [number, number][] | null; bis: number }>();
 
-export type ReiseRoutenModus = 'driving' | 'walking';
+type ReiseRoutenModus = 'driving' | 'walking';
 type Modus = ReiseRoutenModus;
 
 function schluessel(modus: Modus, punkte: readonly ReisePosition[]): string {

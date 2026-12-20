@@ -29,7 +29,7 @@ export interface TileAddress {
   y: number;
 }
 
-export interface Tile {
+interface Tile {
   contentType: string;
   body: Buffer;
   /** How long the browser may keep the tile. */

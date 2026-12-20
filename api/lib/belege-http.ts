@@ -91,7 +91,7 @@ export function todayInBerlin(now = new Date()): string {
 }
 
 /** Runs the preliminary check; a failing check never blocks storing the receipt. */
-export async function runCheck(
+async function runCheck(
   pages: Uint8Array[],
   context: InvocationContext
 ): Promise<BelegCheck | undefined> {

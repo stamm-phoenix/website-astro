@@ -98,7 +98,7 @@ export interface StaffHandlerOptions {
  * missing entries (404) and lost races (409, from a status 409 or 412 such as
  * `VersionConflictError` or a Graph `If-Match`). Others are rethrown.
  */
-export function toErrorResponse(error: unknown): HttpResponseInit {
+function toErrorResponse(error: unknown): HttpResponseInit {
   if (error instanceof MaintenanceError) return maintenanceResponse(error);
   if (error instanceof ValidationError) {
     return {

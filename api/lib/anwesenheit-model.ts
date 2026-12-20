@@ -19,7 +19,7 @@ export function isStufeSlug(value: string): value is StufeSlug {
 }
 
 /** A Stufe with the day and time of its Gruppenstunde (empty if unknown). */
-export interface AnwesenheitStufe {
+interface AnwesenheitStufe {
   stufe: AnwesenheitStufeName;
   slug: StufeSlug;
   weekday: string;
@@ -54,7 +54,7 @@ export const ANWESENHEIT_STATUS = ['anwesend', 'entschuldigt', 'abwesend'] as co
 export type AnwesenheitStatus = (typeof ANWESENHEIT_STATUS)[number];
 
 /** A child of the Stufe, or one from another Stufe who was there or excused. */
-export interface AnwesenheitNamedChild {
+interface AnwesenheitNamedChild {
   kind: 'stufe' | 'besuch';
   id: string;
   firstName: string;
@@ -63,7 +63,7 @@ export interface AnwesenheitNamedChild {
 }
 
 /** A child who was there or excused but is no longer in CampFlow. */
-export interface AnwesenheitUnknownChild {
+interface AnwesenheitUnknownChild {
   kind: 'unbekannt';
   id: string;
   status: AnwesenheitStatus;

@@ -15,7 +15,7 @@ import {
  * after checking the link's token.
  */
 
-export function essenBelegOrdner(planungId: number): string {
+function essenBelegOrdner(planungId: number): string {
   return `essen-belege/${planungId}/`;
 }
 

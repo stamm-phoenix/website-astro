@@ -69,7 +69,7 @@ export interface GeocodingCacheDependencies {
   log?: (event: GeocodingEvent) => void;
 }
 
-export interface GeocodingEvent {
+interface GeocodingEvent {
   event: 'cache_hit' | 'request_finish' | 'cache_failed';
   at: number;
   durationMs?: number;

@@ -63,7 +63,7 @@ let lastPrunedDay: string | undefined;
  * never needs it, because they only look at the last three months. A failed prune is tried
  * again with the next visit and never fails the visit that triggered it.
  */
-export async function pruneStaffUsageDaily(now = new Date()): Promise<void> {
+async function pruneStaffUsageDaily(now = new Date()): Promise<void> {
   const day = now.toISOString().slice(0, 10);
   if (lastPrunedDay === day) return;
   lastPrunedDay = day;

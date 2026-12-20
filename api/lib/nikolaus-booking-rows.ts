@@ -14,7 +14,7 @@ import { geocodeAddress } from './geocoding';
 export type NikolausBookingStatus = 'Ausstehend' | 'Bestaetigt' | 'Storniert' | 'Abgelaufen';
 
 /** Location of the address as shown to staff and families. */
-export interface NikolausGeoFields {
+interface NikolausGeoFields {
   Breitengrad: string;
   Laengengrad: string;
   GeoGenauigkeit: string;
@@ -55,7 +55,7 @@ const GEO_PRECISION_LABELS: Record<GeoResult, string> = {
   unavailable: 'nicht ermittelt',
 };
 
-export function geoColumns(result: GeocodeResult): GeoColumns {
+function geoColumns(result: GeocodeResult): GeoColumns {
   if (result.found && result.precision && result.lat !== undefined && result.lon !== undefined) {
     return {
       geo_result: result.precision,

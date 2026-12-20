@@ -23,7 +23,7 @@ export interface StufenMember {
   stufen: string[];
 }
 
-export type StufenMatch = 'name-address' | 'address' | 'leitung';
+type StufenMatch = 'name-address' | 'address' | 'leitung';
 
 export interface StufenSuggestion {
   id: string;
@@ -37,7 +37,7 @@ export interface StufenSuggestion {
 }
 
 /** Street with house number, reduced to letters and digits („Hauptstr. 12 a“ → „hauptstrasse12a“). */
-export function normalizeStreet(street: string): string {
+function normalizeStreet(street: string): string {
   return street
     .toLocaleLowerCase('de')
     .replace(/ß/g, 'ss')

@@ -259,7 +259,7 @@ export interface ApiConfig {
 }
 
 /** Minutes of meetings, written in Word and sent to all leaders after a review. */
-export interface ProtokolleConfig {
+interface ProtokolleConfig {
   /** Document library (name in its URL) and folder that hold the minutes; see docs/protokolle.md. */
   library: string;
   folderPath: string;

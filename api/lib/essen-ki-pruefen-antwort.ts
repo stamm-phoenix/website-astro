@@ -44,7 +44,7 @@ export const KI_AKTIONEN = [
 export const KI_ZEILEN_EINHEITEN = [...new Set(Object.values(EINHEITEN_JE_ART).flat())];
 
 /** As long as the assessment may be; the model is asked for a few sentences. */
-export const MAX_EINSCHAETZUNG = 2000;
+const MAX_EINSCHAETZUNG = 2000;
 /** As long as a note of a line or a tool may be (`essen-gerichte-schema.ts`). */
 const MAX_ZEILEN_HINWEIS = 100;
 const MAX_WERKZEUG = 100;
@@ -130,7 +130,7 @@ const INTERN = /\b(?:planungZutatId|zutatId|zutatKey|gerichtId|etag)\b/;
  * A hint's text in the words of the page: field names the model may echo are replaced; null for
  * a text with internal ids.
  */
-export function oberflaechenText(text: string): string | null {
+function oberflaechenText(text: string): string | null {
   if (INTERN.test(text)) return null;
   return FELDNAMEN.reduce((ergebnis, [muster, wort]) => ergebnis.replace(muster, wort), text);
 }

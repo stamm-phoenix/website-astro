@@ -16,8 +16,8 @@ import type { ReiseAnfrageInput, ReiseGastLinkAenderung } from './validation/rei
  */
 
 /** Most guests and open requests per diary, so a leaked link cannot flood it. */
-export const MAX_GAESTE = 300;
-export const MAX_OFFENE_ANFRAGEN = 50;
+const MAX_GAESTE = 300;
+const MAX_OFFENE_ANFRAGEN = 50;
 
 /** How the people of the diary see its guests. */
 export type ReiseGastSicht = 'verwalten' | 'mitglied' | 'gast';

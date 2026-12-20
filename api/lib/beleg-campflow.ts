@@ -74,7 +74,7 @@ export class BelegCampflowError extends Error {
 }
 
 /** Where a receipt is booked in CampFlow. */
-export interface BelegCampflowTarget {
+interface BelegCampflowTarget {
   /** `cun_…` */
   costUnitId: string;
   costUnitName: string;

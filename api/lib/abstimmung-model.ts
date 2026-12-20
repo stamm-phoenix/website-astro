@@ -53,7 +53,7 @@ export interface AbstimmungOption {
  * The answer of one person, with the IDs of the options chosen with „Ja“ and „Vielleicht“
  * (none: no option fits). Both are empty when the viewer may only see who answered.
  */
-export interface AbstimmungAntwort {
+interface AbstimmungAntwort {
   name: string;
   gewaehlt: number[];
   vielleicht: number[];
@@ -86,7 +86,7 @@ export interface AbstimmungErgebnis {
 }
 
 /** The own answer; `null` before someone who came over the shared link entered a name. */
-export interface AbstimmungIch {
+interface AbstimmungIch {
   name: string;
   gewaehlt: number[];
   vielleicht: number[];

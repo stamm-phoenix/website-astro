@@ -16,13 +16,13 @@ const THUMB_EDGE = 480;
 const MAX_INPUT_PIXELS = 8000 * 8000;
 
 /** A photo as taken, a scan of it, or a PDF. */
-export type BelegPhotoKind = 'foto' | 'scan' | 'pdf';
+type BelegPhotoKind = 'foto' | 'scan' | 'pdf';
 
 /**
  * A new name per stored photo: the time, so a cached old photo is never served for a new one,
  * and a random part, so concurrent uploads never write the same files.
  */
-export function newBelegPhotoName(kind: BelegPhotoKind): string {
+function newBelegPhotoName(kind: BelegPhotoKind): string {
   const base = `beleg-${Date.now()}${String(randomInt(1_000_000_000)).padStart(9, '0')}`;
   if (kind === 'pdf') return `${base}.pdf`;
   return kind === 'scan' ? `${base}-scan.jpg` : `${base}.jpg`;
@@ -43,21 +43,17 @@ export function originalFileName(photo: string | null | undefined): string | und
 }
 
 /** The first page of a PDF as a picture, shown instead of the PDF; photos have none. */
-export function pageFileName(photo: string | null | undefined): string | undefined {
+function pageFileName(photo: string | null | undefined): string | undefined {
   return photo && isPdfFileName(photo) ? `${base(photo)}-seite.jpg` : undefined;
 }
 
-export function thumbFileName(photo: string): string {
+function thumbFileName(photo: string): string {
   return `${base(photo)}-thumb.jpg`;
 }
 
 /** The folder of the files of a receipt of the Leitendenbereich. */
 function belegOrdner(id: number | string): string {
   return `belege/${id}/`;
-}
-
-export function belegBlobName(id: number | string, file: string): string {
-  return `${belegOrdner(id)}${file}`;
 }
 
 /** All files of a photo: the photo, its original or first page, and its preview. */

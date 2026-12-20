@@ -51,7 +51,7 @@ function readText(value: unknown, maxLength: number): string | null {
 }
 
 /** Whether the value is a plausible e-mail address within the length limit. */
-export function isValidKontaktEmail(value: unknown): value is string {
+function isValidKontaktEmail(value: unknown): value is string {
   const email = readText(value, KONTAKT_MAX_LENGTH.email);
   return email !== null && EMAIL_PATTERN.test(email);
 }

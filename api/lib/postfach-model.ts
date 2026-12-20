@@ -138,7 +138,7 @@ export interface KonversationDetail {
 }
 
 /** A mailbox on the start page with its counters for the logged-in person. */
-export interface PostfachUebersicht extends PostfachInfo {
+interface PostfachUebersicht extends PostfachInfo {
   /** Conversations nobody has decided on yet. */
   neu: number;
   mirZugewiesen: number;
@@ -220,7 +220,7 @@ export function zustaendigAus(
 }
 
 /** Status and responsibility of a conversation; the newest message with a person names them. */
-export function standAus(
+function standAus(
   nachrichten: readonly Pick<InboxNachricht, 'am' | 'flag' | 'ordner' | 'kategorien'>[],
   personen: readonly PostfachPerson[]
 ): KonversationStand {

@@ -29,7 +29,7 @@ const zeileSchema = lenientObject({
   von: einheitPflicht,
 }).transform((value): EinheitenZeileInput => value);
 
-export const einheitenSchema = lenientObject({
+const einheitenSchema = lenientObject({
   zeilen: z
     .array(zeileSchema, { error: 'Bitte mindestens eine Menge umrechnen.' })
     .min(1, { error: 'Bitte mindestens eine Menge umrechnen.' })

@@ -110,7 +110,7 @@ export function parseProblemAssessment(value: unknown): ProblemAssessment {
 const withinDailyLimit = dailyLimit(() => CONFIG.problemmeldung.ai.maxPerDay);
 
 /** Asks the model about a report. */
-export async function assessProblemMeldung(
+async function assessProblemMeldung(
   meldung: StaffProblemMeldung,
   deployment: AzureOpenAiDeployment = CONFIG.problemmeldung.ai
 ): Promise<ProblemAssessment> {

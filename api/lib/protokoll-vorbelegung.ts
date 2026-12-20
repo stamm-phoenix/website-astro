@@ -16,8 +16,8 @@ import { aktionZeitraum } from './protokoll-zeitraum';
 import type { Vorbelegung } from './protokoll-editor-inhalt';
 
 /** Longest period an entry reaches back or ahead when there are no earlier minutes. */
-export const VORBELEGUNG_RUECK_TAGE = 60;
-export const VORBELEGUNG_VOR_TAGE = 90;
+const VORBELEGUNG_RUECK_TAGE = 60;
+const VORBELEGUNG_VOR_TAGE = 90;
 const MAX_AKTIONEN = 15;
 /** Longest note of a Gruppenstunde in the Anwesenheit (`notes` is `nvarchar(2000)`), copied whole. */
 const MAX_BERICHT_NOTIZ = 2000;

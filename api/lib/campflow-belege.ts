@@ -14,7 +14,7 @@ export type { CampflowBelegStatus, CampflowBeleg } from './campflow-belege-model
 
 const STATUSES = ['unbooked', 'open', 'settled'] as const satisfies readonly CampflowBelegStatus[];
 
-export interface CampflowKostenstelle {
+interface CampflowKostenstelle {
   id: string;
   name: string;
   archived: boolean;

@@ -74,7 +74,6 @@ const saveSchema = lenientObject({
   ),
 });
 
-export type ProtokollSicherung = 'ueberschreiben' | 'wiederherstellen';
 export type ProtokollEditorSaveInput = z.output<typeof saveSchema>;
 
 /** A save of the editor: the whole document with the version it was based on. */

@@ -29,7 +29,7 @@ export const MAX_ZEITPLAN_BILDER = 4;
 export const MAX_ZEITPLAN_TEXT = 40_000;
 const MAX_TAGE = 31;
 
-export interface GelesenerBlock {
+interface GelesenerBlock {
   von: string;
   bis: string;
   text: string;
@@ -56,7 +56,7 @@ export type ZeitplanQuelle = { bilder: Uint8Array[] } | { text: string } | { fre
 /** A described Zeitplan is a few paragraphs; longer is refused. */
 export const MAX_ZEITPLAN_FREITEXT = 10_000;
 
-export class ZeitplanError extends Error {
+class ZeitplanError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'ZeitplanError';

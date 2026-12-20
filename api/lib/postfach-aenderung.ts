@@ -88,7 +88,7 @@ function zielFuer(
 }
 
 /** The categories of a message with `kategorie` as the only person (null: nobody). */
-export function kategorienMit(kategorien: readonly string[], kategorie: string | null): string[] {
+function kategorienMit(kategorien: readonly string[], kategorie: string | null): string[] {
   const andere = kategorien.filter((entry) => !entry.startsWith(ZUSTAENDIG_PRAEFIX));
   return kategorie ? [...andere, kategorie] : andere;
 }

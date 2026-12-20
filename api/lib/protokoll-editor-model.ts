@@ -14,7 +14,7 @@ export interface ProtokollPerson {
 
 export type ProtokollAnwesenheit = 'anwesend' | 'entschuldigt';
 
-export interface ProtokollTeilnahme extends ProtokollPerson {
+interface ProtokollTeilnahme extends ProtokollPerson {
   status: ProtokollAnwesenheit;
 }
 
@@ -143,7 +143,7 @@ export interface ProtokollSperre {
   expired: boolean;
 }
 
-export interface ProtokollEditorListItem {
+interface ProtokollEditorListItem {
   id: number;
   title: string;
   /** `YYYY-MM-DD` */
@@ -233,12 +233,6 @@ export interface ProtokollFreigabeResponse {
   /** People mentioned with `@` who got a note (#547). */
   benachrichtigt: number;
 }
-
-/**
- * Steps of the review: give to review, approve a draft or minutes in review (files the PDF) or
- * send back with a note.
- */
-export type ProtokollReviewAction = 'review' | 'approve' | 'reject';
 
 /** Answer of the live check: the full minutes only if they changed since `etag`. */
 export interface ProtokollLiveResponse {

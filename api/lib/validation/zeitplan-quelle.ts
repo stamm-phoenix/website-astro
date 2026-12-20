@@ -105,7 +105,7 @@ const none = z.object({ art: z.literal('keine') }).transform((value, ctx): never
 });
 
 /** The description wins over images, and images over a table, as the keys come first. */
-export const zeitplanQuelleSchema = z.preprocess(
+const zeitplanQuelleSchema = z.preprocess(
   (body) => {
     const fields = isRecord(body) ? body : {};
     if (typeof fields.freitext === 'string') return { art: 'freitext', freitext: fields.freitext };

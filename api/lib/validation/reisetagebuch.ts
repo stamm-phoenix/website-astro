@@ -184,7 +184,7 @@ const beitragSchema = lenientObject({
  * A form from before posts „Unterwegs“ (still open during the deploy) sends an Anreise without
  * `art`; it is refused with a note instead of dropping the means of travel without a word.
  */
-export const ALTE_ANREISE =
+const ALTE_ANREISE =
   'Die Anreise ist jetzt ein eigener Beitrag „Unterwegs“. Lade die Seite neu und trag sie dort ein. Der Beitrag ist noch nicht gespeichert.';
 
 export function validateReiseBeitrag(body: unknown): ReiseBeitragInput {

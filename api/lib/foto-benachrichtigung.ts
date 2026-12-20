@@ -24,7 +24,7 @@ import { getTaskDirectoryUsers } from './task-directory';
 import type { TaskDirectoryUser } from './task-directory-types';
 
 /** Previews shown in the mail; more make it long on a phone. */
-export const FOTO_MAIL_PREVIEWS = 6;
+const FOTO_MAIL_PREVIEWS = 6;
 /** Edge of a preview in the mail, in pixels. */
 const PREVIEW_SIZE = 160;
 
@@ -32,7 +32,7 @@ const PREVIEW_SIZE = 160;
  * The CampFlow member list, read fresh, not from the list shared for a minute, so the version
  * confirmed before sending sees a change made in between; throws `CampflowError`.
  */
-export function loadFotoMembers(): Promise<CampflowPerson[]> {
+function loadFotoMembers(): Promise<CampflowPerson[]> {
   return campflowGetAll<CampflowPerson>('/lists/member/persons');
 }
 

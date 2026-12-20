@@ -42,7 +42,7 @@ export { ANHANG_MAX, readAnhang } from './postfach-anhaenge';
  */
 
 /** Messages of the inbox the list reads; older ones are left to Outlook. */
-export const INBOX_LIMIT = 100;
+const INBOX_LIMIT = 100;
 /** Messages of a conversation read per request, and the pages read at most. */
 const KONVERSATION_SEITE = 50;
 const KONVERSATION_SEITEN = KONVERSATION_MAX / KONVERSATION_SEITE;

@@ -229,7 +229,7 @@ export interface ReiseGastLink {
 }
 
 /** The public page of the guests. */
-export const REISE_GAST_SEITE = '/reisetagebuch';
+const REISE_GAST_SEITE = '/reisetagebuch';
 
 export function reiseGastLink(token: string): string {
   return `${REISE_GAST_SEITE}#link=${token}`;

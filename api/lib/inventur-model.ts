@@ -44,7 +44,7 @@ export interface InventarArtikel {
 }
 
 /** A variant to save; `id` is `null` for a new one. */
-export interface InventarVarianteInput {
+interface InventarVarianteInput {
   id: number | null;
   bezeichnung: string;
   bestand: number;

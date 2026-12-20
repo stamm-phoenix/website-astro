@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 
 /** Edge length of the stored photos of the Leitende; the upload sends a square of 600 px. */
-export const PHOTO_SIZE = 300;
+const PHOTO_SIZE = 300;
 // The upload accepts at most 2 MB; a JPEG that size with more pixels is a decompression bomb
 const MAX_INPUT_PIXELS = 8000 * 8000;
 

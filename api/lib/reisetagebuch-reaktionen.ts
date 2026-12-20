@@ -28,7 +28,7 @@ export interface ReiseAbsender {
 }
 
 /** Most comments per post, so a leaked guest link cannot flood a diary. */
-export const MAX_KOMMENTARE_JE_BEITRAG = 500;
+const MAX_KOMMENTARE_JE_BEITRAG = 500;
 
 /** Guests choose their names themselves, so their entries are marked. */
 function istGast(wer: string): boolean {

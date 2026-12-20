@@ -28,7 +28,7 @@ export const EINHEITEN_JE_ART: Record<EssenEinheitenart, readonly BekannteEinhei
 export const BEKANNTE_EINHEITEN: readonly BekannteEinheit[] =
   Object.values(EINHEITEN_JE_ART).flat();
 
-export const EINHEIT_TEXT: Record<BekannteEinheit, string> = {
+const EINHEIT_TEXT: Record<BekannteEinheit, string> = {
   g: 'g',
   kg: 'kg',
   ml: 'ml',

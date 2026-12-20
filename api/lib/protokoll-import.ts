@@ -132,7 +132,7 @@ export async function verifyProtokollImport(
   }
 }
 
-export class ProtokollSourceDriftError extends Error {
+class ProtokollSourceDriftError extends Error {
   constructor() {
     super('Source metadata changed or missing SQL copy');
     this.name = 'ProtokollSourceDriftError';

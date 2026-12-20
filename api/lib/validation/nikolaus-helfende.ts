@@ -12,7 +12,7 @@ const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 40;
 
 /** A list of tags; each without commas, unique regardless of case. A missing list is empty. */
-export function tagList(label: string) {
+function tagList(label: string) {
   const invalid = `Die Angaben unter „${label}“ sind ungültig. Entferne sie und gib die Merkmale erneut ein.`;
   const tooMany = `Unter „${label}“ sind höchstens ${MAX_TAGS} Merkmale möglich. Entferne die übrigen Merkmale.`;
   const tooLong = `Ein Merkmal unter „${label}“ ist zu lang. Kürze es auf höchstens ${MAX_TAG_LENGTH} Zeichen.`;

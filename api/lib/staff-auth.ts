@@ -62,7 +62,7 @@ function isClientPrincipal(value: unknown): value is ClientPrincipal {
 }
 
 /** Decodes the `x-ms-client-principal` header set by Static Web Apps, if present. */
-export function getClientPrincipal(request: HttpRequest): ClientPrincipal | undefined {
+function getClientPrincipal(request: HttpRequest): ClientPrincipal | undefined {
   const header = request.headers.get('x-ms-client-principal');
   if (!header) return undefined;
 

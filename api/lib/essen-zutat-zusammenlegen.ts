@@ -12,7 +12,7 @@ import { zutatSperre } from './essen-gerichte-model';
  */
 
 /** Logs a change of the Steuerung in a Planung and bumps its counter (also in maintenance). */
-export async function steuerungAenderung(
+async function steuerungAenderung(
   trx: Transaction<Database>,
   planungId: number,
   details: Record<string, unknown>
@@ -44,7 +44,7 @@ export async function steuerungAenderung(
  * `von`. Where both have a row that must be unique (something bought or used per trip or meal and
  * unit), the amounts are added; a rule of a trip of `nach` wins over one of `von`.
  */
-export async function planungZutatZusammenlegen(
+async function planungZutatZusammenlegen(
   trx: Transaction<Database>,
   von: number,
   nach: number

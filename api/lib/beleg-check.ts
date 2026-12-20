@@ -60,7 +60,7 @@ export function isBelegCheckConfigured(): boolean {
 const takeCheck = dailyLimit(() => CONFIG.belege.check.maxChecksPerDay);
 
 /** Counts a check against the daily limit; throws once the limit is reached. */
-export function reserveCheck(now = new Date()): void {
+function reserveCheck(now = new Date()): void {
   if (!takeCheck(now)) throw new BelegCheckLimitError();
 }
 

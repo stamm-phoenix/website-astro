@@ -19,7 +19,7 @@ import { ValidationError } from './validation/errors';
  */
 
 /** What the cooked dishes of a Planung used, by planned dish. */
-export async function ladeVerbrauch(db: Db, planungId: number): Promise<Map<number, Verbrauch[]>> {
+async function ladeVerbrauch(db: Db, planungId: number): Promise<Map<number, Verbrauch[]>> {
   const rows = await db
     .selectFrom('essen.einplanung_verbrauch as v')
     .innerJoin('essen.einplanung as e', 'e.id', 'v.einplanung_id')

@@ -21,7 +21,7 @@ export interface VerleihInput {
   notizen: string;
   positionen: VerleihPositionInput[];
 }
-export interface VerleihPosition extends VerleihPositionInput {
+interface VerleihPosition extends VerleihPositionInput {
   id: number;
   artikelId: number;
   bezeichnung: string;

@@ -1,5 +1,5 @@
 /** Shared workflow DTO, without browser dependencies. */
-export interface BlogWorkflowEvent {
+interface BlogWorkflowEvent {
   at: string;
   by: string;
   name: string;

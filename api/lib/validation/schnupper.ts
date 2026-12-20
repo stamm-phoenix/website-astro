@@ -21,7 +21,7 @@ const antwort = z.preprocess(
 );
 
 /** A confirmed date: today or later in Berlin, with a time, the Stufe and an optional place. */
-export function schnupperBestaetigungSchema(today: string = berlinDay()) {
+function schnupperBestaetigungSchema(today: string = berlinDay()) {
   return lenientObject({
     stufe: z.custom<SchnupperStufe>(isSchnupperStufe, {
       error: 'Bitte die Stufe auswählen.',

@@ -54,9 +54,4 @@ export interface PostenInput {
 
 export type PostenArt = 'bestand' | 'zusatzbedarf';
 
-export const POSTEN_TEXT: Record<PostenArt, string> = {
-  bestand: 'Bestand',
-  zusatzbedarf: 'Zusatzbedarf',
-};
-
 export const MENGE_FEHLER = 'Bitte eine Menge größer 0 eintragen, z. B. 2,5.';

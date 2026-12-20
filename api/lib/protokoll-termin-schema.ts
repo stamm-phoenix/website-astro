@@ -13,7 +13,7 @@ import { lenientObject } from './validation/zod';
 export { TERMIN_DECISIONS, TERMIN_EXTRACTIONS };
 
 export const MAX_PLACE_LENGTH = 120;
-export const MAX_QUOTE_LENGTH = 300;
+const MAX_QUOTE_LENGTH = 300;
 
 // --- Building blocks ----------------------------------------------------------------------
 

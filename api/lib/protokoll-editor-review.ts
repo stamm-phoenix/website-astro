@@ -134,7 +134,7 @@ export async function rejectEditorReview(
 }
 
 /** The Vorstand for the letterhead; empty if the list of leaders cannot be read. */
-export async function loadPdfVorstaende(): Promise<PdfVorstand[]> {
+async function loadPdfVorstaende(): Promise<PdfVorstand[]> {
   try {
     const leitende = await getLeitende();
     return leitende

@@ -29,7 +29,7 @@ export const MAX_INHALT_BYTES = 500_000;
 export const ELEMENT_ID = /^[a-z0-9-]{1,40}$/;
 
 /** The agenda of the former Word template of the Leitendenrunde. */
-export const STANDARD_PUNKTE: { titel: string; unterpunkte: string[] }[] = [
+const STANDARD_PUNKTE: { titel: string; unterpunkte: string[] }[] = [
   {
     titel: 'Stufenberichte',
     unterpunkte: ['Wölflinge', 'Jungpfadfinder', 'Pfadfinder', 'Rover', 'StaVos'],

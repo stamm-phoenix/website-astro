@@ -57,7 +57,7 @@ export function sichtbarePostfaecher(
   });
 }
 
-export function postfachInfo(postfach: PostfachEintrag): PostfachInfo {
+function postfachInfo(postfach: PostfachEintrag): PostfachInfo {
   return {
     id: postfach.id,
     name: postfach.name,
@@ -111,7 +111,7 @@ export async function personenFuerKategorien(postfach: PostfachEintrag): Promise
 }
 
 /** The list of a mailbox. */
-export async function ladeKonversationen(
+async function ladeKonversationen(
   postfach: PostfachEintrag,
   frisch = false
 ): Promise<KonversationZeile[]> {
