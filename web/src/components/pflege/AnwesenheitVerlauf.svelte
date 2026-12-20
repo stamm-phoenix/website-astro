@@ -32,8 +32,8 @@
   });
   const DATE_LABEL = new Intl.DateTimeFormat('de-DE', {
     weekday: 'short',
-    day: 'numeric',
-    month: 'numeric',
+    day: '2-digit',
+    month: '2-digit',
     year: 'numeric',
     timeZone: 'UTC',
   });

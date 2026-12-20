@@ -31,8 +31,8 @@ export async function exportEinteilungFile(
 ): Promise<boolean> {
   const now = new Date();
   const stand = now.toLocaleString('de-DE', {
-    day: 'numeric',
-    month: 'numeric',
+    day: '2-digit',
+    month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',

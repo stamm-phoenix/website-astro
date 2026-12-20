@@ -36,16 +36,16 @@ export function isActiveBooking(booking: StaffNikolausBooking): boolean {
   return ACTIVE_STATUSES.includes(booking.status);
 }
 
-/** Formats a date (`YYYY-MM-DD`) like `Sa, 5.12.`. */
+/** Formats a date (`YYYY-MM-DD`) like `Sa, 05.12.`. */
 export function formatShortDate(date: string): string {
   return formatDay(date, {
     weekday: 'short',
-    day: 'numeric',
-    month: 'numeric',
+    day: '2-digit',
+    month: '2-digit',
   });
 }
 
-/** Formats a slot key (`YYYY-MM-DDTHH:MM`) like `Sa, 5.12. · 17:00`. */
+/** Formats a slot key (`YYYY-MM-DDTHH:MM`) like `Sa, 05.12. · 17:00`. */
 export function formatSlotKey(slotKey: string): string {
   const [date, time] = slotKey.split('T');
   if (!date || !time) return slotKey || '–';
