@@ -85,7 +85,7 @@ jobs:
           fi
 
           prepare_id="$(jq -r '[.jobs[] | select(.name | startswith("prepare-preview"))][0] | select(.conclusion != "skipped") | .id // ""' <<< "$jobs")"
-          if [ -z "$prepare_id" ]; then
+          if [ -z "$prepare_id" ] || jq -e 'any(.jobs[]; .name == "Build website" and .conclusion == "skipped")' <<< "$jobs" >/dev/null; then
             echo "::notice::Run $id builds no preview for this change (documentation only, or the plan failed)."
             exit 0
           fi
