@@ -23,11 +23,13 @@
     card: Snippet<[T]>;
     /** Colour classes (background, text, border) of an item's bar. */
     barClass: (row: T) => string;
+    /** Short mark in front of an item's bar title that tells its kind without colour. */
+    mark?: (row: T) => string;
     /** Explains the bar colours below the grid. */
     legend?: Snippet;
   }
 
-  let { rows, month, onmonth, card, barClass, legend }: Props = $props();
+  let { rows, month, onmonth, card, barClass, mark, legend }: Props = $props();
 
   /** Day whose Aktionen are listed below the grid; `null` lists the whole month. */
   let selectedDay = $state<string | null>(null);
@@ -181,9 +183,12 @@
     if (selectedDay && selectedDay.slice(0, 7) !== month) selectedDay = null;
   });
 
-  function dayLabel(day: string, count: number): string {
+  function dayLabel(day: string, dayRows: T[]): string {
     const text = dayFormatter.format(toDate(day));
-    return `${text}: ${count === 0 ? 'keine Aktion' : count === 1 ? '1 Aktion' : `${count} Aktionen`}`;
+    const count = dayRows.length;
+    if (count === 0) return `${text}: keine Aktion`;
+    const names = dayRows.map((r) => r.title || 'Ohne Titel').join(', ');
+    return `${text}: ${count === 1 ? '1 Aktion' : `${count} Aktionen`}: ${names}`;
   }
 
   /** Back to rest at the speed the finger left it (towards rest, in pixels per millisecond). */
@@ -286,11 +291,11 @@
             {@const outside = day.slice(0, 7) !== month}
             <button
               type="button"
-              class="flex min-h-16 min-w-0 flex-col items-stretch border-r border-[var(--color-neutral-200)] p-1 text-left last:border-r-0 hover:bg-[var(--color-brand-50)] focus-visible:relative focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-900 sm:min-h-28 sm:p-1.5 {outside
+              class="flex min-h-24 min-w-0 flex-col items-stretch border-r border-[var(--color-neutral-200)] p-1 text-left last:border-r-0 hover:bg-[var(--color-brand-50)] focus-visible:relative focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-900 sm:min-h-28 sm:p-1.5 {outside
                 ? 'bg-[var(--color-neutral-100)]/60 text-neutral-500'
                 : ''} {selectedDay === day ? 'bg-[var(--color-brand-100)]!' : ''}"
               aria-pressed={selectedDay === day}
-              aria-label={dayLabel(day, dayRows.length)}
+              aria-label={dayLabel(day, dayRows)}
               onclick={() => select(day)}
             >
               <span
@@ -322,20 +327,19 @@
           >
             {#each layout.segments as segment (segment.row.key)}
               <span
-                class="h-1.5 min-w-0 border sm:h-auto sm:truncate sm:px-1 sm:py-px sm:text-[11px] sm:leading-tight {barClass(
+                class="min-w-0 truncate border px-1 text-[10px] leading-4 sm:py-px sm:text-[11px] sm:leading-tight {barClass(
                   segment.row
                 )} {segment.starts
-                  ? 'ml-1 rounded-l-full border-l sm:rounded-l'
+                  ? 'ml-1 rounded-l border-l'
                   : 'rounded-l-none border-l-0'} {segment.ends
-                  ? 'mr-1 rounded-r-full border-r sm:rounded-r'
+                  ? 'mr-1 rounded-r border-r'
                   : 'rounded-r-none border-r-0'}"
                 style="grid-column: {segment.column +
                   1} / span {segment.span}; grid-row: {segment.lane + 1};"
                 title={segment.row.title}
               >
-                <span class="hidden sm:inline">
-                  {segment.starts ? '' : '… '}{segment.row.title || 'Ohne Titel'}
-                </span>
+                {#if mark}<strong class="font-bold">{mark(segment.row)}</strong>
+                {/if}{segment.starts ? '' : '… '}{segment.row.title || 'Ohne Titel'}
               </span>
             {/each}
           </div>
