@@ -21,7 +21,7 @@
   import InfoHint from '../ui/InfoHint.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import ModalDialog from '../ui/ModalDialog.svelte';
-  import { ApiError, errorMessage, fetchApi, sendApi } from '../../lib/api';
+  import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { authStore, fetchPrincipal } from '../../lib/authStore.svelte';
   import {
     MAX_PUNKTE,
@@ -51,11 +51,11 @@
     settingsStore,
   } from '../../lib/staffSettingsStore.svelte';
   import { punktHatInhalt } from '../../lib/protokollPunktInhalt';
+  import { protokollEditorPersonen } from '../../lib/protokollEditorPersonen.svelte';
   import { anzeigeName } from '../../lib/protokollNamen';
   import OffeneErwaehnungen from './OffeneErwaehnungen.svelte';
   import type {
     ProtokollAktion,
-    ProtokollEditorPersonen,
     ProtokollFreigabeResponse,
     PersonOption,
     ProtokollPunkt,
@@ -65,8 +65,9 @@
   let message = $state<string | null>(null);
   let messageKind = $state<NoticeKind>('success');
 
-  let personen = $state.raw<PersonOption[]>([]);
-  let personenUnavailable = $state(false);
+  const personenListe = protokollEditorPersonen.state;
+  const personen = $derived<PersonOption[]>(personenListe.data?.personen ?? []);
+  const personenUnavailable = $derived(!!personenListe.error || !!personenListe.data?.unavailable);
 
   const session = new ProtokollEditorSession({
     notify,
@@ -164,16 +165,6 @@
   function notify(text: string, kind: NoticeKind = 'success'): void {
     messageKind = kind;
     message = text;
-  }
-
-  async function loadPersonen(): Promise<void> {
-    try {
-      const result = await fetchApi<ProtokollEditorPersonen>('/intern/protokoll-editor-personen');
-      personen = result.personen;
-      personenUnavailable = result.unavailable;
-    } catch {
-      personenUnavailable = true;
-    }
   }
 
   // --- Writing ---
@@ -430,7 +421,7 @@
       history.replaceState(history.state, '', `${window.location.pathname}?${params}`);
     }
 
-    void loadPersonen();
+    void protokollEditorPersonen.load({ maxAge: 60_000 });
     // Projects may have been added in the module Aufgaben since the last editor on this page
     void protokollAufgaben.load({ force: true });
     // The settings arrive on their own; the start of the writing takes them up but must not

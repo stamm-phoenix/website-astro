@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { ApiError, fetchApi } from '../lib/api';
+  import { ApiError } from '../lib/api';
+  import { createResource } from '../lib/resource.svelte';
   import { formatBlogDate } from '../lib/blog';
   import { bakedUrl, registerBakedImages, type BakedImages } from '../lib/bakedImages';
   import type { BlogPost } from '../lib/types/oeffentlich';
@@ -17,8 +18,19 @@
   let { id, initial = null, images = {} }: Props = $props();
 
   untrack(() => registerBakedImages(images));
-  let post = $state<BlogPost | null>(untrack(() => initial));
-  let error = $state<'not-found' | 'failed' | null>(null);
+  // A withdrawn post disappears right away, even before the next build removes the page
+  const NOT_FOUND = 'not-found';
+  const blog = createResource<BlogPost>(`/blog/${encodeURIComponent(untrack(() => id))}`, {
+    idle: true,
+    describeError: (reason) =>
+      reason instanceof ApiError && reason.status === 404 ? NOT_FOUND : 'failed',
+  });
+  untrack(() => {
+    if (initial) blog.set(initial);
+  });
+  const notFound = $derived(blog.state.error === NOT_FOUND);
+  const post = $derived(notFound ? null : blog.state.data);
+  const error = $derived(notFound ? 'not-found' : blog.state.error && !post ? 'failed' : null);
 
   /** The cover is shown above the text unless the text already contains it. */
   const showCover = $derived(
@@ -26,20 +38,11 @@
   );
 
   onMount(() => {
-    fetchApi<BlogPost>(`/blog/${encodeURIComponent(id)}`)
-      .then((result) => {
-        post = result;
-        document.title = `${result.title} | Blog | Stamm Phoenix`;
-      })
-      .catch((reason: unknown) => {
-        // A withdrawn post disappears right away, even before the next build removes the page
-        if (reason instanceof ApiError && reason.status === 404) {
-          post = null;
-          error = 'not-found';
-        } else if (!post) {
-          error = 'failed';
-        }
-      });
+    void blog.load({ force: true }).then(() => {
+      if (blog.state.data && !blog.state.error) {
+        document.title = `${blog.state.data.title} | Blog | Stamm Phoenix`;
+      }
+    });
   });
 </script>
 
