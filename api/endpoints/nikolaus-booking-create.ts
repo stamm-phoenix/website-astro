@@ -6,7 +6,7 @@ import {
 } from '@azure/functions';
 import { isAltchaConfigured, verifyAltchaPayload } from '../lib/altcha';
 import { findNikolausSlot, isBookingClosed } from '../lib/nikolaus-config';
-import { getWriteRequestSettings } from '../lib/nikolaus-write-gate';
+import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { validateNikolausDetails } from '../lib/nikolaus-validation';
 import { createBooking, deleteBooking, isSlotInPast } from '../lib/nikolaus-bookings';
 import { sendConfirmationRequestMail } from '../lib/nikolaus-mails';
@@ -19,7 +19,7 @@ export async function CreateNikolausBookingEndpoint(
   request: HttpRequest,
   context: InvocationContext
 ): Promise<HttpResponseInit> {
-  const config = await getWriteRequestSettings(request);
+  const config = await getNikolausSettings();
   if (!config.publicActive) return BOOKING_INACTIVE;
   if (!isAltchaConfigured()) {
     context.error('Nikolaus booking unavailable: ALTCHA secret missing');

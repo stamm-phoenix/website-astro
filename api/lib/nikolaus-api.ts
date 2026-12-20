@@ -9,6 +9,7 @@ import {
   findNikolausSlot,
   getChangeDeadline,
 } from './nikolaus-config';
+import { getNikolausSettings } from './nikolaus-settings';
 import { getDayLock } from './nikolaus-day-lock';
 import { publicHandler } from './handler';
 import {
@@ -18,11 +19,7 @@ import {
   maintenanceResponse,
   readJsonBody,
 } from './response-utils';
-import {
-  NikolausMaintenanceError,
-  getWriteRequestSettings,
-  runWithNikolausWriteGate,
-} from './nikolaus-write-gate';
+import { NikolausMaintenanceError, runWithNikolausWriteGate } from './nikolaus-write-gate';
 
 export type PublicBookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'expired';
 
@@ -246,7 +243,7 @@ export async function loadAuthorizedBooking(
     return BOOKING_CONFLICT;
   }
 
-  const config = await getWriteRequestSettings(request);
+  const config = await getNikolausSettings();
   return { booking, slot: findNikolausSlot(booking.slotKey, config), config, token, body };
 }
 
@@ -295,7 +292,7 @@ export function withNikolausWriteHandling(
 ): (request: HttpRequest, context: InvocationContext) => Promise<HttpResponseInit> {
   return withNikolausNoStore(async (request, context) => {
     try {
-      return await runWithNikolausWriteGate(request, () => handler(request, context));
+      return await runWithNikolausWriteGate(() => handler(request, context));
     } catch (error: unknown) {
       if (error instanceof NikolausMaintenanceError) {
         return maintenanceResponse(error);
