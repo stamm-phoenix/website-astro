@@ -60,6 +60,8 @@ jobs:
       browser: ${{ steps.plan.outputs.browser }}
       preview: ${{ steps.plan.outputs.preview }}
       queue_tested: ${{ steps.plan.outputs.queue_tested }}
+      queue_run_id: ${{ steps.plan.outputs.queue_run_id }}
+      queue_image_id: ${{ steps.plan.outputs.queue_image_id }}
     steps:
       # Two commits on pull requests: the first parent of the merge commit is the base
       - uses: actions/checkout@v7
@@ -74,6 +76,7 @@ jobs:
         working-directory: web
         # The script needs no dependencies and falls back to everything itself; a crash does too
         env:
+          ACA_RELEASES: ${{ vars.ACA_RELEASES }}
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,7 +86,7 @@ jobs:
           fi
           tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/plan"
           if grep -qx 'queue_tested=true' "$RUNNER_TEMP/plan"; then
-            echo "::notice::The merge queue tested this commit (run event merge_group, same SHA): no API and browser tests, only the website build and the API package for the deploy."
+            echo "::notice::The merge queue tested this commit (run event merge_group, same SHA): reuse its checks and any matching Dev image."
           fi
   build-web:
     needs: plan
@@ -122,9 +125,9 @@ jobs:
         run: bun run build
         env:
           BUILD_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          # main bakes the live content; PR previews only test data, so they keep no copies
+          # Release candidates bake live content. PR previews use only test data to avoid copies
           # of real photos (see web/src/lib/content/source.ts)
-          CONTENT_SOURCE: ${{ github.event_name == 'push' && 'live' || 'mock' }}
+          CONTENT_SOURCE: ${{ (github.event_name == 'push' || (github.event_name == 'merge_group' && vars.ACA_RELEASES == 'true')) && 'live' || 'mock' }}
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
@@ -197,7 +200,7 @@ jobs:
   # same way (merge groups save none: their branch is not main, so main could not restore it).
   api-static:
     needs: plan
-    if: needs.plan.outputs.api_package == 'true' || needs.plan.outputs.preview == 'true' || needs.plan.outputs.queue_tested == 'true'
+    if: needs.plan.outputs.api_package == 'true' || needs.plan.outputs.preview == 'true' || (needs.plan.outputs.queue_tested == 'true' && needs.plan.outputs.queue_image_id == '')
     name: api
     uses: ./.github/workflows/check-api-static.yml
     with:
@@ -228,7 +231,7 @@ jobs:
             build-web:${{ needs.build-web.result }}:${{ needs.plan.outputs.web }}
             check-web:${{ needs.check-web.result }}:${{ needs.plan.outputs.web }}
             api:${{ needs.api.result }}:${{ needs.plan.outputs.api_tests }}
-            api-static:${{ needs.api-static.result }}:${{ needs.plan.outputs.api_package == 'true' || needs.plan.outputs.preview == 'true' || needs.plan.outputs.queue_tested == 'true' }}
+            api-static:${{ needs.api-static.result }}:${{ needs.plan.outputs.api_package == 'true' || needs.plan.outputs.preview == 'true' || (needs.plan.outputs.queue_tested == 'true' && needs.plan.outputs.queue_image_id == '') }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -1021,23 +1024,28 @@ jobs:
   dev-package:
     # Only dist is needed for packaging. Publication still waits for checks and migrations.
     needs: build-web
-    if: github.event_name == 'push' && (vars.ACA_RELEASES == 'true' || vars.ACA_DEV == 'true')
+    if: >-
+      (github.event_name == 'merge_group' && vars.ACA_RELEASES == 'true') ||
+      (github.event_name == 'push' && (vars.ACA_RELEASES == 'true' || vars.ACA_DEV == 'true'))
     uses: ./.github/workflows/container-image.yml
     with:
       mode: dev
       commit: ${{ github.sha }}
 
   dev-image:
-    needs: [dev-data, dev-package]
+    needs: [plan, dev-data, dev-package]
     if: >-
       !cancelled() && needs.dev-data.result == 'success' &&
-      needs.dev-package.result == 'success' && needs.dev-package.outputs.superseded != 'true' &&
-      needs.dev-package.outputs.artifact != ''
+      (needs.plan.outputs.queue_image_id != '' ||
+       (needs.dev-package.result == 'success' && needs.dev-package.outputs.superseded != 'true' &&
+        needs.dev-package.outputs.artifact != ''))
     permissions: {contents: read, actions: read, pull-requests: read, id-token: write}
     uses: ./.github/workflows/container-deploy.yml
     with:
       mode: dev
       packaged: ${{ needs.dev-package.outputs.artifact }}
+      queue-run: ${{ needs.plan.outputs.queue_run_id }}
+      queue-image: ${{ needs.plan.outputs.queue_image_id }}
       commit: ${{ github.sha }}
 
   release-content:

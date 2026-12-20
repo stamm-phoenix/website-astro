@@ -5,13 +5,15 @@ on:
       mode: {type: string, required: true}
       commit: {type: string, required: true}
       artifact: {type: string, default: dist}
+      queue-run: {type: string, default: ''}
+      queue-image: {type: string, default: ''}
       packaged: {type: string, default: ''}
       playwright: {type: string, default: ''}
 permissions:
   contents: read
 jobs:
   image:
-    if: inputs.mode != 'close' && inputs.packaged == '' && github.event_name != 'workflow_run'
+    if: inputs.mode != 'close' && inputs.packaged == '' && inputs.queue-image == '' && github.event_name != 'workflow_run'
     uses: ./.github/workflows/container-image.yml
     with:
       mode: ${{ inputs.mode }}
@@ -45,7 +47,7 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
       github.event_name != 'workflow_run' &&
-      (needs.image.result == 'success' || (inputs.mode == 'dev' && inputs.packaged != '')) &&
+      (needs.image.result == 'success' || (inputs.mode == 'dev' && (inputs.packaged != '' || inputs.queue-image != ''))) &&
       needs.image.outputs.superseded != 'true' &&
       contains(fromJSON('["main","dev","content"]'), inputs.mode)
     environment: aca-main
@@ -81,7 +83,15 @@ jobs:
           fi
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
-        if: steps.current.outputs.deploy == 'true'
+        if: steps.current.outputs.deploy == 'true' && inputs.queue-image != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.queue-run }}
+          artifact-ids: ${{ inputs.queue-image }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/image
+      - uses: actions/download-artifact@v8
+        if: steps.current.outputs.deploy == 'true' && inputs.queue-image == ''
         with:
           name: ${{ inputs.packaged || needs.image.outputs.artifact }}
           path: ${{ runner.temp }}/image
@@ -93,10 +103,12 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - if: steps.current.outputs.deploy == 'true'
         run: |
+          docker load -i "$RUNNER_TEMP/image/website.tar" &
+          load_pid=$!
           az acr login -n websiteastroacr
           repo=websiteastroacr.azurecr.io/stamm-phoenix-web
           tag="${MODE}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          docker load -i "$RUNNER_TEMP/image/website.tar"
+          wait "$load_pid"
           docker tag website:build "$repo:$tag"
           docker push "$repo:$tag"
           digest=$(az acr repository show -n websiteastroacr --image "stamm-phoenix-web:$tag" --query digest -o tsv)

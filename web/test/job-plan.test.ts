@@ -122,7 +122,71 @@ test('the command runs everything when the diff fails', () => {
       env: { ...process.env, GH_TOKEN: '' },
       encoding: 'utf8',
     }).stdout;
-  assert.equal(run('pull_request', 'no-such-commit'), formatPlan(planJobs('push', undefined)));
-  assert.equal(run('pull_request'), formatPlan(planJobs('push', undefined)));
-  assert.equal(run('push'), formatPlan(planJobs('push', undefined)));
+  const fallback = formatPlan(planJobs('push', undefined)) + 'queue_run_id=\nqueue_image_id=\n';
+  assert.equal(run('pull_request', 'no-such-commit'), fallback);
+  assert.equal(run('pull_request'), fallback);
+  assert.equal(run('push'), fallback);
+});
+
+test('the command skips the website build only for a verified queue image artifact', () => {
+  const sha = 'a'.repeat(40);
+  const runId = 43002290029;
+  const artifactId = 123456789;
+  const queueRun = {
+    id: runId,
+    event: 'merge_group',
+    head_sha: sha,
+    head_branch: 'gh-readonly-queue/main/pr-12',
+    status: 'completed',
+    conclusion: 'success',
+  };
+  const artifact = {
+    id: artifactId,
+    name: `queue-dev-${sha}`,
+    expired: false,
+    workflow_run: { id: runId, head_sha: sha },
+  };
+  const run = (acaReleases: string, lookupResult: unknown): string => {
+    const script = `
+      process.argv = [process.execPath, 'scripts/ci/plan-jobs.ts', 'push'];
+      globalThis.fetch = async (input) => {
+        if (String(input).includes('/workflows/')) {
+          return Response.json(${JSON.stringify({ workflow_runs: [queueRun] })});
+        }
+        if (process.env.ACA_RELEASES !== 'true') {
+          throw new Error('Artifact lookup should be disabled');
+        }
+        return Response.json(${JSON.stringify(lookupResult)});
+      };
+      await import('./scripts/ci/plan-jobs.ts');
+    `;
+    const result = spawnSync(process.execPath, ['--eval', script], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: {
+        ...process.env,
+        GH_TOKEN: 'test-token',
+        GITHUB_REPOSITORY: 'org/repo',
+        GITHUB_SHA: sha,
+        ACA_RELEASES: acaReleases,
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stderr, /Artifact lookup should be disabled/);
+    return result.stdout;
+  };
+
+  const found = run('true', { total_count: 1, artifacts: [artifact] });
+  assert.match(found, /^queue_tested=true$/m);
+  assert.match(found, /^web=false$/m);
+  assert.match(found, new RegExp(`^queue_run_id=${runId}$`, 'm'));
+  assert.match(found, new RegExp(`^queue_image_id=${artifactId}$`, 'm'));
+  for (const output of [
+    run('true', { total_count: 0, artifacts: [] }),
+    run('false', { total_count: 1, artifacts: [artifact] }),
+  ]) {
+    assert.match(output, /^web=true$/m);
+    assert.match(output, /^queue_tested=true$/m);
+    assert.match(output, /^queue_image_id=$/m);
+  }
 });
