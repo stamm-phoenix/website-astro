@@ -7,7 +7,7 @@ import {
 import { isAltchaConfigured, verifyAltchaPayload } from '../lib/altcha';
 import { getErrorStatus, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { bookedSlot, findNikolausSlot } from '../lib/nikolaus-config';
-import { getNikolausSettings } from '../lib/nikolaus-settings';
+import { getWriteRequestSettings } from '../lib/nikolaus-write-gate';
 import { isValidNikolausEmail } from '../lib/nikolaus-validation';
 import {
   LINK_RESEND_COOLDOWN_MINUTES,
@@ -100,7 +100,7 @@ export async function ResendNikolausLinkEndpoint(
     };
 
   const booking = await findActiveBookingByEmail(body.email);
-  const config = await getNikolausSettings();
+  const config = await getWriteRequestSettings(request);
   if (!booking) return sent;
   // Also for a slot the Steuerung removed: exactly then the family needs its link
   const slot = bookedSlot(booking.slotKey, config);
