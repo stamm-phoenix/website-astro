@@ -685,7 +685,7 @@
               </ActionButton>
             </div>
           {/if}
-          <OffeneErwaehnungen punkte={session.stand.inhalt.punkte} />
+          <OffeneErwaehnungen punkte={session.stand.inhalt.punkte} aktiv={session.activePunkt} />
           <ProtokollTagesordnung
             bind:punkte={session.stand.inhalt.punkte}
             {personen}

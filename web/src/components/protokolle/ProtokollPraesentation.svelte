@@ -136,20 +136,30 @@
     ])
   );
 
-  /** Scrolls to the previous or next item, counted from the item at the top of the screen. */
+  /** The item the last ‹ or › went to; a short text cannot scroll every item to the top. */
+  let aktuell = -1;
+
+  /** Goes to the previous or next item, counted from the last jump while that item is in view. */
   function geheZuPunkt(delta: -1 | 1): void {
     const elements = punktIds
       .map((punktId) => document.getElementById(`praesentation-${punktId}`))
       .filter((element): element is HTMLElement => element !== null);
     if (elements.length === 0) return;
-    // The item whose title is the last one at the place a jump scrolls to (or above it)
-    let current = -1;
-    elements.forEach((element, at) => {
-      const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
-      if (element.getBoundingClientRect().top <= margin + 2) current = at;
-    });
-    const target = elements[Math.min(Math.max(current + delta, 0), elements.length - 1)];
-    target?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    const sichtbar = (element: HTMLElement | undefined): boolean => {
+      const rect = element?.getBoundingClientRect();
+      return rect !== undefined && rect.bottom > 0 && rect.top < window.innerHeight;
+    };
+    let current = aktuell;
+    if (!sichtbar(elements[current])) {
+      // Scrolled by hand: the last item whose title is at the place a jump scrolls to (or above)
+      current = -1;
+      elements.forEach((element, at) => {
+        const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+        if (element.getBoundingClientRect().top <= margin + 2) current = at;
+      });
+    }
+    aktuell = Math.min(Math.max(current + delta, 0), elements.length - 1);
+    elements[aktuell].scrollIntoView({ block: 'start', behavior: scrollBehavior() });
   }
 
   async function vollbildUmschalten(): Promise<void> {

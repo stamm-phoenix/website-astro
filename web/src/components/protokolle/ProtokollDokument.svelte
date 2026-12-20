@@ -7,7 +7,6 @@
   import ErwaehnungListe from './ErwaehnungListe.svelte';
   import { ErwaehnungAuswahl } from '../../lib/erwaehnungAuswahl.svelte';
   import { ErwaehnungSuchePlugin, erwaehnen } from '../../lib/erwaehnungNode';
-  import { erwaehnungEindeutig } from '../../lib/protokollErwaehnung';
   import { dokumentExtensions } from '../../lib/protokollDokument';
   import {
     appendUnterpunkt,
@@ -266,7 +265,6 @@
             erwaehnungOrt = ort;
           },
           taste: (event) => erwaehnung.taste(event),
-          finde: (query) => erwaehnungEindeutig(personen, query),
         },
       }),
       Placeholder.configure({
@@ -515,14 +513,18 @@
     .inhalt :global(.unterpunkt) {
       margin-left: 0.5rem;
     }
-    /* The title gets the width; the buttons move below it, next to the Aktion */
+    /* Handle, number and the buttons are one row of 44px targets; the title gets its own row */
     .inhalt :global(.punkt-kopf) {
       grid-template-columns: auto auto minmax(0, 1fr);
       grid-template-areas:
-        'griff nummer titel'
+        'griff nummer werkzeuge'
+        'titel titel titel'
         'aktion aktion aktion'
-        'warnung warnung warnung'
-        'werkzeuge werkzeuge werkzeuge';
+        'warnung warnung warnung';
+      align-items: center;
+    }
+    .inhalt :global(.punkt-kopf > .nummer) {
+      padding-top: 0;
     }
     .inhalt :global(.punkt-kopf > .werkzeuge) {
       justify-self: end;
