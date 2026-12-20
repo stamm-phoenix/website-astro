@@ -109,12 +109,12 @@
   }
 
   /** Puts the cursor at the start of a line, e.g. one named in a problem. */
-  function zurZeile(zeile: number): void {
+  function zurZeile(zeile: number, markieren = true): void {
     if (!textarea) return;
     const lines = text.split('\n');
     const at = lines.slice(0, zeile - 1).reduce((sum, line) => sum + line.length + 1, 0);
     textarea.focus();
-    textarea.setSelectionRange(at, at + (lines[zeile - 1]?.length ?? 0));
+    textarea.setSelectionRange(at, at + (markieren ? (lines[zeile - 1]?.length ?? 0) : 0));
     folgeCursor();
   }
 
@@ -146,6 +146,16 @@
   function onkeydown(event: KeyboardEvent): void {
     if (erwaehnung.taste(event)) {
       event.preventDefault();
+      return;
+    }
+    if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && textarea) {
+      // Tab and Shift+Tab move to the title line of the next or previous item
+      const index = punktAnZeile(zeilen, zeileAm(textarea.selectionStart));
+      const next = index === null ? undefined : zeilen[index + (event.shiftKey ? -1 : 1)];
+      if (next) {
+        event.preventDefault();
+        zurZeile(next.zeile + 1, false);
+      }
       return;
     }
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || !textarea) return;

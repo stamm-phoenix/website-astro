@@ -97,7 +97,7 @@ export function erwaehnungMarkdown(person: { login: string; name: string }): str
 }
 
 /** The text of inline nodes without formatting. */
-function plainText(nodes: MdInline[]): string {
+export function plainText(nodes: MdInline[]): string {
   return nodes
     .map((node) => {
       if (node.type === 'text' || node.type === 'code') return node.text;
@@ -239,6 +239,11 @@ function listItem(item: MdToken): MdListItem {
   return { checked: item.task ? Boolean(item.checked) : null, blocks: blocks(tokens) };
 }
 
+/** The editor writes an empty line as `&nbsp;`; it stays an empty paragraph. */
+function isEmptyLine(token: MdToken): boolean {
+  return token.raw.trim() === '&nbsp;';
+}
+
 function blocks(tokens: MdToken[]): MdBlock[] {
   const result: MdBlock[] = [];
   let lastToken: MdToken | undefined;
@@ -250,19 +255,20 @@ function blocks(tokens: MdToken[]): MdBlock[] {
       case 'def':
         break;
       case 'paragraph':
-        // The editor writes an empty line as `&nbsp;`; it stays an empty paragraph
         result.push({
           type: 'paragraph',
-          children: token.raw.trim() === '&nbsp;' ? [] : inline(token.tokens),
+          children: isEmptyLine(token) ? [] : inline(token.tokens),
         });
         break;
       case 'text':
         // Text of a tight list item
         result.push({
           type: 'paragraph',
-          children: token.tokens
-            ? inline(token.tokens)
-            : [{ type: 'text', text: token.text ?? '' }],
+          children: isEmptyLine(token)
+            ? []
+            : token.tokens
+              ? inline(token.tokens)
+              : [{ type: 'text', text: token.text ?? '' }],
         });
         break;
       case 'heading':
