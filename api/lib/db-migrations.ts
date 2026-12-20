@@ -61,14 +61,14 @@ export function migrationStatement(migration: Migration): RawBuilder<unknown> {
 
 /**
  * Applies all migrations that are not recorded in `dbo.schema_migrations`, each in its own
- * transaction (one request per migration). An application lock keeps two runs (e.g. two deployments) from overlapping.
+ * transaction (previews can group requests). An application lock keeps two runs (e.g. two deployments) from overlapping.
  * An applied migration whose file changed afterwards stops the run: migrations are never
  * edited, a change needs a new file.
  */
 export async function migrate(
   db: Kysely<Database>,
   migrations: Migration[],
-  options: { dryRun?: boolean } = {}
+  options: { dryRun?: boolean; groupPreviewMigrations?: boolean } = {}
 ): Promise<MigrationResult> {
   return db.connection().execute(async (connection) => {
     const lock = await sql<{ result: number }>`
@@ -102,6 +102,12 @@ export async function migrate(
           : []
       );
       const result: MigrationResult = { applied: [], skipped: [] };
+      const pending: Migration[] = [];
+      const flush = async () => {
+        if (!pending.length) return;
+        await sql.join(pending.map(migrationStatement), sql`; `).execute(connection);
+        pending.length = 0;
+      };
       for (const migration of migrations) {
         const checksum = done.get(migration.name);
         if (checksum !== undefined) {
@@ -112,10 +118,16 @@ export async function migrate(
           continue;
         }
         if (!options.dryRun) {
-          await migrationStatement(migration).execute(connection);
+          if (options.groupPreviewMigrations) {
+            pending.push(migration);
+            if (pending.length === 10) await flush();
+          } else {
+            await migrationStatement(migration).execute(connection);
+          }
         }
         result.applied.push(migration.name);
       }
+      await flush();
       return result;
     } finally {
       // A failed release must not hide the migration error; closing the session frees it too

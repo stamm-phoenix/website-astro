@@ -35,7 +35,7 @@ dbTest('a new migration runs in a transaction and is recorded once', async () =>
     batches: ['CREATE TABLE dbo.half (id int)', 'SELECT * FROM missing_table'],
   };
   try {
-    await assert.rejects(migrate(getDb(), [broken]));
+    await assert.rejects(migrate(getDb(), [broken, added], { groupPreviewMigrations: true }));
     const first = await migrate(getDb(), [added]);
     assert.deepEqual(first.applied, ['9999_test.sql']);
     assert.deepEqual((await migrate(getDb(), [added])).applied, []);

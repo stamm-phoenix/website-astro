@@ -118,7 +118,9 @@ async function create(pr: string, writeDeployment: boolean): Promise<void> {
   try {
     await timed(phases, 'grantMilliseconds', () => grantWebsiteAccess(db, PREVIEW_CLIENT_ID));
     const result = await timed(phases, 'migrateMilliseconds', () =>
-      migrate(db, readMigrations(resolve(__dirname, '../migrations')))
+      migrate(db, readMigrations(resolve(__dirname, '../migrations')), {
+        groupPreviewMigrations: true,
+      })
     );
     seeded = await isPreviewSeeded(db);
     log({ database: name, created, seeded, applied: result.applied, ...phases });
@@ -154,9 +156,11 @@ async function create(pr: string, writeDeployment: boolean): Promise<void> {
 function isClosedPullRequest(pr: string): boolean {
   const repository = process.env.GITHUB_REPOSITORY;
   if (!repository) throw new Error('GITHUB_REPOSITORY is required for --closed-pr');
-  return execFileSync('gh', ['api', `repos/${repository}/pulls/${pr}`, '--jq', '.state'], {
-    encoding: 'utf8',
-  }).trim() === 'closed';
+  return (
+    execFileSync('gh', ['api', `repos/${repository}/pulls/${pr}`, '--jq', '.state'], {
+      encoding: 'utf8',
+    }).trim() === 'closed'
+  );
 }
 
 async function drop(pr: string, closedOnly: boolean): Promise<void> {
