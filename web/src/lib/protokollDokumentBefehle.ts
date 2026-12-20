@@ -1,6 +1,6 @@
 /** Commands on the agenda document (add, remove, move, select). See `protokollDokument.ts`. */
 import { PUNKTE_META } from './protokollDokumentNodes';
-import { findPunkt, countPunkte } from './protokollDokumentPositionen';
+import { activePunktId, countPunkte, findPunkt, punktNummern } from './protokollDokumentPositionen';
 import type { DokumentUmwandlung } from './protokollDokumentUmwandlung';
 import { leererPunktNode, rebuildDoc } from './protokollDokumentUmwandlung';
 import { selectText, selectTitel } from './protokollDokumentGuard';
@@ -123,6 +123,25 @@ export function selectPunkt(editor: Editor, id: string, field: 'titel' | 'text')
   editor.view.dispatch(tr.scrollIntoView());
   editor.view.focus();
   return true;
+}
+
+/** Parts of a text where Tab already has a job: indenting a list item, the next table cell. */
+const TAB_BELONGS_TO = /^(listItem|taskItem|tableCell|tableHeader)$/;
+
+/**
+ * Tab and Shift+Tab: puts the cursor into the title of the next or previous item or sub-item.
+ * `false` at the ends of the agenda and inside lists and tables, so Tab keeps its other jobs.
+ */
+export function springeZuPunkt(editor: Editor, delta: -1 | 1): boolean {
+  const { state } = editor;
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if (TAB_BELONGS_TO.test($from.node(depth).type.name)) return false;
+  }
+  const ids = [...punktNummern(state.doc).keys()];
+  const current = activePunktId(state);
+  const target = current === null ? undefined : ids[ids.indexOf(current) + delta];
+  return target !== undefined && selectPunkt(editor, target, 'titel');
 }
 
 /** Sets the Aktion of an item, or removes it with `null`. */

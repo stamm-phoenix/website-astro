@@ -14,6 +14,7 @@
     removePunkt,
     replacePunkte,
     selectPunkt,
+    springeZuPunkt,
   } from '../../lib/protokollDokumentBefehle';
   import { DokumentUmwandlung, punkteKey } from '../../lib/protokollDokumentUmwandlung';
   import { activePunktId } from '../../lib/protokollDokumentPositionen';
@@ -161,6 +162,12 @@
           event.preventDefault();
           toolbar?.openLink();
           return true;
+        }
+        if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && editor) {
+          if (springeZuPunkt(editor, event.shiftKey ? -1 : 1)) {
+            event.preventDefault();
+            return true;
+          }
         }
         if (event.key === 'Enter' || event.key === 'Backspace' || event.key === 'Delete') {
           // The browser may have moved the cursor (Home, End, a tap) and not told the editor

@@ -65,7 +65,10 @@ function inlineRuns(nodes: MdInline[]): Content[] {
 function mdBlock(block: MdBlock): Content {
   switch (block.type) {
     case 'paragraph':
-      return { text: inlineRuns(block.children), margin: [0, 0, 0, 4] };
+      return {
+        text: block.children.length > 0 ? inlineRuns(block.children) : ' ',
+        margin: [0, 0, 0, 4],
+      };
     case 'heading':
       return {
         text: inlineRuns(block.children),

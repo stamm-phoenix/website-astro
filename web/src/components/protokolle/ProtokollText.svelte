@@ -48,7 +48,7 @@
 {#snippet blockList(list: MdBlock[])}
   {#each list as block, index (index)}
     {#if block.type === 'paragraph'}
-      <p>{@render inline(block.children)}</p>
+      <p class:leer={block.children.length === 0}>{@render inline(block.children)}</p>
     {:else if block.type === 'heading'}
       <svelte:element this={heading(block.depth)} class="md-heading">
         {@render inline(block.children)}
@@ -122,6 +122,9 @@
     flex-direction: column;
     gap: 0.6em;
     overflow-wrap: anywhere;
+  }
+  p.leer {
+    min-height: 1lh;
   }
   .protokoll-text :global(.md-item) {
     display: flex;
