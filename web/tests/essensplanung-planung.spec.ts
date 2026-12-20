@@ -1,7 +1,22 @@
+import type { Page } from '@playwright/test';
 import { test, expect, expectNoHorizontalOverflow, answerConfirm } from './fixtures';
 import { anlegen } from './essensplanung-helpers';
 import { planungVorbereiten } from './essensplanung-vorbereitung';
 import { quiet, settle } from './settle';
+
+// Keep the write in flight until the next draft is entered, even on a slow runner.
+async function holdWrite(page: Page, path: string, method: 'PATCH' | 'POST') {
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route('**/api/essensplanung/planung' + path, async (route) => {
+    if (route.request().method() === method) {
+      started.resolve();
+      await release.promise;
+    }
+    await route.continue();
+  });
+  return { started: started.promise, release: release.resolve };
+}
 
 test('a Planung is created, its meals are edited and others see the changes', async ({
   page,
@@ -301,13 +316,12 @@ test('unsaved meals ask before leaving; typing while saving the settings keeps t
 
   // A name typed again while the first one is still saving stays as a draft
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
-  await page.route('**/api/essensplanung/planung', async (route) => {
-    if (route.request().method() === 'PATCH') await new Promise((done) => setTimeout(done, 1500));
-    await route.continue();
-  });
+  const write = await holdWrite(page, '', 'PATCH');
   await page.getByLabel('Name der Planung').fill('E2E Verlassen eins');
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await write.started;
   await page.getByLabel('Name der Planung').fill('E2E Verlassen zwei');
+  write.release();
   await expect(page.getByText('Einstellungen gespeichert.').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'E2E Verlassen eins', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Name der Planung')).toHaveValue('E2E Verlassen zwei');
@@ -325,13 +339,12 @@ test('the skip link keeps the Planung on reload; a name typed while saving stays
   await expect(page.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Frühstück');
 
   await page.getByRole('tab', { name: 'Mitglieder' }).click();
-  await page.route('**/api/essensplanung/planung/ich', async (route) => {
-    if (route.request().method() === 'PATCH') await new Promise((done) => setTimeout(done, 1500));
-    await route.continue();
-  });
+  const write = await holdWrite(page, '/ich', 'PATCH');
   await page.getByLabel('Dein Name in dieser Planung').fill('Kim Kocht');
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await write.started;
   await page.getByLabel('Dein Name in dieser Planung').fill('Kim Backt');
+  write.release();
   await expect(page.getByText('Dein Name ist gespeichert.').first()).toBeVisible();
   await expect(
     page.getByRole('tabpanel', { name: 'Mitglieder' }).getByText('Kim Kocht (du)')
@@ -367,15 +380,14 @@ test('typing on while a meal or an invitation is saved keeps the next input', as
 
   // The next person typed in while the invitation is sent stays in the form
   await page.getByRole('tab', { name: 'Mitglieder' }).click();
-  await page.route('**/api/essensplanung/planung/mitglieder', async (route) => {
-    if (route.request().method() === 'POST') await new Promise((done) => setTimeout(done, 1500));
-    await route.continue();
-  });
+  const write = await holdWrite(page, '/mitglieder', 'POST');
   await page.getByLabel('Name', { exact: true }).fill('Ben Bezirk');
   await page.getByLabel('E-Mail-Adresse').fill('ben@example.org');
   await page.getByRole('button', { name: 'Einladen', exact: true }).click();
+  await write.started;
   await page.getByLabel('Name', { exact: true }).fill('Cleo Chor');
   await page.getByLabel('E-Mail-Adresse').fill('cleo@example.org');
+  write.release();
   await expect(page.getByText('ben@example.org')).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Cleo Chor');
   await expect(page.getByLabel('E-Mail-Adresse')).toHaveValue('cleo@example.org');
