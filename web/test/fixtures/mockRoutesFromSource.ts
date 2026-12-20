@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -95,12 +95,27 @@ function fileRoutes(file: string): DemoRoute[] {
   return found;
 }
 
-/** Every route registered with `route()` in `web/dev` (the folder is relative to `web/`). */
+/** Files `mockApi.ts` loads, directly or through other relative imports; others serve nothing. */
+function reachableFiles(directory: string): string[] {
+  const seen = new Set<string>();
+  const queue = [join(directory, 'mockApi.ts')];
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const text = readFileSync(file, 'utf8');
+    for (const match of text.matchAll(/(?:from|import)\s+['"](\.[^'"]+)['"]/g)) {
+      const target = resolve(dirname(file), match[1]!);
+      for (const candidate of [`${target}.ts`, join(target, 'index.ts')])
+        if (existsSync(candidate)) queue.push(candidate);
+    }
+  }
+  return [...seen];
+}
+
+/** Every route registered with `route()` in the modules `mockApi.ts` loads (folder relative to `web/`). */
 export function demoRoutesFromSource(
   directory = fileURLToPath(new URL('../../dev', import.meta.url))
 ): DemoRoute[] {
-  const files = (readdirSync(directory, { recursive: true }) as string[]).filter((name) =>
-    name.endsWith('.ts')
-  );
-  return files.flatMap((name) => fileRoutes(join(directory, name)));
+  return reachableFiles(directory).flatMap((file) => fileRoutes(file));
 }

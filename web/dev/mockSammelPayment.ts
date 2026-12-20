@@ -113,6 +113,15 @@ route(['GET', 'POST'], PAYMENT, (req) => {
     };
     log(order.id, input.action === 'create' ? 'created' : 'adopted', input.evidence);
   }
+  // Like the real list: an order with a payment operation shows the reference and is locked
+  if (record.operation)
+    order.payment = {
+      locked: true,
+      state: record.operation.state,
+      reference: record.operation.contribution?.reference ?? null,
+      requestSentAt: record.dispatch?.confirmedAt ?? null,
+      paymentMarkedAt: record.settlement?.markedAt ?? null,
+    };
   touchOrder(order);
   return view();
 });
