@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { loadLeaflet, createMap } from '../lib/leafletMap';
+  import { loadLeaflet, createMap } from '../../lib/leafletMap';
   import type { Map as LeafletMap, LayerGroup } from 'leaflet';
   import { onDestroy } from 'svelte';
-  import { postApi } from '../lib/api';
-  import type { NikolausAreaConfig } from '../lib/nikolausConfig';
+  import { postApi } from '../../lib/api';
+  import type { NikolausAreaConfig } from '../../lib/nikolausConfig';
   import {
     distanceKm,
     isOutsideServicePostalCodes,
     isValidNikolausPostalCode,
-  } from '../lib/nikolausConfig';
-  import type { NikolausGeocodeResult, NikolausLocation } from '../lib/types/nikolaus';
+  } from '../../lib/nikolausConfig';
+  import type { NikolausGeocodeResult, NikolausLocation } from '../../lib/types/nikolaus';
 
   interface Props {
     street: string;

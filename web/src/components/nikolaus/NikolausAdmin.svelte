@@ -1,16 +1,16 @@
 <script lang="ts">
-  import type { Notice } from '../lib/status';
-  import { formatClock } from '../lib/format';
-  import ReloadAction from './ui/ReloadAction.svelte';
-  import FilterTabs from './ui/FilterTabs.svelte';
-  import ActionButton from './ui/ActionButton.svelte';
-  import LoadState from './ui/LoadState.svelte';
+  import type { Notice } from '../../lib/status';
+  import { formatClock } from '../../lib/format';
+  import ReloadAction from '../ui/ReloadAction.svelte';
+  import FilterTabs from '../ui/FilterTabs.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import LoadState from '../ui/LoadState.svelte';
   import { onMount } from 'svelte';
   import {
     fetchNikolausOverview,
     nikolausAdminStore,
     replaceNikolausBooking,
-  } from '../lib/nikolausAdminStore.svelte';
+  } from '../../lib/nikolausAdminStore.svelte';
   import {
     ACTIVE_STATUSES,
     STATUS_LABEL,
@@ -19,21 +19,21 @@
     getOrphanedBookings,
     getOverbookedSlots,
     isActiveBooking,
-  } from '../lib/nikolausAdmin';
-  import type { NikolausMoveRequest } from '../lib/types/nikolausStaff';
-  import type { StaffNikolausBooking } from '../lib/types/nikolaus';
+  } from '../../lib/nikolausAdmin';
+  import type { NikolausMoveRequest } from '../../lib/types/nikolausStaff';
+  import type { StaffNikolausBooking } from '../../lib/types/nikolaus';
   import NikolausAdminList from './NikolausAdminList.svelte';
   import NikolausAdminMatrix from './NikolausAdminMatrix.svelte';
-  import AdminDayOverview from './nikolaus/AdminDayOverview.svelte';
-  import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
+  import AdminDayOverview from './AdminDayOverview.svelte';
+  import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
   import NikolausAdminDetails from './NikolausAdminDetails.svelte';
   import NikolausMessageDialog from './NikolausMessageDialog.svelte';
   import NikolausRescheduleDialog from './NikolausRescheduleDialog.svelte';
   import NikolausCancelDialog from './NikolausCancelDialog.svelte';
   import NikolausDetailsDialog from './NikolausDetailsDialog.svelte';
-  import BookingAddDialog from './nikolaus/BookingAddDialog.svelte';
-  import { detailsNotice } from '../lib/nikolausStaffDetails';
-  import StatusNotice from './pflege/StatusNotice.svelte';
+  import BookingAddDialog from './BookingAddDialog.svelte';
+  import { detailsNotice } from '../../lib/nikolausStaffDetails';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
 
   type View = 'liste' | 'matrix';
 
@@ -123,7 +123,7 @@
       problems,
       fileName: `nikolaus-anmeldungen-${new Date().toLocaleDateString('sv-SE')}.pdf`,
     };
-    const { downloadAnmeldungenPdf } = await import('../lib/nikolausAnmeldungenPdf');
+    const { downloadAnmeldungenPdf } = await import('../../lib/nikolausAnmeldungenPdf');
     await downloadAnmeldungenPdf(pdf);
   }
 

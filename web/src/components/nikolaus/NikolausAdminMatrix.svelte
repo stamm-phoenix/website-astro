@@ -1,14 +1,14 @@
 <script lang="ts">
-  import StatusLabel from './ui/StatusLabel.svelte';
-  import { formatNikolausDate } from '../lib/nikolausConfig';
+  import StatusLabel from '../ui/StatusLabel.svelte';
+  import { formatNikolausDate } from '../../lib/nikolausConfig';
   import {
     STATUS_LABEL,
     STATUS_TONE,
     activeBookingsBySlot,
     isActiveBooking,
     isSlotPast,
-  } from '../lib/nikolausAdmin';
-  import type { StaffNikolausBooking, StaffNikolausSlot } from '../lib/types/nikolaus';
+  } from '../../lib/nikolausAdmin';
+  import type { StaffNikolausBooking, StaffNikolausSlot } from '../../lib/types/nikolaus';
 
   interface Props {
     slots: StaffNikolausSlot[];

@@ -9,10 +9,10 @@
 </script>
 
 <script lang="ts">
-  import { loadLeaflet, createMap } from '../lib/leafletMap';
+  import { loadLeaflet, createMap } from '../../lib/leafletMap';
   import type { Map as LeafletMap, LayerGroup } from 'leaflet';
   import { onMount, onDestroy } from 'svelte';
-  import type { NikolausAreaConfig } from '../lib/nikolausConfig';
+  import type { NikolausAreaConfig } from '../../lib/nikolausConfig';
 
   interface Props {
     routes: DispoMapRoute[];

@@ -1,24 +1,24 @@
 <script lang="ts">
-  import { scrollBehavior } from '../lib/motion';
-  import ActionButton from './ui/ActionButton.svelte';
+  import { scrollBehavior } from '../../lib/motion';
+  import ActionButton from '../ui/ActionButton.svelte';
   import { tick, untrack } from 'svelte';
-  import { ApiError, postApi } from '../lib/api';
-  import { readNikolausManageToken } from '../lib/nikolausManageLink';
-  import { formatNikolausDate } from '../lib/nikolausConfig';
-  import type { NikolausConfig } from '../lib/nikolausConfig';
+  import { ApiError, postApi } from '../../lib/api';
+  import { readNikolausManageToken } from '../../lib/nikolausManageLink';
+  import { formatNikolausDate } from '../../lib/nikolausConfig';
+  import type { NikolausConfig } from '../../lib/nikolausConfig';
   import {
     fetchNikolausSettings,
     nikolausSettingsStore,
-  } from '../lib/nikolausSettingsStore.svelte';
-  import { withBaked } from '../lib/storeView';
+  } from '../../lib/nikolausSettingsStore.svelte';
+  import { withBaked } from '../../lib/storeView';
   import {
     detailsFormFromBooking,
     emptyDetailsForm,
     validateDetailsForm,
-  } from '../lib/nikolausForm';
-  import type { NikolausDetailsField } from '../lib/nikolausConfig';
-  import { nikolausStore, fetchNikolausSlots } from '../lib/nikolausStore.svelte';
-  import type { NikolausBookingInfo } from '../lib/types/nikolaus';
+  } from '../../lib/nikolausForm';
+  import type { NikolausDetailsField } from '../../lib/nikolausConfig';
+  import { nikolausStore, fetchNikolausSlots } from '../../lib/nikolausStore.svelte';
+  import type { NikolausBookingInfo } from '../../lib/types/nikolaus';
   import NikolausSlotPicker from './NikolausSlotPicker.svelte';
   import NikolausDetailsFields from './NikolausDetailsFields.svelte';
   import NikolausAddressMap from './NikolausAddressMap.svelte';

@@ -1,22 +1,25 @@
 <script lang="ts">
-  import type { Notice } from '../lib/status';
-  import { fetchHelfende, helfendeStore } from '../lib/nikolausHelfendeStore.svelte';
-  import ActionButton from './ui/ActionButton.svelte';
-  import { ApiError, errorMessage, sendApi } from '../lib/api';
-  import { isIch } from '../lib/ichStore.svelte';
-  import { formatShortDate } from '../lib/nikolausAdmin';
-  import { HELPER_ROLES } from '../lib/nikolausEinteilung';
-  import type { HelperRole } from '../lib/nikolausEinteilung';
-  import type { StaffNikolausHelfendeData, StaffNikolausHelper } from '../lib/types/nikolausStaff';
-  import EditDialog from './pflege/EditDialog.svelte';
-  import FormField from './pflege/FormField.svelte';
-  import StatusNotice from './pflege/StatusNotice.svelte';
-  import TagInput from './pflege/TagInput.svelte';
-  import HelfendeCoverage from './nikolaus/HelfendeCoverage.svelte';
-  import InfoHint from './ui/InfoHint.svelte';
-  import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
-  import type { RescueField } from '../lib/geretteteEingaben';
-  import { rescueTags } from '../lib/nikolausWunschRettung';
+  import type { Notice } from '../../lib/status';
+  import { fetchHelfende, helfendeStore } from '../../lib/nikolausHelfendeStore.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import { ApiError, errorMessage, sendApi } from '../../lib/api';
+  import { isIch } from '../../lib/ichStore.svelte';
+  import { formatShortDate } from '../../lib/nikolausAdmin';
+  import { HELPER_ROLES } from '../../lib/nikolausEinteilung';
+  import type { HelperRole } from '../../lib/nikolausEinteilung';
+  import type {
+    StaffNikolausHelfendeData,
+    StaffNikolausHelper,
+  } from '../../lib/types/nikolausStaff';
+  import EditDialog from '../pflege/EditDialog.svelte';
+  import FormField from '../pflege/FormField.svelte';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
+  import TagInput from '../pflege/TagInput.svelte';
+  import HelfendeCoverage from './HelfendeCoverage.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
+  import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
+  import type { RescueField } from '../../lib/geretteteEingaben';
+  import { rescueTags } from '../../lib/nikolausWunschRettung';
 
   interface Props {
     data: StaffNikolausHelfendeData;
@@ -176,7 +179,7 @@
   }
   async function createPdf(): Promise<void> {
     const shown = data;
-    const { downloadHelfendePdf } = await import('../lib/nikolausHelfendePdf');
+    const { downloadHelfendePdf } = await import('../../lib/nikolausHelfendePdf');
     await downloadHelfendePdf(
       shown,
       `nikolaus-helfende-${new Date().toLocaleDateString('sv-SE')}.pdf`

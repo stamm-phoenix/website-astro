@@ -1,10 +1,10 @@
 <script lang="ts">
   import NikolausLinkSichern from './NikolausLinkSichern.svelte';
-  import { NIKOLAUS_NOTABLE_DELAY_MINUTES } from '../lib/nikolausConfig';
-  import { postApi } from '../lib/api';
-  import { dateToLocalParts } from '../lib/nikolausConfig';
-  import type { NikolausDayContact } from '../../../api/lib/nikolaus-config';
-  import type { NikolausVisitProgress } from '../lib/types/nikolaus';
+  import { NIKOLAUS_NOTABLE_DELAY_MINUTES } from '../../lib/nikolausConfig';
+  import { postApi } from '../../lib/api';
+  import { dateToLocalParts } from '../../lib/nikolausConfig';
+  import type { NikolausDayContact } from '../../../../api/lib/nikolaus-config';
+  import type { NikolausVisitProgress } from '../../lib/types/nikolaus';
 
   interface Props {
     /** Management token of the booking. */

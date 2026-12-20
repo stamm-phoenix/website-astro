@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import StaffModuleSection from './StaffModuleSection.svelte';
-  import { fetchNikolausStatus, nikolausStatusStore } from '../lib/nikolausStatusStore.svelte';
-  import { NIKOLAUS_CONTROL_MODULE, NIKOLAUS_MODULES } from '../lib/staffModulesNikolaus';
+  import StaffModuleSection from '../StaffModuleSection.svelte';
+  import { fetchNikolausStatus, nikolausStatusStore } from '../../lib/nikolausStatusStore.svelte';
+  import { NIKOLAUS_CONTROL_MODULE, NIKOLAUS_MODULES } from '../../lib/staffModulesNikolaus';
 
   // The Steuerung is always there; the other modules only while they are switched on
   const modules = $derived([

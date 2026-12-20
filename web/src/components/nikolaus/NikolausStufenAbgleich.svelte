@@ -1,14 +1,14 @@
 <script lang="ts">
-  import type { Notice } from '../lib/status';
-  import ActionButton from './ui/ActionButton.svelte';
-  import LoadState from './ui/LoadState.svelte';
-  import InfoHint from './ui/InfoHint.svelte';
+  import type { Notice } from '../../lib/status';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import LoadState from '../ui/LoadState.svelte';
+  import InfoHint from '../ui/InfoHint.svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { errorMessage, sendApi } from '../lib/api';
-  import { fetchStufen, stufenStore } from '../lib/nikolausHelfendeStore.svelte';
-  import { GROUP_CONFIG, STUFE_TO_KEY } from '../lib/types/stufen';
-  import type { StaffNikolausStufenSuggestion } from '../lib/types/nikolausStaff';
-  import StatusNotice from './pflege/StatusNotice.svelte';
+  import { errorMessage, sendApi } from '../../lib/api';
+  import { fetchStufen, stufenStore } from '../../lib/nikolausHelfendeStore.svelte';
+  import { GROUP_CONFIG, STUFE_TO_KEY } from '../../lib/types/stufen';
+  import type { StaffNikolausStufenSuggestion } from '../../lib/types/nikolausStaff';
+  import StatusNotice from '../pflege/StatusNotice.svelte';
 
   interface Props {
     /** Called after a suggestion was accepted, so helpers and Einteilung are reloaded. */
