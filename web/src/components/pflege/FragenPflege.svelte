@@ -14,6 +14,7 @@
   import VorschlagFeld from '../ui/VorschlagFeld.svelte';
   import LazyTextEditor from '../ui/LazyTextEditor.svelte';
   import StatusNotice from './StatusNotice.svelte';
+  import { createActionRunner } from '../../lib/actionRunner.svelte';
 
   interface Form {
     id: string | null;
@@ -34,7 +35,7 @@
   );
   const errors = $derived(dialog.state.fields);
   const busy = $derived(dialog.state.busy);
-  let message = $state<string | null>(null);
+  const actions = createActionRunner();
 
   const categories = $derived(
     [
@@ -105,7 +106,7 @@
     const fresh = store.data?.items.find((item) => item.id === id);
     if (!fresh) {
       form = null;
-      message = 'Die Frage wurde inzwischen gelöscht.';
+      actions.show('Die Frage wurde inzwischen gelöscht.');
       return false;
     }
     open(fresh);
@@ -136,9 +137,11 @@
     await dialog.run(async () => {
       if (id) await sendApi('PATCH', `/intern/pflege/qa/${id}`, body);
       else await sendApi('POST', '/intern/pflege/qa', body);
-      message = body.published
-        ? 'Frage gespeichert. Die Antwort ist jetzt öffentlich sichtbar.'
-        : 'Entwurf gespeichert. Die Frage ist nicht öffentlich sichtbar.';
+      actions.show(
+        body.published
+          ? 'Frage gespeichert. Die Antwort ist jetzt öffentlich sichtbar.'
+          : 'Entwurf gespeichert. Die Frage ist nicht öffentlich sichtbar.'
+      );
       form = null;
       await faqPflege.load({ force: true });
     }, 'Die Frage wurde nicht gespeichert. Deine Eingaben sind noch da. Tippe noch einmal auf „Speichern“.');
@@ -151,7 +154,7 @@
       await sendApi('DELETE', `/intern/pflege/qa/${current.id}`, undefined, {
         etag: current.etag,
       });
-      message = 'Frage gelöscht. Sie erscheint nicht mehr in der öffentlichen FAQ.';
+      actions.show('Frage gelöscht. Sie erscheint nicht mehr in der öffentlichen FAQ.');
       form = null;
       await faqPflege.load({ force: true });
     }, 'Die Frage wurde nicht gelöscht. Tippe noch einmal auf „Löschen“.');
@@ -184,7 +187,7 @@
     </div>
   </div>
 
-  <StatusNotice {message} popup />
+  <StatusNotice message={actions.message} kind={actions.kind} popup />
 
   <LoadState
     data={store.data}

@@ -14,6 +14,7 @@
   import FormField from './FormField.svelte';
   import LazyTextEditor from '../ui/LazyTextEditor.svelte';
   import StatusNotice from './StatusNotice.svelte';
+  import { createActionRunner } from '../../lib/actionRunner.svelte';
   import LeaderAvatar from '../LeaderAvatar.svelte';
 
   interface Form {
@@ -36,7 +37,7 @@
   const dialog = createDialogForm();
   const errors = $derived(dialog.state.fields);
   const busy = $derived(dialog.state.busy);
-  let message = $state<string | null>(null);
+  const actions = createActionRunner();
 
   const items = $derived(
     (store.data?.items ?? []).toSorted(
@@ -117,7 +118,7 @@
     const fresh = store.data?.items.find((item) => item.id === id);
     if (!fresh) {
       form = null;
-      message = 'Die Gruppenstunde wurde inzwischen gelöscht.';
+      actions.show('Die Gruppenstunde wurde inzwischen gelöscht.');
       return false;
     }
     edit(fresh);
@@ -155,7 +156,7 @@
     await dialog.run(async () => {
       if (current.id) await sendApi('PATCH', `/intern/pflege/gruppenstunden/${current.id}`, body);
       else await sendApi('POST', '/intern/pflege/gruppenstunden', body);
-      message = `Gruppenstunde ${current.stufe} gespeichert.`;
+      actions.show(`Gruppenstunde ${current.stufe} gespeichert.`);
       form = null;
       await gruppenstundenPflege.load({ force: true });
     }, 'Die Gruppenstunde wurde nicht gespeichert. Deine Eingaben sind noch da. Prüfe deine Internetverbindung und tippe noch einmal auf „Speichern“.');
@@ -168,7 +169,7 @@
       await sendApi('DELETE', `/intern/pflege/gruppenstunden/${current.id}`, undefined, {
         etag: current.etag,
       });
-      message = `Gruppenstunde ${current.stufe} gelöscht.`;
+      actions.show(`Gruppenstunde ${current.stufe} gelöscht.`);
       form = null;
       await gruppenstundenPflege.load({ force: true });
     }, 'Die Gruppenstunde wurde nicht gelöscht. Tippe noch einmal auf „Löschen“.');
@@ -187,7 +188,7 @@
   {/snippet}
 </StaffPageHead>
 <div class="space-y-6">
-  <StatusNotice {message} popup />
+  <StatusNotice message={actions.message} kind={actions.kind} popup />
   <LoadState
     data={store.data}
     loading={store.loading}

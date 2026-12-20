@@ -58,6 +58,7 @@
   import EditDialog from './EditDialog.svelte';
 
   import StatusNotice from './StatusNotice.svelte';
+  import { createActionRunner } from '../../lib/actionRunner.svelte';
 
   type Ansicht = 'liste' | 'galerie';
 
@@ -97,7 +98,7 @@
   const errors = $derived(dialog.state.fields);
   const busy = $derived(dialog.state.busy);
   let dialogNotice = $state<string | null>(null);
-  let message = $state<string | null>(null);
+  const actions = createActionRunner();
   /** Photo being scanned; raw because the pixel arrays are large. */
   const login = $derived(authStore.principal?.userDetails ?? '');
   /** The own name for an Auslage: from the login, else from the linked CampFlow person. */
@@ -346,7 +347,7 @@
     if (!fresh) {
       form = null;
       photo.clearDraft();
-      message = 'Der Beleg wurde inzwischen gelöscht.';
+      actions.show('Der Beleg wurde inzwischen gelöscht.');
       return false;
     }
     edit(fresh);
@@ -474,12 +475,8 @@
           status,
           reviewNote,
         });
-        message = decisionMessage(
-          shop,
-          decision,
-          result?.mailed === true,
-          submittedBy,
-          previousStatus
+        actions.show(
+          decisionMessage(shop, decision, result?.mailed === true, submittedBy, previousStatus)
         );
       } else {
         // The photo as the check may still turn it upright, and what the check read meanwhile
@@ -496,7 +493,9 @@
           ...final,
           ...(await photo.photoPayload(photo.draft!)),
         });
-        message = `${art === 'Einnahme' ? 'Einnahme' : 'Beleg'} von ${final.shop} über ${formatEuro(final.amountCent!)} eingereicht. Danke!`;
+        actions.show(
+          `${art === 'Einnahme' ? 'Einnahme' : 'Beleg'} von ${final.shop} über ${formatEuro(final.amountCent!)} eingereicht. Danke!`
+        );
         newId = created?.id ?? null;
       }
       // Saved changes are shown again; a decision or a new receipt closes the dialog
@@ -602,12 +601,13 @@
         deleted: boolean;
       }>('POST', `/intern/pflege/belege/${id}/campflow`, { etag });
       const number = result?.campflow.number ?? '';
-      message =
+      actions.show(
         result?.campflow.state !== 'Hochgeladen'
           ? `Beleg von ${shop}: Gerade läuft ein weiterer Versuch, ihn zu übertragen. Lade die Seite gleich neu, um das Ergebnis zu sehen.`
           : result?.deleted
             ? `Beleg von ${shop} ist in CampFlow als ${number} gebucht und wurde hier gelöscht.`
-            : `Beleg von ${shop} ist in CampFlow als ${number} gebucht, aber mit einem früheren Stand. Er wurde danach geändert und bleibt deshalb hier, bis du CampFlow geprüft hast.`;
+            : `Beleg von ${shop} ist in CampFlow als ${number} gebucht, aber mit einem früheren Stand. Er wurde danach geändert und bleibt deshalb hier, bis du CampFlow geprüft hast.`
+      );
       form = null;
       // The Playwright API reads CampFlow again after an upload; the transfer may have added a
       // Kostenstelle or Kategorie
@@ -628,7 +628,9 @@
       } else if (!fresh && store.data && !store.error) {
         // Gone: transferred with a lost answer, or deleted by someone else meanwhile
         form = null;
-        message = `Beleg von ${shop} ist hier nicht mehr vorhanden. Ob er nach CampFlow übertragen oder nur gelöscht wurde, siehst du unter „In CampFlow“.`;
+        actions.show(
+          `Beleg von ${shop} ist hier nicht mehr vorhanden. Ob er nach CampFlow übertragen oder nur gelöscht wurde, siehst du unter „In CampFlow“.`
+        );
         void campflowBelegeStore.load({ force: true });
       }
     }
@@ -641,7 +643,7 @@
       await sendApi('DELETE', `/intern/pflege/belege/${current.id}`, undefined, {
         etag: current.etag,
       });
-      message = `Beleg von ${current.shop} gelöscht.`;
+      actions.show(`Beleg von ${current.shop} gelöscht.`);
       form = null;
       await belegePflege.load({ force: true });
     }, 'Der Beleg wurde nicht gelöscht. Tippe noch einmal auf „Löschen“.');
@@ -696,7 +698,7 @@
     canFilterMine={!!login}
   />
 
-  <StatusNotice {message} popup />
+  <StatusNotice message={actions.message} kind={actions.kind} popup />
 
   <BelegLadehinweise
     campflowLoading={campflowStore.loading && !campflowStore.data}
