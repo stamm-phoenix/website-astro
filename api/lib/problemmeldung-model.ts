@@ -325,7 +325,7 @@ export function issueFooter(id: number): string {
 }
 
 /** The line that identifies the report in the issue; used to find it again after an unclear send. */
-export function issueMarker(id: number): string {
+function issueMarker(id: number): string {
   return `Problemmeldung PM-${id}`;
 }
 
@@ -338,7 +338,7 @@ function cell(value: string): string {
  * and the marker go to GitHub in addition to the draft: never the contact address or the
  * original text.
  */
-export function issueDetails(source: IssueSource): string {
+function issueDetails(source: IssueSource): string {
   const { context } = source;
   const rows: [string, string][] = [
     ['Eingang', source.createdAt],

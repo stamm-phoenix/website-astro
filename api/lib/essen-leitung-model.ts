@@ -5,7 +5,7 @@ import type { PlanungRolle } from './essen-planung-model';
  * database access, so the website and its mock API can use them too.
  */
 
-export const STAMM_DOMAIN = 'stamm-phoenix.de';
+const STAMM_DOMAIN = 'stamm-phoenix.de';
 
 /** Whether the address belongs to the Stamm (`…@stamm-phoenix.de`). */
 export function istStammAdresse(email: string): boolean {

@@ -23,7 +23,7 @@ export type ReiseKategorie =
   | 'entspannen'
   | 'anderes';
 
-export interface ReiseKategorieInfo {
+interface ReiseKategorieInfo {
   id: ReiseKategorie;
   name: string;
   icon: string;
@@ -66,7 +66,7 @@ export type ReiseVerkehrsmittel =
  * How a leg is drawn: along the roads or paths (routed by Azure Maps, straight while that is
  * missing), as the arc of a flight, or straight.
  */
-export type ReiseStreckenArt = 'strasse' | 'weg' | 'flug' | 'gerade';
+type ReiseStreckenArt = 'strasse' | 'weg' | 'flug' | 'gerade';
 
 export interface ReiseVerkehrsmittelInfo {
   id: ReiseVerkehrsmittel;

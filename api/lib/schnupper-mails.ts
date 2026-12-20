@@ -32,7 +32,7 @@ function wofuer(anfrage: StaffSchnupperAnfrage): string {
 }
 
 /** „Dienstag, 12. November 2026“ for a `YYYY-MM-DD` date. */
-export function formatSchnupperDatum(datum: string): string {
+function formatSchnupperDatum(datum: string): string {
   return new Intl.DateTimeFormat('de-DE', {
     weekday: 'long',
     day: 'numeric',

@@ -10,7 +10,7 @@
  */
 
 /** Keys of `CONFIG.staff.teams`; checked against it by `test/postfach-liste.test.ts`. */
-export type PostfachTeam = 'leitende' | 'kasse' | 'vorstand' | 'admin' | 'verein';
+type PostfachTeam = 'leitende' | 'kasse' | 'vorstand' | 'admin' | 'verein';
 
 export interface PostfachEintrag {
   /** Part of the page address `/leitendenbereich/email?postfach=<id>` and of the API routes; never change it. */
@@ -51,7 +51,7 @@ export const POSTFAECHER: readonly PostfachEintrag[] = [
 ];
 
 /** The role of Static Web Apps of a team, as `GetRoles` hands it out (`team_<key>`). */
-export function postfachTeamRole(team: PostfachTeam): string {
+function postfachTeamRole(team: PostfachTeam): string {
   return `team_${team}`;
 }
 

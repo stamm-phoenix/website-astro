@@ -91,7 +91,7 @@ interface Frisch {
 }
 
 /** The received messages of the conversation in every folder, and its line; null when none. */
-export async function ladeFrisch(
+async function ladeFrisch(
   postfach: PostfachEintrag,
   konversation: string
 ): Promise<Frisch | null> {

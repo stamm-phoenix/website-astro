@@ -13,7 +13,7 @@ export class NikolausMaintenanceError extends MaintenanceError {
 }
 
 /** Whether Nikolaus writes are allowed, i.e. the maintenance mode is off. */
-export async function nikolausWritesEnabled(): Promise<boolean> {
+async function nikolausWritesEnabled(): Promise<boolean> {
   return !(await getNikolausSettings()).maintenance;
 }
 

@@ -19,7 +19,7 @@ export const KJR_MAX_NIGHTS = 13;
 /** Column for the nights of a Teilnehmer*in, by where they live. */
 const NIGHTS_COLUMN = { landkreis: 'I', stadt: 'K', andere: 'M' } as const;
 
-export interface KjrListeKopf {
+interface KjrListeKopf {
   antragsteller: string;
   titel: string;
   ort: string;

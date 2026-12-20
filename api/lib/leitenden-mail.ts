@@ -14,7 +14,7 @@ import { cachedIch, getCampflowPersonId, ICH_CACHE_MS } from './personen';
 import { email } from './sammelbestellung-validation';
 
 /** How long a note waits for the CampFlow address at most before it goes to the login alone. */
-export const CAMPFLOW_ADRESSE_TIMEOUT_MS = 5000;
+const CAMPFLOW_ADRESSE_TIMEOUT_MS = 5000;
 
 /** Sending options as for `sendMail`; `timeoutMs` covers looking up the address as well. */
 export interface LeitendenMailOptions {

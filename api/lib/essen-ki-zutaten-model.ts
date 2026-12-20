@@ -24,7 +24,7 @@ export interface KiZutatWerte {
   grammProStueck: number | null;
 }
 
-export type KiZutatFeld =
+type KiZutatFeld =
   | 'name'
   | 'kategorie'
   | 'einheitenart'
@@ -48,7 +48,7 @@ export interface KiZutatAenderung {
  * tell what the name means (e.g. too colloquial), so it proposes nothing; `ohne_antwort`: the
  * answer left it out. None of them is dropped, so every ingredient asked about is shown.
  */
-export type KiZutatStatus = 'vorschlag' | 'passt' | 'unklar' | 'ohne_antwort';
+type KiZutatStatus = 'vorschlag' | 'passt' | 'unklar' | 'ohne_antwort';
 
 export interface KiZutatErgebnis {
   /** The ingredient of the Planung, or the central one. */

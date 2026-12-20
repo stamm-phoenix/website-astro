@@ -86,7 +86,7 @@ export async function sendProtokollRejectedMail(data: ProtokollRejectedMail): Pr
 }
 
 /** How long one mail to a mentioned person may take, the CampFlow address included. */
-export const ERWAEHNUNG_MAIL_TIMEOUT_MS = 10_000;
+const ERWAEHNUNG_MAIL_TIMEOUT_MS = 10_000;
 
 export interface ProtokollErwaehnungMail {
   /** Login of the mentioned leader; the mail also goes to their CampFlow address. */

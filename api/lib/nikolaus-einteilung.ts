@@ -58,7 +58,7 @@ export interface EinteilungAssignment {
   fixed: boolean;
 }
 
-export type OpenReason = 'NOBODY' | 'ALL_BUSY' | 'ONLY_TAG_CONFLICTS' | 'UNFILLED';
+type OpenReason = 'NOBODY' | 'ALL_BUSY' | 'ONLY_TAG_CONFLICTS' | 'UNFILLED';
 
 export interface OpenPost {
   date: string;

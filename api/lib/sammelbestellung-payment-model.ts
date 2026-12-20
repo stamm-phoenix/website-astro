@@ -13,7 +13,7 @@ export interface SammelPaymentActor {
   name: string;
 }
 
-export interface SammelBillingAssignment {
+interface SammelBillingAssignment {
   person: SammelBillingPerson;
   reason: string;
   confirmedBy: SammelPaymentActor;

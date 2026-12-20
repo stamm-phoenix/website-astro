@@ -63,7 +63,7 @@ async function personenVon(trx: Db, eintragId: number) {
  * The entry is packed when all its persons packed; without persons it keeps its own box. Writes
  * only a change, so a tick that changes nothing of the whole keeps the entry's version.
  */
-export async function eintragNachfuehren(
+async function eintragNachfuehren(
   trx: Db,
   eintrag: { id: number; gepackt: boolean },
   /** Persons were added or taken off: the entry gets a new version even with the same state. */

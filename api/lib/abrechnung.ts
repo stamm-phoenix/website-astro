@@ -3,8 +3,6 @@ import type { CampflowEvent, CampflowPerson } from './campflow';
 import { countKjrPersons, toKjrPerson } from './kjr-zuschuss';
 import type { KjrPerson, KjrPersonenZahlen } from './kjr-zuschuss';
 
-export type { KjrPersonenZahlen as PersonenZahlen } from './kjr-zuschuss';
-
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const WITHOUT_CATEGORY = 'Ohne Kategorie';
 

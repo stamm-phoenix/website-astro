@@ -252,7 +252,7 @@ export function isErrorResponse(
   return !('booking' in value);
 }
 
-export const BOOKING_CONFLICT = errorResponse(
+const BOOKING_CONFLICT = errorResponse(
   409,
   'ALREADY_CHANGED',
   'Ihr Termin wurde inzwischen geändert. Bitte laden Sie die Buchung neu und prüfen Sie die aktuellen Angaben.'

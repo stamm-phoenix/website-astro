@@ -5,7 +5,7 @@ import { testPicture } from './db-preview-blog';
 const PREVIEW_ACTOR = 'preview';
 
 /** A one-page PDF with a line of text, small enough to be built by hand. */
-export function testPdf(text: string): Buffer {
+function testPdf(text: string): Buffer {
   const escaped = text.replace(/[\\()]/g, (char) => `\\${char}`).replace(/[^\x20-\x7e]/g, '?');
   const stream = `BT /F1 18 Tf 72 760 Td (${escaped}) Tj ET`;
   const objects = [

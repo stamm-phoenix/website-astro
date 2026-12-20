@@ -155,7 +155,7 @@ function compareNames(a: { name: string }, b: { name: string }): number {
   return a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' });
 }
 
-export function toFotoFolder(item: GraphItem, parentPath: string): FotoFolder | null {
+function toFotoFolder(item: GraphItem, parentPath: string): FotoFolder | null {
   const name = text(item.name);
   if (!name || !item.folder) return null;
   return {
@@ -166,7 +166,7 @@ export function toFotoFolder(item: GraphItem, parentPath: string): FotoFolder | 
   };
 }
 
-export function toFotoFile(item: GraphItem): FotoFile | null {
+function toFotoFile(item: GraphItem): FotoFile | null {
   const id = text(item.id);
   const name = text(item.name);
   if (!id || !name || !item.file) return null;

@@ -192,7 +192,7 @@ export function toVersion(rowversion: Buffer): string {
 }
 
 /** The rowversion of a client version, or `undefined` if it is malformed. */
-export function fromVersion(version: string | undefined): Buffer | undefined {
+function fromVersion(version: string | undefined): Buffer | undefined {
   const match = ETAG_PATTERN.exec(version?.trim() ?? '');
   return match ? Buffer.from(match[1], 'hex') : undefined;
 }

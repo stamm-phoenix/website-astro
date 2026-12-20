@@ -127,7 +127,7 @@ function uniqueSorted(values: string[]): string[] {
 }
 
 /** A NaMi member as an entry; active means status „Aktiv“. */
-export function namiEintrag(mitglied: NamiMitglied): Eintrag {
+function namiEintrag(mitglied: NamiMitglied): Eintrag {
   const aktiv = mitglied.status === 'Aktiv';
   const stufe = stufenFromGroups([mitglied.stufe])[0] ?? '';
   const email = uniqueSorted(
@@ -171,7 +171,7 @@ function day(value: unknown): string | null {
 }
 
 /** A CampFlow person as an entry; active means not left by `today` (`YYYY-MM-DD`, Berlin). */
-export function campflowEintrag(person: CampflowPerson, today: string): Eintrag {
+function campflowEintrag(person: CampflowPerson, today: string): Eintrag {
   const name = record(person.name);
   const address = record(person.address);
   const austritt = day(person.leave_date);
@@ -255,7 +255,7 @@ function gleich(feld: AbgleichFeldName, nami: Eintrag, campflow: Eintrag): boole
   }
 }
 
-export function vergleiche(nami: Eintrag, campflow: Eintrag): AbgleichFeld[] {
+function vergleiche(nami: Eintrag, campflow: Eintrag): AbgleichFeld[] {
   return FELDER.map((feld) => ({
     feld,
     label: LABELS[feld],

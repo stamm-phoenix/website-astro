@@ -92,7 +92,7 @@ export async function belegReviewerAddresses(
 }
 
 /** Subject and text of the note to the Kasse about a submitted receipt. */
-export function belegSubmittedMailContent(data: SubmittedBelegMail): {
+function belegSubmittedMailContent(data: SubmittedBelegMail): {
   subject: string;
   html: string;
 } {

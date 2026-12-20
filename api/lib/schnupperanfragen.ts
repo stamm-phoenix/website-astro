@@ -112,7 +112,7 @@ export async function getSchnupperAnfragen(): Promise<StaffSchnupperAnfrage[]> {
 }
 
 /** One request, or `undefined` for an unknown ID. */
-export async function getSchnupperAnfrage(
+async function getSchnupperAnfrage(
   id: number,
   db: Db = getDb()
 ): Promise<StaffSchnupperAnfrage | undefined> {

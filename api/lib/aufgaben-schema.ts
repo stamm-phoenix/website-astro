@@ -7,8 +7,8 @@
 import { z } from 'zod';
 import { isValidDate } from './calendar-date';
 
-export const MAX_TASK_PEOPLE = 20;
-export const MAX_TEMPLATE_ITEMS = 50;
+const MAX_TASK_PEOPLE = 20;
+const MAX_TEMPLATE_ITEMS = 50;
 const MAX_ID = 999999999;
 const MAX_DAYS_BEFORE = 366;
 const DAYS_BEFORE_MESSAGE = `Der Abstand zum Aktionsdatum muss zwischen −${MAX_DAYS_BEFORE} und ${MAX_DAYS_BEFORE} Tagen liegen.`;
@@ -47,7 +47,7 @@ export const optionalTaskDateSchema = z
   .union([taskDateSchema, z.literal('').transform(() => null), z.null()], { error: DATE_MESSAGE })
   .default(null);
 
-export const taskPersonSchema = z.object(
+const taskPersonSchema = z.object(
   {
     name: boundedText(200, true),
     login: boundedText(254, false).refine((login) => !login || /^[^\s@]+@[^\s@]+$/.test(login), {
@@ -73,7 +73,7 @@ export const taskInputSchema = z.object(
   { error: 'Bitte die Felder ausfüllen.' }
 );
 
-export const templateItemSchema = z.object(
+const templateItemSchema = z.object(
   {
     title: boundedText(200, true),
     description: boundedText(2000, false),

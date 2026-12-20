@@ -22,7 +22,7 @@ export const MAX_BELEG_CHECK_PAGES = 5;
  */
 export const MIN_BELEG_PHOTO_EDGE = 300;
 /** Kostenstelle and Kategorie; CampFlow's own names are far shorter. */
-export const MAX_BELEG_ZUORDNUNG = 120;
+const MAX_BELEG_ZUORDNUNG = 120;
 /** 10.000 € – anything above is surely a typo. */
 const MAX_BELEG_CENT = 1_000_000;
 

@@ -289,7 +289,7 @@ async function ladeTagebuch(
 }
 
 /** The stored points of a leg; anything unreadable is left out, so the line stays straight. */
-export function leseWegpunkte(json: string | null): ReiseWegpunkt[] {
+function leseWegpunkte(json: string | null): ReiseWegpunkt[] {
   if (!json) return [];
   try {
     const wert: unknown = JSON.parse(json);

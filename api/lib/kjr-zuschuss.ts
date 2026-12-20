@@ -99,7 +99,7 @@ export function betreuungsschluessel(
  * Postleitzahlen of the Landkreis Rosenheim, as in the KJR's Teilnahmeliste (sheet
  * „Hilfstabellen“). Only Teilnehmende from there are subsidised; Betreuer*innen always count.
  */
-export const LANDKREIS_ROSENHEIM_PLZ: readonly string[] = [
+const LANDKREIS_ROSENHEIM_PLZ: readonly string[] = [
   '83043',
   '83052',
   '83059',
@@ -150,7 +150,7 @@ export const LANDKREIS_ROSENHEIM_PLZ: readonly string[] = [
 ];
 
 /** Postleitzahlen of the kreisfreie Stadt Rosenheim, listed separately by the KJR. */
-export const STADT_ROSENHEIM_PLZ: readonly string[] = ['83022', '83024', '83026'];
+const STADT_ROSENHEIM_PLZ: readonly string[] = ['83022', '83024', '83026'];
 
 export type KjrHerkunft = 'landkreis' | 'stadt' | 'andere' | 'unbekannt';
 

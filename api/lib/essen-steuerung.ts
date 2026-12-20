@@ -56,7 +56,7 @@ export async function loadEssenEinstellungen(db: Db = getDb()): Promise<StoredEs
   };
 }
 
-export async function listEssenAuditLog(limit = 100, db: Db = getDb()): Promise<EssenAuditEntry[]> {
+async function listEssenAuditLog(limit = 100, db: Db = getDb()): Promise<EssenAuditEntry[]> {
   const rows = await db
     .selectFrom('essen.audit_log')
     .selectAll()
@@ -150,7 +150,7 @@ export async function listZutaten(db: Db = getDb()): Promise<EssenZutat[]> {
 }
 
 /** All Planungen with their owners, newest first. */
-export async function listPlanungen(
+async function listPlanungen(
   aufbewahrungMonate: number,
   db: Db = getDb()
 ): Promise<EssenPlanungUebersicht[]> {

@@ -318,13 +318,13 @@ export interface HelperTable {
   rejected_stufen: Generated<string>;
 }
 
-export interface HelperAvailabilityTable {
+interface HelperAvailabilityTable {
   helper_id: number;
   date: SqlDate;
   role: string;
 }
 
-export interface AssignmentTable {
+interface AssignmentTable {
   helper_id: number;
   date: SqlDate;
   team: string;
@@ -346,7 +346,7 @@ export interface DispoVisitTable {
   drive_to_next: number | null;
 }
 
-export interface StateTable {
+interface StateTable {
   state_key: string;
   /** JSON document. */
   value: string;
@@ -384,7 +384,7 @@ export interface DayTable {
   teams: number;
 }
 
-export interface AuditLogTable {
+interface AuditLogTable {
   id: Generated<number>;
   at: Generated<Date>;
   actor: string;
@@ -393,7 +393,7 @@ export interface AuditLogTable {
   details: string;
 }
 
-export interface SchemaMigrationTable {
+interface SchemaMigrationTable {
   name: string;
   checksum: string;
   applied_at: Generated<Date>;

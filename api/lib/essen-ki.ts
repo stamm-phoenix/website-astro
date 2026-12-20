@@ -35,7 +35,7 @@ export class KiNichtVerfuegbar extends Error {
 }
 
 /** „KI gerade nicht verfügbar, …“ with the wait, if the deployment named one. */
-export function kiNichtVerfuegbarText(retryAfterSeconds?: number): string {
+function kiNichtVerfuegbarText(retryAfterSeconds?: number): string {
   const warten =
     retryAfterSeconds === undefined
       ? 'später'

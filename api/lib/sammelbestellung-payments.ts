@@ -35,7 +35,7 @@ export class SammelPaymentError extends Error {
   }
 }
 
-export function sammelFeeCreationEnabled(): boolean {
+function sammelFeeCreationEnabled(): boolean {
   try {
     return getEnvironment(EnvironmentVariable.SAMMELBESTELLUNG_CAMPFLOW_CREATE_ENABLED) === 'true';
   } catch {
@@ -105,7 +105,7 @@ export function sammelPaymentView(order: OrderRow, campaign: SammelAktion): Samm
 }
 
 /** The payment record and its audit entry, written together with the order. */
-export function sammelPaymentValues(
+function sammelPaymentValues(
   record: SammelPaymentRecord,
   action: SammelPaymentEvent['action'],
   principal: ClientPrincipal,

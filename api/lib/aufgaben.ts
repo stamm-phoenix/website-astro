@@ -265,7 +265,7 @@ export async function deleteTask(id: number, etag: string | undefined): Promise<
   if (!result) throw new VersionConflictError();
 }
 /** Compute a UTC-relative deadline and reject dates outside the SQL date range. */
-export function templateDate(date: string, daysBefore: number): string {
+function templateDate(date: string, daysBefore: number): string {
   const due = new Date(`${date}T00:00:00Z`);
   due.setUTCDate(due.getUTCDate() - daysBefore);
   const result = due.toISOString().slice(0, 10);

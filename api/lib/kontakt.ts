@@ -78,7 +78,7 @@ export function kontaktStammMail(message: KontaktMessage): { subject: string; ht
  * Uses the configured topic label, or the supplied topic ID if unknown; callers must validate
  * the topic to keep arbitrary visitor text out of the receipt.
  */
-export function kontaktReceiptMail(message: KontaktMessage): { subject: string; html: string } {
+function kontaktReceiptMail(message: KontaktMessage): { subject: string; html: string } {
   const html = mailLayout(`
     <h1 style="font-size:20px;color:#003056;margin:0 0 16px;">Deine Nachricht ist bei uns angekommen</h1>
     <p>Hallo,</p>

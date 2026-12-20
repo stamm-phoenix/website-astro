@@ -7,7 +7,6 @@ import { getTaskDirectoryUsers } from './task-directory';
 import { leseMitgliedschaft, type ReiseMitgliedschaft } from './reisetagebuch-lesen';
 import { ReiseRegelError } from './reisetagebuch-personen';
 import type { Person } from './reisetagebuch-schreiben';
-import type { ReiseRolle } from './reisetagebuch-model';
 
 /** Shared parts of the endpoints of the Reisetagebuch. */
 
@@ -56,10 +55,6 @@ export async function zugang(
 
 export function istZugang(value: Zugang | HttpResponseInit): value is Zugang {
   return 'tagebuchId' in value;
-}
-
-export function hatRolle(z: Zugang, ...rollen: ReiseRolle[]): boolean {
-  return rollen.includes(z.rolle);
 }
 
 /** Answers a broken rule of the diary with its message; other errors go on to the handler. */

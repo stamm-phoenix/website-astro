@@ -69,7 +69,7 @@ const MAX_PARTS = Math.ceil(MAX_UPLOAD_BYTES / UPLOAD_PART_BYTES);
 
 const ROOT = 'downloads/';
 
-export function downloadBlobName(key: string, file: string = FILE): string {
+function downloadBlobName(key: string, file: string = FILE): string {
   return `${ROOT}${key}/${file}`;
 }
 
@@ -83,7 +83,7 @@ export function isDownloadKey(value: string): boolean {
 }
 
 /** IDs taken over from SharePoint (`01ABC…`, `b!…`-style) and random ones. */
-export function isDownloadId(value: string): boolean {
+function isDownloadId(value: string): boolean {
   return /^[A-Za-z0-9!_-]{1,64}$/.test(value);
 }
 
@@ -188,7 +188,7 @@ export async function serveDownloadPreview(
 }
 
 /** Scales a preview image (any format sharp reads) to the stored JPEGs. */
-export async function toPreviews(image: Uint8Array): Promise<Record<PreviewSize, Buffer>> {
+async function toPreviews(image: Uint8Array): Promise<Record<PreviewSize, Buffer>> {
   const { default: sharp } = await import('sharp');
   const scale = (width: number): Promise<Buffer> =>
     sharp(image, { limitInputPixels: MAX_PREVIEW_PIXELS })
@@ -205,7 +205,7 @@ export async function toPreviews(image: Uint8Array): Promise<Record<PreviewSize,
 }
 
 /** Stores the previews next to a version; false if the image cannot be read. */
-export async function storePreviews(key: string, image: Uint8Array): Promise<boolean> {
+async function storePreviews(key: string, image: Uint8Array): Promise<boolean> {
   let previews: Record<PreviewSize, Buffer>;
   try {
     previews = await toPreviews(image);

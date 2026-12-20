@@ -131,7 +131,7 @@ export function readBeitraege(value: unknown): Beitraege {
 }
 
 /** Whether something is left to do for a Beitrag: to be paid, or paid too much and to pay back. */
-export function istOffen(fee: Pick<Beitrag, 'status'>): boolean {
+function istOffen(fee: Pick<Beitrag, 'status'>): boolean {
   return fee.status === 'unpaid' || fee.status === 'partial' || fee.status === 'refund';
 }
 

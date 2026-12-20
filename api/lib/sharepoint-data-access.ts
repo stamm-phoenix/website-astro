@@ -98,44 +98,6 @@ export async function getSharePointDriveIdByName(name: string): Promise<string |
 }
 
 /**
- * Fetches the files and folders in a folder of a drive, each with the column values of its
- * library item (`listItem.fields`).
- * @param folderPath Path of the folder relative to the root folder, e.g. `Protokolle/Sitzungen`.
- */
-export async function getSharePointDriveFolderChildrenWithFields(
-  driveId: string,
-  folderPath: string
-): Promise<unknown[]> {
-  assertProductionIntegrationReadsAllowed('SharePoint');
-  const client = getClient();
-  const response: unknown = await client
-    .api(`${getDrivePath(driveId)}/root:/${encodeDrivePath(folderPath)}:/children`)
-    .expand('listItem($expand=fields)')
-    .get();
-  return collectGraphCollectionPages(response, async (nextLink) => client.api(nextLink).get());
-}
-
-/**
- * Fetches a drive item with the column values of its library item.
- * @returns The raw drive item, or undefined if it does not exist.
- */
-export async function getSharePointDriveItemWithFields(
-  driveId: string,
-  itemId: string
-): Promise<unknown | undefined> {
-  assertProductionIntegrationReadsAllowed('SharePoint');
-  try {
-    return await getClient()
-      .api(`${getDrivePath(driveId)}/items/${encodeURIComponent(itemId)}`)
-      .expand('listItem($expand=fields)')
-      .get();
-  } catch (error: unknown) {
-    if (getErrorStatus(error) === 404) return undefined;
-    throw error;
-  }
-}
-
-/**
  * Downloads a file of a drive.
  * @param format Converts the file first, e.g. `pdf` for Word documents.
  */

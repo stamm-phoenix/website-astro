@@ -159,7 +159,7 @@ function neueWerte(
 }
 
 /** What differs between the stored values and the proposal, in the words of the page. */
-export function kiZutatAenderungen(
+function kiZutatAenderungen(
   alt: KiZutatWerte,
   neu: KiZutatWerte,
   listen: KiZutatListen

@@ -17,7 +17,7 @@ const ALWAYS = (): boolean => true;
 const LISTE = 'Bitte aus der Liste wählen.';
 const DATUM = 'Bitte ein gültiges Datum angeben.';
 const BETRAG = 'Bitte einen Betrag größer als 0 € angeben.';
-export const BEZAHLT_VON_FEHLT = 'Bitte angeben, wer bezahlt hat.';
+const BEZAHLT_VON_FEHLT = 'Bitte angeben, wer bezahlt hat.';
 
 /** A trimmed text of one line up to `max` characters; anything but a string is empty. */
 function zeile(max: number) {

@@ -24,7 +24,7 @@ export { PROTOKOLL_STATUSES };
 export { parseDelivery };
 
 /** Graph allows 500 recipients per mail; the sender itself is one of them. */
-export const MAX_PROTOKOLL_RECIPIENTS = 450;
+const MAX_PROTOKOLL_RECIPIENTS = 450;
 
 /** Persisted workflow fields; legacy names are retained for lossless migration. */
 export interface ProtokollFields {

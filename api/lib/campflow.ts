@@ -55,7 +55,7 @@ export class CampflowError extends Error {
 }
 
 /** Person fields that are never passed on to the browser. */
-export const REDACTED_PERSON_FIELDS = ['bank_account', 'sepa_mandate'];
+const REDACTED_PERSON_FIELDS = ['bank_account', 'sepa_mandate'];
 
 async function request<T>(
   path: string,

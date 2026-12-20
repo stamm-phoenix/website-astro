@@ -21,7 +21,7 @@ interface Mail {
 }
 
 /** The module „Postfächer“ with the mailbox chosen (`web/src/lib/postfaecher.ts`). */
-export function postfachLink(siteUrl: string, postfach: string): string {
+function postfachLink(siteUrl: string, postfach: string): string {
   return `${siteUrl}/leitendenbereich/email?postfach=${encodeURIComponent(postfach)}`;
 }
 

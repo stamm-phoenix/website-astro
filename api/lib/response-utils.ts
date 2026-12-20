@@ -5,10 +5,10 @@ import { assertProductionIntegrationReadsAllowed } from './external-write-policy
 export const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 /** Largest file `proxyFile` reads into memory unless the caller sets `maxBytes`. */
-export const PROXY_FILE_MAX_BYTES = 50 * 1024 * 1024;
+const PROXY_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
 /** Thrown by `readLimited` when a response body exceeds its limit. */
-export class ResponseTooLargeError extends Error {
+class ResponseTooLargeError extends Error {
   constructor(limit: number) {
     super(`Response body is larger than ${limit} bytes`);
     this.name = 'ResponseTooLargeError';

@@ -17,7 +17,7 @@ const gruppeSchema = z.object({
 const antwortSchema = z.object({ gruppen: z.array(z.unknown()) });
 
 /** At most this many groups are shown; the user merges them one by one. */
-export const MAX_DOPPELTE = 60;
+const MAX_DOPPELTE = 60;
 
 export function leseKiDoppelte(raw: unknown, bekannt: ReadonlySet<number>): KiDoppelte {
   const antwort = antwortSchema.safeParse(raw);
