@@ -235,18 +235,13 @@ test('input survives changes of others and saves in turn', async ({ page, browse
 
   // Two fields left while the first save is still running are both saved
   await page.getByRole('tab', { name: 'Plan' }).click();
-  let erste = true;
-  await page.route('**/api/essensplanung/planung/mahlzeiten/*', async (route) => {
-    if (erste && route.request().method() === 'PATCH') {
-      erste = false;
-      await new Promise((done) => setTimeout(done, 1500));
-    }
-    await route.continue();
-  });
+  const meal = await holdWrite(page, '/mahlzeiten/*', 'PATCH');
   await page.getByLabel('Name von Mahlzeit 4 an Tag 1').fill('Grillen');
   await page.getByLabel('Name von Mahlzeit 4 an Tag 1').press('Enter');
+  await meal.started;
   await page.getByLabel('Name von Mahlzeit 5 an Tag 1').fill('Lagerfeuer');
   await page.getByLabel('Name von Mahlzeit 5 an Tag 1').press('Enter');
+  meal.release();
   await anderes.bringToFront();
   await expect(anderes.getByLabel('Name von Mahlzeit 4 an Tag 1')).toHaveValue('Grillen', {
     timeout: 15_000,
