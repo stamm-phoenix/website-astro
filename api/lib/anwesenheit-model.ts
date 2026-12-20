@@ -48,7 +48,7 @@ export interface AnwesenheitOverview {
   meetings: AnwesenheitMeeting[];
 }
 
-/** What is recorded for a child at a Termin; `abwesend` has no row in the database. */
+/** What is recorded for a child at a Termin; `abwesend` is a row only once it was set explicitly. */
 export const ANWESENHEIT_STATUS = ['anwesend', 'entschuldigt', 'abwesend'] as const;
 
 export type AnwesenheitStatus = (typeof ANWESENHEIT_STATUS)[number];
@@ -84,6 +84,8 @@ export interface AnwesenheitTermin {
   etag: string | null;
   notes: string;
   cancelled: boolean;
+  /** A child was set to „Abwesend“ explicitly, so the Termin counts as recorded. */
+  markedAbsent: boolean;
   children: AnwesenheitChild[];
   /** Children who were there, whose IDs were removed after the retention period. */
   anonymized: number;

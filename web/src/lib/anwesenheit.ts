@@ -79,14 +79,15 @@ export function averageMembers(stats: MonthStats): number {
 export type AnwesenheitAnsicht = AnwesenheitStatus | 'offen';
 
 /**
- * Whether nobody was recorded yet at a Termin that can be edited. „Abwesend“ has no row in the
- * database, so this is the only way to tell a Termin nobody came to from one nobody recorded.
+ * Whether nobody was recorded yet at a Termin that can be edited. A child nobody touched is shown
+ * as „Abwesend“ too, so only `markedAbsent` tells a Termin nobody came to from an unrecorded one.
  */
 export function nothingRecorded(
   termin: Pick<
     AnwesenheitTermin,
     | 'editable'
     | 'cancelled'
+    | 'markedAbsent'
     | 'children'
     | 'guests'
     | 'anonymized'
@@ -97,6 +98,7 @@ export function nothingRecorded(
   return (
     termin.editable &&
     !termin.cancelled &&
+    !termin.markedAbsent &&
     termin.children.every((child) => child.status === 'abwesend') &&
     termin.guests.length === 0 &&
     termin.anonymized === 0 &&

@@ -34,6 +34,7 @@ interface MockMeeting {
   cancelled: boolean;
   present: string[];
   excused: string[];
+  markedAbsent: boolean;
   guests: AnwesenheitGuest[];
 }
 
@@ -75,6 +76,7 @@ for (const slug of Object.keys(STUFE_SLUGS).filter(isStufeSlug)) {
       cancelled,
       present: cancelled ? [] : ids.slice(0, 2 + (index % 2)),
       excused: cancelled ? [] : ids.slice(3, 4),
+      markedAbsent: false,
       guests: [],
     });
   }
@@ -136,6 +138,7 @@ export function anwesenheitTermin(slug: StufeSlug, date: string): AnwesenheitTer
     etag: meeting?.etag ?? null,
     notes: meeting?.notes ?? '',
     cancelled: meeting?.cancelled ?? false,
+    markedAbsent: meeting?.markedAbsent ?? false,
     children,
     anonymized: 0,
     anonymizedExcused: 0,
@@ -156,6 +159,7 @@ function meetingOf(slug: StufeSlug, date: string): MockMeeting {
     cancelled: false,
     present: [],
     excused: [],
+    markedAbsent: false,
     guests: [],
   };
   meetings.set(id, created);
@@ -177,16 +181,18 @@ export function markAnwesenheitChild(
   }
   const meeting = meetingOf(slug, date);
   if (meeting.cancelled) return 'cancelled';
-  markAnwesenheitAbsent(slug, date, id);
+  meeting.present = meeting.present.filter((p) => p !== id);
+  meeting.excused = meeting.excused.filter((p) => p !== id);
   (excused ? meeting.excused : meeting.present).push(id);
   return 'ok';
 }
 
-export function markAnwesenheitAbsent(slug: string, date: string, id: string): void {
-  const meeting = meetings.get(key(slug, date));
-  if (!meeting) return;
+export function markAnwesenheitAbsent(slug: StufeSlug, date: string, id: string): void {
+  const meeting = meetingOf(slug, date);
+  if (meeting.cancelled) return;
   meeting.present = meeting.present.filter((p) => p !== id);
   meeting.excused = meeting.excused.filter((p) => p !== id);
+  meeting.markedAbsent = true;
 }
 
 /**

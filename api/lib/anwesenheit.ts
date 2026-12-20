@@ -86,7 +86,7 @@ export async function getMeetingSummaries(range?: {
       'm.date',
       'm.notes',
       'm.cancelled',
-      sql<number>`SUM(CASE WHEN a.guest = 0 AND a.excused = 0 THEN 1 ELSE 0 END)`.as('members'),
+      sql<number>`SUM(CASE WHEN a.guest = 0 AND a.excused = 0 AND a.absent = 0 THEN 1 ELSE 0 END)`.as('members'),
       sql<number>`SUM(CASE WHEN a.excused = 1 THEN 1 ELSE 0 END)`.as('excused'),
       sql<number>`SUM(CASE WHEN a.guest = 1 THEN 1 ELSE 0 END)`.as('guests'),
     ])
@@ -114,6 +114,8 @@ export interface MeetingRecord {
   cancelled: boolean;
   presentIds: string[];
   excusedIds: string[];
+  /** A child was set to „Abwesend“ explicitly, so the Termin counts as recorded. */
+  markedAbsent: boolean;
   /** Children who were there, whose IDs were removed after the retention period. */
   anonymized: number;
   /** Children who were excused, whose IDs were removed after the retention period. */
@@ -137,6 +139,7 @@ export async function getMeetingRecord(termin: Termin, db: Db = getDb()): Promis
       cancelled: false,
       presentIds: [],
       excusedIds: [],
+      markedAbsent: false,
       anonymized: 0,
       anonymizedExcused: 0,
       guests: [],
@@ -145,12 +148,13 @@ export async function getMeetingRecord(termin: Termin, db: Db = getDb()): Promis
   }
   const rows = await db
     .selectFrom('gruppenstunde.attendance')
-    .select(['id', 'guest', 'person_id', 'guest_name', 'excused'])
+    .select(['id', 'guest', 'person_id', 'guest_name', 'excused', 'absent'])
     .where('meeting_id', '=', meeting.id)
     .orderBy('id')
     .execute();
   const named = rows.filter((row) => row.guest && row.guest_name !== null);
-  const members = (excused: boolean) => rows.filter((row) => !row.guest && row.excused === excused);
+  const members = (excused: boolean) =>
+    rows.filter((row) => !row.guest && !row.absent && row.excused === excused);
   const ids = (excused: boolean) =>
     members(excused).flatMap((row) => (row.person_id === null ? [] : [row.person_id]));
   const anonymized = (excused: boolean) =>
@@ -161,6 +165,7 @@ export async function getMeetingRecord(termin: Termin, db: Db = getDb()): Promis
     cancelled: meeting.cancelled,
     presentIds: ids(false),
     excusedIds: ids(true),
+    markedAbsent: rows.some((row) => row.absent),
     anonymized: anonymized(false),
     anonymizedExcused: anonymized(true),
     guests: named.map((row) => ({ id: String(row.id), name: row.guest_name ?? '' })),
@@ -265,7 +270,7 @@ export async function markChild(
     if (existing) {
       await trx
         .updateTable('gruppenstunde.attendance')
-        .set({ excused })
+        .set({ excused, absent: false })
         .where('id', '=', existing.id)
         .execute();
       return;
@@ -283,14 +288,29 @@ export async function markChild(
   });
 }
 
-/** Marks a child as neither present nor excused; a child that was not marked is fine. */
-export async function markAbsent(termin: Termin, personId: string): Promise<void> {
-  await inTransaction(async (trx) => {
-    await lockResource(trx, `gruppenstunde:${termin.stufe}:${termin.date}`);
-    await trx
-      .deleteFrom('gruppenstunde.attendance')
+/**
+ * Marks a child as absent: neither present nor excused. The row keeps the answer, so a Termin
+ * nobody came to counts as recorded; repeating it changes nothing.
+ */
+export async function markAbsent(termin: Termin, personId: string, actor: string): Promise<void> {
+  await withMeeting(termin, actor, async (trx, meeting) => {
+    requireHeld(meeting);
+    const updated = await trx
+      .updateTable('gruppenstunde.attendance')
+      .set({ excused: false, absent: true })
+      .where('meeting_id', '=', meeting.id)
       .where('person_id', '=', personId)
-      .where('meeting_id', 'in', meetingIdOf(trx, termin))
+      .executeTakeFirst();
+    if (Number(updated.numUpdatedRows) > 0) return;
+    await trx
+      .insertInto('gruppenstunde.attendance')
+      .values({
+        meeting_id: meeting.id,
+        guest: false,
+        person_id: personId,
+        guest_name: null,
+        absent: true,
+      })
       .execute();
   });
 }
@@ -377,6 +397,7 @@ export async function setCancelled(
         .selectFrom('gruppenstunde.attendance')
         .select((eb) => eb.fn.countAll<number>().as('count'))
         .where('meeting_id', '=', meeting.id)
+        .where('absent', '=', false)
         .executeTakeFirstOrThrow();
       if (Number(count) !== entries) throw new VersionConflictError();
     }
