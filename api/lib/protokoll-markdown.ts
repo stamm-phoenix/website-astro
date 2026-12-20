@@ -211,7 +211,7 @@ function inline(tokens: MdToken[] | undefined): MdInline[] {
       }
       case 'text':
         if (token.tokens?.length) result.push(...inline(token.tokens));
-        else result.push({ type: 'text', text: token.text ?? '' });
+        else if (!isEmptyLine(token)) result.push({ type: 'text', text: token.text ?? '' });
         break;
       case 'escape':
         result.push({ type: 'text', text: token.text ?? '' });
