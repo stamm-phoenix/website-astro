@@ -1,23 +1,10 @@
 /** Lists of the Leitendenbereich: Gruppenstunden, Leitende, downloads and the photo library. */
-import type { GruppenstundenException } from '../../../../api/lib/gruppenstunden-exception-model';
+import type { StaffGruppenstunde as ApiStaffGruppenstunde } from '../../../../api/lib/gruppenstunden-model';
 import type { StaffLeitende } from '../../../../api/lib/leitende-model';
-import type { GruppenstundeLeitende } from './oeffentlich';
+import type { Gruppenstunde } from './oeffentlich';
 
-/** A Gruppenstunde as edited in the Leitendenbereich. */
-export interface StaffGruppenstunde {
-  id: string;
-  /** Version of the item as loaded; sent back on save to detect concurrent changes. */
-  etag: string;
-  stufe: string;
-  weekday: string;
-  time: string;
-  ageRange: string;
-  location: string;
-  /** Formatted description (a small subset of HTML). */
-  description: string;
-  leitende: GruppenstundeLeitende[];
-  exception?: GruppenstundenException | null;
-}
+/** A Gruppenstunde as edited in the Leitendenbereich; `etag` is sent back on save to detect concurrent changes. */
+export interface StaffGruppenstunde extends Gruppenstunde, Pick<ApiStaffGruppenstunde, 'etag'> {}
 
 export interface StaffGruppenstundenData {
   items: StaffGruppenstunde[];

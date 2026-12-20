@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { getKeineAktionen } from './aktion-art';
 import type { CampflowEvent } from './campflow';
 import { getCampflowEvents } from './campflow';
-import { getPublicDownloads, type PublicDownload } from './downloads-public';
+import { getPublicDownloads } from './downloads-public';
 import { nextContentId } from './content-ids';
 import {
   RecordNotFoundError,
@@ -20,28 +20,13 @@ import type { AktionTable } from './db-schema-content';
 import type { Database } from './db-schema';
 import type { AktionInput } from './validation/aktion';
 import { LEITENDE_STUFE, STUFEN } from './validation/constants';
-import type { StaffAktion } from './aktionen-model';
-export type { StaffAktion } from './aktionen-model';
+import type { Aktion, StaffAktion } from './aktionen-model';
+export type { Aktion, StaffAktion } from './aktionen-model';
 
 /**
  * The calendar entries in Azure SQL (`content.aktion` with their Stufen in
  * `content.aktion_stufe`, migration `0026_aktionen_belege_instagram.sql`).
  */
-
-export interface Aktion {
-  id: string;
-  stufen: string[];
-  title: string;
-  campflow_link?: string | undefined;
-  description?: string | undefined;
-  start: string;
-  end: string;
-  meetingPoint?: string;
-  packingList?: string[];
-  downloads?: PublicDownload[];
-  /** CampFlow event the entry was published from; its title, dates and link win. */
-  campflowId?: string | undefined;
-}
 
 /** Fields of a calendar entry that CampFlow owns for linked entries. */
 export interface CampflowOwnedFields {

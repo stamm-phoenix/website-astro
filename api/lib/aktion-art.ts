@@ -1,5 +1,7 @@
 import { getAktionenOhneZuschuss } from './aktion-zuschuss';
 import { getDb, getSqlErrorNumber } from './db';
+import type { AktionArt } from './aktionen-model';
+export type { AktionArt } from './aktionen-model';
 
 /**
  * Whether a CampFlow event is a real Aktion (`organisation.aktion_keine_aktion`, migration
@@ -11,14 +13,6 @@ import { getDb, getSqlErrorNumber } from './db';
  */
 
 const DUPLICATE_KEY = 2627;
-
-/** The marks of a CampFlow event as the Leitendenbereich sees them. */
-export interface AktionArt {
-  /** Whether the KJR grant is applied for; never for an event that is no Aktion. */
-  zuschussfaehig: boolean;
-  /** Whether the event is no real Aktion, e.g. an order of jumpers. */
-  keineAktion: boolean;
-}
 
 /** IDs of the CampFlow events that are no real Aktion. */
 export async function getKeineAktionen(): Promise<Set<string>> {
