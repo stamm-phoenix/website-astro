@@ -1,6 +1,11 @@
 name: Prepare preview database
 on:
   workflow_call:
+    inputs:
+      check-only:
+        description: Check eligibility before starting the image and database in parallel
+        type: boolean
+        default: false
     outputs:
       prepared:
         description: Whether this open PR asks for a preview and still points at the tested commit
@@ -11,7 +16,7 @@ permissions:
   pull-requests: read
 jobs:
   database:
-    name: Prepare preview database
+    name: ${{ inputs.check-only && 'Check preview label' || 'Prepare preview database' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Share the queue of this PR with its upload, cleanup and reset, so they never meet on its
@@ -47,17 +52,17 @@ jobs:
             else if (!current) core.notice('Not preparing a closed or outdated pull request.');
             else if (!requested) core.notice('No preview: set the label "preview" on the pull request to get one.');
       - uses: actions/checkout@v7
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
       - uses: oven-sh/setup-bun@v2
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
         with:
           bun-version: 1.4.2
       - name: Install API dependencies
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
         working-directory: api
         run: bun install --frozen-lockfile --ignore-scripts
       - name: Azure login (preview database)
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
         uses: azure/login@v3
         with:
           client-id: ${{ vars.SQL_PREVIEW_CLIENT_ID }}
@@ -66,10 +71,10 @@ jobs:
       # Not every hosted runner runs in Azure, the only network the server lets in
       - name: Open the preview server's firewall for this runner
         id: firewall
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
         run: .github/scripts/sql-firewall.sh open stamm-phoenix-previews
       - name: Create, migrate and seed preview database
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
         working-directory: api
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -78,7 +83,7 @@ jobs:
         if: always() && steps.firewall.outcome == 'success'
         run: .github/scripts/sql-firewall.sh close stamm-phoenix-previews
       - name: Upload preview database configuration
-        if: steps.current.outputs.prepared == 'true'
+        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: preview-deployment

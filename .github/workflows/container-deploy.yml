@@ -5,60 +5,24 @@ on:
       mode: {type: string, required: true}
       commit: {type: string, required: true}
       artifact: {type: string, default: dist}
+      packaged: {type: string, default: ''}
       playwright: {type: string, default: ''}
 permissions:
   contents: read
 jobs:
   image:
-    if: inputs.mode != 'close' && github.event_name != 'workflow_run'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    outputs:
-      artifact: container-${{ inputs.mode }}-${{ github.run_attempt }}
-      superseded: ${{ steps.current.outputs.superseded }}
-    steps:
-      # Repeat the check in publish because main can advance during the build.
-      - name: Skip obsolete main and dev images
-        id: current
-        if: inputs.mode == 'main' || inputs.mode == 'dev'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ inputs.commit }}
-        run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ $sha != "$COMMIT" ]]; then
-            echo "::notice::Skipping image for $COMMIT because main is now at $sha."
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v7
-        if: steps.current.outputs.superseded != 'true'
-        with:
-          ref: ${{ inputs.commit }}
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        if: steps.current.outputs.superseded != 'true'
-        with:
-          name: ${{ inputs.artifact }}
-          path: web/dist
-      - name: Package the checked Astro artifact
-        if: steps.current.outputs.superseded != 'true'
-        env:
-          COMMIT: ${{ inputs.commit }}
-        run: |
-          docker build --build-arg INCLUDE_DEV=${{ inputs.mode == 'dev' }} --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
-          docker save website:build -o "$RUNNER_TEMP/website.tar"
-      - uses: actions/upload-artifact@v7
-        if: steps.current.outputs.superseded != 'true'
-        with:
-          name: container-${{ inputs.mode }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/website.tar
-          retention-days: 1
+    if: inputs.mode != 'close' && inputs.packaged == '' && github.event_name != 'workflow_run'
+    uses: ./.github/workflows/container-image.yml
+    with:
+      mode: ${{ inputs.mode }}
+      commit: ${{ inputs.commit }}
+      artifact: ${{ inputs.artifact }}
   request:
     needs: image
     if: >-
       !cancelled() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (inputs.mode == 'close' || (inputs.mode == 'preview' && needs.image.result == 'success'))
+      (inputs.mode == 'close' || (inputs.mode == 'preview' && inputs.packaged != ''))
     permissions: {}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -67,7 +31,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           PR: ${{ github.event.pull_request.number }}
-          IMAGE_ARTIFACT: ${{ needs.image.outputs.artifact }}
+          IMAGE_ARTIFACT: ${{ inputs.packaged }}
           PLAYWRIGHT: ${{ inputs.playwright }}
         run: |
           jq -n '{mode:env.MODE,pr:env.PR,artifact:env.IMAGE_ARTIFACT,playwright:env.PLAYWRIGHT}' > "$RUNNER_TEMP/request.json"
@@ -80,7 +44,8 @@ jobs:
     needs: image
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
-      github.event_name != 'workflow_run' && needs.image.result == 'success' &&
+      github.event_name != 'workflow_run' &&
+      (needs.image.result == 'success' || (inputs.mode == 'dev' && inputs.packaged != '')) &&
       needs.image.outputs.superseded != 'true' &&
       contains(fromJSON('["main","dev","content"]'), inputs.mode)
     environment: aca-main
@@ -118,7 +83,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: steps.current.outputs.deploy == 'true'
         with:
-          name: ${{ needs.image.outputs.artifact }}
+          name: ${{ inputs.packaged || needs.image.outputs.artifact }}
           path: ${{ runner.temp }}/image
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
