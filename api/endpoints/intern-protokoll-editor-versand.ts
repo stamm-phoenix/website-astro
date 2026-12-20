@@ -9,7 +9,7 @@ import {
   finishEditorVersand,
   loadEditorVersand,
   reserveEditorVersand,
-} from '../lib/protokoll-editor-review';
+} from '../lib/protokoll-editor-versand';
 import { assertProtokollAttachmentSize, sendProtokollMail } from '../lib/protokoll-mails';
 import type { ProtokollRecipient } from '../lib/protokolle';
 import {
