@@ -84,9 +84,9 @@ export const STAFF_MODULES: StaffModule[] = [
     title: 'Problemmeldungen',
     wrap: 'Problem|meldungen',
     description:
-      'Probleme, die Besuchende der Website melden, sichten, verwerfen oder an GitHub weitergeben.',
+      'Probleme, die Besuchende der Website melden, sichten, verwerfen oder an die Technik weitergeben.',
     intro:
-      'Besuchende melden Probleme über „Problem melden“ auf der Website. Hier siehst du jede Meldung mit ihren technischen Angaben und einer automatischen Einschätzung, ob sie plausibel ist. Erst wenn du „An GitHub senden“ wählst, entsteht ein Eintrag auf GitHub. Verworfene und gesendete Meldungen werden nach einiger Zeit gelöscht.',
+      'Besuchende melden Probleme über „Problem melden“ auf der Website. Hier siehst du jede Meldung mit ihren technischen Angaben und einer automatischen Einschätzung, ob sie plausibel ist. Erst wenn du „An die Technik weitergeben“ wählst, entsteht ein Eintrag auf GitHub. Verworfene und gesendete Meldungen werden nach einiger Zeit gelöscht.',
     keywords: ['fehler', 'bug', 'melden', 'github', 'issue', 'website', 'feedback'],
     icon: 'M4 21V4M4 4h13l-2 4 2 4H4',
   },
