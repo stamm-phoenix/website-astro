@@ -75,6 +75,15 @@ route('GET', '/api/intern/nikolaus/status', () =>
 
 route('GET', '/api/intern/nikolaus/steuerung', () => json(steuerungView()));
 
+route('POST', '/api/intern/nikolaus/steuerung/adresse', () =>
+  json({
+    places: [
+      { label: 'Hauptstraße 1, 85635 Höhenkirchen-Siegertsbrunn', lat: 47.9, lon: 11.71 },
+      { label: 'Hauptstraße 1, 85598 Baldham', lat: 48.0, lon: 11.82 },
+    ],
+  })
+);
+
 /** Slots with more active bookings than the settings have teams. */
 function overbooked(settings: NikolausSettings): { key: string; excess: number; text: string }[] {
   return getNikolausSlots(settings).flatMap((slot) => {

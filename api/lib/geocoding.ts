@@ -31,6 +31,8 @@ interface GeocodingFeature {
   type: string;
   postalCode?: string;
   streetNumber?: string;
+  /** The address as Azure Maps writes it, for choosing between results. */
+  label?: string;
 }
 
 const TIMEOUT_MS = 5000;
@@ -63,8 +65,12 @@ const featureSchema = z
     properties: z.object({
       type: z.string().catch(''),
       address: z
-        .object({ postalCode: optionalText, streetNumber: optionalText })
-        .catch({ postalCode: undefined, streetNumber: undefined }),
+        .object({
+          postalCode: optionalText,
+          streetNumber: optionalText,
+          formattedAddress: optionalText,
+        })
+        .catch({ postalCode: undefined, streetNumber: undefined, formattedAddress: undefined }),
     }),
   })
   .transform(
@@ -79,6 +85,7 @@ const featureSchema = z
       type: properties.type,
       postalCode: properties.address.postalCode,
       streetNumber: properties.address.streetNumber,
+      label: properties.address.formattedAddress,
     })
   );
 
@@ -184,4 +191,26 @@ export async function geocodeAddress(
     );
     return { found: false, unavailable: true };
   }
+}
+
+/** One place found by the free-text search of the Steuerung. */
+export interface PlaceMatch {
+  label: string;
+  lat: number;
+  lon: number;
+}
+
+/**
+ * Searches places by free text (e.g. an address) for choosing the start point. Throws if the
+ * service is not configured or unreachable, because the caller is a leader who sees the error.
+ */
+export async function searchPlaces(query: string): Promise<PlaceMatch[]> {
+  if (!isAzureMapsConfigured()) throw new Error('Azure Maps is not configured');
+  const { base } = (await getNikolausSettings()).area;
+  const round = (value: number): number => Math.round(value * 1e6) / 1e6;
+  return (await search({ query }, base)).map((feature) => ({
+    label: feature.label ?? `${round(feature.lat)}, ${round(feature.lon)}`,
+    lat: round(feature.lat),
+    lon: round(feature.lon),
+  }));
 }

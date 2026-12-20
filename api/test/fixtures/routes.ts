@@ -887,6 +887,12 @@ export const ROUTES: RegisteredRoute[] = [
     route: 'intern/nikolaus/steuerung',
   },
   {
+    name: 'internNikolausSteuerungAdresse',
+    methods: ['POST'],
+    authLevel: 'anonymous',
+    route: 'intern/nikolaus/steuerung/adresse',
+  },
+  {
     name: 'internPflegeNikolausSteuerung',
     methods: ['PUT'],
     authLevel: 'anonymous',
