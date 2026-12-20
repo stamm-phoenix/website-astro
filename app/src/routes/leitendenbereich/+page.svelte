@@ -3,9 +3,9 @@
   import StaffDashboard from '../../../../web/src/components/StaffDashboard.svelte';
   import StaffGreeting from '../../../../web/src/components/StaffGreeting.svelte';
   import StaffModuleSearch from '../../../../web/src/components/StaffModuleSearch.svelte';
-  import NikolausStaffNotice from '../../../../web/src/components/NikolausStaffNotice.svelte';
+  import NikolausStaffNotice from '../../../../web/src/components/nikolaus/NikolausStaffNotice.svelte';
   import StaffModuleSection from '../../../../web/src/components/StaffModuleSection.svelte';
-  import NikolausStaffSection from '../../../../web/src/components/NikolausStaffSection.svelte';
+  import NikolausStaffSection from '../../../../web/src/components/nikolaus/NikolausStaffSection.svelte';
   import {
     NIKOLAUS_CONTROL_MODULE,
     NIKOLAUS_MODULES,

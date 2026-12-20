@@ -23,8 +23,8 @@ const NAVIGATION_SOURCES = [
   'StaffNav.svelte',
   'StaffNavPanel.svelte',
   'StaffSidebar.svelte',
-  'NikolausStaffSection.svelte',
-  'NikolausStaffNotice.svelte',
+  'nikolaus/NikolausStaffSection.svelte',
+  'nikolaus/NikolausStaffNotice.svelte',
 ].map((file) => `${LEGACY_COMPONENTS}/${file}`);
 const OWN_SOURCES = [
   'src/routes/leitendenbereich/+page.svelte',
