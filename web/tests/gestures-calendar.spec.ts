@@ -174,7 +174,7 @@ test('after a swipe, a tap on a day and on its Aktion still works', async ({ pag
   await expect(
     page.getByRole('heading', { name: 'Aktionen am Mittwoch, 14. Oktober 2026' })
   ).toBeVisible();
-  const card = page.getByRole('button', { name: /Wischtest-Aktion/ });
+  const card = page.getByRole('listitem').getByRole('button', { name: /Wischtest-Aktion/ });
   await card.tap();
   await expect(card).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByText('Treffpunkt am Pfadfinderheim.')).toBeVisible();

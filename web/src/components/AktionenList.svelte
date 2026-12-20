@@ -128,7 +128,13 @@
 
   function barMark(item: AktionItem): string {
     const keys = stufeToFilterKeys(item.aktion.stufen);
+    if (keys.length === 0) return '';
     return keys.length === 1 ? GROUP_MARKS[keys[0]!] : SHARED_MARK;
+  }
+
+  /** The Stufen of an item in words, for the day cells' accessible name. */
+  function stufenText(item: AktionItem): string {
+    return item.aktion.stufen.join(', ');
   }
 
   function toggleExpand(id: string) {
@@ -304,6 +310,7 @@
         card={gridCard}
         {barClass}
         mark={barMark}
+        detail={stufenText}
         {legend}
       />
     {:else if filteredAktionen.length > 0}
