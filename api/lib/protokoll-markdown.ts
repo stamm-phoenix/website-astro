@@ -250,7 +250,11 @@ function blocks(tokens: MdToken[]): MdBlock[] {
       case 'def':
         break;
       case 'paragraph':
-        result.push({ type: 'paragraph', children: inline(token.tokens) });
+        // The editor writes an empty line as `&nbsp;`; it stays an empty paragraph
+        result.push({
+          type: 'paragraph',
+          children: token.raw.trim() === '&nbsp;' ? [] : inline(token.tokens),
+        });
         break;
       case 'text':
         // Text of a tight list item

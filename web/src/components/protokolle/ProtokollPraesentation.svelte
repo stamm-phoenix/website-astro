@@ -5,6 +5,7 @@
   import ProtokollAnsicht from './ProtokollAnsicht.svelte';
   import { errorMessage, fetchApi } from '../../lib/api';
   import { changedPunkte, formatTime, praesentationChannel } from '../../lib/protokollEditor';
+  import { ortRechteck, schreibOrt } from '../../lib/protokollPraesentationOrt';
   import type { PraesentationMessage, ProtokollStand } from '../../lib/protokollEditor';
   import type {
     ProtokollEditorDetail,
@@ -52,10 +53,18 @@
     const target =
       (nextActive && (diff.has(nextActive) || moved) ? nextActive : null) ?? [...diff][0];
     if (!target) return;
+    const ort = previous ? schreibOrt(previous.inhalt, next.inhalt, target) : null;
     await tick();
-    document
-      .getElementById(`praesentation-${target}`)
-      ?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+    const element = document.getElementById(`praesentation-${target}`);
+    // A long text keeps the place being written in the middle, not the middle of the whole item
+    const text = ort === null ? null : element?.querySelector(':scope > .punkt-inhalt > .lesetext');
+    const rect = text && ort !== null ? ortRechteck(text, ort) : null;
+    if (rect) {
+      const top = window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2;
+      window.scrollTo({ top: Math.max(0, top), behavior: scrollBehavior() });
+    } else {
+      element?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+    }
   }
 
   /** Whether the writing tab of this browser sent a version a moment ago. */
