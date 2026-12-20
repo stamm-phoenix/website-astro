@@ -9,6 +9,7 @@ import { NikolausSteuerungDelete } from '../endpoints/intern-nikolaus-steuerung'
 import { GetInternNikolausDispoRoutesEndpoint } from '../endpoints/intern-nikolaus-dispo';
 import * as geocoding from '../lib/geocoding';
 import * as bookings from '../lib/nikolaus-bookings';
+import * as bookingsDay from '../lib/nikolaus-bookings-day';
 import * as travelTimes from '../lib/travel-times';
 import { setupSharedState } from './fixtures/shared-state';
 import { mockNikolausSettings } from './fixtures/nikolaus-settings';
@@ -121,7 +122,7 @@ test('deleting Nikolaus data needs a known scope and the typed confirmation', as
 test('the route paths of the map accept only known teams with a list of booking IDs', async (t) => {
   mockNikolausSettings(t);
   const path = t.mock.method(travelTimes, 'getRoutePath', async () => null);
-  t.mock.method(bookings, 'getBookingsOfDay', async () => []);
+  t.mock.method(bookingsDay, 'getBookingsOfDay', async () => []);
   const post = (body: unknown, date = '2026-12-05') =>
     GetInternNikolausDispoRoutesEndpoint(staffRequest(body, 'POST', `?date=${date}`));
   const invalid = async (body: unknown): Promise<void> => {

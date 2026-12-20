@@ -1,7 +1,7 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import type { NikolausBooking } from '../lib/nikolaus-bookings';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
-import { getBookingsOfDay } from '../lib/nikolaus-bookings';
+import { getBookingsOfDay } from '../lib/nikolaus-bookings-day';
 import { getNikolausTeams } from '../lib/nikolaus-config';
 import {
   getRequestSettings,
