@@ -385,7 +385,7 @@ jobs:
     permissions: {contents: read, pull-requests: read, id-token: write}
 
   preview-image:
-    needs: [prepare-preview, build-web]
+    needs: prepare-preview
     if: needs.prepare-preview.outputs.prepared == 'true' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
     uses: ./.github/workflows/container-image.yml
     with:
