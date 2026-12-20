@@ -1,4 +1,4 @@
-import { getBookingsOfDay } from './nikolaus-bookings';
+import { getBookingsOfDay } from './nikolaus-bookings-day';
 import { toLocation } from './nikolaus-api';
 import { NIKOLAUS_SLOT_MINUTES, getNikolausTeams } from './nikolaus-config';
 import { confirmedOfDay, getTeamMembers } from './nikolaus-day';

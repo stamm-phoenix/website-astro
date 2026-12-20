@@ -11,6 +11,7 @@ import {
 } from '../endpoints/intern-nikolaus-helfende';
 import { getDb } from '../lib/db';
 import * as bookingsModule from '../lib/nikolaus-bookings';
+import * as bookingsDayModule from '../lib/nikolaus-bookings-day';
 import type { NikolausSettings } from '../lib/nikolaus-config';
 import * as dayModule from '../lib/nikolaus-day';
 import * as dispoModule from '../lib/nikolaus-dispo-list';
@@ -111,7 +112,7 @@ const PAGES: [string, Endpoint, string, [object, string][]][] = [
     GetInternNikolausDispoEndpoint,
     `dispo?date=${DATE}`,
     [
-      [bookingsModule, 'getBookingsOfDay'],
+      [bookingsDayModule, 'getBookingsOfDay'],
       [dispoModule, 'getDispoRows'],
       [dayModule, 'getTeamMembers'],
     ],
@@ -121,7 +122,7 @@ const PAGES: [string, Endpoint, string, [object, string][]][] = [
     GetInternNikolausFahrtEndpoint,
     `fahrt?date=${DATE}`,
     [
-      [bookingsModule, 'getBookingsOfDay'],
+      [bookingsDayModule, 'getBookingsOfDay'],
       [dispoModule, 'getDispoRows'],
       [dayModule, 'getTeamMembers'],
     ],
