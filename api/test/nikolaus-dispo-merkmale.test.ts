@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { blockedTeams, solveDispo } from '../lib/nikolaus-dispo';
+import { blockedTeams } from '../lib/nikolaus-dispo-teams';
+import { solveDispo } from '../lib/nikolaus-dispo';
 import type { DispoProblem } from '../lib/nikolaus-dispo';
 
 /** Two visits next to each other at the same time, far from a third one later. */

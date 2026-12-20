@@ -1,7 +1,5 @@
 // The Dispo algorithm is shared with the API. Edit it in api/lib/nikolaus-dispo.ts.
 export {
-  blockedTeams,
-  blocksEveryTeam,
   evaluateDispo,
   minutesToTime,
   moveStop,
@@ -9,6 +7,7 @@ export {
   timeToMinutes,
   visitMinutes,
 } from '../../../api/lib/nikolaus-dispo';
+export { blockedTeams, blocksEveryTeam } from '../../../api/lib/nikolaus-dispo-teams';
 export type {
   DispoAssignment,
   DispoDone,
