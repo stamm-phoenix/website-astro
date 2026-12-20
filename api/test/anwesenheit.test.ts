@@ -151,6 +151,45 @@ dbTest('PUT checks a child in and DELETE checks them out again', async (t) => {
   assert.deepEqual((await getMeetingRecord(termin)).presentIds, []);
 });
 
+dbTest('setting a child to absent records the Termin without counting the child', async (t) => {
+  mockCampflowPerson(t);
+  const context = quietContext(t);
+  const termin = { stufe: 'Wölflinge', date: berlinToday() } as const;
+  const absent = () => AnwesenheitChild(terminRequest('DELETE', { id: 'per_Current' }), context);
+
+  assert.equal((await getMeetingRecord(termin)).markedAbsent, false);
+  assert.equal((await absent()).status, 204);
+  assert.equal((await absent()).status, 204);
+  const record = await getMeetingRecord(termin);
+  assert.equal(record.markedAbsent, true);
+  assert.deepEqual([record.presentIds, record.excusedIds], [[], []]);
+  assert.equal(record.anonymized + record.anonymizedExcused, 0);
+  const [summary] = await getMeetingSummaries();
+  assert.deepEqual([summary.members, summary.excused], [0, 0]);
+
+  // Present replaces absent and back, so the child is never two things at once
+  assert.equal(
+    (
+      await AnwesenheitChild(
+        terminRequest('PUT', { id: 'per_Current' }, { status: 'anwesend' }),
+        context
+      )
+    ).status,
+    204
+  );
+  assert.deepEqual((await getMeetingRecord(termin)).presentIds, ['per_Current']);
+  assert.equal((await absent()).status, 204);
+  assert.deepEqual((await getMeetingRecord(termin)).presentIds, []);
+
+  // Cancelling does not ask about the absent row, and removes it
+  const cancelled = await AnwesenheitCancelled(
+    terminRequest('PUT', {}, { cancelled: true, etag: null, entries: 0 }),
+    context
+  );
+  assert.equal(cancelled.status, 200);
+  assert.equal((await getMeetingRecord(termin)).markedAbsent, false);
+});
+
 dbTest('an excused child replaces the check-in and is not counted as present', async (t) => {
   mockCampflowPerson(t);
   const context = quietContext(t);
@@ -607,7 +646,7 @@ for (const change of ['child', 'guest', 'status', 'replacement'] as const) {
     if (change === 'guest') await addGuest(termin, 'Neuer Gast', 'leader-b');
     else if (change === 'status') await markChild(termin, 'per_Current', true, 'leader-b');
     else {
-      if (change === 'replacement') await markAbsent(termin, 'per_Current');
+      if (change === 'replacement') await markAbsent(termin, 'per_Current', 'leader-b');
       await markChild(termin, 'per_Another', false, 'leader-b');
     }
     const changed = await getMeetingRecord(termin);

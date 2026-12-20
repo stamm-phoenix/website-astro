@@ -45,6 +45,7 @@ const child = (id: string, status: 'anwesend' | 'entschuldigt' | 'abwesend') => 
 const termin = (overrides: Partial<Parameters<typeof nothingRecorded>[0]> = {}) => ({
   editable: true,
   cancelled: false,
+  markedAbsent: false,
   children: [child('per_1', 'abwesend'), child('per_2', 'abwesend')] as never,
   guests: [],
   anonymized: 0,
@@ -70,6 +71,7 @@ test('a child, a guest or a cancellation means something is recorded', () => {
   );
   assert.equal(nothingRecorded(termin({ guests: [{ id: '1', name: 'Gast' }] })), false);
   assert.equal(nothingRecorded(termin({ cancelled: true })), false);
+  assert.equal(nothingRecorded(termin({ markedAbsent: true })), false);
   assert.equal(nothingRecorded(termin({ anonymized: 2 })), false);
 });
 

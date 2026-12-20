@@ -164,6 +164,7 @@ export function buildTerminView(
     etag: record.etag,
     notes: record.notes,
     cancelled: record.cancelled,
+    markedAbsent: record.markedAbsent,
     children: views.sort(byName),
     anonymized: record.anonymized,
     anonymizedExcused: record.anonymizedExcused,
@@ -229,14 +230,14 @@ export const AnwesenheitCancelled = terminHandler(async (termin, request, actor)
 });
 
 /**
- * PUT: a current CampFlow member was there or was excused (`{ status }`). DELETE: neither.
+ * PUT: a current CampFlow member was there or was excused (`{ status }`). DELETE: absent.
  * Repeating a request changes nothing.
  */
 export const AnwesenheitChild = terminHandler(async (termin, request, actor) => {
   const personId = request.params.id ?? '';
   if (!PERSON_ID_PATTERN.test(personId)) return NOT_FOUND;
   if (request.method === 'DELETE') {
-    await markAbsent(termin, personId);
+    await markAbsent(termin, personId, actor);
     return NO_CONTENT;
   }
   const status = validateChildStatus(await readJsonBody(request));

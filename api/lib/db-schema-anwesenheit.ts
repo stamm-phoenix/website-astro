@@ -26,4 +26,6 @@ export interface AttendanceTable {
   guest_name: string | null;
   /** The member was excused instead of there; never set for guests. */
   excused: Generated<boolean>;
+  /** The member was set to absent explicitly, so the Termin counts as recorded; never for guests. */
+  absent: Generated<boolean>;
 }

@@ -50,7 +50,7 @@
   let addingGuest = $state(false);
   let removingGuest = $state<string | null>(null);
   let busy = $state<string[]>([]);
-  /** Children whose „Abwesend“ was tapped while nothing was recorded; „Abwesend“ has no row. */
+  /** Children whose „Abwesend“ was tapped while nothing was recorded, until the reload shows it saved. */
   let touched = $state<string[]>([]);
   let message = $state<string | null>(null);
   let messageKind = $state<'success' | 'error'>('success');
@@ -169,7 +169,7 @@
       busy.includes(child.id)
     )
       return;
-    // Every tap answers the question for this child; „Abwesend“ alone saves nothing
+    // Every tap answers the question for this child; a tap on „Abwesend“ is saved as well
     if (!touched.includes(child.id)) touched = [...touched, child.id];
     if (child.status === status) return;
     child.status = status;
