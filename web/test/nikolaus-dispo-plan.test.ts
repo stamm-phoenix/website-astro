@@ -6,7 +6,7 @@ import {
   restoreDispoDraft,
   toProblem,
 } from '../src/lib/nikolausDispoPlan';
-import { blockedTeams } from '../src/lib/nikolausDispo';
+import { blockedTeams } from '../../api/lib/nikolaus-dispo-teams';
 import type { StaffNikolausBooking } from '../src/lib/types/nikolaus';
 import type { StaffNikolausDispoData, StaffNikolausDispoRow } from '../src/lib/types/nikolausStaff';
 

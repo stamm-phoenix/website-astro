@@ -271,7 +271,7 @@
     }
     pdfBusy = true;
     try {
-      await downloadKurzbeschreibung(event, kurz, tage);
+      await downloadKurzbeschreibung(() => ({ event, kurz, tage }));
     } catch {
       pdfError = 'Das PDF konnte nicht erstellt werden. Deine Eingaben bleiben erhalten.';
     } finally {

@@ -17,9 +17,9 @@
     fetchNikolausSettings,
     nikolausSettingsStore,
   } from '../../lib/nikolausSettingsStore.svelte';
+  import { blockedTeams } from '../../../../api/lib/nikolaus-dispo-teams';
   import { withBaked } from '../../lib/storeView';
   import {
-    blockedTeams,
     drivesToNext,
     evaluateDispo,
     minutesToTime,
