@@ -245,7 +245,7 @@ export const STAFF_MODULES: StaffModule[] = [
     shortcut: 'Essens|planung steuern',
     heading: 'Essensplanung: Steuerung',
     description:
-      'Essensplanung einrichten: wer Planungen anlegen darf, Vorlagen, Aufbewahrung und alle Planungen – für Admins und Vorstand.',
+      'Essensplanung einrichten: wer Planungen anlegen darf, Vorlagen, Aufbewahrung und alle Planungen.',
     intro:
       'Die Essensplanung ist ein öffentliches Werkzeug, mit dem Küchenteams – auch außerhalb des Stammes – Mahlzeiten, Gerichte und Einkäufe für Aktionen planen. Hier legst du fest, wer Planungen anlegen darf und wie lange sie aufbewahrt werden.',
     roles: ['team_admin', 'team_vorstand'],
@@ -266,7 +266,7 @@ export const STAFF_MODULES: StaffModule[] = [
     wrap: 'Zutaten|liste',
     heading: 'Essensplanung: Zutatenliste',
     description:
-      'Die zentrale Liste der Zutaten mit Kategorien und Allergenen pflegen, die alle Planungen teilen – für Admins und Vorstand.',
+      'Die zentrale Liste der Zutaten mit Kategorien und Allergenen pflegen, die alle Planungen teilen.',
     roles: ['team_admin', 'team_vorstand'],
     keywords: [
       'essensplanung',
@@ -287,7 +287,7 @@ export const STAFF_MODULES: StaffModule[] = [
     title: 'Kostenstellen',
     wrap: 'Kosten|stellen',
     description:
-      'Einnahmen, Ausgaben und Saldo je Kostenstelle und Kategorie aus CampFlow – für Kasse und Vorstand.',
+      'Einnahmen, Ausgaben und Saldo je Kostenstelle und Kategorie aus CampFlow.',
     intro:
       'Summen aller Buchungen in CampFlow über den gesamten Zeitraum, je Kostenstelle und je Kategorie; ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist: bei Einnahmen zum Beispiel unbezahlte Beiträge, bei Ausgaben noch nicht erstattete Auslagen.',
     roles: ['team_kasse', 'team_vorstand'],
@@ -309,7 +309,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/sphaeren',
     title: 'Sphären',
-    description: 'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow – für Kasse und Vorstand.',
+    description: 'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow.',
     intro:
       'Summen aller Buchungen in CampFlow, aufgeteilt nach der Sphäre, die ihre Kategorie in CampFlow hat. Ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Ohne Sphäre“ sammelt Buchungen ohne Kategorie und Kategorien, denen in CampFlow keine Sphäre zugeordnet ist. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist.',
     roles: ['team_kasse', 'team_vorstand'],
