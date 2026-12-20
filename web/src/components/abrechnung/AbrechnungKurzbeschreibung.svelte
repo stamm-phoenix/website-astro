@@ -1,44 +1,36 @@
 <script lang="ts">
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
-  import InfoHint from '../ui/InfoHint.svelte';
   import KurzbeschreibungKopf from './KurzbeschreibungKopf.svelte';
   import ZeitplanBlockZeile from './ZeitplanBlockZeile.svelte';
   import ZeitplanTagAktionen from './ZeitplanTagAktionen.svelte';
+  import ZeitplanUebernehmen from './ZeitplanUebernehmen.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
-  import { zeitplanFreitext, zeitplanZeilen } from '../../lib/abrechnungStore.svelte';
+  import { zeitplanZeilen } from '../../lib/abrechnungStore.svelte';
   import type { AbrechnungSession } from '../../lib/abrechnungStore.svelte';
-  import { pdfFileName } from '../../lib/pdfBasis';
-  import { errorMessage } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
-  import { dropBlock, ensureTage, moveBlock } from '../../lib/kurzbeschreibungBloecke';
-  import { formatEventRange } from '../../lib/campflowFields';
-  import { berlinDay, todayIso } from '../../lib/format';
-  import { fetchVorstand, vorstandStore } from '../../lib/vorstandStore.svelte';
+  import {
+    blockeAusZeilen,
+    dropBlock,
+    ensureTage,
+    moveBlock,
+  } from '../../lib/kurzbeschreibungBloecke';
+  import { todayIso } from '../../lib/format';
+  import { downloadKurzbeschreibung } from '../../lib/kurzbeschreibungDownload';
+  import { BlockDrag } from '../../lib/zeitplanDrag.svelte';
   import {
     MAX_ZEITBLOCK_TEXT,
     MAX_ZEITBLOECKE_PRO_TAG,
     MAX_ZEITPLAN_TAGE,
     aktionTage,
-    kurzbeschreibungPdfData,
-    mitAktionTagen,
     mitId,
     nachUhrzeit,
     naechsterBeginn,
     nextDay,
-    parseZeitzeilen,
     tagTitel,
     zeitplanTage,
   } from '../../lib/kurzbeschreibung';
   import type { ZeitBlock, ZeitplanTag } from '../../lib/kurzbeschreibung';
-  import {
-    MAX_ZEITPLAN_SEITEN,
-    ZEITPLAN_DATEITYPEN,
-    ZeitplanDateiError,
-    beschreibeZeitplan,
-    leseZeitplan,
-  } from '../../lib/zeitplanDatei';
-  import type { GelesenerZeitplan } from '../../lib/zeitplanDatei';
   import type { Abrechnung } from '../../lib/types/abrechnung';
 
   interface Props {
@@ -47,9 +39,6 @@
   }
 
   let { abrechnung, session }: Props = $props();
-
-  const FREITEXT_BEISPIEL =
-    'z. B. Wir fahren mit den Jupfis ins Zeltlager, damit sie lernen, selbst ein Lager aufzubauen. Am Samstag reisen wir um 10 Uhr an und bauen auf, nachmittags gibt es ein Geländespiel und abends Lagerfeuer. Am Sonntag nach dem Frühstück um 8 bauen wir ab und fahren gegen 13 Uhr heim.';
 
   const event = $derived(abrechnung.event);
   const kurz = $derived(session.kurzbeschreibung);
@@ -67,6 +56,7 @@
       )
   );
 
+  let resetZeitplan = $state<(() => void) | undefined>();
   let pdfBusy = $state(false);
   let pdfError = $state<string | null>(null);
   /** Result of the last action on the Zeitplan, e.g. a file read or a block deleted. */
@@ -79,10 +69,6 @@
     zeitplanZeilen[abrechnung.event.id] ??= {};
   });
   const quick = $derived(zeitplanZeilen[event.id] ?? {});
-  let reading = $state<string | null>(null);
-  let fileInput = $state<HTMLInputElement | null>(null);
-  let controller: AbortController | null = null;
-  onDestroy(() => controller?.abort());
 
   function editable(): ZeitplanTag[] {
     return ensureTage(session.kurzbeschreibung, tage);
@@ -234,21 +220,12 @@
     const zeilen = (quick[datum] ?? '').split(/\r?\n/).filter((line) => line.trim() !== '');
     if (zeilen.length === 0) return;
     const tag = editable()[tagIndex];
-    let room = Math.max(0, MAX_ZEITBLOECKE_PRO_TAG - tag.bloecke.length);
-    // Lines that are too long or no longer fit stay in the field, nothing is cut off
-    const bleiben: string[] = [];
-    let zuLang = 0;
-    for (const zeile of zeilen) {
-      const [block] = parseZeitzeilen(zeile);
-      if (block.text.length > MAX_ZEITBLOCK_TEXT) zuLang++;
-      if (block.text.length > MAX_ZEITBLOCK_TEXT || room === 0) {
-        bleiben.push(zeile);
-        continue;
-      }
-      tag.bloecke.push(mitId(block));
-      room--;
-    }
-    const taken = zeilen.length - bleiben.length;
+    const { bloecke, bleiben, zuLang } = blockeAusZeilen(
+      zeilen,
+      Math.max(0, MAX_ZEITBLOECKE_PRO_TAG - tag.bloecke.length)
+    );
+    tag.bloecke.push(...bloecke.map(mitId));
+    const taken = bloecke.length;
     if (bleiben.length === 0) {
       delete quick[datum];
       say(`${taken} ${taken === 1 ? 'Block' : 'Blöcke'} übernommen.`);
@@ -280,166 +257,10 @@
       }))
     )
       return;
-    controller?.abort();
+    resetZeitplan?.();
     session.kurzbeschreibung = { einleitung: '', tage: [] };
     zeitplanZeilen[event.id] = {};
-    delete zeitplanFreitext[event.id];
-    freitextOffen = false;
     say('Kurzbeschreibung zurückgesetzt.');
-  }
-
-  /** How a result names its source in the messages, e.g. „aus „Plan.pdf““. */
-  interface Herkunft {
-    /** „aus „Plan.pdf““ or „aus deiner Beschreibung“ */
-    aus: string;
-    /** „In „Plan.pdf““ or „In deiner Beschreibung“ */
-    in: string;
-    /** What to do instead when nothing was found. */
-    sonst: string;
-  }
-
-  /**
-   * Reads a Zeitplan from a file or a description and takes it over, after asking when it would
-   * replace one. Returns whether everything read was taken over.
-   */
-  async function uebernehmen(
-    herkunft: Herkunft,
-    lesen: (signal: AbortSignal) => Promise<GelesenerZeitplan | null>,
-    label: string
-  ): Promise<boolean> {
-    // The days read replace the shown ones; lines not taken over must not lose their day
-    if (Object.values(quick).some((text) => text.trim() !== '')) {
-      say(
-        'Übernimm oder verwirf zuerst die Zeilen unter „Zeilen einfügen“ und versuche es dann noch einmal.',
-        'warning'
-      );
-      return false;
-    }
-    controller?.abort();
-    controller = new AbortController();
-    reading = label;
-    notice = null;
-    deleted = null;
-    // Changed or reset while reading: the answer belongs to an older state and is dropped
-    const vorher = JSON.stringify(session.kurzbeschreibung);
-    try {
-      const zeitplan = await lesen(controller.signal);
-      if (JSON.stringify(session.kurzbeschreibung) !== vorher) {
-        say(
-          'Die Kurzbeschreibung wurde geändert, während der Zeitplan gelesen wurde. Es wurde nichts übernommen; versuche es noch einmal.',
-          'warning'
-        );
-        return false;
-      }
-      if (!zeitplan) {
-        say(
-          'Zeitpläne lesen lassen ist gerade nicht möglich. Trage den Zeitplan bitte selbst ein.',
-          'warning'
-        );
-        return false;
-      }
-      const count = zeitplan.tage.reduce((sum, tag) => sum + tag.bloecke.length, 0);
-      // Found, including blocks beyond 30 a day the page cannot take
-      const gefunden = count + (zeitplan.ausgelassen ?? 0);
-      const fehlen =
-        gefunden > count
-          ? ` ${gefunden - count} der ${gefunden} gefundenen Blöcke passen nicht (höchstens ${MAX_ZEITBLOECKE_PRO_TAG} pro Tag) und fehlen danach.`
-          : '';
-      if (count === 0 && !zeitplan.einleitung) {
-        say(`${herkunft.in} wurde kein Zeitplan gefunden. ${herkunft.sonst}`, 'warning');
-        return false;
-      }
-      if (
-        count > 0 &&
-        blockCount > 0 &&
-        !(await confirmAction({
-          title: 'Zeitplan ersetzen?',
-          message: `Den bisherigen Zeitplan (${blockCount} ${blockCount === 1 ? 'Block' : 'Blöcke'}) durch die ${count} Blöcke ${herkunft.aus} ersetzen?${fehlen}`,
-          confirmLabel: 'Zeitplan ersetzen',
-          tone: 'neutral',
-        }))
-      ) {
-        say('Zeitplan nicht übernommen. Es wurde nichts geändert.', 'warning');
-        return false;
-      }
-      const neu = mitAktionTagen(zeitplan.tage, event.start_date, event.end_date);
-      const days = neu.filter((tag) => tag.bloecke.length > 0).length;
-      const taken = neu.reduce((sum, tag) => sum + tag.bloecke.length, 0);
-      if (count > 0) session.kurzbeschreibung.tage = neu;
-      const einleitung = !!zeitplan.einleitung && !kurz.einleitung.trim();
-      if (einleitung) session.kurzbeschreibung.einleitung = zeitplan.einleitung!;
-      if (count > 0) {
-        say(
-          `Zeitplan ${herkunft.aus} übernommen: ${days} ${days === 1 ? 'Tag' : 'Tage'}, ${taken} ${taken === 1 ? 'Block' : 'Blöcke'}${taken < gefunden ? ` von ${gefunden}` : ''}${einleitung ? ' und die Zielsetzung' : ''}. ${taken < gefunden ? `Mehr als ${MAX_ZEITBLOECKE_PRO_TAG} Blöcke passen nicht an einen Tag; trage die fehlenden zusammengefasst selbst ein.` : 'Prüfe ihn bitte und passe ihn an.'}`,
-          taken < gefunden ? 'warning' : 'success'
-        );
-        // Only a complete result lets go of the description; otherwise it stays to be shortened
-        return taken >= gefunden;
-      }
-      if (einleitung) {
-        say(`Zielsetzung ${herkunft.aus} übernommen. Einen Zeitplan enthält sie nicht.`);
-        return true;
-      }
-      say(
-        `${herkunft.in} steht kein Zeitplan, nur eine Zielsetzung. Deine Zielsetzung bleibt unverändert; nichts wurde übernommen.`,
-        'warning'
-      );
-      return false;
-    } catch (error: unknown) {
-      if (controller?.signal.aborted) return false;
-      say(
-        error instanceof ZeitplanDateiError
-          ? error.message
-          : errorMessage(
-              error,
-              'Der Zeitplan konnte nicht gelesen werden. Es wurde nichts geändert. Versuche es noch einmal oder trage ihn selbst ein.'
-            ),
-        'error'
-      );
-      return false;
-    } finally {
-      reading = null;
-    }
-  }
-
-  async function readFile(file: File): Promise<void> {
-    await uebernehmen(
-      {
-        aus: `aus „${file.name}“`,
-        in: `In „${file.name}“`,
-        sonst: 'Wähle eine andere Datei oder trage ihn selbst ein.',
-      },
-      (signal) => leseZeitplan(event.id, file, signal),
-      `„${file.name}“ wird gelesen`
-    );
-    if (fileInput) fileInput.value = '';
-  }
-
-  // The description typed in the free text mode; kept in the store so it survives a change of tab
-  let freitextOffen = $state(untrack(() => !!zeitplanFreitext[abrechnung.event.id]?.trim()));
-  const freitext = $derived(zeitplanFreitext[event.id] ?? '');
-
-  async function toggleFreitext(): Promise<void> {
-    freitextOffen = !freitextOffen;
-    if (freitextOffen) await focusField('zeitplan-freitext');
-  }
-
-  async function sendFreitext(): Promise<void> {
-    const text = freitext.trim();
-    if (!text) return;
-    const done = await uebernehmen(
-      {
-        aus: 'aus deiner Beschreibung',
-        in: 'In deiner Beschreibung',
-        sonst: 'Ergänze Tage, Uhrzeiten und Programmpunkte und versuche es noch einmal.',
-      },
-      (signal) => beschreibeZeitplan(event.id, text, signal),
-      'Kurzbeschreibung wird erstellt'
-    );
-    if (done) {
-      delete zeitplanFreitext[event.id];
-      freitextOffen = false;
-    }
   }
 
   async function exportPdf(): Promise<void> {
@@ -450,22 +271,7 @@
     }
     pdfBusy = true;
     try {
-      if (!vorstandStore.data) await fetchVorstand();
-      const { downloadKurzbeschreibungPdf } = await import('../../lib/kurzbeschreibungPdf');
-      await downloadKurzbeschreibungPdf(
-        kurzbeschreibungPdfData(
-          event.title,
-          // The days in Berlin, as the days of the Zeitplan (`aktionTage`)
-          formatEventRange({
-            start_date: berlinDay(event.start_date),
-            end_date: berlinDay(event.end_date),
-          }),
-          kurz,
-          tage,
-          vorstandStore.data ?? []
-        ),
-        pdfFileName('Kurzbeschreibung', event.title)
-      );
+      await downloadKurzbeschreibung(event, kurz, tage);
     } catch {
       pdfError = 'Das PDF konnte nicht erstellt werden. Deine Eingaben bleiben erhalten.';
     } finally {
@@ -473,40 +279,10 @@
     }
   }
 
-  // Dragging a block with the mouse; the arrow buttons do the same by keyboard and touch
-  let dragged = $state<{ tagIndex: number; index: number; id: string } | null>(null);
-  /** Where the dragged block would land: before block `index` of the day, or at its end. */
-  let dropAt = $state<{ tagIndex: number; index: number } | null>(null);
-
-  function onDragStart(event: DragEvent, tagIndex: number, index: number, id: string): void {
-    dragged = { tagIndex, index, id };
-    event.dataTransfer?.setData('text/plain', id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-    const row = (event.currentTarget as HTMLElement).closest('li');
-    if (row && event.dataTransfer) event.dataTransfer.setDragImage(row, 16, 16);
-  }
-
-  function onDragOver(event: DragEvent, tagIndex: number, index: number): void {
-    if (!dragged) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    const row = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const lower = event.clientY > row.top + row.height / 2;
-    dropAt = { tagIndex, index: index + (lower ? 1 : 0) };
-  }
-
-  function onDrop(event: DragEvent): void {
-    event.preventDefault();
-    if (!dragged || !dropAt) return endDrag();
-    if (dropBlock(editable(), dragged, dropAt)) notice = null;
+  const drag = new BlockDrag((from, to) => {
+    if (dropBlock(editable(), from, to)) notice = null;
     else say(`An einen Tag passen höchstens ${MAX_ZEITBLOECKE_PRO_TAG} Blöcke.`, 'warning');
-    endDrag();
-  }
-
-  function endDrag(): void {
-    dragged = null;
-    dropAt = null;
-  }
+  });
 
   function onTextKey(event: KeyboardEvent, tagIndex: number, index: number): void {
     if (event.key !== 'Enter' || event.isComposing) return;
@@ -527,100 +303,18 @@
   />
 
   <section aria-labelledby="zeitplan-titel" class="surface p-4 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="zeitplan-titel" class="font-serif text-lg font-semibold text-brand-900">
-        Zeitplan
-        {#if blockCount > 0}
-          <span class="ml-1 font-sans text-sm font-normal text-neutral-700">
-            ({blockCount}
-            {blockCount === 1 ? 'Block' : 'Blöcke'})
-          </span>
-        {/if}
-      </h2>
-      <div class="flex flex-wrap items-center gap-2">
-        <input
-          bind:this={fileInput}
-          type="file"
-          accept={ZEITPLAN_DATEITYPEN}
-          class="sr-only"
-          id="zeitplan-datei"
-          tabindex="-1"
-          onchange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            if (file) void readFile(file);
-          }}
-        />
-        <ActionButton
-          variant="secondary"
-          disabled={reading !== null}
-          onclick={() => fileInput?.click()}
-        >
-          Aus Datei übernehmen
-        </ActionButton>
-        <ActionButton
-          variant="secondary"
-          disabled={reading !== null}
-          aria-expanded={freitextOffen}
-          aria-controls="zeitplan-freitext-bereich"
-          onclick={toggleFreitext}
-        >
-          In eigenen Worten beschreiben
-        </ActionButton>
-        <InfoHint label="Zeitplan übernehmen">
-          <p>
-            Hast du den Zeitplan schon als Foto, PDF (die ersten {MAX_ZEITPLAN_SEITEN} Seiten) oder Excel-Tabelle?
-            Dann wird er daraus gelesen und hier eingetragen. Die Datei selbst wird nicht gespeichert.
-          </p>
-          <p class="mt-2">
-            Oder beschreibe den Ablauf in eigenen Worten. Daraus werden einmal Zielsetzung und
-            Zeitplan erstellt, ohne Rückfragen.
-          </p>
-          <p class="mt-2">Prüfe die übernommenen Blöcke, bevor du das PDF herunterlädst.</p>
-        </InfoHint>
-      </div>
-    </div>
-
-    {#if freitextOffen}
-      <div id="zeitplan-freitext-bereich" class="mt-4 max-w-3xl">
-        <label class="block">
-          <span class="form-label">Ablauf der Aktion</span>
-          <textarea
-            id="zeitplan-freitext"
-            class="form-input min-h-40"
-            rows="7"
-            maxlength={10_000}
-            disabled={reading !== null}
-            value={freitext}
-            oninput={(e) => (zeitplanFreitext[event.id] = e.currentTarget.value)}
-            placeholder={FREITEXT_BEISPIEL}></textarea>
-        </label>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <ActionButton
-            variant="primary"
-            disabled={reading !== null || !freitext.trim()}
-            onclick={sendFreitext}
-          >
-            Kurzbeschreibung erstellen
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            disabled={reading !== null}
-            onclick={() => (freitextOffen = false)}
-          >
-            Schließen
-          </ActionButton>
-        </div>
-      </div>
-    {/if}
-
-    {#if reading}
-      <div role="status" class="mt-3 text-sm text-neutral-700">
-        <p>{reading}. Das dauert bis zu einer halben Minute …</p>
-        <div class="mt-2 h-1.5 w-full max-w-md overflow-hidden rounded bg-neutral-200">
-          <div class="zeitplan-progress h-full w-1/3 rounded bg-brand-900"></div>
-        </div>
-      </div>
-    {/if}
+    <ZeitplanUebernehmen
+      {abrechnung}
+      {session}
+      zeilen={quick}
+      {blockCount}
+      {say}
+      onstart={() => {
+        notice = null;
+        deleted = null;
+      }}
+      bind:reset={resetZeitplan}
+    />
     {#if notice}
       <StatusNotice class="mt-3" kind={notice.kind} message={notice.text} popup />
     {/if}
@@ -652,18 +346,18 @@
           </h3>
 
           <ul
-            class="mt-2 space-y-2 {dragged && tag.bloecke.length === 0
+            class="mt-2 space-y-2 {drag.dragged && tag.bloecke.length === 0
               ? 'min-h-11 rounded-sm border-2 border-dashed'
-              : ''} {dropAt?.tagIndex === tagIndex && tag.bloecke.length === 0
+              : ''} {drag.dropAt?.tagIndex === tagIndex && tag.bloecke.length === 0
               ? 'border-brand-900'
               : 'border-neutral-300'}"
             aria-label={`Blöcke am ${tagTitel(tag.datum)}`}
             ondragover={(e) => {
-              if (!dragged || e.target !== e.currentTarget) return;
+              if (!drag.dragged || e.target !== e.currentTarget) return;
               e.preventDefault();
-              dropAt = { tagIndex, index: tag.bloecke.length };
+              drag.dropAt = { tagIndex, index: tag.bloecke.length };
             }}
-            ondrop={onDrop}
+            ondrop={drag.onDrop}
           >
             {#each tag.bloecke as block, index (block.id)}
               <ZeitplanBlockZeile
@@ -675,18 +369,18 @@
                 last={tagIndex === tage.length - 1 && index === tag.bloecke.length - 1}
                 {vortag}
                 nachtag={tage[tagIndex + 1]}
-                dragging={dragged?.id === block.id}
-                dropBefore={dropAt?.tagIndex === tagIndex && dropAt.index === index}
-                dropAfter={dropAt?.tagIndex === tagIndex &&
-                  dropAt.index === tag.bloecke.length &&
+                dragging={drag.dragged?.id === block.id}
+                dropBefore={drag.dropAt?.tagIndex === tagIndex && drag.dropAt.index === index}
+                dropAfter={drag.dropAt?.tagIndex === tagIndex &&
+                  drag.dropAt.index === tag.bloecke.length &&
                   index === tag.bloecke.length - 1}
                 {setField}
                 {move}
                 {remove}
-                {onDragStart}
-                {onDragOver}
-                {onDrop}
-                {endDrag}
+                onDragStart={drag.onDragStart}
+                onDragOver={drag.onDragOver}
+                onDrop={drag.onDrop}
+                endDrag={drag.endDrag}
                 {onTextKey}
               />
             {/each}
@@ -716,24 +410,3 @@
     {/if}
   </section>
 </div>
-
-<style>
-  .zeitplan-progress {
-    animation: zeitplan-progress 1.4s ease-in-out infinite;
-  }
-  @keyframes zeitplan-progress {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(300%);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .zeitplan-progress {
-      animation: none;
-      width: 100%;
-      opacity: 0.4;
-    }
-  }
-</style>

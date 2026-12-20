@@ -1,5 +1,5 @@
-import { MAX_ZEITBLOECKE_PRO_TAG } from './kurzbeschreibung';
-import type { ZeitBlock, ZeitplanTag } from './kurzbeschreibung';
+import { MAX_ZEITBLOCK_TEXT, MAX_ZEITBLOECKE_PRO_TAG, parseZeitzeilen } from './kurzbeschreibung';
+import type { NeuerBlock, ZeitBlock, ZeitplanTag } from './kurzbeschreibung';
 
 /**
  * The days to change. Until something was entered the page shows the days of the Aktion without
@@ -57,4 +57,32 @@ export function dropBlock(
   }
   target.splice(index, 0, block);
   return true;
+}
+
+export interface ZeilenUebernahme {
+  /** The blocks that fit, without an ID. */
+  bloecke: NeuerBlock[];
+  /** The lines that stay in the field. */
+  bleiben: string[];
+  /** How many of the remaining lines are too long. */
+  zuLang: number;
+}
+
+/** Turns lines into blocks while `room` lasts; too long or surplus lines stay, nothing is cut off. */
+export function blockeAusZeilen(zeilen: string[], room: number): ZeilenUebernahme {
+  const bloecke: NeuerBlock[] = [];
+  const bleiben: string[] = [];
+  let zuLang = 0;
+  for (const zeile of zeilen) {
+    const [block] = parseZeitzeilen(zeile);
+    const tooLong = block.text.length > MAX_ZEITBLOCK_TEXT;
+    if (tooLong) zuLang++;
+    if (tooLong || room === 0) {
+      bleiben.push(zeile);
+      continue;
+    }
+    bloecke.push(block);
+    room--;
+  }
+  return { bloecke, bleiben, zuLang };
 }
