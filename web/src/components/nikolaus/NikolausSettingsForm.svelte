@@ -487,6 +487,15 @@
           </ActionButton>{/if}
         {#if dirty && !stale}
           <ActionButton
+            variant="primary"
+            type="submit"
+            class="md:hidden"
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? 'Wird gespeichert …' : 'Einstellungen speichern'}
+          </ActionButton>
+          <ActionButton
             variant="secondary"
             type="button"
             disabled={saving}
