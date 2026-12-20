@@ -8,6 +8,11 @@ export RUN=55 ARTIFACT=container-preview-1 TRIES=0
 export DIGEST
 DIGEST=sha256:$(printf '%064d' 1)
 gh() {
+  if [[ -f $RUNNER_TEMP/unavailable ]]; then
+    rm "$RUNNER_TEMP/unavailable"
+    echo 456
+    return 1
+  fi
   case "$2" in
     repos/org/repo/actions/runs/55/artifacts?name=container-preview-1) echo 123 ;;
     repos/org/repo/pulls/811) echo '{"state":"open","head":{"repo":{"full_name":"org/repo"},"sha":"abc"},"base":{"ref":"main"},"labels":[{"name":"preview"}]}' ;;
@@ -29,7 +34,12 @@ docker() {
 }
 export -f az docker gh
 script=.github/scripts/preview-image.sh
-bash .github/scripts/find-preview-image.sh
+touch "$tmp/unavailable"
+if bash .github/scripts/find-preview-image.sh; then exit 1; fi
+[[ ! -e $GITHUB_OUTPUT ]]
+touch "$tmp/unavailable"
+TRIES=1 bash .github/scripts/find-preview-image.sh
+[[ $(cat "$GITHUB_OUTPUT") == id=123 ]]
 grep -qx 'id=123' "$GITHUB_OUTPUT"
 bash "$script" lookup
 [[ ! -e $GITHUB_ENV ]]
