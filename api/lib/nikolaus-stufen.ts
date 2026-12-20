@@ -6,7 +6,7 @@
 import type { CampflowPerson } from './campflow';
 import { getCampflowMembers } from './campflow';
 import type { Leitende } from './leitende-list';
-import type { NikolausBooking } from './nikolaus-bookings';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 import type { Helper } from './nikolaus-helfende-list';
 import { normalizeTag } from './nikolaus-einteilung';
 import { STUFEN } from './validation/constants';

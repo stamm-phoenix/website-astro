@@ -1,9 +1,9 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
 import { z } from 'zod';
 import type { DispoRow } from '../lib/nikolaus-dispo-list';
-import { isBlocking } from '../lib/nikolaus-bookings';
+import { isBlocking } from '../lib/nikolaus-booking-rows';
 import { getBookingsOfDay, getFamilyNames } from '../lib/nikolaus-bookings-day';
-import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../lib/nikolaus-booking-rows';
 import { getNikolausTeams } from '../lib/nikolaus-config';
 import { dispoLock, getNikolausSettings } from '../lib/nikolaus-settings';
 import {

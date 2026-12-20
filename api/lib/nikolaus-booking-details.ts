@@ -1,13 +1,7 @@
 import { RecordNotFoundError, inTransaction, lockResource, parseId } from './db';
-import type { NikolausBooking } from './nikolaus-bookings';
-import {
-  activeByEmail,
-  detailColumns,
-  loadBooking,
-  locate,
-  normalizeEmail,
-  updateBooking,
-} from './nikolaus-bookings';
+import type { NikolausBooking } from './nikolaus-booking-rows';
+import { activeByEmail, loadBooking, normalizeEmail, updateBooking } from './nikolaus-bookings';
+import { detailColumns, locate } from './nikolaus-booking-rows';
 import { assertBeforeChangeDeadline } from './nikolaus-change-deadline';
 import type { FamilyChange } from './nikolaus-change-deadline';
 import { CAPACITY_LOCK } from './nikolaus-settings';

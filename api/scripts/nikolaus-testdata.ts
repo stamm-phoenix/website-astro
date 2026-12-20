@@ -27,19 +27,14 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, chmodSync, closeSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../lib/nikolaus-booking-rows';
 import type { NikolausBookingDetails } from '../lib/nikolaus-validation';
 import type { GeoResult } from '../lib/db-schema';
 import { AzureCliCredential } from '@azure/identity';
 import { CONFIG } from '../lib/config';
 import { closeDatabase, getDb, useDatabase } from '../lib/db';
-import {
-  deleteBooking,
-  detailColumns,
-  getAllBookings,
-  isBlocking,
-  slotColumns,
-} from '../lib/nikolaus-bookings';
+import { deleteBooking, getAllBookings } from '../lib/nikolaus-bookings';
+import { detailColumns, isBlocking, slotColumns } from '../lib/nikolaus-booking-rows';
 import { hashToken } from '../lib/nikolaus-token';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';

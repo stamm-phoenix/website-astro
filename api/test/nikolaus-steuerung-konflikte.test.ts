@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../lib/nikolaus-booking-rows';
 import { toPublicBookingInfo } from '../lib/nikolaus-api';
 import { HttpRequest } from '@azure/functions';
 import { ConfirmNikolausBookingEndpoint } from '../endpoints/nikolaus-manage-confirm';

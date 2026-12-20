@@ -3,8 +3,9 @@ import type { Insertable } from 'kysely';
 import type { BookingTable } from '../../lib/db-schema';
 import { getDb } from '../../lib/db';
 import { createHelper } from '../../lib/nikolaus-helfende-list';
-import type { NikolausBooking } from '../../lib/nikolaus-bookings';
-import { getBooking, slotColumns } from '../../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../../lib/nikolaus-booking-rows';
+import { getBooking } from '../../lib/nikolaus-bookings';
+import { slotColumns } from '../../lib/nikolaus-booking-rows';
 import { hashToken } from '../../lib/nikolaus-token';
 import type { HelperInput } from '../../lib/validation/nikolaus-helfende';
 

@@ -1,5 +1,5 @@
 import type { HttpRequest } from '@azure/functions';
-import type { NikolausBooking } from './nikolaus-bookings';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 import type { NikolausConfig } from './nikolaus-config';
 import { getNikolausTeams, localDateTimeToDate } from './nikolaus-config';
 import { getDb, parseStringList } from './db';
