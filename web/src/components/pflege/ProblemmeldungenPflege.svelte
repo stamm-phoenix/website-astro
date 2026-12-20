@@ -285,6 +285,7 @@
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <FilterTabs
       label="Meldungen filtern"
+      class="max-sm:grid max-sm:grid-cols-2 max-sm:justify-items-start"
       countNouns={['Meldung', 'Meldungen']}
       options={[
         {
