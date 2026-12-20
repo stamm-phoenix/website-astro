@@ -59,7 +59,7 @@ async function handleRescheduleNikolausBooking(
     );
   }
 
-  const moved = await rescheduleBooking(booking, target, new Date(), { enforceDeadline: true });
+  const moved = await rescheduleBooking(booking, target, undefined, { enforceDeadline: true });
   if (!moved.ok && moved.reason === 'DAY_LOCKED') {
     // Locked in the meantime: the own day, or the day chosen
     if (await getDayLock(ownDay)) return dayPlanned();

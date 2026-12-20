@@ -410,15 +410,16 @@ export type RescheduleResult =
 export async function rescheduleBooking(
   booking: NikolausBooking,
   slot: NikolausSlotDefinition,
-  now: Date = new Date(),
+  clock?: Date,
   { enforceDeadline = false }: FamilyChange = {}
 ): Promise<RescheduleResult> {
+  const now = clock ?? new Date();
   const id = parseId(booking.id);
   const version = requireRowversion(booking.etag);
   if (id === undefined) return { ok: false, reason: 'ALREADY_CHANGED' };
   return inTransaction(async (trx) => {
     await lockResource(trx, CAPACITY_LOCK);
-    if (enforceDeadline) await assertBeforeChangeDeadline(trx, booking, now);
+    if (enforceDeadline) await assertBeforeChangeDeadline(trx, booking, clock);
     // Neither the day it leaves nor the day it goes to may be locked
     for (const date of new Set([booking.slotKey.slice(0, 10), slot.date])) {
       if (await getDayLock(date, trx)) return { ok: false, reason: 'DAY_LOCKED' } as const;

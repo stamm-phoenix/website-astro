@@ -56,7 +56,7 @@ async function handleUpdateNikolausBooking(
 
   let updated;
   try {
-    updated = await updateBookingDetails(booking, details, new Date(), undefined, {
+    updated = await updateBookingDetails(booking, details, undefined, undefined, {
       enforceDeadline: true,
     });
   } catch (error: unknown) {

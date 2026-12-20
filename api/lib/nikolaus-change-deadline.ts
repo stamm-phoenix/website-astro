@@ -25,9 +25,11 @@ export interface FamilyChange {
 export async function assertBeforeChangeDeadline(
   db: Db,
   booking: NikolausBooking,
-  now: Date = new Date()
+  now?: Date
 ): Promise<void> {
   const config = await getNikolausSettings(db);
-  if (getChangeDeadline(booking.slotKey, config).getTime() <= now.getTime())
+  // The time is taken here, after waiting for the lock, unless a test passes one
+  const at = now ?? new Date();
+  if (getChangeDeadline(booking.slotKey, config).getTime() <= at.getTime())
     throw new ChangeDeadlinePassedError(config);
 }
