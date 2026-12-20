@@ -2,15 +2,16 @@ name: Publish isolated container preview
 on:
   workflow_run:
     workflows: ['Azure Static Web Apps CI/CD']
-    types: [in_progress, completed]
+    types: [requested, completed]
 permissions:
   contents: read
   actions: read
 jobs:
+  # GitHub can emit in_progress repeatedly for the same run. Reruns use the completion fallback.
   # Only stage the image. Publication still needs a successful run and its validated request.
   locate:
     if: >-
-      github.event.action == 'in_progress' &&
+      github.event.action == 'requested' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
