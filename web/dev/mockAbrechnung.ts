@@ -14,7 +14,7 @@ import { aktionBeitraegeFor, campflowDetail, campflowEvents } from './mock-data/
 import { mitgliederData } from './mock-data/mitglieder';
 import { namiAbgleichData } from './mock-data/namiAbgleich';
 import { mockIch, mockEigeneAnmeldungen } from './mock-data/personen';
-import { MOCK_NOW } from './mock-data/util';
+import { MOCK_NOW, dayFromToday } from './mock-data/util';
 import { error, json, notFound, route } from './mockCore';
 import { PRINCIPAL } from './mockAuth';
 
@@ -136,7 +136,7 @@ route('PUT', '/api/intern/abrechnung/:id/eingaben', (req) => {
     session: parseSession(body.session),
     etag: String(Number(previous?.etag ?? 0) + 1),
     savedAt: new Date().toISOString(),
-    deleteAfter: '2026-12-11',
+    deleteAfter: dayFromToday(70),
   };
   abrechnungDrafts.set(req.params.id, saved);
   return json(saved);

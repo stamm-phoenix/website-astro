@@ -6,9 +6,12 @@ einen echten Dienst weitergeleitet zu werden. Das Mitgliedsformular nutzt einen
 lokalen Embed-Ersatz, dessen Eingaben nicht versendet werden. Schreiben ändert nur
 den Arbeitsspeicher dieses Prozesses. Ein Neustart setzt die Daten zurück.
 
-Das feste Demodatum ist der 1. Oktober 2026. Die Browserprüfungen verwenden dasselbe
+Die Demo rechnet mit dem heutigen Datum (`MOCK_CLOCK=today`, Standard von `dev:mock` und
+`start:mock`). Die Browserprüfungen setzen `MOCK_CLOCK=fixed`: dann ist das Demodatum der
+1. Oktober 2026, und sie verwenden dasselbe
 Datum, während ihre Timer normal weiterlaufen. Demo-Login und Beispieladressen
-gewähren keine Berechtigung in Azure oder SharePoint.
+gewähren keine Berechtigung in Azure oder SharePoint. Der Demo-Login hat die Rollen Leitende,
+Kasse und Vorstand; `/.auth/login/aad?mock_admin=1` meldet zusätzlich mit der Rolle Admin an.
 
 Die Mock-Dateien stammen aus PR #108. Aus der Browserprüfung in PR #103 wurden die
 Ideen für simulierte Antworten und Prüfungen bei schmalen Viewports übernommen.

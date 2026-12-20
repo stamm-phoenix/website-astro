@@ -146,7 +146,7 @@ const LEITENDE_SEED: LeitendeSeed[] = [
   },
   {
     id: '12',
-    name: 'Hugo Berendi',
+    name: 'Henri Brandt',
     teams: ['Rover', 'Öffentlichkeitsarbeit'],
     phone: '0151 24681357',
     street: 'Am Bahnhof 5',
