@@ -91,4 +91,21 @@ test('main CI failures notify Hugo once per attempt in the same issue', async ()
   await reportMainResult(github, repo, { ...failure, workflow_id: 23, run_number: 101 });
   assert.equal(reports[0].state, 'closed');
   assert.equal(comments.length, 4);
+
+  successfulRuns = [];
+  const firstFailure = { ...failure, workflow_id: 24 };
+  const newestFailure = { ...firstFailure, run_number: 102 };
+  await reportMainResult(github, repo, firstFailure);
+  await reportMainResult(github, repo, newestFailure);
+  await reportMainResult(github, repo, { ...firstFailure, run_number: 101, conclusion: 'success' });
+  assert.equal(reports[0].state, 'open');
+  assert.equal(comments.length, 6);
+
+  await reportMainResult(github, repo, { ...newestFailure, conclusion: 'success' });
+  assert.equal(reports[0].state, 'open');
+  assert.equal(comments.length, 6);
+
+  await reportMainResult(github, repo, { ...newestFailure, run_attempt: 2, conclusion: 'success' });
+  assert.equal(reports[0].state, 'closed');
+  assert.equal(comments.length, 7);
 });
