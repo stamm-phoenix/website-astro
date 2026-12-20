@@ -49,7 +49,9 @@ test('failed review keeps the item and offers reload', async ({ page }) => {
     })
   );
   await page.goto('/leitendenbereich/redaktion');
+  await expect(page.locator('main li.surface')).toHaveCount(6);
   await page.getByLabel('Bereich', { exact: true }).selectOption('faq');
+  await expect(page.locator('main li.surface')).toHaveCount(1);
   await page.getByRole('button', { name: 'Als geprüft markieren', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Lade die Übersicht neu');
   await expect(
