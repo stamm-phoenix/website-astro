@@ -142,7 +142,7 @@ const PAGES: [string, Endpoint, string, [object, string][]][] = [
     'einteilung',
     [
       [helpersModule, 'getHelpers'],
-      [bookingsModule, 'getAllBookings'],
+      [bookingsDayModule, 'getConfirmedBookingTags'],
       [einteilungModule, 'getEinteilungRows'],
       [dispoModule, 'getAllDispoRows'],
     ],

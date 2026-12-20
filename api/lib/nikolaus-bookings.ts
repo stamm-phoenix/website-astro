@@ -25,7 +25,7 @@ import {
 import { CAPACITY_LOCK, loadNikolausDays } from './nikolaus-settings';
 import { getDayLock, getLockedDays } from './nikolaus-day-lock';
 import { EXPIRY_GRACE_MS } from './nikolaus-settings-conflicts';
-import { hashToken, sameTokenHash } from './nikolaus-token';
+import { hashToken } from './nikolaus-token';
 import type { NikolausBookingDetails } from './nikolaus-validation';
 import type { GeocodeResult } from './geocoding';
 import { geocodeAddress } from './geocoding';
@@ -196,7 +196,7 @@ export function isBlocking(booking: NikolausBooking, now: Date = new Date()): bo
 }
 
 /** The SQL form of `isBlocking`. */
-function blockingAt(now: Date) {
+export function blockingAt(now: Date) {
   const cutoff = new Date(now.getTime() - EXPIRY_GRACE_MS);
   return (eb: ExpressionBuilder<Database, 'nikolaus.booking'>) =>
     eb.or([
@@ -332,19 +332,8 @@ export async function findActiveBookingByEmail(
   return activeByEmail(getDb(), email, now, { tokenHash: excludeTokenHash });
 }
 
-/**
- * Finds the booking belonging to a management token.
- * @param loadBookings Source of the bookings, e.g. a short-lived cache for polling endpoints.
- */
-export async function findBookingByToken(
-  token: string,
-  loadBookings?: () => Promise<NikolausBooking[]>
-): Promise<NikolausBooking | undefined> {
-  if (loadBookings) {
-    // Hash once instead of once per booking
-    const tokenHash = token ? hashToken(token) : '';
-    return (await loadBookings()).find((booking) => sameTokenHash(booking.tokenHash, tokenHash));
-  }
+/** Finds the booking belonging to a management token (unique index on the hash). */
+export async function findBookingByToken(token: string): Promise<NikolausBooking | undefined> {
   const row = await getDb()
     .selectFrom('nikolaus.booking')
     .selectAll()
