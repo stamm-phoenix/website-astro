@@ -33,7 +33,7 @@ import * as graphMail from '../lib/mail';
 import * as bookings from '../lib/nikolaus-bookings';
 import * as dayLock from '../lib/nikolaus-day-lock';
 import { hashToken } from '../lib/nikolaus-token';
-import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../lib/nikolaus-booking-rows';
 import GetInternNikolausBookingsEndpoint from '../endpoints/intern-nikolaus-bookings';
 import { NikolausBookingAddEndpoint } from '../endpoints/intern-nikolaus-booking-add';
 import { setupSharedState } from './fixtures/shared-state';

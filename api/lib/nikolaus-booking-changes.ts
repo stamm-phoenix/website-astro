@@ -1,7 +1,7 @@
 import { getDb, inTransaction, lockResource } from './db';
 import type { Db } from './db';
 import { getBooking, updateBooking } from './nikolaus-bookings';
-import type { NikolausBooking } from './nikolaus-bookings';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 import { assertDayUnlocked } from './nikolaus-day-lock';
 import { assertBeforeChangeDeadline } from './nikolaus-change-deadline';
 import type { FamilyChange } from './nikolaus-change-deadline';

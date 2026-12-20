@@ -9,7 +9,7 @@ import * as mailQuota from '../lib/nikolaus-mail-quota';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
 import * as bookings from '../lib/nikolaus-bookings';
 import * as bookingDetails from '../lib/nikolaus-booking-details';
-import type { NikolausBooking } from '../lib/nikolaus-bookings';
+import type { NikolausBooking } from '../lib/nikolaus-booking-rows';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import {
   STAFF_DETAILS_ERRORS,

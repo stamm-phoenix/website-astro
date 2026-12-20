@@ -1,5 +1,6 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
-import { getAllBookings, isBlocking } from '../lib/nikolaus-bookings';
+import { getAllBookings } from '../lib/nikolaus-bookings';
+import { isBlocking } from '../lib/nikolaus-booking-rows';
 import { getLockedDays } from '../lib/nikolaus-day-lock';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import { toStaffBooking } from '../lib/nikolaus-api';

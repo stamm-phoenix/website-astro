@@ -1,18 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { inTransaction, lockResource } from './db';
 import type { NikolausSlotDefinition } from './nikolaus-config';
-import {
-  activeByEmail,
-  ceilToMinute,
-  countBlocking,
-  currentSlot,
-  detailColumns,
-  findActiveBookingByEmail,
-  loadBooking,
-  locate,
-  slotColumns,
-} from './nikolaus-bookings';
-import type { NikolausBooking } from './nikolaus-bookings';
+import { activeByEmail, countBlocking, currentSlot, findActiveBookingByEmail, loadBooking } from './nikolaus-bookings';
+import { ceilToMinute, detailColumns, locate, slotColumns } from './nikolaus-booking-rows';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 import { getDayLock } from './nikolaus-day-lock';
 import { CAPACITY_LOCK } from './nikolaus-settings';
 import { hashToken } from './nikolaus-token';

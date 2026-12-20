@@ -1,5 +1,5 @@
 import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
-import type { NikolausBooking } from './nikolaus-bookings';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 import { findBookingByToken, isBeforeChangeDeadline } from './nikolaus-bookings';
 import type { NikolausConfig, NikolausSettings, NikolausSlotDefinition } from './nikolaus-config';
 import type { NikolausBookingDetails } from './nikolaus-validation';

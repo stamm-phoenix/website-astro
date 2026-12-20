@@ -1,8 +1,8 @@
 import { getDb, parseId, parseStringList } from './db';
 import type { Db } from './db';
-import { blockingAt, mapBooking } from './nikolaus-bookings';
+import { blockingAt, mapBooking } from './nikolaus-booking-rows';
 
-import type { NikolausBooking } from './nikolaus-bookings';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 
 /** All bookings of one visit day (index `ix_booking_visit_date`), for the pages of a single day. */
 export async function getBookingsOfDay(date: string, db: Db = getDb()): Promise<NikolausBooking[]> {
