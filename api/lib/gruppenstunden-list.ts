@@ -1,3 +1,5 @@
+import type { Gruppenstunde, StaffGruppenstunde } from './gruppenstunden-model';
+export type { Gruppenstunde, StaffGruppenstunde } from './gruppenstunden-model';
 import type { GruppenstundenException } from './gruppenstunden-exception-model';
 import { readGruppenstundenException } from './validation/gruppenstunden-exception';
 import type { Selectable } from 'kysely';
@@ -18,21 +20,6 @@ import type { GruppenstundeInput } from './validation/content';
  * The Gruppenstunden in Azure SQL (`content.gruppenstunde`, migration
  * `0024_gruppenstunden_leitende.sql`).
  */
-
-export interface Gruppenstunde {
-  exception: GruppenstundenException | null;
-  id: string;
-  stufe: string;
-  weekday: string;
-  time: string;
-  location: string;
-  ageRange: string;
-  description: string;
-}
-
-export interface StaffGruppenstunde extends Gruppenstunde {
-  etag: string;
-}
 
 function toGruppenstunde(row: Selectable<GruppenstundeTable>): StaffGruppenstunde {
   return {

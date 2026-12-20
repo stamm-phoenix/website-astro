@@ -22,25 +22,14 @@ import {
   photoContentType,
   toStoredPhoto,
 } from './leitende-photos';
-import type { StaffLeitende } from './leitende-model';
-export type { StaffLeitende } from './leitende-model';
+import type { Leitende, StaffLeitende } from './leitende-model';
+export type { Leitende, StaffLeitende } from './leitende-model';
 
 /**
  * The Leitende in Azure SQL (`content.leitende` with their teams in `content.leitende_team`,
  * migration `0024_gruppenstunden_leitende.sql`). Photos are stored in Blob Storage under
  * `leitende/<id>/<foto>`.
  */
-
-export interface Leitende {
-  id: string;
-  name: string;
-  teams: string[];
-  telephone?: string | undefined;
-  street?: string | undefined;
-  city?: string | undefined;
-  imageFileName?: string | undefined;
-  hasImage: boolean;
-}
 
 interface LeitendeRow {
   row: Selectable<LeitendeTable>;

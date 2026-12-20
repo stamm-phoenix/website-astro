@@ -1,13 +1,13 @@
 /** Types of the public site: Leitende, Gruppenstunden, Aktionen, downloads, blog, Instagram and Q&A. */
 import type { GruppenstundenException } from '../../../../api/lib/gruppenstunden-exception-model';
+import type { Aktion as ApiAktion } from '../../../../api/lib/aktionen-model';
+import type { PublicDownload } from '../../../../api/lib/downloads-model';
+import type { Gruppenstunde as ApiGruppenstunde } from '../../../../api/lib/gruppenstunden-model';
+import type { Leitende as ApiLeitende } from '../../../../api/lib/leitende-model';
 import type { QuestionAndAnswer, StaffQuestionAndAnswer } from '../../../../api/lib/qa-model';
 
-export interface Leitende {
-  id: string;
-  name: string;
-  teams: string[];
-  hasImage: boolean;
-}
+/** The public part of a person: no contact details, no file name of the photo. */
+export type Leitende = Pick<ApiLeitende, 'id' | 'name' | 'teams' | 'hasImage'>;
 
 export interface Vorstand {
   id: string;
@@ -24,43 +24,16 @@ export interface GruppenstundeLeitende {
   hasImage: boolean;
 }
 
-export interface Gruppenstunde {
-  id: string;
-  stufe: string;
-  weekday: string;
-  time: string;
-  location: string;
-  ageRange: string;
-  description: string;
+/** A Gruppenstunde with the Leitende it lists; the exception can be missing in baked data. */
+export interface Gruppenstunde extends Omit<ApiGruppenstunde, 'exception'> {
   leitende: GruppenstundeLeitende[];
   exception?: GruppenstundenException | null;
 }
 
-export interface Aktion {
-  meetingPoint?: string;
-  packingList?: string[];
-  downloads?: DownloadFile[];
-  id: string;
-  stufen: string[];
-  title: string;
-  campflow_link?: string;
-  description?: string;
-  start: string;
-  end: string;
-}
+/** A public calendar entry without the CampFlow ID the API keeps. */
+export type Aktion = Omit<ApiAktion, 'campflowId'>;
 
-export interface DownloadFile {
-  id: string;
-  fileName: string;
-  size: number;
-  mimeType: string;
-  /** There are preview images (`/api/downloads/<id>/image/<size>`). */
-  hasPreview: boolean;
-  /** Topic the list is filtered by. */
-  category: string;
-  createdAt: string;
-  lastModifiedAt: string;
-}
+export type DownloadFile = PublicDownload;
 
 export interface BuildInfo {
   commit: string | null;

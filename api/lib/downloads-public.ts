@@ -1,15 +1,6 @@
 import { listDownloads, type StoredDownload } from './downloads';
-
-export interface PublicDownload {
-  id: string;
-  fileName: string;
-  size: number;
-  mimeType: string;
-  hasPreview: boolean;
-  category: string;
-  createdAt: string;
-  lastModifiedAt: string;
-}
+import type { PublicDownload } from './downloads-model';
+export type { PublicDownload } from './downloads-model';
 
 export function toPublicDownload(file: StoredDownload): PublicDownload {
   return {

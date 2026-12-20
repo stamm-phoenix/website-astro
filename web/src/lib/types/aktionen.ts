@@ -1,33 +1,29 @@
 /** CampFlow events, Aktionen of the Leitendenbereich and Beiträge. */
-import type { CampflowColumn, CampflowPerson } from '../../../../api/lib/campflow';
+import type { AktionArt } from '../../../../api/lib/aktionen-model';
+import type {
+  CampflowColumn,
+  CampflowEvent as ApiCampflowEvent,
+  CampflowPerson,
+} from '../../../../api/lib/campflow';
 import type { StaffAktion } from '../../../../api/lib/aktionen-model';
 import type { AktionBeitrag, Beitrag, BeitragSammlung } from '../../../../api/lib/beitraege-model';
 
-/** A CampFlow event (Aktion) as seen in the Leitendenbereich. */
-export interface CampflowEvent {
-  id: string;
-  title: string;
-  /** Whether the registration form accepts registrations. */
-  published: boolean;
-  start_date: string | null;
-  end_date: string | null;
-  max_persons: number | null;
-  archived: boolean;
-  /** Link to the registration form. */
-  url: string | null;
-  collection: { id: string; name: string } | null;
-  /**
-   * Whether the KJR grant is applied for (default). Without it the Aktion has no KJR deadline
-   * and its Abrechnung shows income and expenses only.
-   */
-  zuschussfaehig: boolean;
-  /**
-   * Whether the event is no real Aktion, e.g. an order of jumpers that only uses the
-   * registration and payment of CampFlow. Such events are left out of the public calendar and
-   * of every choice of Aktionen, and never get the KJR grant (`lib/aktionArt.ts`).
-   */
-  keineAktion: boolean;
-}
+/** A CampFlow event (Aktion) as seen in the Leitendenbereich: the event plus its marks (`lib/aktionArt.ts`). */
+export interface CampflowEvent
+  extends
+    Pick<
+      ApiCampflowEvent,
+      | 'id'
+      | 'title'
+      | 'published'
+      | 'start_date'
+      | 'end_date'
+      | 'max_persons'
+      | 'archived'
+      | 'url'
+      | 'collection'
+    >,
+    AktionArt {}
 
 /** The CampFlow member list, read-only (`/api/intern/mitglieder`, without payment details). */
 export interface MitgliederData {

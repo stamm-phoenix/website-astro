@@ -9,3 +9,14 @@ export interface StaffLeitende {
   city: string;
   hasImage: boolean;
 }
+
+export interface Leitende {
+  id: string;
+  name: string;
+  teams: string[];
+  telephone?: string | undefined;
+  street?: string | undefined;
+  city?: string | undefined;
+  imageFileName?: string | undefined;
+  hasImage: boolean;
+}
