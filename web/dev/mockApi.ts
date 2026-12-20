@@ -12,7 +12,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect } from 'vite';
 import { error, json, notFound, routes, wait } from './mockCore';
 import type { MockRequest, MockResult } from './mockCore';
-import { LOGGED_OUT_COOKIE, PRINCIPAL, isLoggedOut, requireLogin, safeRedirect } from './mockAuth';
+import {
+  ADMIN_COOKIE,
+  LOGGED_OUT_COOKIE,
+  isLoggedOut,
+  principalFor,
+  requireLogin,
+  safeRedirect,
+} from './mockAuth';
 import './mockPublic';
 import './mockNikolaus';
 import './mockKontakt';
@@ -33,6 +40,7 @@ import './mockStaffPersoenlich';
 import './mockBelege';
 import './mockDownloads';
 import './mockSammel';
+import './mockSammelPayment';
 import './mockFotos';
 import './mockAbstimmungen';
 
@@ -92,11 +100,15 @@ function send(res: ServerResponse, result: MockResult): void {
 
 function handleAuth(req: MockRequest, res: ServerResponse): void {
   if (req.path === '/.auth/me') {
-    send(res, json({ clientPrincipal: isLoggedOut(req) ? null : PRINCIPAL }));
+    send(res, json({ clientPrincipal: isLoggedOut(req) ? null : principalFor(req) }));
     return;
   }
   if (req.path.startsWith('/.auth/login')) {
-    res.setHeader('Set-Cookie', `${LOGGED_OUT_COOKIE}=; Path=/; Max-Age=0`);
+    const admin =
+      req.query.get('mock_admin') === '1'
+        ? `${ADMIN_COOKIE}=1; Path=/`
+        : `${ADMIN_COOKIE}=; Path=/; Max-Age=0`;
+    res.setHeader('Set-Cookie', [`${LOGGED_OUT_COOKIE}=; Path=/; Max-Age=0`, admin]);
     send(res, {
       kind: 'redirect',
       location: safeRedirect(req.query.get('post_login_redirect_uri'), '/leitendenbereich'),

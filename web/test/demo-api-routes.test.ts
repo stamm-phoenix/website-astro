@@ -18,15 +18,6 @@ const NOT_IN_DEMO_API: Record<string, string> = {
   'POST /api/GetRoles':
     'Role function of the Static Web App login; the demo login brings its roles along.',
   'GET /api/protokoll-cutover-status': 'Not called by the web app, only by operations.',
-  // Drift found when this test was written. Remove an entry when the demo API serves the route.
-  'GET /api/intern/haeufig': 'Drift: StaffCommonTasks reads it, the demo API answers 404.',
-  'POST /api/intern/haeufig': 'Drift: staffRecentStore sends it, the demo API answers 404.',
-  'GET /api/intern/pflege/sammelbestellungen/orders/:p/payment':
-    'Drift: SammelPaymentDialog reads it, sammel-payment.spec.ts stubs it in the browser.',
-  'POST /api/intern/pflege/sammelbestellungen/orders/:p/payment':
-    'Drift: SammelPaymentDialog sends it, sammel-payment.spec.ts stubs it in the browser.',
-  'GET /api/intern/pflege/sammelbestellungen/orders/:p/payment/persons':
-    'Drift: SammelPaymentDialog reads it, sammel-payment.spec.ts stubs it in the browser.',
   // The real `{id?}` allows every method with and without the id; the handler uses POST without
   // and PUT/DELETE with it, and the demo API registers exactly those pairs.
   'POST /api/intern/pflege/aufgaben/projekte/:p': 'Optional id: POST is the create without id.',

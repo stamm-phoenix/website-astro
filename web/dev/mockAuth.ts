@@ -23,6 +23,14 @@ export const PRINCIPAL: ClientPrincipal = {
   ],
 };
 
+/** `/.auth/login/aad?mock_admin=1` logs in with the role of the Admin team as well. */
+export const ADMIN_COOKIE = 'mock_admin';
+
+export function principalFor(req: MockRequest): ClientPrincipal {
+  if (!new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=1`).test(req.headers.cookie ?? '')) return PRINCIPAL;
+  return { ...PRINCIPAL, userRoles: [...PRINCIPAL.userRoles, 'team_admin'] };
+}
+
 export function isLoggedOut(req: MockRequest): boolean {
   return /(?:^|;\s*)mock_logged_out=1/.test(req.headers.cookie ?? '');
 }
