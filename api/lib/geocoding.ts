@@ -33,6 +33,8 @@ interface GeocodingFeature {
   streetNumber?: string;
   /** The address as Azure Maps writes it, for choosing between results. */
   label?: string;
+  /** ISO code of the country, e.g. `DE`. */
+  country?: string;
 }
 
 const TIMEOUT_MS = 5000;
@@ -69,8 +71,14 @@ const featureSchema = z
           postalCode: optionalText,
           streetNumber: optionalText,
           formattedAddress: optionalText,
+          countryRegion: z.object({ ISO: optionalText }).optional().catch(undefined),
         })
-        .catch({ postalCode: undefined, streetNumber: undefined, formattedAddress: undefined }),
+        .catch({
+          postalCode: undefined,
+          streetNumber: undefined,
+          formattedAddress: undefined,
+          countryRegion: undefined,
+        }),
     }),
   })
   .transform(
@@ -86,6 +94,7 @@ const featureSchema = z
       postalCode: properties.address.postalCode,
       streetNumber: properties.address.streetNumber,
       label: properties.address.formattedAddress,
+      country: properties.address.countryRegion?.ISO,
     })
   );
 
@@ -120,8 +129,9 @@ async function search(
     path: '/geocode',
     apiVersion: CONFIG.azureMaps.searchApiVersion,
     query: {
+      // Azure Maps refuses `countryRegion` together with a free-text `query`
+      ...('query' in query ? {} : { countryRegion: 'DE' }),
       ...query,
-      countryRegion: 'DE',
       top: '5',
       // Prefer results around the starting point of the teams without excluding others
       coordinates: `${base.lon},${base.lat}`,
@@ -208,9 +218,11 @@ export async function searchPlaces(query: string): Promise<PlaceMatch[]> {
   if (!isAzureMapsConfigured()) throw new Error('Azure Maps is not configured');
   const { base } = (await getNikolausSettings()).area;
   const round = (value: number): number => Math.round(value * 1e6) / 1e6;
-  return (await search({ query }, base)).map((feature) => ({
-    label: feature.label ?? `${round(feature.lat)}, ${round(feature.lon)}`,
-    lat: round(feature.lat),
-    lon: round(feature.lon),
-  }));
+  return (await search({ query }, base))
+    .filter((feature) => feature.country === 'DE')
+    .map((feature) => ({
+      label: feature.label ?? `${round(feature.lat)}, ${round(feature.lon)}`,
+      lat: round(feature.lat),
+      lon: round(feature.lon),
+    }));
 }

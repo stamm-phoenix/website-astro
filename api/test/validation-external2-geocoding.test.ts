@@ -31,6 +31,7 @@ test('geocoding features are read as lat/lon with trimmed optional text', () => 
     postalCode: '37269',
     streetNumber: '12a',
     label: undefined,
+    country: undefined,
   });
 });
 
@@ -203,4 +204,19 @@ test('parseGeocodingFeatures keeps the formatted address as label', () => {
     ],
   });
   assert.equal(feature.label, 'Hauptstraße 1, 85635 Höhenkirchen');
+});
+
+test('parseGeocodingFeatures reads the country code', () => {
+  const [feature] = parseGeocodingFeatures({
+    features: [
+      {
+        geometry: { coordinates: [11.7, 47.9] },
+        properties: {
+          type: 'Address',
+          address: { countryRegion: { ISO: 'AT', name: 'Österreich' } },
+        },
+      },
+    ],
+  });
+  assert.equal(feature.country, 'AT');
 });
