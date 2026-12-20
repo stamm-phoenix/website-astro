@@ -373,12 +373,25 @@ jobs:
           echo "::error::A required job was cancelled and this run was not replaced (timeout or manual cancel): $RESULTS"
           exit 1
   prepare-preview:
-    # Prepares the isolated PR database while the website and API build; Deploy preview needs it.
-    # Skipped with the plan (documentation only), which skips Deploy preview too. Runs on every
-    # other PR of this repository, but prepares only PRs with the label "preview" (read in the
-    # job, see prepare-preview.yml); preview-request.yml re-runs it when the label comes later.
+    # Late labels re-run this gate and both branches, reusing the checked web build.
     needs: plan
     if: needs.plan.outputs.preview == 'true' && github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/prepare-preview.yml
+    with:
+      check-only: true
+    permissions: {contents: read, pull-requests: read, id-token: write}
+
+  preview-image:
+    needs: [prepare-preview, build-web]
+    if: needs.prepare-preview.outputs.prepared == 'true' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
+    uses: ./.github/workflows/container-image.yml
+    with:
+      mode: preview
+      commit: ${{ github.sha }}
+
+  preview-database:
+    needs: prepare-preview
+    if: needs.prepare-preview.outputs.prepared == 'true'
     uses: ./.github/workflows/prepare-preview.yml
     permissions:
       id-token: write
@@ -396,8 +409,8 @@ jobs:
     # tokens) and Dependabot PRs get no preview; prepare-preview reports them as not prepared or
     # is skipped, which skips this job. Close Pull Request still runs for them and removes any
     # leftovers.
-    needs: [build-web, api-static, prepare-preview]
-    if: github.event_name == 'pull_request' && needs.prepare-preview.outputs.prepared == 'true'
+    needs: [build-web, api-static, preview-database]
+    if: github.event_name == 'pull_request' && needs.preview-database.outputs.prepared == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Not "Deploy": the push runs look up their newest deploy by that job name.
@@ -937,7 +950,7 @@ jobs:
       commit: ${{ github.sha }}
 
   aca-deploy-preview:
-    needs: deploy-preview
+    needs: [deploy-preview, preview-image]
     if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && needs.deploy-preview.outputs.deployed == 'true'
     permissions:
       contents: read
@@ -947,6 +960,7 @@ jobs:
     uses: ./.github/workflows/container-deploy.yml
     with:
       mode: preview
+      packaged: ${{ needs.preview-image.outputs.artifact }}
       commit: ${{ github.sha }}
       playwright: ${{ needs.deploy-preview.outputs.playwright }}
 
@@ -1004,13 +1018,26 @@ jobs:
           allow-no-subscriptions: true
       - run: .github/scripts/dev-database.sh
 
+  dev-package:
+    # Only dist is needed for packaging. Publication still waits for checks and migrations.
+    needs: build-web
+    if: github.event_name == 'push' && (vars.ACA_RELEASES == 'true' || vars.ACA_DEV == 'true')
+    uses: ./.github/workflows/container-image.yml
+    with:
+      mode: dev
+      commit: ${{ github.sha }}
+
   dev-image:
-    needs: dev-data
-    if: "!cancelled() && needs.dev-data.result == 'success'"
+    needs: [dev-data, dev-package]
+    if: >-
+      !cancelled() && needs.dev-data.result == 'success' &&
+      needs.dev-package.result == 'success' && needs.dev-package.outputs.superseded != 'true' &&
+      needs.dev-package.outputs.artifact != ''
     permissions: {contents: read, actions: read, pull-requests: read, id-token: write}
     uses: ./.github/workflows/container-deploy.yml
     with:
       mode: dev
+      packaged: ${{ needs.dev-package.outputs.artifact }}
       commit: ${{ github.sha }}
 
   release-content:

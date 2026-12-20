@@ -54,22 +54,22 @@ jobs:
             run="$(gh api "$api/actions/workflows/$WORKFLOW/runs?head_sha=$head&event=pull_request&per_page=1" \
               --jq '.workflow_runs[0] // empty | "\(.id) \(.status)"')"
             if [ -z "$run" ]; then
-              echo "::notice::No run for $head yet; its Prepare preview database will see the label."
+              echo "::notice::No run for $head yet; its label check will see the label."
               exit 0
             fi
             read -r id status <<< "$run"
             # Once requested, the trusted workflow on main handles publication.
             jobs="$(gh api "$api/actions/runs/$id/jobs?per_page=100")"
-            if jq -e 'any(.jobs[]; .name == "Deploy preview" and .conclusion == "success")' <<< "$jobs" >/dev/null; then
+            if jq -e 'any(.jobs[]; (.name | startswith("aca-deploy-preview / request")) and .conclusion == "success")' <<< "$jobs" >/dev/null; then
               echo "::notice::Run $id already requested the container preview."
               exit 0
             fi
             [ "$status" = completed ] && break
-            # A database step that has not started yet reads the label itself
+            # A label check that has not started yet reads the label itself
             prepare="$(jq -r '[.jobs[] | select(.name | startswith("prepare-preview"))][0].status // "pending"' <<< "$jobs")"
             case "$prepare" in
               queued | waiting | pending | requested)
-                echo "::notice::Run $id has not prepared its preview yet and will see the label."
+                echo "::notice::Run $id has not checked its labels yet and will see the label."
                 exit 0
                 ;;
             esac
