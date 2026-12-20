@@ -3,11 +3,17 @@ export interface SeedStep {
   run: () => Promise<void>;
 }
 
+type SeedTrack = (SeedStep | { parallel: SeedTrack[] })[];
+
 /** Wait for every track before closing the shared SQL pool, including on failure. */
-export async function runSeedTracks(tracks: SeedStep[][]): Promise<void> {
+export async function runSeedTracks(tracks: SeedTrack[]): Promise<void> {
   const results = await Promise.allSettled(
     tracks.map(async (steps) => {
       for (const step of steps) {
+        if ('parallel' in step) {
+          await runSeedTracks(step.parallel);
+          continue;
+        }
         const started = performance.now();
         await step.run();
         console.log(

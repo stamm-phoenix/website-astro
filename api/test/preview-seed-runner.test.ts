@@ -11,11 +11,27 @@ test('seed dependencies remain ordered while independent tracks overlap', async 
   await runSeedTracks([
     [
       {
-        name: 'parent',
-        run: async () => {
-          events.push('parent');
-          await wait;
-        },
+        parallel: [
+          [
+            {
+              name: 'parent',
+              run: async () => {
+                events.push('parent');
+                await wait;
+                events.push('parent finished');
+              },
+            },
+          ],
+          [
+            {
+              name: 'sibling',
+              run: async () => {
+                events.push('sibling');
+                release();
+              },
+            },
+          ],
+        ],
       },
       {
         name: 'child',
@@ -29,12 +45,11 @@ test('seed dependencies remain ordered while independent tracks overlap', async 
         name: 'independent',
         run: async () => {
           events.push('independent');
-          release();
         },
       },
     ],
   ]);
-  assert.deepEqual(events, ['parent', 'independent', 'child']);
+  assert.deepEqual(events, ['parent', 'sibling', 'independent', 'parent finished', 'child']);
 });
 
 test('failed seed waits for other tracks and does not run its dependent steps', async () => {
@@ -43,10 +58,25 @@ test('failed seed waits for other tracks and does not run its dependent steps', 
     runSeedTracks([
       [
         {
-          name: 'bad',
-          run: async () => {
-            throw new Error('seed failed');
-          },
+          parallel: [
+            [
+              {
+                name: 'bad',
+                run: async () => {
+                  throw new Error('seed failed');
+                },
+              },
+            ],
+            [
+              {
+                name: 'sibling',
+                run: async () => {
+                  await new Promise<void>((resolve) => setImmediate(resolve));
+                  events.push('sibling finished');
+                },
+              },
+            ],
+          ],
         },
         {
           name: 'dependent',
@@ -59,13 +89,13 @@ test('failed seed waits for other tracks and does not run its dependent steps', 
         {
           name: 'other',
           run: async () => {
-            await new Promise((resolve) => setTimeout(resolve, 10));
-            events.push('finished');
+            await new Promise<void>((resolve) => setImmediate(resolve));
+            events.push('other finished');
           },
         },
       ],
     ]),
     /seed failed/
   );
-  assert.deepEqual(events, ['finished']);
+  assert.deepEqual(events.sort(), ['other finished', 'sibling finished']);
 });
