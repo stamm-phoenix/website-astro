@@ -176,7 +176,8 @@ test('the presentation opens in a window of its own and follows every change', a
   await expect(praesentation.getByRole('textbox')).toHaveCount(0);
   await expect(praesentation.getByRole('link', { name: 'Leitendenbereich' })).toHaveCount(0);
   await expect(praesentation.getByRole('link', { name: 'Zurück' })).toBeVisible();
-  await expect(praesentation.getByRole('button')).toHaveCount(1);
+  await expect(praesentation.getByRole('button')).toHaveCount(3);
+  await expect(praesentation.getByRole('button', { name: 'Nächster Punkt' })).toBeVisible();
   await expect(praesentation.getByRole('button', { name: 'Vollbild' })).toBeVisible();
 
   // Typing in the editor shows up right away, without waiting for the server
