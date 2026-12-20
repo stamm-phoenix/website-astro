@@ -13,6 +13,7 @@
   import FilterTabs from '../ui/FilterTabs.svelte';
   import { TILE_STYLE_CHANGE, createMap, loadLeaflet, themeStyle } from '../../lib/leafletMap';
   import { minutesToTime } from '../../lib/nikolausDispo';
+  import { spreadOffsets } from '../../lib/nikolausMarkerSpread';
   import { legSummary, teamKmLabel } from '../../lib/nikolausDispoMap';
   import type { DispoMapLeg, DispoMapStop, DispoMapTeam } from '../../lib/nikolausDispoMap';
   import { slotLabel } from '../../lib/nikolausMaps';
@@ -226,6 +227,13 @@
     const home = L.latLng(base.lat, base.lon);
     const bounds = L.latLngBounds([home]);
 
+    // Visits at the same place are fanned out so each one stays tappable
+    const spread = spreadOffsets(
+      current.flatMap((team) =>
+        team.stops.map((stop) => ({ id: stop.id, position: stop.position }))
+      )
+    );
+
     for (const team of current) {
       for (const leg of team.legs) {
         const visible = L.polyline(leg.points, {
@@ -273,7 +281,10 @@
             className: '',
             html: target,
             iconSize: [44, 44],
-            iconAnchor: [22, 22],
+            iconAnchor: [
+              22 - (spread.get(stop.id)?.[0] ?? 0),
+              22 - (spread.get(stop.id)?.[1] ?? 0),
+            ],
           }),
           title: `${stop.number}. Familie ${stop.booking.familyName}`,
           alt: `Team ${team.name}, ${stop.number}. Besuch, Familie ${stop.booking.familyName}`,
