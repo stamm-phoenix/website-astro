@@ -7,7 +7,6 @@ export {
   timeToMinutes,
   visitMinutes,
 } from '../../../api/lib/nikolaus-dispo';
-export { blockedTeams, blocksEveryTeam } from '../../../api/lib/nikolaus-dispo-teams';
 export type {
   DispoAssignment,
   DispoDone,

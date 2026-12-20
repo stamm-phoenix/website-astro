@@ -1,8 +1,7 @@
+import { blockedTeams, blocksEveryTeam } from '../../../api/lib/nikolaus-dispo-teams';
 import { NIKOLAUS_SLOT_MINUTES } from './nikolausConfig';
 import { conflictingTags } from './nikolausEinteilung';
 import {
-  blockedTeams,
-  blocksEveryTeam,
   timeToMinutes,
   visitMinutes,
   moveStop,
