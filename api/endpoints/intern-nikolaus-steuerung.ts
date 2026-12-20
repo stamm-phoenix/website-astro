@@ -18,7 +18,8 @@ import {
 import { ValidationError } from '../lib/validation/errors';
 import { ok, readEtag, requireEtag } from '../lib/pflege-api';
 import { requestSiteRebuild } from '../lib/site-rebuild';
-import { NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
+import { NO_STORE_HEADERS, errorResponse, readJsonBody } from '../lib/response-utils';
+import { searchPlaces } from '../lib/geocoding';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
 /** The area of the Steuerung in `staffHandler`: reachable while the modules are off. */
@@ -134,6 +135,38 @@ const getNikolausStatus: StaffRequestHandler = async () => {
 
 export const GetNikolausStatusEndpoint = staffHandler('nikolaus-steuerung', getNikolausStatus);
 
+/** POST: places that match a typed address, to choose the start point of the teams. */
+export const NikolausSteuerungAdresse = staffHandler(
+  AREA,
+  async (request: HttpRequest) => {
+    const parsed = z
+      .object({
+        query: z
+          .string({ error: 'Bitte gib eine Adresse ein.' })
+          .trim()
+          .min(3, { error: 'Bitte gib eine Adresse ein.' })
+          .max(200, { error: 'Die Adresse ist zu lang.' }),
+      })
+      .safeParse(await readJsonBody(request));
+    if (!parsed.success) {
+      return errorResponse(
+        400,
+        'INVALID',
+        parsed.error.issues[0]?.message ?? 'Bitte gib eine Adresse ein.'
+      );
+    }
+    try {
+      return ok({ places: await searchPlaces(parsed.data.query) });
+    } catch {
+      return errorResponse(
+        503,
+        'UNAVAILABLE',
+        'Die Adresssuche ist gerade nicht erreichbar. Tippe stattdessen auf die Karte.'
+      );
+    }
+  },
+  { readOnly: true }
+);
 app.http('internNikolausStatus', {
   methods: ['GET'],
   authLevel: 'anonymous',
@@ -160,4 +193,11 @@ app.http('internPflegeNikolausSteuerungDelete', {
   authLevel: 'anonymous',
   route: 'intern/pflege/nikolaus-steuerung/loeschen',
   handler: NikolausSteuerungDelete,
+});
+
+app.http('internNikolausSteuerungAdresse', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'intern/nikolaus/steuerung/adresse',
+  handler: NikolausSteuerungAdresse,
 });

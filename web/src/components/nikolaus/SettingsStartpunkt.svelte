@@ -2,6 +2,8 @@
   import { onDestroy } from 'svelte';
   import type { Map as LeafletMap, CircleMarker } from 'leaflet';
   import FormField from '../pflege/FormField.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
+  import { errorMessage, sendApi } from '../../lib/api';
   import { createMap, loadLeaflet } from '../../lib/leafletMap';
   import { toNumber } from '../../lib/nikolausSteuerungForm';
 
@@ -32,6 +34,43 @@
       ? { lat: latitude, lon: longitude }
       : null;
   });
+
+  interface Place {
+    label: string;
+    lat: number;
+    lon: number;
+  }
+  let query = $state('');
+  let searching = $state(false);
+  let places = $state<Place[] | null>(null);
+  let searchError = $state<string | null>(null);
+
+  async function search(): Promise<void> {
+    if (searching || query.trim().length < 3) return;
+    searching = true;
+    searchError = null;
+    places = null;
+    try {
+      const answer = await sendApi<{ places: Place[] }>(
+        'POST',
+        '/intern/nikolaus/steuerung/adresse',
+        { query }
+      );
+      places = answer.places;
+    } catch (error) {
+      searchError = errorMessage(
+        error,
+        'Die Adresssuche ist gerade nicht erreichbar. Tippe stattdessen auf die Karte.'
+      );
+    } finally {
+      searching = false;
+    }
+  }
+
+  function choose(place: Place): void {
+    setPoint(place.lat, place.lon);
+    places = null;
+  }
 
   function setPoint(latitude: number, longitude: number): void {
     lat = latitude.toFixed(5);
@@ -86,11 +125,64 @@
       <input {...attrs} type="text" maxlength="100" class="form-input" bind:value={name} />
     {/snippet}
   </FormField>
+  <div class="space-y-2">
+    <FormField id="baseSearch" label="Adresse suchen">
+      {#snippet children(attrs)}
+        <div class="flex flex-wrap items-start gap-2">
+          <input
+            {...attrs}
+            type="search"
+            maxlength="200"
+            placeholder="z. B. Hauptstraße 1, Höhenkirchen"
+            class="form-input min-w-0 flex-1"
+            bind:value={query}
+            onkeydown={(event) => {
+              // Enter searches instead of saving the settings
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              void search();
+            }}
+          />
+          <ActionButton
+            type="button"
+            variant="secondary"
+            onclick={search}
+            disabled={searching || query.trim().length < 3}
+          >
+            {searching ? 'Sucht …' : 'Suchen'}
+          </ActionButton>
+        </div>
+      {/snippet}
+    </FormField>
+    <div role="status" aria-live="polite">
+      {#if searchError}
+        <p class="text-sm text-danger">{searchError}</p>
+      {:else if places && places.length === 0}
+        <p class="text-sm">Keine Adresse gefunden. Versuch es genauer oder tippe auf die Karte.</p>
+      {:else if places}
+        <ul
+          class="divide-y divide-[var(--color-brand-200)] rounded-md border border-[var(--color-brand-200)]"
+        >
+          {#each places as place (place.label + place.lat + place.lon)}
+            <li>
+              <button
+                type="button"
+                class="flex min-h-11 w-full items-center px-3 text-left text-sm text-link hover:underline"
+                onclick={() => choose(place)}
+              >
+                {place.label}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  </div>
   <FormField
     id="basePoint"
     labelAs="span"
     label="Startpunkt auf der Karte"
-    info="Tippe auf die Karte, um den Startpunkt der Teams zu setzen. Mit der Tastatur verschiebst du die Karte mit den Pfeiltasten; Enter setzt den Startpunkt in die Mitte."
+    info="Such oben eine Adresse oder tippe auf die Karte, um den Startpunkt der Teams zu setzen. Mit der Tastatur verschiebst du die Karte mit den Pfeiltasten; Enter setzt den Startpunkt in die Mitte."
     error={pointError}
   >
     {#snippet children(attrs)}

@@ -30,6 +30,7 @@ test('geocoding features are read as lat/lon with trimmed optional text', () => 
     type: 'Address',
     postalCode: '37269',
     streetNumber: '12a',
+    label: undefined,
   });
 });
 
@@ -187,4 +188,19 @@ test('anything but a version 2 record starts an empty cache', () => {
     assert.deepEqual(parseGeocodingCache(value), empty);
   }
   assert.deepEqual(parseGeocodingCache({ version: 2, entries: {} }), empty);
+});
+
+test('parseGeocodingFeatures keeps the formatted address as label', () => {
+  const [feature] = parseGeocodingFeatures({
+    features: [
+      {
+        geometry: { coordinates: [11.7, 47.9] },
+        properties: {
+          type: 'Address',
+          address: { formattedAddress: 'Hauptstraße 1, 85635 Höhenkirchen' },
+        },
+      },
+    ],
+  });
+  assert.equal(feature.label, 'Hauptstraße 1, 85635 Höhenkirchen');
 });
