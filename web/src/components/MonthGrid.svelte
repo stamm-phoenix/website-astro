@@ -25,11 +25,13 @@
     barClass: (row: T) => string;
     /** Short mark in front of an item's bar title that tells its kind without colour. */
     mark?: (row: T) => string;
+    /** Words added to an item's name in the day cells' accessible name, e.g. its Stufen. */
+    detail?: (row: T) => string;
     /** Explains the bar colours below the grid. */
     legend?: Snippet;
   }
 
-  let { rows, month, onmonth, card, barClass, mark, legend }: Props = $props();
+  let { rows, month, onmonth, card, barClass, mark, detail, legend }: Props = $props();
 
   /** Day whose Aktionen are listed below the grid; `null` lists the whole month. */
   let selectedDay = $state<string | null>(null);
@@ -187,7 +189,12 @@
     const text = dayFormatter.format(toDate(day));
     const count = dayRows.length;
     if (count === 0) return `${text}: keine Aktion`;
-    const names = dayRows.map((r) => r.title || 'Ohne Titel').join(', ');
+    const names = dayRows
+      .map((r) => {
+        const extra = detail?.(r);
+        return `${r.title || 'Ohne Titel'}${extra ? ` (${extra})` : ''}`;
+      })
+      .join(', ');
     return `${text}: ${count === 1 ? '1 Aktion' : `${count} Aktionen`}: ${names}`;
   }
 
@@ -291,7 +298,7 @@
             {@const outside = day.slice(0, 7) !== month}
             <button
               type="button"
-              class="flex min-h-24 min-w-0 flex-col items-stretch border-r border-[var(--color-neutral-200)] p-1 text-left last:border-r-0 hover:bg-[var(--color-brand-50)] focus-visible:relative focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-900 sm:min-h-28 sm:p-1.5 {outside
+              class="flex min-h-28 min-w-0 flex-col items-stretch border-r border-[var(--color-neutral-200)] p-1 text-left last:border-r-0 hover:bg-[var(--color-brand-50)] focus-visible:relative focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-900 sm:min-h-32 sm:p-1.5 {outside
                 ? 'bg-[var(--color-neutral-100)]/60 text-neutral-500'
                 : ''} {selectedDay === day ? 'bg-[var(--color-brand-100)]!' : ''}"
               aria-pressed={selectedDay === day}
@@ -338,7 +345,7 @@
                   1} / span {segment.span}; grid-row: {segment.lane + 1};"
                 title={segment.row.title}
               >
-                {#if mark}<strong class="font-bold">{mark(segment.row)}</strong>
+                {#if mark?.(segment.row)}<strong class="font-bold">{mark(segment.row)}</strong>
                 {/if}{segment.starts ? '' : '… '}{segment.row.title || 'Ohne Titel'}
               </span>
             {/each}
