@@ -170,7 +170,7 @@
               onclick={(event) => openOnInstagram(event, post.permalink)}
             >
               Auf Instagram ansehen <span aria-hidden="true">↗</span>
-              <span class="sr-only">(öffnet in neuem Tab)</span>
+              <span class="sr-only">(öffnet in neuem Fenster)</span>
             </a>
           </div>
         </div>

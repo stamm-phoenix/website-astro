@@ -81,7 +81,7 @@
         rel="noopener noreferrer"
         class="font-semibold text-link underline hover:text-brand-900"
       >
-        Instagram<span class="sr-only"> (öffnet in neuem Tab)</span>
+        Instagram<span class="sr-only"> (öffnet in neuem Fenster)</span>
       </a>.
     </p>
   {:else}

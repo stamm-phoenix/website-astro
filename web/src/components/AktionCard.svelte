@@ -126,7 +126,7 @@
                 class="btn-primary mt-4 w-fit"
               >
                 Zur Anmeldung
-                <span class="sr-only">(öffnet in neuem Tab)</span>
+                <span class="sr-only">(öffnet in neuem Fenster)</span>
                 <svg
                   class="w-4 h-4"
                   aria-hidden="true"

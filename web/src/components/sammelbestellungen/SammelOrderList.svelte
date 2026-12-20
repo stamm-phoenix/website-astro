@@ -260,7 +260,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Im Shop ansehen<span class="sr-only"> (öffnet neuen Tab)</span>
+                    Im Shop ansehen<span class="sr-only"> (öffnet neues Fenster)</span>
                   </a>
                 {:else}
                   · <span class="break-all">{item.reference}</span>

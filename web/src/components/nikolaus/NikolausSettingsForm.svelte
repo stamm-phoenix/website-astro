@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anzeigeName } from '../../lib/protokollNamen';
   import { formatDateTime } from '../../lib/format';
   import { tick, untrack } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
@@ -502,7 +503,7 @@
         {/if}
         <p class="text-sm text-neutral-700">
           Zuletzt geändert {formatDateTime(data.updatedAt)}{data.updatedBy
-            ? ` von ${data.updatedBy}`
+            ? ` von ${anzeigeName(data.updatedBy)}`
             : ''}
         </p>
       </div>

@@ -163,7 +163,7 @@
       rel="noopener noreferrer"
     >
       Postfach in Outlook öffnen<span aria-hidden="true">↗</span><span class="sr-only">
-        (öffnet neuen Tab)
+        (öffnet neues Fenster)
       </span>
     </a>
     <ReloadAction disabled={busy} aria-busy={busy} onclick={aktualisieren} />

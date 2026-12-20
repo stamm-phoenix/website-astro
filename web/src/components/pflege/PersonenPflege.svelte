@@ -491,7 +491,7 @@
   ondelete={form?.id ? remove : undefined}
   deleteTitle={`„${form?.name.trim() ?? ''}“ löschen?`}
   deleteQuestion={form?.konto
-    ? 'Die Verknüpfung mit CampFlow löschen? Das Konto bleibt in der Gruppe der Leitenden.'
+    ? 'Die Verknüpfung mit CampFlow löschen? Die Anmeldung bleibt in der Gruppe der Leitenden.'
     : 'Die Person aus der Liste löschen? In alten Protokollen bleibt der Name stehen.'}
 >
   {#if form}
@@ -499,7 +499,7 @@
       <legend class="sr-only">Person</legend>
       {#if form.konto}
         <p class="text-sm text-neutral-700">
-          Konto <span class="font-semibold [overflow-wrap:anywhere]">{form.login}</span>
+          Anmeldung <span class="font-semibold [overflow-wrap:anywhere]">{form.login}</span>
         </p>
         {#if errors.login}
           <!-- The account cannot be edited here, so its error is told in words, e.g. when someone
@@ -534,9 +534,9 @@
         </FormField>
         <FormField
           id="person-login"
-          label="Konto-Adresse"
+          label="Anmelde-E-Mail"
           optional={form.gruppe !== 'leitende'}
-          info="Nur wenn die Person ein Konto bei uns hat."
+          info="Nur wenn die Person sich bei uns anmeldet."
           error={errors.login}
         >
           {#snippet children(attrs)}

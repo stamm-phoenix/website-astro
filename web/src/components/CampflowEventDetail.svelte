@@ -279,7 +279,7 @@
             </a>
             {#if event.url}
               <a href={event.url} target="_blank" rel="noopener noreferrer" class="btn-secondary">
-                Anmeldeformular<span class="sr-only"> (öffnet in neuem Tab)</span>
+                Anmeldeformular<span class="sr-only"> (öffnet in neuem Fenster)</span>
               </a>
             {/if}
           </Aktionsraster>

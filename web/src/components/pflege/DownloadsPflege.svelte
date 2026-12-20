@@ -409,7 +409,7 @@
     <FormField
       id="dl-category"
       label="Thema"
-      info="Besucher:innen filtern die Downloads nach dem Thema. Wähle ein vorhandenes oder schreibe ein neues."
+      info="Besucher*innen filtern die Downloads nach dem Thema. Wähle ein vorhandenes oder schreibe ein neues."
     >
       {#snippet children(attrs)}
         <VorschlagFeld

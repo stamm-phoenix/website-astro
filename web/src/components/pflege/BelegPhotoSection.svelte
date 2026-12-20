@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { anzeigeName } from '../../lib/protokollNamen';
   import ActionButton from '../ui/ActionButton.svelte';
   import BelegFotoEntwurf from './BelegFotoEntwurf.svelte';
   import BelegFotoPruefung from './BelegFotoPruefung.svelte';
@@ -166,7 +167,7 @@
       <BelegStatusLabel status={form.status} />
       {#if form.submittedBy || form.submittedAt}
         <span>
-          {form.submittedBy ? `von ${form.submittedBy}` : ''}{form.submittedAt
+          {form.submittedBy ? `von ${anzeigeName(form.submittedBy)}` : ''}{form.submittedAt
             ? ` am ${formatTimestamp(form.submittedAt)}`
             : ''}
         </span>

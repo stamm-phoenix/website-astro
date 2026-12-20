@@ -3,6 +3,7 @@
    * Locks a finished visit day: then nobody changes its bookings, helpers, Einteilung or Dispo
    * until someone unlocks it; checking visits off keeps working. Asks before both.
    */
+  import { anzeigeName } from '../../lib/protokollNamen';
   import Schalter from '../ui/Schalter.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
@@ -36,10 +37,10 @@
     const zone = { timeZone: 'Europe/Berlin' } as const;
     const time = at.toLocaleTimeString('de-DE', { ...zone, hour: '2-digit', minute: '2-digit' });
     const day = (d: Date) =>
-      d.toLocaleDateString('de-DE', { ...zone, day: 'numeric', month: 'numeric' });
+      d.toLocaleDateString('de-DE', { ...zone, day: '2-digit', month: '2-digit' });
     // The day only when it was not today, so an older lock does not look like one of today
     const when = day(at) === day(new Date()) ? `um ${time} Uhr` : `am ${day(at)} um ${time} Uhr`;
-    return `Gesperrt von ${lock.by} ${when}.`;
+    return `Gesperrt von ${anzeigeName(lock.by)} ${when}.`;
   });
 
   async function toggle(locked: boolean): Promise<void> {

@@ -198,7 +198,7 @@
           rel="noopener"
         >
           In SharePoint öffnen<span aria-hidden="true">↗</span><span class="sr-only">
-            (öffnet neuen Tab)
+            (öffnet neues Fenster)
           </span>
         </a>
       {:else}
