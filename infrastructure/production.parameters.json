@@ -4,10 +4,10 @@
   "parameters": {
     "enabledTimers": {
       "value": {
-        "taskReminders": false,
+        "taskReminders": true,
         "newsletter": true,
         "leitendenrundeReminders": true,
-        "essensplanungAufbewahrung": false
+        "essensplanungAufbewahrung": true
       }
     }
   }
