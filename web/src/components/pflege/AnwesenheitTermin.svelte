@@ -171,7 +171,8 @@
       return;
     // Every tap answers the question for this child; a tap on „Abwesend“ is saved as well
     if (!touched.includes(child.id)) touched = [...touched, child.id];
-    if (child.status === status) return;
+    // An untouched child already shows „Abwesend“, but only a tap stores it
+    if (child.status === status && (status !== 'abwesend' || termin.markedAbsent)) return;
     child.status = status;
     busy = [...busy, child.id];
     tickSaved = false;
@@ -179,6 +180,7 @@
       const url = `/intern/pflege${path}/kinder/${child.id}`;
       if (status === 'abwesend') await sendApi('DELETE', url);
       else await sendApi('PUT', url, { status });
+      if (status === 'abwesend') termin.markedAbsent = true;
       tickSaved = true;
       clearTimeout(tickSavedTimer);
       tickSavedTimer = setTimeout(() => (tickSaved = false), 3000);
@@ -238,6 +240,7 @@
       }
       target.etag = saved.etag;
       target.cancelled = cancelled;
+      target.markedAbsent = false;
       touched = [];
       if (cancelled) {
         target.children = target.children
