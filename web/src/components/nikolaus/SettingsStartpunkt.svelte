@@ -3,7 +3,7 @@
   import type { Map as LeafletMap, CircleMarker } from 'leaflet';
   import FormField from '../pflege/FormField.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
-  import { errorMessage, sendApi } from '../../lib/api';
+  import { errorMessage, postApi } from '../../lib/api';
   import { createMap, loadLeaflet } from '../../lib/leafletMap';
   import { toNumber } from '../../lib/nikolausSteuerungForm';
 
@@ -51,10 +51,10 @@
     searchError = null;
     places = null;
     try {
-      const answer = await sendApi<{ places: Place[] }>(
-        'POST',
+      const answer = await postApi<{ places: Place[] }>(
         '/intern/nikolaus/steuerung/adresse',
-        { query }
+        { query },
+        { saves: false }
       );
       places = answer.places;
     } catch (error) {

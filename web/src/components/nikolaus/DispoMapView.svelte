@@ -276,15 +276,13 @@
         if (stop.visited) icon.classList.add('is-visited');
         icon.style.background = team.color;
         icon.textContent = String(stop.number);
-        const marker = L.marker(stop.position, {
+        const spot = spread.get(stop.id);
+        const marker = L.marker(spot?.position ?? stop.position, {
           icon: L.divIcon({
             className: '',
             html: target,
             iconSize: [44, 44],
-            iconAnchor: [
-              22 - (spread.get(stop.id)?.[0] ?? 0),
-              22 - (spread.get(stop.id)?.[1] ?? 0),
-            ],
+            iconAnchor: [22 - (spot?.offset[0] ?? 0), 22 - (spot?.offset[1] ?? 0)],
           }),
           title: `${stop.number}. Familie ${stop.booking.familyName}`,
           alt: `Team ${team.name}, ${stop.number}. Besuch, Familie ${stop.booking.familyName}`,
