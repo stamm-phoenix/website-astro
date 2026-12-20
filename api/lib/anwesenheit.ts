@@ -288,6 +288,18 @@ export async function markChild(
   });
 }
 
+/** Removes a child's entry, for a child who is no longer a current member; records nothing. */
+export async function removeChild(termin: Termin, personId: string): Promise<void> {
+  await inTransaction(async (trx) => {
+    await lockResource(trx, `gruppenstunde:${termin.stufe}:${termin.date}`);
+    await trx
+      .deleteFrom('gruppenstunde.attendance')
+      .where('person_id', '=', personId)
+      .where('meeting_id', 'in', meetingIdOf(trx, termin))
+      .execute();
+  });
+}
+
 /**
  * Marks a child as absent: neither present nor excused. The row keeps the answer, so a Termin
  * nobody came to counts as recorded; repeating it changes nothing.

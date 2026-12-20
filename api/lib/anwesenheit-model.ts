@@ -100,6 +100,8 @@ export interface AnwesenheitTermin {
 interface AttendanceSnapshotInput {
   children: Pick<AnwesenheitChild, 'id' | 'status'>[];
   guests: AnwesenheitGuest[];
+  /** Absent rows carry no names, so only whether one exists is compared. */
+  markedAbsent: boolean;
   anonymized: number;
   anonymizedExcused: number;
   anonymizedGuests: number;
@@ -115,6 +117,7 @@ export function attendanceSnapshot(input: AttendanceSnapshotInput): string {
     input.guests
       .map((guest) => [guest.id, guest.name])
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+    input.markedAbsent,
     input.anonymized,
     input.anonymizedExcused,
     input.anonymizedGuests,

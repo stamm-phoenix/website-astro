@@ -217,6 +217,7 @@ export function setAnwesenheitCancelled(
     meeting.excused = [];
     meeting.guests = [];
   }
+  meeting.markedAbsent = false;
   meeting.etag = newEtag(`anwesenheit-${slug}`);
   return meeting.etag;
 }

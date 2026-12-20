@@ -12,6 +12,7 @@ import {
   isCurrentChild,
   isEditable,
   markAbsent,
+  removeChild,
   markChild,
   ownStufen,
   removeGuest,
@@ -237,7 +238,13 @@ export const AnwesenheitChild = terminHandler(async (termin, request, actor) => 
   const personId = request.params.id ?? '';
   if (!PERSON_ID_PATTERN.test(personId)) return NOT_FOUND;
   if (request.method === 'DELETE') {
-    await markAbsent(termin, personId, actor);
+    try {
+      // Only a current member can be recorded as absent; anyone else just loses their entry
+      if (await isCurrentChild(personId)) await markAbsent(termin, personId, actor);
+      else await removeChild(termin, personId);
+    } catch (error: unknown) {
+      return campflowErrorResponse(error);
+    }
     return NO_CONTENT;
   }
   const status = validateChildStatus(await readJsonBody(request));

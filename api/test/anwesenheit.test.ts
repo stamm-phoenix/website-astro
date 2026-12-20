@@ -190,6 +190,22 @@ dbTest('setting a child to absent records the Termin without counting the child'
   assert.equal((await getMeetingRecord(termin)).markedAbsent, false);
 });
 
+dbTest('setting an unknown person to absent records nothing', async (t) => {
+  mockCampflowPerson(t);
+  const context = quietContext(t);
+  const termin = { stufe: 'Wölflinge', date: berlinToday() } as const;
+  await markChild(termin, 'per_Current', false, 'leader-a');
+  await markChild(termin, 'per_Gone', false, 'leader-a');
+  const unknown = (id: string) => AnwesenheitChild(terminRequest('DELETE', { id }), context);
+
+  // Not a current member: the entry is removed, but nothing counts as recorded
+  assert.equal((await unknown('per_Gone')).status, 204);
+  assert.equal((await unknown('per_Nobody')).status, 204);
+  const record = await getMeetingRecord(termin);
+  assert.deepEqual(record.presentIds, ['per_Current']);
+  assert.equal(record.markedAbsent, false);
+});
+
 dbTest('an excused child replaces the check-in and is not counted as present', async (t) => {
   mockCampflowPerson(t);
   const context = quietContext(t);
@@ -512,6 +528,7 @@ dbTest(
       editable: false,
       notes: 'Alt',
       cancelled: false,
+      markedAbsent: false,
       children: [],
       anonymized: 1,
       anonymizedExcused: 1,
@@ -554,6 +571,7 @@ dbTest('a current Termin is read while expired names are removed', async (t) => 
     editable: true,
     notes: 'Heute',
     cancelled: false,
+    markedAbsent: false,
     children: [
       { kind: 'stufe', id: 'per_Current', firstName: 'Anna', lastName: 'Test', status: 'anwesend' },
       { kind: 'unbekannt', id: 'per_Gone', status: 'anwesend' },
@@ -636,7 +654,7 @@ for (const [name, setup, code] of [
   });
 }
 
-for (const change of ['child', 'guest', 'status', 'replacement'] as const) {
+for (const change of ['child', 'guest', 'status', 'replacement', 'absence'] as const) {
   dbTest(`deleting refuses changed attendance: ${change}`, async (t) => {
     const context = quietContext(t);
     const termin = { stufe: 'Wölflinge', date: berlinToday() } as const;
@@ -645,6 +663,7 @@ for (const change of ['child', 'guest', 'status', 'replacement'] as const) {
     const attendance = attendanceSnapshot(buildTerminView(termin, loaded, [], true));
     if (change === 'guest') await addGuest(termin, 'Neuer Gast', 'leader-b');
     else if (change === 'status') await markChild(termin, 'per_Current', true, 'leader-b');
+    else if (change === 'absence') await markAbsent(termin, 'per_Another', 'leader-b');
     else {
       if (change === 'replacement') await markAbsent(termin, 'per_Current', 'leader-b');
       await markChild(termin, 'per_Another', false, 'leader-b');

@@ -13,6 +13,7 @@ const INPUT = {
     { id: '12', name: 'Gast' },
     { id: '2', name: 'Anderer Gast' },
   ],
+  markedAbsent: false,
   anonymized: 1,
   anonymizedExcused: 2,
   anonymizedGuests: 3,
@@ -46,6 +47,7 @@ test('attendance snapshots are independent of the browser or server language', (
       guests: [...INPUT.guests].reverse(),
     })
   );
+  assert.notEqual(attendanceSnapshot(INPUT), attendanceSnapshot({ ...INPUT, markedAbsent: true }));
   assert.notEqual(
     attendanceSnapshot(INPUT),
     attendanceSnapshot({
