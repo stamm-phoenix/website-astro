@@ -18,7 +18,18 @@ az() {
   case "$*" in
     'containerapp list -g website-astro-previews '*) if [[ -f $sandbox/app ]]; then echo stamm-phoenix-pr-722; fi;;
     'identity show -g website-astro-previews -n website-preview-runtime '*) echo '{"id":"preview-id","clientId":"preview-client"}';;
-    'containerapp create '*|'containerapp update '*)
+    'group show -n website-astro-previews '*) echo /subscriptions/test/resourceGroups/website-astro-previews;;
+    'rest --method put --url https://management.azure.com/subscriptions/test/resourceGroups/website-astro-previews/providers/Microsoft.App/containerApps/stamm-phoenix-pr-722?api-version=2024-03-01 '*)
+      jq -e --arg image "$IMAGE" '
+        .properties as $p | $p.template.containers[0] as $c |
+        $p.configuration.registries[0].identity=="preview-id" and $c.image==$image and
+        ($p.configuration.secrets | map(.value) | unique | length==4 and all(.[];length==64)) and
+        ($c.env | any(.name=="PREVIEW_DATABASE" and .value=="website-pr-722") and
+          any(.name=="PREVIEW_CONTAINER" and .value=="pr-722") and
+          any(.name=="PREVIEW_PLAYWRIGHT_API" and .value=="") and
+          any(.name=="SESSION_SECRET" and .secretRef=="session"))' "${7#@}" >/dev/null
+      echo create >> "$sandbox/app";;
+    'containerapp update '*)
       [[ $* == *" --no-wait "* && $* == *'-g website-astro-previews -n stamm-phoenix-pr-722 '* &&
          $* == *'PREVIEW_DATABASE=website-pr-722 PREVIEW_CONTAINER=pr-722 '* &&
          $* != *'website-runtime'* && $* != *'CAMPFLOW_API_TOKEN'* ]]
