@@ -51,7 +51,11 @@
     settingsStore,
   } from '../../lib/staffSettingsStore.svelte';
   import { punktHatInhalt } from '../../lib/protokollPunktInhalt';
-  import { protokollEditorPersonen } from '../../lib/protokollEditorPersonen.svelte';
+  import {
+    ladePersonenFrisch,
+    personenFehlgeschlagen,
+    protokollEditorPersonen,
+  } from '../../lib/protokollEditorPersonen.svelte';
   import { anzeigeName } from '../../lib/protokollNamen';
   import OffeneErwaehnungen from './OffeneErwaehnungen.svelte';
   import type {
@@ -65,9 +69,10 @@
   let message = $state<string | null>(null);
   let messageKind = $state<NoticeKind>('success');
 
-  const personenListe = protokollEditorPersonen.state;
-  const personen = $derived<PersonOption[]>(personenListe.data?.personen ?? []);
-  const personenUnavailable = $derived(!!personenListe.error || !!personenListe.data?.unavailable);
+  const personen = $derived<PersonOption[]>(protokollEditorPersonen()?.personen ?? []);
+  const personenUnavailable = $derived(
+    personenFehlgeschlagen() || !!protokollEditorPersonen()?.unavailable
+  );
 
   const session = new ProtokollEditorSession({
     notify,
@@ -421,7 +426,7 @@
       history.replaceState(history.state, '', `${window.location.pathname}?${params}`);
     }
 
-    void protokollEditorPersonen.load({ maxAge: 60_000 });
+    void ladePersonenFrisch();
     // Projects may have been added in the module Aufgaben since the last editor on this page
     void protokollAufgaben.load({ force: true });
     // The settings arrive on their own; the start of the writing takes them up but must not

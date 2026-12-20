@@ -1,4 +1,8 @@
-import { protokollEditorPersonen } from './protokollEditorPersonen.svelte';
+import {
+  ladePersonen,
+  personenLaedt,
+  protokollEditorPersonen,
+} from './protokollEditorPersonen.svelte';
 
 /**
  * The names to suggest for an Auslage of someone else: the leaders and the active people of the
@@ -6,15 +10,13 @@ import { protokollEditorPersonen } from './protokollEditorPersonen.svelte';
  */
 export const belegPersonen: { readonly names: string[]; readonly loading: boolean } = {
   get names() {
-    const names = (protokollEditorPersonen.state.data?.personen ?? []).map((person) => person.name);
+    const names = (protokollEditorPersonen()?.personen ?? []).map((person) => person.name);
     return names.filter((name, index) => names.indexOf(name) === index);
   },
   get loading() {
-    return protokollEditorPersonen.state.loading;
+    return personenLaedt();
   },
 };
 
-export function fetchBelegPersonen(): Promise<void> {
-  // Only suggestions: a failed load is asked again next time
-  return protokollEditorPersonen.load();
-}
+/** Only suggestions: a failed or incomplete answer is asked again next time. */
+export const fetchBelegPersonen = ladePersonen;
