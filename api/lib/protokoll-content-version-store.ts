@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { getDb, inTransaction } from './db';
+import { getDb, inTransaction, lockResource } from './db';
 
 /**
  * Content versions of the protocol files (`organisation.protokoll_content_version`, migration
@@ -36,8 +36,8 @@ export async function readProtokollContentVersions(
 
 /**
  * Stores new or changed versions and removes the rows of `removed` files. Concurrent lists may
- * store the same rows: MERGE with HOLDLOCK neither inserts twice nor fails, and a row that is
- * already current is not written again.
+ * store the same rows: saves of one drive run one after another (`lockResource`), MERGE with
+ * HOLDLOCK neither inserts twice nor fails, and a row that is already current is not written again.
  */
 export async function saveProtokollContentVersions(
   driveId: string,
@@ -45,6 +45,8 @@ export async function saveProtokollContentVersions(
   removed: string[]
 ): Promise<void> {
   await inTransaction(async (trx) => {
+    // Several-row MERGEs of concurrent lists lock key ranges in different orders and deadlock
+    await lockResource(trx, `protokoll-content-version:${driveId}`);
     for (const part of chunks([...changed])) {
       await sql`
         MERGE organisation.protokoll_content_version WITH (HOLDLOCK) AS target
