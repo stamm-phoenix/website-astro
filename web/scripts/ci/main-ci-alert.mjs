@@ -76,11 +76,13 @@ export async function reportMainResult(github, repo, run) {
   const comments = await github.paginate(issues.listComments, { ...target, per_page: 100 });
   const latest = reportedRuns([issue, ...comments]);
   const previous = latest.get(run.workflow_id);
-  if (previous && compareRuns(event, previous) < 0) return;
+  const order = previous ? compareRuns(event, previous) : 1;
+  if (order < 0) return;
 
   if (recovered) {
     if (!previous) return;
     if (previous.status === 'failed') {
+      if (order === 0) return;
       await issues.createComment({ ...target, body: details });
       latest.set(run.workflow_id, event);
     }
@@ -90,7 +92,7 @@ export async function reportMainResult(github, repo, run) {
     return;
   }
 
-  if (previous && compareRuns(event, previous) === 0) return;
+  if (order === 0) return;
   if (!issue.assignees.some(({ login }) => login === ASSIGNEE)) {
     await issues.addAssignees({ ...target, assignees: [ASSIGNEE] });
   }
