@@ -61,7 +61,7 @@ test('turning off seasonal modules asks before saving and leaves save reachable'
   await page.goto('/leitendenbereich/nikolaus-steuerung');
   const checkbox = page.getByLabel(/Nikolausverwaltung aktiv/);
   await checkbox.uncheck();
-  const save = page.getByRole('button', { name: 'Einstellungen speichern' });
+  const save = page.getByRole('button', { name: 'Einstellungen speichern' }).first();
   await save.click();
   await answerConfirm(page, 'Nikolausverwaltung für alle ausschalten?', 'Weiter bearbeiten');
   await expect(save).toBeEnabled();
