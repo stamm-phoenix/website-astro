@@ -379,7 +379,7 @@ Choose the test level before you write a test. The Playwright suite in `web/test
 Details: `docs/ci.md`. Read it before you change a workflow or a CI script.
 
 - A pull request needs three green checks: `Build`, `Browser tests` and `E2E budget`. They always report, also when the plan skipped their jobs. Never require or depend on a single shard name.
-- The plan skips what a diff cannot affect (documentation-only PRs run nothing); on a PR only the affected browser specs run.
+- The plan skips what a diff cannot affect (PRs that only change documentation or `android/` run nothing; the app has its own workflow); on a PR only the affected browser specs run.
 - A check is red: read the failed job and the step summary "List failed and flaky tests", fix the cause, and re-run only failed jobs with `gh run rerun <run-id> --failed`. Do not raise timeouts to hide a flaky test.
 - Merge with `gh pr merge <n> --auto --rebase`. If the queue run fails, fix and enqueue again.
 - After the merge, check the push run of the head SHA before you say it is deployed.

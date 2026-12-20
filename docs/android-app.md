@@ -39,7 +39,7 @@ Gradle-Eigenschaften:
 
 - `-PversionCode=…`: Jede Datei, die zu Google Play geht, braucht eine höhere Zahl als die vorige. Standard ist `1`.
 - `-PversionName=…`: die Version, die Google Play anzeigt. Standard ist `1.0.0`.
-- `-PsiteHost=…`: ein anderer Host als `www.stamm-phoenix.de`, z. B. die Testdomain der Container App. Dieser Host braucht dann eine eigene `/.well-known/assetlinks.json` mit dem Fingerabdruck der App.
+- `-PsiteHost=…`: ein anderer Host als `www.stamm-phoenix.de`, z. B. die Testdomain der Container App. Dieser Host braucht dann eine eigene `/.well-known/assetlinks.json` mit dem Fingerabdruck der App, die ohne Anmeldung abrufbar ist. Das Dev-Deployment der Container App verlangt für fast jede Adresse eine Anmeldung (`requestAccess` in `app/src/hooks.server.ts`), dort zeigt die App also immer die Adressleiste.
 
 ## Ohne Adressleiste: Digital Asset Links
 
@@ -78,12 +78,12 @@ Google Play nimmt nur signierte App Bundles (`.aab`) an. Der Ablauf mit **Play A
 
 2. Den Release mit diesen Umgebungsvariablen bauen. Ohne sie bleibt der Release unsigniert:
 
-   | Variable                           | Inhalt                  |
-   | ---------------------------------- | ----------------------- |
-   | `ANDROID_UPLOAD_KEYSTORE`          | Pfad zu `upload.jks`    |
-   | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Passwort des Keystores  |
-   | `ANDROID_UPLOAD_KEY_ALIAS`         | Alias, oben `upload`    |
-   | `ANDROID_UPLOAD_KEY_PASSWORD`      | Passwort des Schlüssels |
+   | Variable                           | Inhalt                                                    |
+   | ---------------------------------- | --------------------------------------------------------- |
+   | `ANDROID_UPLOAD_KEYSTORE`          | Pfad zu `upload.jks` (relativ zu `android/` oder absolut) |
+   | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Passwort des Keystores                                    |
+   | `ANDROID_UPLOAD_KEY_ALIAS`         | Alias, oben `upload`                                      |
+   | `ANDROID_UPLOAD_KEY_PASSWORD`      | Passwort des Schlüssels                                   |
 
    ```bash
    ./gradlew bundleRelease -PversionCode=2 -PversionName=1.0.1

@@ -20,7 +20,7 @@ The job `Plan` (`web/scripts/ci/job-plan.ts`, run by `plan-jobs.ts`) decides fro
 
 | Changed paths                                                         | Result                                                               |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| only `docs/**` or `*.md`                                              | nothing runs (no preview either)                                     |
+| only `docs/**`, `*.md` or `android/**`                                | nothing runs (no preview either); `android.yml` builds the app       |
 | `.github/**`, any `package.json`, `bun.lock`, `flake.*`, `scripts/**` | everything                                                           |
 | `api/**` or `infrastructure/**`                                       | website, API tests, API package build, browser, preview              |
 | anything else                                                         | website, browser, preview; API tests skipped, API package from cache |

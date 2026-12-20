@@ -2,8 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// The app opens the Leitendenbereich on this host. Another host (e.g. a test domain of the
-// container) can be passed with -PsiteHost=…; it needs its own /.well-known/assetlinks.json.
+// The app opens the Leitendenbereich on this host. Another host can be passed with
+// -PsiteHost=…; it needs its own /.well-known/assetlinks.json, readable without login.
 val siteHost = providers.gradleProperty("siteHost").getOrElse("www.stamm-phoenix.de")
 
 // Every upload to Google Play needs a higher versionCode: -PversionCode=… (CI passes the run number).
@@ -39,7 +39,8 @@ android {
     signingConfigs {
         if (uploadKeystore != null) {
             create("upload") {
-                storeFile = file(uploadKeystore)
+                // A relative path counts from android/, where ./gradlew runs.
+                storeFile = rootProject.file(uploadKeystore)
                 storePassword = providers.environmentVariable("ANDROID_UPLOAD_KEYSTORE_PASSWORD").get()
                 keyAlias = providers.environmentVariable("ANDROID_UPLOAD_KEY_ALIAS").get()
                 keyPassword = providers.environmentVariable("ANDROID_UPLOAD_KEY_PASSWORD").get()

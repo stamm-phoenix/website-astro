@@ -4,7 +4,8 @@
  *
  * Fails open: anything that is not a pull request with a readable, non-empty diff runs everything,
  * and so does every file that changes how CI itself builds (workflows, packages, lock files, the
- * Nix flake, the root scripts). Only documentation skips everything. The one exception is a push
+ * Nix flake, the root scripts). Only documentation and the Android app in android/ (built by its
+ * own workflow android.yml) skip everything. The one exception is a push
  * of a commit that the merge queue already tested (`queue-run.ts`): it skips the tests (#568).
  */
 import type { QueueState } from './queue-run';
