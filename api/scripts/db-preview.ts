@@ -15,15 +15,19 @@ import { seedPreviewData } from './preview-seeds';
  *       drops the database and empties the container, then creates it anew with fresh test
  *       data (label `reset-preview-db`, .github/workflows/preview-db-reset.yml); the deployed
  *       preview keeps pointing at the same names
- *   bun scripts/db-preview.ts drop <PR>
+ *   bun scripts/db-preview.ts drop <PR> [--closed-pr]
+ *   bun scripts/db-preview.ts list <output file>
+ *       writes PR numbers with a database or container in the preview accounts as JSON
  *   bun scripts/db-preview.ts grant-creator <client ID>
  *       one-time setup, run by a database admin: lets the identity create databases on the
  *       preview server
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sql } from 'kysely';
 import { AzureCliCredential } from '@azure/identity';
+import { BlobServiceClient } from '@azure/storage-blob';
 import { PREVIEW_CLIENT_ID } from '../lib/preview-config';
 import { CONFIG } from '../lib/config';
 import { createContainerClient, useBlobStorage } from '../lib/blob-storage';
@@ -40,11 +44,12 @@ import {
   markPreviewSeeded,
   previewContainerName,
   previewDatabaseName,
+  previewPrNumbers,
 } from '../lib/db-preview';
 import { setDeploymentValue } from '../lib/preview-deployment';
 
 const USAGE =
-  'Usage: bun scripts/db-preview.ts create <PR> [--write-deployment] | reset <PR> | drop <PR> | grant-creator <client ID>';
+  'Usage: bun scripts/db-preview.ts create <PR> [--write-deployment] | reset <PR> | drop <PR> [--closed-pr] | list <output file> | grant-creator <client ID>';
 
 // Creating or dropping a database in Azure SQL can take minutes
 const MASTER_TIMEOUT_MS = 10 * 60_000;
@@ -146,17 +151,50 @@ async function create(pr: string, writeDeployment: boolean): Promise<void> {
   }
 }
 
-async function drop(pr: string): Promise<void> {
+function isClosedPullRequest(pr: string): boolean {
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!repository) throw new Error('GITHUB_REPOSITORY is required for --closed-pr');
+  return execFileSync('gh', ['api', `repos/${repository}/pulls/${pr}`, '--jq', '.state'], {
+    encoding: 'utf8',
+  }).trim() === 'closed';
+}
+
+async function drop(pr: string, closedOnly: boolean): Promise<void> {
   const name = previewDatabaseName(pr);
+  const mayDrop = closedOnly ? () => isClosedPullRequest(pr) : undefined;
   const master = createDatabase(target('master'));
   try {
-    log({ database: name, dropped: await dropPreviewDatabase(master, name) });
+    log({ database: name, dropped: await dropPreviewDatabase(master, name, mayDrop) });
   } finally {
     await master.destroy();
   }
   const blobs = blobTarget(pr);
+  if (mayDrop && !mayDrop()) {
+    log({ container: blobs.container, dropped: false, reason: 'pull_request_open' });
+    return;
+  }
   const removed = (await createContainerClient(blobs).deleteIfExists()).succeeded;
   log({ container: blobs.container, dropped: removed });
+}
+
+async function list(outputFile: string): Promise<void> {
+  const master = createDatabase(target('master'));
+  let databases: string[];
+  try {
+    const result = await sql<{ name: string }>`SELECT name FROM sys.databases`.execute(master);
+    databases = result.rows.map(({ name }) => name);
+  } finally {
+    await master.destroy();
+  }
+  const storage = new BlobServiceClient(
+    `https://${PREVIEW_STORAGE_ACCOUNT}.blob.core.windows.net`,
+    new AzureCliCredential()
+  );
+  const containers: string[] = [];
+  for await (const { name } of storage.listContainers({ prefix: 'pr-' })) {
+    containers.push(name);
+  }
+  writeFileSync(outputFile, JSON.stringify(previewPrNumbers(databases, containers)));
 }
 
 async function reset(pr: string): Promise<void> {
@@ -212,8 +250,14 @@ async function main(): Promise<void> {
     await create(value, rest.includes('--write-deployment'));
   } else if (command === 'reset' && value && rest.length === 0) {
     await reset(value);
-  } else if (command === 'drop' && value && rest.length === 0) {
-    await drop(value);
+  } else if (
+    command === 'drop' &&
+    value &&
+    (rest.length === 0 || (rest.length === 1 && rest[0] === '--closed-pr'))
+  ) {
+    await drop(value, rest[0] === '--closed-pr');
+  } else if (command === 'list' && value && rest.length === 0) {
+    await list(value);
   } else if (command === 'grant-creator' && value && rest.length === 0) {
     await grantCreator(value);
   } else {

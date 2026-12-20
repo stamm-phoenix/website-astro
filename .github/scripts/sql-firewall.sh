@@ -8,7 +8,7 @@
 # The firewalls of the SQL servers let in Azure only, but GitHub also runs hosted runners
 # outside Azure (e.g. 3.42.157.0/24 in AWS). "open" adds a rule for the public IPv4 address of
 # this runner, "close" removes it again (run it with `if: always()`). The rule is named after
-# the run, its attempt and the job, so parallel jobs never remove each other's rule.
+# the run, its attempt and the job. Matrix jobs also pass SQL_FIREWALL_RULE_SUFFIX.
 # "retry" runs a command and repeats it for up to five minutes while the server still refuses
 # this address: Azure may take a few minutes to apply a new rule.
 #
@@ -21,7 +21,7 @@ action="${1:?action (open|close|retry) missing}"
 shift
 
 rule_name() {
-  echo "github-actions-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}-${GITHUB_JOB:?}"
+  echo "github-actions-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}-${GITHUB_JOB:?}${SQL_FIREWALL_RULE_SUFFIX:+-${SQL_FIREWALL_RULE_SUFFIX}}"
 }
 
 case "$action" in

@@ -28,6 +28,22 @@ export function previewContainerName(pr: string | number): string {
   return `pr-${checkPr(pr)}`;
 }
 
+/** Includes previews with only one resource left after an interrupted cleanup. */
+export function previewPrNumbers(
+  databases: readonly string[],
+  containers: readonly string[]
+): string[] {
+  const numbers = [extractNumbers(databases, 'website-pr-'), extractNumbers(containers, 'pr-')];
+  return [...new Set(numbers.flat())].sort((a, b) => Number(a) - Number(b));
+}
+
+function extractNumbers(names: readonly string[], prefix: string): string[] {
+  return names
+    .filter((name) => name.startsWith(prefix))
+    .map((name) => name.slice(prefix.length))
+    .filter((number) => PR_NUMBER.test(number));
+}
+
 function assertPreviewName(name: string): void {
   if (!/^website-pr-[1-9]\d{0,5}$/.test(name)) throw new Error(`Not a preview database: ${name}`);
 }
@@ -78,10 +94,12 @@ export async function createPreviewDatabase(
 /** Drops the database of a preview; a missing one is fine (e.g. a PR closed twice). */
 export async function dropPreviewDatabase(
   master: Kysely<Database>,
-  name: string
+  name: string,
+  mayDrop?: () => boolean
 ): Promise<boolean> {
   assertPreviewName(name);
   if (!(await databaseExists(master, name))) return false;
+  if (mayDrop && !mayDrop()) return false;
   await sql.raw(`DROP DATABASE [${name}]`).execute(master);
   return true;
 }

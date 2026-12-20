@@ -1,0 +1,83 @@
+name: Clean up orphaned preview data
+on:
+  schedule:
+    - cron: '37 3 * * *'
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: read
+
+concurrency:
+  group: website-preview-cleanup
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      closed: ${{ steps.closed.outputs.numbers }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: 1.4.4}
+      - run: bun install --cwd api --frozen-lockfile --ignore-scripts
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SQL_PREVIEW_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: List PR resources on preview SQL and storage
+        run: |
+          firewall=.github/scripts/sql-firewall.sh
+          "$firewall" open stamm-phoenix-previews
+          trap '"$firewall" close stamm-phoenix-previews' EXIT
+          "$firewall" retry bun api/scripts/db-preview.ts list "$RUNNER_TEMP/preview-numbers.json"
+      - uses: actions/github-script@v9
+        id: closed
+        with:
+          script: |
+            const { readFileSync } = require('node:fs');
+            const { pathToFileURL } = require('node:url');
+            const { closedPreviews } = await import(pathToFileURL('web/scripts/ci/preview-cleanup.mjs'));
+            const candidates = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/preview-numbers.json', 'utf8'));
+            core.setOutput('numbers', JSON.stringify(await closedPreviews(github, context.repo, candidates)));
+  drop:
+    needs: inventory
+    if: needs.inventory.outputs.closed != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pr: ${{ fromJSON(needs.inventory.outputs.closed) }}
+    concurrency:
+      group: website-astro-preview-pr-${{ matrix.pr }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: 1.4.4}
+      - run: bun install --cwd api --frozen-lockfile --ignore-scripts
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SQL_PREVIEW_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Drop preview data if the PR is still closed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ matrix.pr }}
+          SQL_FIREWALL_RULE_SUFFIX: ${{ matrix.pr }}
+        run: |
+          [[ $PR =~ ^[1-9][0-9]{0,5}$ ]]
+          firewall=.github/scripts/sql-firewall.sh
+          "$firewall" open stamm-phoenix-previews
+          trap '"$firewall" close stamm-phoenix-previews' EXIT
+          "$firewall" retry bun api/scripts/db-preview.ts drop "$PR" --closed-pr

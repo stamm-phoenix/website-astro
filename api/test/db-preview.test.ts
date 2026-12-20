@@ -14,6 +14,7 @@ import {
   isPreviewSeeded,
   markPreviewSeeded,
   previewDatabaseName,
+  previewPrNumbers,
 } from '../lib/db-preview';
 import { loadNikolausSettings } from '../lib/nikolaus-settings';
 import { SKIP, target } from './fixtures/database';
@@ -23,6 +24,16 @@ test('preview databases are named after the PR number only', () => {
   assert.equal(previewDatabaseName('7'), 'website-pr-7');
   for (const invalid of ['0', '01', '-1', '226; DROP DATABASE website', 'abc', '1234567', ''])
     assert.throws(() => previewDatabaseName(invalid), /Invalid pull request number/);
+});
+
+test('preview inventory includes only exact PR names across both resource types', () => {
+  assert.deepEqual(
+    previewPrNumbers(
+      ['website', 'website-dev', 'website-pr-12', 'website-pr-15', 'website-pr-0', 'website-pr-016'],
+      ['pr-7', 'pr-12', 'pr-80-backup', 'website-pr-92', 'pr-dev', 'pr-1234567']
+    ),
+    ['7', '12', '15']
+  );
 });
 
 test(
@@ -75,7 +86,9 @@ test(
         await db.destroy();
       }
 
-      assert.equal(await dropPreviewDatabase(master, name), true);
+      assert.equal(await dropPreviewDatabase(master, name, () => false), false);
+      assert.equal(await databaseExists(master, name), true);
+      assert.equal(await dropPreviewDatabase(master, name, () => true), true);
       assert.equal(await dropPreviewDatabase(master, name), false);
       await assert.rejects(dropPreviewDatabase(master, 'website'), /Not a preview database/);
     } finally {
