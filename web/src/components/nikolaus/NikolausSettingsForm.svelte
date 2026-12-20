@@ -254,7 +254,7 @@
 {#if form}
   <form novalidate onsubmit={save}>
     <div
-      class="sticky top-20 z-20 mb-4 flex items-center gap-3 border-y border-neutral-300 bg-surface px-3 py-2"
+      class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-neutral-300 bg-surface px-3 py-2 md:sticky md:top-20 md:z-20"
     >
       <ActionButton
         variant="primary"
