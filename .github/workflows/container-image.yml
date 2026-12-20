@@ -40,18 +40,19 @@ jobs:
           ref: ${{ inputs.commit }}
           persist-credentials: false
       - uses: actions/download-artifact@v8
-        if: steps.current.outputs.superseded != 'true'
+        if: inputs.mode != 'preview' && steps.current.outputs.superseded != 'true'
         with:
           name: ${{ inputs.artifact }}
           path: web/dist
-      - name: Package the checked Astro artifact
+      - name: Package the website
         id: package
         if: steps.current.outputs.superseded != 'true'
         env:
-          COMMIT: ${{ inputs.commit }}
+          COMMIT: ${{ inputs.mode == 'preview' && github.event.pull_request.head.sha || inputs.commit }}
+          PREBUILT: ${{ inputs.mode != 'preview' }}
           ARTIFACT: ${{ github.event_name == 'merge_group' && format('queue-dev-{0}', github.sha) || format('container-{0}-{1}', inputs.mode, github.run_attempt) }}
         run: |
-          docker build --build-arg INCLUDE_DEV=${{ inputs.mode == 'dev' }} --target production --build-arg PREBUILT=true --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
+          docker build --build-arg INCLUDE_DEV=${{ inputs.mode == 'dev' }} --target production --build-arg PREBUILT="$PREBUILT" --build-arg BUILD_COMMIT_SHA="$COMMIT" -f app/Dockerfile -t website:build .
           docker save website:build -o "$RUNNER_TEMP/website.tar"
           echo "name=$ARTIFACT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
