@@ -5,6 +5,7 @@ import {
   validateStaffRecentVisit,
   validateStaffSettings,
 } from '../../api/lib/validation/staff';
+import { validateStaffUsage } from '../../api/lib/validation/staff-usage';
 import { validatePerson } from '../../api/lib/validation/person';
 import {
   validateInventarArtikel,
@@ -55,8 +56,17 @@ route(['GET', 'POST'], '/api/intern/zuletzt', (req) => {
   staffRecent = [module, ...staffRecent.filter((entry) => entry !== module)].slice(0, 8); // MAX_RECENT of the API
   return json({ modules: staffRecent });
 });
+/** Anonymous visit counters of the start page. */
+let staffUsage: Record<string, number> = {};
+route(['GET', 'POST'], '/api/intern/haeufig', (req) => {
+  if (req.method === 'GET') return json({ counts: staffUsage });
+  const module = validateStaffUsage(req.json);
+  staffUsage = { ...staffUsage, [module]: (staffUsage[module] ?? 0) + 1 };
+  return json({});
+});
 route('POST', '/api/__mock/zuletzt/reset', () => {
   staffRecent = [];
+  staffUsage = {};
   return noContent();
 });
 
