@@ -2,14 +2,91 @@ name: Publish isolated container preview
 on:
   workflow_run:
     workflows: ['Azure Static Web Apps CI/CD']
-    types: [completed]
+    types: [in_progress, completed]
 permissions:
   contents: read
   actions: read
 jobs:
+  # Only stage the image. Publication still needs a successful run and its validated request.
+  locate:
+    if: >-
+      github.event.action == 'in_progress' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
+      (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.current.outputs.pr }}
+      id: ${{ steps.image.outputs.id }}
+    steps:
+      - id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=main \
+            -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" | jq -r '.[0] | select(.head.sha==env.HEAD and
+              .head.repo.full_name==env.GITHUB_REPOSITORY and any(.labels[]; .name=="preview")) | .number')
+          if [[ $pr =~ ^[1-9][0-9]{0,5}$ ]]; then echo "pr=$pr" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v7
+        if: steps.current.outputs.pr
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: image
+        if: steps.current.outputs.pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ARTIFACT: container-preview-${{ github.event.workflow_run.run_attempt }}
+          TRIES: 48
+        run: bash .github/scripts/find-preview-image.sh
+  stage:
+    needs: locate
+    if: needs.locate.outputs.id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: aca-preview
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.locate.outputs.id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/image
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.ACA_PREVIEW_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: bash .github/scripts/preview-image.sh push
+        env:
+          PR: ${{ needs.locate.outputs.pr }}
+          ARTIFACT_ID: ${{ needs.locate.outputs.id }}
+          MODE: preview
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
   request:
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
+      github.event.action == 'completed' &&
       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion) &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
@@ -77,31 +154,39 @@ jobs:
         run: |
           source .github/scripts/current-preview.sh
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v8
-        if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
-        with:
-          name: ${{ needs.request.outputs.artifact }}
-          path: ${{ runner.temp }}/image
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
       - uses: azure/login@v3
         if: steps.current.outputs.deploy == 'true'
         with:
           client-id: ${{ vars.ACA_PREVIEW_CLIENT_ID }}
           tenant-id: ${{ vars.ENTRA_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
-        run: |
-          docker load -i "$RUNNER_TEMP/image/website.tar" &
-          loader=$!
-          az acr login -n stammphoenixpreviewacr
-          repo=stammphoenixpreviewacr.azurecr.io/website
-          tag="pr-$PR-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          wait "$loader"
-          docker tag website:build "$repo:$tag"
-          docker push "$repo:$tag"
-          digest=$(az acr repository show -n stammphoenixpreviewacr --image "website:$tag" --query digest -o tsv)
-          echo "IMAGE=$repo@$digest" >> "$GITHUB_ENV"
+      - id: image
+        if: steps.current.outputs.deploy == 'true' && env.MODE == 'preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ARTIFACT: ${{ needs.request.outputs.artifact }}
+          TRIES: 0
+        run: bash .github/scripts/find-preview-image.sh
+      - id: staged
+        if: steps.image.outputs.id != ''
+        env:
+          ARTIFACT_ID: ${{ steps.image.outputs.id }}
+        run: bash .github/scripts/preview-image.sh lookup
+      - uses: actions/download-artifact@v8
+        if: steps.image.outputs.id != '' && steps.staged.outputs.found != 'true'
+        with:
+          artifact-ids: ${{ steps.image.outputs.id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/image
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - if: steps.image.outputs.id != '' && steps.staged.outputs.found != 'true'
+        env:
+          ARTIFACT_ID: ${{ steps.image.outputs.id }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/preview-image.sh push
       - if: steps.current.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
