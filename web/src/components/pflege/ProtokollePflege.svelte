@@ -19,6 +19,7 @@
   import ProtokollTerminBlock from './ProtokollTerminBlock.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import StatusNotice from './StatusNotice.svelte';
+  import { createActionRunner } from '../../lib/actionRunner.svelte';
   import { ApiError, errorMessage, fetchApi, fetchFile, saveFile, sendApi } from '../../lib/api';
   import { todayIso, formatDateTime } from '../../lib/format';
   import { HELP_CONTACTS } from '../../lib/helpContacts';
@@ -46,8 +47,7 @@
   const store = protokollePflege.state;
 
   let filter = $state<Filter>('offen');
-  let message = $state<string | null>(null);
-  let messageKind = $state<'success' | 'warning' | 'error'>('success');
+  const actions = createActionRunner();
   /** ID of the minutes whose action is running. */
   let busyId = $state<string | null>(null);
   /** Read-only preview shown below one of the minutes. */
@@ -140,11 +140,6 @@
     return lines;
   }
 
-  function notify(text: string, kind: 'success' | 'warning' | 'error' = 'success'): void {
-    message = text;
-    messageKind = kind;
-  }
-
   function startCreate(): void {
     creating = { title: data?.defaultTitle ?? '', date: todayIso() };
   }
@@ -178,18 +173,18 @@
       );
       const done = `„${protokoll.title}“ ${ACTION_DONE[action]}.`;
       if (action === 'reject' && !result.mailSent) {
-        notify(
+        actions.show(
           `${done} Die Mail an ${anzeigeName(protokoll.createdBy) || 'die Person'} ging nicht raus.`,
           'warning'
         );
       } else {
-        notify(done);
+        actions.show(done);
       }
       await protokollePflege.load({ force: true });
     } catch (error: unknown) {
       // The dialogs show their errors themselves
       if (action === 'reject' || action === 'approve') throw error;
-      notify(
+      actions.show(
         errorMessage(
           error,
           `„${protokoll.title}“ wurde nicht ${ACTION_DONE[action]}. Tippe noch einmal auf „${ACTION_BUTTON[action]}“.`
@@ -238,7 +233,7 @@
         approving = fresh;
       } else {
         approving = null;
-        notify(
+        actions.show(
           fresh
             ? `„${fresh.title}“ hat inzwischen den Stand „${STATUS_LABEL[fresh.status]}“ und muss nicht mehr freigegeben werden.`
             : 'Das Protokoll gibt es nicht mehr.',
@@ -253,9 +248,9 @@
   async function copyLink(protokoll: StaffProtokoll): Promise<void> {
     try {
       await navigator.clipboard.writeText(protokoll.webUrl);
-      notify('Link kopiert.');
+      actions.show('Link kopiert.');
     } catch {
-      notify(`Kopieren nicht möglich. Link: ${protokoll.webUrl}`, 'warning');
+      actions.show(`Kopieren nicht möglich. Link: ${protokoll.webUrl}`, 'warning');
     }
   }
 
@@ -286,17 +281,17 @@
   async function downloadPdf(protokoll: StaffProtokoll): Promise<void> {
     busyId = protokoll.id;
     try {
-      const { blob, fileName } = await fetchFile(
-        `/intern/pflege/protokolle/${encodeURIComponent(protokoll.id)}/pdf`
-      );
-      saveFile(blob, fileName ?? protokoll.fileName.replace(/\.docx$/i, '.pdf'));
-    } catch (error: unknown) {
-      notify(
-        errorMessage(
-          error,
-          'Die Datei konnte nicht heruntergeladen werden. Prüfe deine Internetverbindung und tippe noch einmal auf „PDF herunterladen“.'
-        ),
-        'error'
+      await actions.run(
+        async () => {
+          const { blob, fileName } = await fetchFile(
+            `/intern/pflege/protokolle/${encodeURIComponent(protokoll.id)}/pdf`
+          );
+          saveFile(blob, fileName ?? protokoll.fileName.replace(/\.docx$/i, '.pdf'));
+        },
+        {
+          fallback:
+            'Die Datei konnte nicht heruntergeladen werden. Prüfe deine Internetverbindung und tippe noch einmal auf „PDF herunterladen“.',
+        }
       );
     } finally {
       busyId = null;
@@ -325,20 +320,19 @@
 
   async function startSend(protokoll: StaffProtokoll, retry = false): Promise<void> {
     busyId = protokoll.id;
+    const fallback =
+      'Die Empfänger*innen konnten nicht aus CampFlow geladen werden, es wurde nichts verschickt. Prüfe deine Internetverbindung und versuche es noch einmal.';
     try {
-      const preview = await sendApi<ProtokollVersandPreview>(
-        'POST',
-        `/intern/pflege/protokolle/${encodeURIComponent(protokoll.id)}/versand`,
-        { action: 'preview', retry }
-      );
-      sending = { protokoll, ...startAuswahl(preview, retry) };
-    } catch (error: unknown) {
-      notify(
-        versandProblem(
-          error,
-          'Die Empfänger*innen konnten nicht aus CampFlow geladen werden, es wurde nichts verschickt. Prüfe deine Internetverbindung und versuche es noch einmal.'
-        ),
-        'error'
+      await actions.run(
+        async () => {
+          const preview = await sendApi<ProtokollVersandPreview>(
+            'POST',
+            `/intern/pflege/protokolle/${encodeURIComponent(protokoll.id)}/versand`,
+            { action: 'preview', retry }
+          );
+          sending = { protokoll, ...startAuswahl(preview, retry) };
+        },
+        { fallback, failure: (error) => versandProblem(error, fallback) }
       );
     } finally {
       busyId = null;
@@ -380,7 +374,7 @@
           </p>
         {/if}
 
-        <StatusNotice {message} kind={messageKind} popup />
+        <StatusNotice message={actions.message} kind={actions.kind} popup />
 
         <FilterTabs
           label="Protokolle filtern"
@@ -446,7 +440,7 @@
                   <ProtokollTerminBlock
                     {protokoll}
                     recognitionConfigured={data.terminConfigured}
-                    {notify}
+                    notify={actions.show}
                   />
                 {/if}
                 {#if showsTermin(protokoll)}
@@ -531,7 +525,7 @@
 </div>
 
 {#if creating}
-  <ProtokollCreateDialog bind:creating oncreated={() => (filter = 'offen')} {notify} />
+  <ProtokollCreateDialog bind:creating oncreated={() => (filter = 'offen')} notify={actions.show} />
 {/if}
 
 <ProtokollFreigabeDialog
@@ -558,13 +552,13 @@
 {/if}
 
 {#if sending}
-  <ProtokollSendDialog bind:sending {notify} />
+  <ProtokollSendDialog bind:sending notify={actions.show} />
 {/if}
 
 {#if deleting}
   <ProtokollDeleteDialog
     bind:deleting
-    {notify}
+    notify={actions.show}
     ondeleted={(id) => {
       if (preview?.id === id) preview = null;
     }}
