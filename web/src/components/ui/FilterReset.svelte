@@ -11,7 +11,7 @@
 </script>
 
 {#if active}
-  <div class="flex flex-wrap items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
     {#if count !== undefined}
       <span role="status" class="text-sm text-neutral-700">{count} Treffer</span>
     {/if}

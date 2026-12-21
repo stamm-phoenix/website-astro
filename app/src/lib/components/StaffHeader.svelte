@@ -1,5 +1,7 @@
 <script lang="ts">
   // Port of StaffHeader.astro of website-astro
+  import { page } from '$app/state';
+  import { isMealPlanningPage } from '../../../../web/src/lib/staffSections';
   import BrandMark from './BrandMark.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 </script>
@@ -9,7 +11,9 @@
     <a
       href="/leitendenbereich"
       class="flex items-center gap-3 no-underline hover:no-underline"
-      aria-label="Leitendenbereich – Übersicht"
+      aria-label={isMealPlanningPage(page.url.pathname)
+        ? 'Leitendenbereich – Übersicht'
+        : undefined}
     >
       <BrandMark decorative class="h-10 select-none sm:h-12 md:h-14" />
       <span class="leading-tight">
@@ -17,6 +21,7 @@
           Leitendenbereich
         </span>
         <span class="mt-0.5 block text-sm text-neutral-700">Stamm Phoenix</span>
+        {#if !isMealPlanningPage(page.url.pathname)}<span class="sr-only"> – Übersicht</span>{/if}
       </span>
     </a>
 

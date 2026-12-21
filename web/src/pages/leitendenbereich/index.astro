@@ -1,5 +1,6 @@
 ---
 import StaffLayout from '../../layouts/StaffLayout.astro';
+import StaffOverviewLinks from '../../components/StaffOverviewLinks.svelte';
 import StaffDashboard from '../../components/StaffDashboard.svelte';
 import StaffGreeting from '../../components/StaffGreeting.svelte';
 import StaffModuleSearch from '../../components/StaffModuleSearch.svelte';
@@ -28,14 +29,7 @@ const searchGroups = [
         client:load
       />
     </div>
-    <nav aria-label="Auf der Übersicht" class="flex flex-wrap gap-x-6 text-sm font-semibold">
-      <a class="text-link inline-flex min-h-11 items-center gap-1" href="#for-you-heading">
-        Für dich <span aria-hidden="true">↓</span>
-      </a>
-      <a class="text-link inline-flex min-h-11 items-center gap-1" href="#all-areas-heading">
-        Alle Bereiche <span aria-hidden="true">↓</span>
-      </a>
-    </nav>
+    <StaffOverviewLinks />
   </section>
 
   <div class="mt-4">

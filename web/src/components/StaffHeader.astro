@@ -1,4 +1,5 @@
 ---
+import { isMealPlanningPage } from '../lib/staffSections';
 import BrandMark from './BrandMark.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -10,7 +11,9 @@ import ThemeToggle from './ThemeToggle.astro';
     <a
       href="/leitendenbereich"
       class="flex items-center gap-3 no-underline hover:no-underline"
-      aria-label="Leitendenbereich – Übersicht"
+      aria-label={
+        isMealPlanningPage(Astro.url.pathname) ? 'Leitendenbereich – Übersicht' : undefined
+      }
     >
       <BrandMark kind="phoenix" decorative class="h-10 select-none sm:h-12 md:h-14" />
       <span class="leading-tight">
@@ -18,6 +21,7 @@ import ThemeToggle from './ThemeToggle.astro';
           Leitendenbereich
         </span>
         <span class="mt-0.5 block text-sm text-neutral-700">Stamm Phoenix</span>
+        {!isMealPlanningPage(Astro.url.pathname) && <span class="sr-only"> – Übersicht</span>}
       </span>
     </a>
 

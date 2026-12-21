@@ -51,7 +51,7 @@ test('leaders are linked to CampFlow and find themselves in an Aktion', async ({
   expect(JSON.stringify(await ich.json())).not.toContain('demo.leitung@example.org');
 
   // Without the link the Aktion, opened again within the app, no longer shows it as the own one
-  await page.getByRole('link', { name: 'Leitendenbereich – Übersicht' }).click();
+  await page.getByRole('link', { name: 'Leitendenbereich Stamm Phoenix – Übersicht' }).click();
   await page
     .getByRole('region', { name: 'Alle Bereiche', exact: true })
     .getByRole('link', { name: /^Personen/ })

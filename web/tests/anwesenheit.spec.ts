@@ -694,7 +694,7 @@ test('a revisit on a later day records attendance for one Termin while the Termi
   await page.goto('/leitendenbereich/anwesenheit');
   const datum = page.getByLabel('Datum', { exact: true });
   await expect(datum).toHaveValue(suggestedDate('Freitags', earlier));
-  await page.getByRole('link', { name: 'Leitendenbereich – Übersicht' }).click();
+  await page.getByRole('link', { name: 'Leitendenbereich Stamm Phoenix – Übersicht' }).click();
   await expect(page).toHaveURL(/\/leitendenbereich\/?$/);
 
   // Back today: the Termine of the last visit show at once while they load again

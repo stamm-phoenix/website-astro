@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import AktionenKalender from '#lib/components/AktionenKalender.svelte';
+import AktionenKalender from '../../../web/src/components/aktionen/AktionenKalender.svelte';
 import FragenWebsiteLink from '#lib/components/FragenWebsiteLink.svelte';
 
 /**
