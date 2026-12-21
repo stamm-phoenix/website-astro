@@ -3,6 +3,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import StaffPageHead from '../StaffPageHead.svelte';
   import ReloadButton from './ReloadButton.svelte';
+  import FilterTabs from '../ui/FilterTabs.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -47,8 +48,23 @@
     )
   );
 
+  let stufe = $state('alle');
+  const sichtbare = $derived(items.filter((item) => stufe === 'alle' || item.stufe === stufe));
+
   onMount(() => {
-    gruppenstundenPflege.load();
+    const auswahl = new URLSearchParams(location.search).get('stufe');
+    if (auswahl && Object.hasOwn(STUFE_ORDER, auswahl)) stufe = auswahl;
+    void gruppenstundenPflege.load().then(() => {
+      if (disposed || !auswahl || stufe !== auswahl || form || store.error) return;
+      const url = new URL(location.href);
+      const item = items.find(
+        (row) => row.stufe === auswahl && row.id === url.searchParams.get('hinweis')
+      );
+      if (!item) return;
+      url.searchParams.delete('hinweis');
+      history.replaceState(history.state, '', url);
+      edit(item);
+    });
   });
 
   function config(stufe: string) {
@@ -188,8 +204,29 @@
         Noch keine Gruppenstunden angelegt.
       </p>
     {/snippet}
+    <FilterTabs
+      label="Stufe wählen"
+      options={[
+        { value: 'alle', label: 'Alle Stufen' },
+        ...Array.from(new Set(items.map((item) => item.stufe)), (value) => ({
+          value,
+          label: value,
+        })),
+      ]}
+      value={stufe}
+      onselect={(value) => {
+        stufe = value;
+        const url = new URL(location.href);
+        if (value === 'alle') url.searchParams.delete('stufe');
+        else url.searchParams.set('stufe', value);
+        history.replaceState(history.state, '', url);
+      }}
+    />
+    {#if sichtbare.length === 0}
+      <p class="text-sm text-neutral-700">Für diese Stufe ist noch keine Gruppenstunde angelegt.</p>
+    {/if}
     <ul class="grid gap-4 md:grid-cols-2">
-      {#each items as item (item.id)}
+      {#each sichtbare as item (item.id)}
         {@const cfg = config(item.stufe)}
         {@const state = status(item.exception ?? null)}
         <li

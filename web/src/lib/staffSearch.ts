@@ -1,3 +1,4 @@
+import { normalize } from './listenFilter';
 import type { StaffModule } from './staffModuleTypes';
 
 /** A group of modules as the menu and the start page show it. */
@@ -5,15 +6,6 @@ export interface StaffModuleGroup {
   id: string;
   title: string;
   modules: StaffModule[];
-}
-
-/** Lower case without accents, so „Rüsthaus“ is found with „rusthaus“ and „rüst“ alike. */
-function normalize(text: string): string {
-  return text
-    .toLocaleLowerCase('de')
-    .replace(/ß/g, 'ss')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
 }
 
 /** Scores a module for every word of the query; 0 if a word matches nothing. */

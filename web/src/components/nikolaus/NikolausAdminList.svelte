@@ -30,6 +30,8 @@
   let day = $state('alle');
   let statuses = $state<NikolausBookingStatus[]>([...ACTIVE_STATUSES]);
   let krampus = $state<'alle' | 'ja' | 'nein'>('alle');
+  let expanded = $state(false);
+  let input: HTMLInputElement;
   let search = $state('');
   let onlyProblems = $state(false);
   const problemCount = $derived(Object.keys(problems).length);
@@ -45,6 +47,12 @@
       Number(krampus !== 'alle') +
       Number(onlyProblems) +
       Number(!allStatuses)
+  );
+  const defaultFilters = $derived(
+    activeFilters === 1 &&
+      !allStatuses &&
+      statuses.length === ACTIVE_STATUSES.length &&
+      ACTIVE_STATUSES.every((status) => statuses.includes(status))
   );
   /** The active filters in words, in the summary and in the PDF. */
   const filterWords = $derived(
@@ -67,6 +75,7 @@
     statuses = [...STATUS_ORDER];
     krampus = 'alle';
     onlyProblems = false;
+    input.focus();
   }
 
   const COLUMNS: { key: SortKey; label: string }[] = [
@@ -167,12 +176,13 @@
       <span class="font-semibold text-neutral-700">Suche</span>
       <input
         type="search"
+        bind:this={input}
         bind:value={search}
         placeholder="Name, Adresse, E-Mail …"
         class="form-input"
       />
     </label>
-    <details class="border-y border-neutral-200 py-2">
+    <details bind:open={expanded} class="border-y border-neutral-200 py-2">
       <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-900">
         Filter ({activeFilters} aktiv){activeFilters ? `: ${filterWords.join(' · ')}` : ''}
       </summary>
@@ -241,12 +251,12 @@
           </ActionButton>
         </div>
       </div>
-      {#if activeFilters > 0}
-        <ActionButton type="button" variant="secondary" class="mb-3" onclick={resetFilters}>
-          Filter zurücksetzen
-        </ActionButton>
-      {/if}
     </details>
+    {#if activeFilters > 0 && (expanded || !visible.length || !defaultFilters)}
+      <ActionButton type="button" variant="secondary" onclick={resetFilters}>
+        Filter zurücksetzen
+      </ActionButton>
+    {/if}
   </form>
 
   <p class="text-sm text-neutral-700" aria-live="polite">
@@ -258,11 +268,6 @@
     <p class="border-t border-neutral-200 py-6 text-sm text-neutral-700">
       Keine Anmeldungen für diese Filter.
     </p>
-    {#if activeFilters > 0}
-      <ActionButton type="button" variant="secondary" onclick={resetFilters}>
-        Filter zurücksetzen
-      </ActionButton>
-    {/if}
   {:else}
     <!-- Desktop: table -->
     <div class="hidden overflow-x-auto md:block">

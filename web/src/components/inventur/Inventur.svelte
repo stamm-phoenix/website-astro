@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import { onMount, tick } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
@@ -34,6 +35,7 @@
    * condition, missing parts and the last count. Works in the storage room on a phone.
    */
   const store = inventurPflege.state;
+  let searchInput = $state<HTMLInputElement>();
   let filter = $state<InventarFilter>({ ...KEIN_FILTER });
   let message = $state<string | null>(null);
   /** The open dialog: an article to change (`null` for a new one) or one to count. */
@@ -130,6 +132,7 @@
         type="search"
         class="form-input"
         placeholder="z. B. Pulli, Kohte, Gaskocher"
+        bind:this={searchInput}
         bind:value={filter.suche}
       />
     </div>
@@ -176,6 +179,12 @@
         </select>
       </div>
     </div>
+    <FilterReset
+      active={gefiltert && alle.length > 0}
+      input={searchInput}
+      count={treffer.length}
+      onreset={zuruecksetzen}
+    />
   </div>
 
   <StatusNotice {message} popup />
@@ -205,17 +214,9 @@
       {:else}
         <div class="border-t border-neutral-200 pt-5" role="status">
           <p>Kein Artikel passt zu deiner Auswahl.</p>
-          <ActionButton variant="secondary" type="button" class="mt-3" onclick={zuruecksetzen}>
-            Auswahl zurücksetzen
-          </ActionButton>
         </div>
       {/if}
     {/snippet}
-    {#if gefiltert}
-      <p class="text-sm text-neutral-700" role="status">
-        {treffer.length} von {alle.length} Artikeln
-      </p>
-    {/if}
     <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
       {#each treffer as artikel (artikel.id)}
         {@const varianten = variantenText(artikel)}

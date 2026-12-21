@@ -49,6 +49,7 @@
   const label = $derived(data.teams.find((team) => team.name === route.team)?.label);
   const stopsById = $derived(new Map(data.stops.map((stop) => [stop.id, stop])));
   const rowsById = $derived(new Map(data.rows.map((row) => [row.bookingId, row])));
+  const openStops = $derived(route.stops.filter((stop) => !visitedRow(stop.id)));
   const childrenCount = $derived(
     ids.reduce((sum, id) => sum + (stopsById.get(id)?.childrenCount ?? 0), 0)
   );
@@ -84,6 +85,18 @@
         {/if}
       {/if}
     </div>
+    {#if route.stops.length && openStops.length < route.stops.length}
+      {#if openStops.length}
+        <a
+          class="text-link inline-flex min-h-11 items-center font-semibold"
+          href="#dispo-stop-{openStops[0].id}"
+        >
+          Zum nächsten offenen Besuch ({openStops.length} offen)
+        </a>
+      {:else}
+        <p class="py-2 font-semibold text-success">Alle Besuche erledigt</p>
+      {/if}
+    {/if}
     <TeamNameEdit {date} team={route.team} {label} onsaved={onrename} />
     <p class="text-sm text-neutral-700">
       {route.stops.length}

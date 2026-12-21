@@ -8,6 +8,13 @@
   import NikolausSettingsForm from './NikolausSettingsForm.svelte';
   import NikolausCleanup from './NikolausCleanup.svelte';
   import NikolausAuditLog from './NikolausAuditLog.svelte';
+  const sections = [
+    ['days-heading', 'Besuchstage'],
+    ['booking-heading', 'Anmeldung'],
+    ['area-heading', 'Einsatzgebiet'],
+    ['cleanup-heading', 'Daten löschen'],
+    ['log-heading', 'Protokoll'],
+  ];
   const store = nikolausSteuerung.state;
   const data = $derived(store.data);
   let message = $state<string | null>(null);
@@ -21,7 +28,7 @@
   });
 </script>
 
-<div class="space-y-8">
+<div class="space-y-6 [&_h2]:scroll-mt-24 md:[&_h2]:scroll-mt-44">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <StatusNotice {message} kind={messageKind} class="min-w-0 flex-1" popup />
     <ReloadButton resource={nikolausSteuerung} />
@@ -52,6 +59,11 @@
         </section>
       {/if}
 
+      <nav aria-label="Zu den Einstellungen" class="flex flex-wrap gap-x-5 text-sm font-semibold">
+        {#each sections as [target, label] (target)}
+          <a class="text-link inline-flex min-h-11 items-center" href="#{target}">{label}</a>
+        {/each}
+      </nav>
       <NikolausSettingsForm {data} {onnotice} />
       <NikolausCleanup {data} {onnotice} />
       <NikolausAuditLog entries={data.log} />

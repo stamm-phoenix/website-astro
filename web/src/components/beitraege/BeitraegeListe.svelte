@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
@@ -36,6 +37,7 @@
   let filter = $state<BeitragFilter>('alle');
   let kostenstelle = $state(ALL);
   let search = $state('');
+  let searchInput = $state<HTMLInputElement>();
   let shown = $state(PAGE);
 
   const units = $derived(kostenstellen(fees));
@@ -143,6 +145,7 @@
       <span class="font-semibold text-neutral-700">Suche</span>
       <input
         type="search"
+        bind:this={searchInput}
         bind:value={search}
         placeholder="Name oder Verwendungszweck"
         class="form-input mt-1 w-full"
@@ -173,6 +176,16 @@
     class="grid! grid-cols-3 gap-x-2! sm:flex! sm:gap-x-5!"
   />
 
+  <FilterReset
+    active={Boolean(search.trim() || filter !== 'alle' || kostenstelle !== ALL)}
+    input={searchInput}
+    count={visible.length}
+    onreset={() => {
+      search = '';
+      filter = 'alle';
+      kostenstelle = ALL;
+    }}
+  />
   {#if visible.length === 0}
     <p class="surface p-6 text-sm text-neutral-700">
       {search.trim() ? 'Kein Beitrag passt zur Suche.' : 'Keine Beiträge mit diesem Zahlungsstand.'}

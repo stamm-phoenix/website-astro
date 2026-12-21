@@ -1,18 +1,15 @@
 <script lang="ts">
+  import DownloadListe from './DownloadListe.svelte';
   import { renamedDownloadFileName } from '../../../../api/lib/download-file-name';
-  import { formatDay } from '../../lib/format';
   import MessageText from '../ui/MessageText.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
-  import LoadState from '../ui/LoadState.svelte';
   import { onMount } from 'svelte';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
-  import { confirmAction } from '../../lib/confirm';
   import { makeDownloadPreview } from '../../lib/downloadPreview';
   import { downloadCategories, DEFAULT_DOWNLOAD_CATEGORY } from '../../lib/downloadsFilter';
   import { downloadsPflege } from '../../lib/pflegeStore.svelte';
-  import { formatFileSize, getDownloadPreviewUrl } from '../../lib/downloadsStore.svelte';
   import type { StaffDownload } from '../../lib/types/staff';
   import EditDialog from './EditDialog.svelte';
   import FormField from './FormField.svelte';
@@ -43,10 +40,6 @@
   let renaming = $state<{ file: StaffDownload; name: string; category: string } | null>(null);
   let renameError = $state<string | null>(null);
   const actions = createActionRunner();
-
-  const files = $derived(
-    (store.data ?? []).toSorted((a, b) => b.lastModifiedAt.localeCompare(a.lastModifiedAt))
-  );
 
   const categories = $derived(downloadCategories(store.data ?? []));
 
@@ -307,77 +300,7 @@
     <StatusNotice message={actions.message} kind={actions.kind} popup />
   </div>
 
-  <LoadState
-    data={store.data}
-    loading={store.loading}
-    error={store.error}
-    loadingText="Downloads werden geladen …"
-    onretry={() => void downloadsPflege.load({ force: true })}
-    isEmpty={() => files.length === 0}
-  >
-    {#snippet skeleton()}
-      <div class="space-y-2">
-        {#each [1, 2, 3] as n (n)}
-          <div class="skeleton-element h-16 rounded-[var(--radius-lg)]"></div>
-        {/each}
-      </div>
-    {/snippet}
-    {#snippet empty()}
-      <p class="border-t border-neutral-200 py-4 text-sm text-neutral-700">
-        Noch keine Downloads vorhanden.
-      </p>
-    {/snippet}
-    <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-      {#each files as file (file.id)}
-        <li class="flex flex-wrap items-center gap-3 py-3">
-          {#if file.hasPreview}
-            <img
-              src={getDownloadPreviewUrl(file.id, 'small')}
-              alt=""
-              aria-hidden="true"
-              width="48"
-              height="48"
-              class="size-12 shrink-0 rounded-sm border border-neutral-200 object-cover object-top"
-            />
-          {:else}
-            <span
-              aria-hidden="true"
-              class="w-12 shrink-0 text-center text-xs font-semibold text-neutral-700"
-            >
-              {file.fileName.split('.').pop()}
-            </span>
-          {/if}
-          <span class="min-w-0 flex-1 basis-48">
-            <span class="block font-semibold break-words text-brand-900">{file.fileName}</span>
-            <span class="block text-sm text-neutral-700 [overflow-wrap:anywhere]">
-              {file.category} · {formatFileSize(file.size)} · {formatDay(file.lastModifiedAt)} · {file.lastModifiedBy}
-            </span>
-          </span>
-          <span class="flex flex-wrap gap-2">
-            <ActionButton variant="secondary" type="button" onclick={() => startRename(file)}>
-              Bearbeiten<span class="sr-only"> ({file.fileName})</span>
-            </ActionButton>
-            <ActionButton
-              variant="danger"
-              type="button"
-              disabled={actions.busy}
-              onclick={async () => {
-                if (
-                  await confirmAction({
-                    title: `„${file.fileName}“ löschen?`,
-                    message: 'Die Datei verschwindet auch von der Website.',
-                  })
-                )
-                  await remove(file);
-              }}
-            >
-              Löschen<span class="sr-only"> ({file.fileName})</span>
-            </ActionButton>
-          </span>
-        </li>
-      {/each}
-    </ul>
-  </LoadState>
+  <DownloadListe busy={actions.busy} {startRename} {remove} />
 </div>
 
 <EditDialog

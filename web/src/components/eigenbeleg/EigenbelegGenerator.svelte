@@ -119,44 +119,48 @@
     if (first) {
       await tick();
       // The button is far below the first marked field: bring that field into view as well
-      const field = document.getElementById(`eb-${first}`);
+      const position = /^position-(\d+)$/.exec(first);
+      const target =
+        position && beleg.positionen[Number(position[1])]?.beschreibung.trim()
+          ? `betrag-${position[1]}`
+          : first;
+      const field = document.getElementById(`eb-${target}`);
       field?.focus({ preventScroll: true });
       field?.scrollIntoView({ block: 'center' });
       return;
     }
     busy = true;
     try {
-      if (!vorstandStore.data) await fetchVorstand();
       const art = ZAHLUNGSARTEN.find((z) => z.id === beleg.zahlungsart)?.label ?? '';
       // The PDF has these values, even if the form is changed while it is created
       const snapshot = JSON.stringify(beleg);
+      const data = {
+        aussteller: beleg.aussteller.trim(),
+        empfaenger: beleg.empfaenger.trim(),
+        zahlungsdatum: formatDate(beleg.zahlungsdatum),
+        zahlungsart: art,
+        anlass: beleg.anlass.trim(),
+        positionen: beleg.positionen
+          .filter((p) => p.beschreibung.trim() || p.betrag.trim())
+          .map((p) => ({
+            beschreibung: p.beschreibung.trim(),
+            cent: parseEuroToCent(p.betrag) ?? 0,
+          })),
+        totalCent: summeCent,
+        grund: grundText(beleg),
+        ort: beleg.ort.trim(),
+        datum: formatDate(beleg.datum),
+      };
+      const dateiname = pdfFileName('Eigenbeleg', beleg.zahlungsdatum, beleg.empfaenger.trim());
+      if (!vorstandStore.data) await fetchVorstand();
       const { downloadEigenbelegPdf } = await import('../../lib/eigenbelegPdf');
-      await downloadEigenbelegPdf(
-        {
-          aussteller: beleg.aussteller.trim(),
-          empfaenger: beleg.empfaenger.trim(),
-          zahlungsdatum: formatDate(beleg.zahlungsdatum),
-          zahlungsart: art,
-          anlass: beleg.anlass.trim(),
-          positionen: beleg.positionen
-            .filter((p) => p.beschreibung.trim() || p.betrag.trim())
-            .map((p) => ({
-              beschreibung: p.beschreibung.trim(),
-              cent: parseEuroToCent(p.betrag) ?? 0,
-            })),
-          totalCent: summeCent,
-          grund: grundText(beleg),
-          ort: beleg.ort.trim(),
-          datum: formatDate(beleg.datum),
-          vorstaende: vorstandStore.data ?? [],
-        },
-        pdfFileName('Eigenbeleg', beleg.zahlungsdatum, beleg.empfaenger.trim())
-      );
+      await downloadEigenbelegPdf({ ...data, vorstaende: vorstandStore.data ?? [] }, dateiname);
       gesichert = snapshot;
       notice =
         'Der Eigenbeleg wurde heruntergeladen. Drucke ihn aus, unterschreibe ihn und reiche ihn wie einen Kassenbeleg unter „Belege“ ein.';
     } catch {
-      error = 'Das PDF konnte nicht erstellt werden. Bitte versuche es noch einmal.';
+      error =
+        'Das PDF konnte nicht erstellt werden. Deine Angaben sind noch da. Versuche es noch einmal.';
     } finally {
       busy = false;
     }
@@ -244,34 +248,37 @@
     <ol class="mt-4 space-y-3">
       {#each beleg.positionen as position, index (index)}
         {@const positionFehler = fehler[`position-${index}`]}
-        <li class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-start">
+        <li
+          class="grid gap-2 grid-cols-[minmax(0,1fr)_6rem] items-start sm:grid-cols-[minmax(0,1fr)_9rem_auto]"
+        >
           <div>
-            <label for="eb-position-{index}" class="sr-only">Posten {index + 1}</label>
+            <label for="eb-position-{index}" class="form-label">Posten {index + 1}</label>
             <input
               id="eb-position-{index}"
               class="form-input"
               maxlength="200"
               placeholder={index === 0 ? 'z. B. Parkgebühr Zeltplatz' : `Posten ${index + 1}`}
-              aria-invalid={positionFehler ? 'true' : undefined}
-              aria-describedby={positionFehler ? `eb-position-${index}-error` : undefined}
+              aria-invalid={positionFehler && !position.beschreibung.trim() ? 'true' : undefined}
+              aria-describedby={positionFehler && !position.beschreibung.trim()
+                ? `eb-position-${index}-error`
+                : undefined}
               bind:value={position.beschreibung}
             />
-            {#if positionFehler}
-              <p id="eb-position-{index}-error" class="mt-1 text-sm text-danger">
-                {positionFehler}
-              </p>
-            {/if}
           </div>
           <div>
-            <label for="eb-betrag-{index}" class="sr-only">Betrag Posten {index + 1} in €</label>
+            <label for="eb-betrag-{index}" class="form-label"> Betrag </label>
             <input
               id="eb-betrag-{index}"
+              aria-label="Betrag Posten {index + 1} in €"
               class="form-input text-right tabular-nums"
               inputmode="decimal"
               placeholder="0,00 €"
               maxlength="12"
               autocomplete="off"
-              aria-invalid={positionFehler ? 'true' : undefined}
+              aria-invalid={positionFehler && position.beschreibung.trim() ? 'true' : undefined}
+              aria-describedby={positionFehler && position.beschreibung.trim()
+                ? `eb-position-${index}-error`
+                : undefined}
               bind:value={position.betrag}
             />
           </div>
@@ -280,10 +287,16 @@
               variant="secondary"
               type="button"
               aria-label="Posten {index + 1} entfernen"
+              class="col-span-2 justify-self-start sm:col-span-1 sm:mt-6"
               onclick={() => removePosition(index)}
             >
               Entfernen
             </ActionButton>
+          {/if}
+          {#if positionFehler}
+            <p id="eb-position-{index}-error" class="col-span-full text-sm text-danger">
+              {positionFehler}
+            </p>
           {/if}
         </li>
       {/each}
@@ -313,11 +326,11 @@
       </legend>
       <div class="mt-3 space-y-2">
         {#each GRUENDE as grund (grund.id)}
-          <label class="flex items-start gap-2 text-sm">
+          <label class="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="radio"
               name="eb-grund"
-              class="mt-1"
+              class="size-5 shrink-0"
               value={grund.id}
               bind:group={beleg.grund}
             />
@@ -364,7 +377,7 @@
       {#if notice}
         <a
           href="/leitendenbereich/belege"
-          class="inline-flex items-center px-4 py-2 text-sm font-semibold text-link underline"
+          class="inline-flex min-h-11 items-center px-4 py-2 text-sm font-semibold text-link underline"
         >
           Zu den Belegen
         </a>

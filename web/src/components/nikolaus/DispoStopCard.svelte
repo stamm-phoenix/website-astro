@@ -47,7 +47,7 @@
   const NOTABLE_LATE_IN_SLOT = 10;
 </script>
 
-<li id="dispo-stop-{booking.id}" class="stop-card scroll-mt-28 py-3 text-sm">
+<li id="dispo-stop-{booking.id}" tabindex="-1" class="stop-card scroll-mt-28 py-3 text-sm">
   <div class="flex items-start gap-3">
     <span
       class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"

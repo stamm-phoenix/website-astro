@@ -118,8 +118,8 @@
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
   <div class="contents lg:block lg:space-y-6">
     <Panel class="order-1" aria-labelledby="qr-inhalt-titel">
-      <h2 id="qr-inhalt-titel" class={HEADING_CLASS}>Inhalt</h2>
-      <FormField id="qr-text" label="Link oder Text" error={result.error ?? undefined} class="mt-4">
+      <h2 id="qr-inhalt-titel" class="sr-only">Inhalt</h2>
+      <FormField id="qr-text" label="Link oder Text" error={result.error ?? undefined}>
         {#snippet children(attrs)}
           <textarea
             {...attrs}
@@ -137,7 +137,7 @@
           Ohne „https://“ öffnen manche Handys den Link nicht.
           <button
             type="button"
-            class="font-semibold text-brand-900 underline"
+            class="inline-flex min-h-11 items-center font-semibold text-link underline"
             onclick={addProtokoll}
           >
             https:// ergänzen
@@ -146,7 +146,10 @@
       {/if}
     </Panel>
 
-    <div class="order-3 space-y-6">
+    <details class="order-3 space-y-4">
+      <summary class="min-h-11 cursor-pointer py-3 font-semibold text-link">
+        Farbe, Form und Logo anpassen
+      </summary>
       <Panel aria-labelledby="qr-farbe-titel">
         <h2 id="qr-farbe-titel" class={HEADING_CLASS}>Farbe</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -197,7 +200,6 @@
             {/each}
           </div>
         </div>
-        <StatusNotice class="mt-4" kind="warning" message={hinweis} />
       </Panel>
 
       <Panel aria-labelledby="qr-form-titel">
@@ -258,7 +260,7 @@
           </fieldset>
         </div>
       </Panel>
-    </div>
+    </details>
   </div>
 
   <div class="contents lg:sticky lg:top-24 lg:block lg:space-y-6">
@@ -298,6 +300,7 @@
           </select>
         {/snippet}
       </FormField>
+      <StatusNotice class="mt-4" kind="warning" message={hinweis} />
       <StatusNotice class="mt-4" kind="error" message={error} />
       <ActionButton
         variant="primary"

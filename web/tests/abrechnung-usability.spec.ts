@@ -14,7 +14,13 @@ test('ended Aktionen with an open deadline come first under Jetzt abrechnen', as
   await expect(current.getByTestId('kjr-frist').first()).toContainText('Abgabe bis');
   const headings = await page.locator('main h2').allTextContents();
   expect(headings.indexOf('Jetzt abrechnen')).toBeLessThan(headings.indexOf('Geplant'));
-  await page.getByRole('searchbox', { name: 'Suche' }).fill('Sommerlager');
+  const search = page.getByRole('searchbox', { name: 'Suche' });
+  await search.fill('Friedenslicht');
+  await page.getByRole('button', { name: /Archivierte Treffer anzeigen/ }).click();
+  await expect(page.getByRole('link', { name: /Friedenslicht 2025/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Suche und Filter zurücksetzen' }).click();
+  await expect(search).toBeFocused();
+  await search.fill('Sommerlager');
   await expect(
     page.getByRole('link', { name: 'Sommerlager 2026 Oberjoch', exact: true })
   ).toBeVisible();

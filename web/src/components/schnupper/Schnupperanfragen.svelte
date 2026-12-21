@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { listenFilter } from '../../lib/listenFilter';
   import { onMount, tick } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
+  import FilterReset from '../ui/FilterReset.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import ReloadButton from '../pflege/ReloadButton.svelte';
@@ -32,6 +34,8 @@
    */
   const store = schnupperPflege.state;
   let filter = $state<SchnupperFilter>('offen');
+  let suche = $state('');
+  let suchfeld = $state<HTMLInputElement>();
   let message = $state<string | null>(null);
   let messageKind = $state<'success' | 'warning'>('success');
   let antworten = $state<{ anfrage: StaffSchnupperAnfrage; art: 'bestaetigen' | 'absagen' } | null>(
@@ -39,13 +43,16 @@
   );
 
   const alle = $derived(store.data ?? []);
-  const treffer = $derived(filterSchnupper(alle, filter));
-  const anzahl = (status: SchnupperFilter): number => filterSchnupper(alle, status).length;
+  const suchbegriff = $derived(suche.trim().toLocaleLowerCase('de'));
+  const passt = $derived(listenFilter(suche));
+  const passende = $derived(alle.filter((a) => passt(`${a.kindVorname} ${a.name} ${a.email}`)));
+  const treffer = $derived(filterSchnupper(passende, filter));
+  const anzahl = (status: SchnupperFilter): number => filterSchnupper(passende, status).length;
   const OPTIONEN = $derived([
     { value: 'offen' as const, label: 'Offen', count: anzahl('offen') },
     { value: 'bestaetigt' as const, label: 'Bestätigt', count: anzahl('bestaetigt') },
     { value: 'abgesagt' as const, label: 'Abgesagt', count: anzahl('abgesagt') },
-    { value: 'alle' as const, label: 'Alle', count: alle.length },
+    { value: 'alle' as const, label: 'Alle', count: passende.length },
   ]);
 
   onMount(() => {
@@ -111,6 +118,34 @@
 </script>
 
 <div class="space-y-6">
+  {#if store.data && alle.length > 0}
+    <form
+      class="max-w-xl space-y-3"
+      role="search"
+      aria-label="Anfragen durchsuchen"
+      onsubmit={(event) => event.preventDefault()}
+    >
+      <label class="block text-sm">
+        <span class="form-label">Anfrage suchen</span>
+        <input
+          type="search"
+          class="form-input"
+          placeholder="Name oder E-Mail-Adresse"
+          bind:value={suche}
+          bind:this={suchfeld}
+        />
+      </label>
+      <FilterReset
+        active={Boolean(suchbegriff)}
+        input={suchfeld}
+        count={treffer.length}
+        onreset={() => {
+          suche = '';
+          filter = 'offen';
+        }}
+      />
+    </form>
+  {/if}
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <FilterTabs
       label="Anfragen"
@@ -133,14 +168,29 @@
     isEmpty={() => treffer.length === 0}
   >
     {#snippet empty()}
-      <div class="border-t border-neutral-200 pt-5" role="status">
-        <p>
-          {filter === 'offen'
-            ? 'Keine offenen Anfragen.'
-            : filter === 'alle'
-              ? 'Noch keine Anfragen.'
-              : `Keine Anfragen mit dem Stand „${SCHNUPPER_STATUS_LABELS[filter]}“.`}
+      <div class="space-y-3 border-t border-neutral-200 pt-5">
+        <p role="status">
+          {suchbegriff
+            ? passende.length > 0
+              ? 'In dieser Ansicht passt keine Anfrage zur Suche.'
+              : 'Keine Anfrage passt zur Suche.'
+            : filter === 'offen'
+              ? 'Keine offenen Anfragen.'
+              : filter === 'alle'
+                ? 'Noch keine Anfragen.'
+                : `Keine Anfragen mit dem Stand „${SCHNUPPER_STATUS_LABELS[filter]}“.`}
         </p>
+        {#if suchbegriff && passende.length > 0}
+          <ActionButton
+            type="button"
+            onclick={() => {
+              filter = 'alle';
+              suchfeld?.focus();
+            }}
+          >
+            Alle Treffer anzeigen
+          </ActionButton>
+        {/if}
       </div>
     {/snippet}
     <ul class="divide-y divide-neutral-200 border-y border-neutral-200">

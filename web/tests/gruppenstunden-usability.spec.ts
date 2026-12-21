@@ -21,6 +21,12 @@ test('changing a meeting time keeps a consistent format and groups the edit acti
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   expect((await save).postDataJSON().time).toBe('16:30 – 18:00 Uhr');
   await expect(card.getByText(/16:30 – 18:00 Uhr/)).toBeVisible();
+  await card.getByRole('link', { name: /Hinweis.*Wölflinge/ }).click();
+  await expect(page.getByRole('dialog', { name: /Hinweis für Wölflinge/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Rover', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Alle Stufen' }).click();
+  await expect(page.getByRole('heading', { name: 'Rover', exact: true })).toBeVisible();
 });
 
 test('removing a meeting is available through further actions and still needs confirmation', async ({

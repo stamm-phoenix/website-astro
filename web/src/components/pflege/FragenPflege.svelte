@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createQuestionIndex, searchQuestions } from '../../lib/qaSearch';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
@@ -45,10 +46,11 @@
       ]),
     ].sort((a, b) => a.localeCompare(b, 'de'))
   );
+  const index = $derived(createQuestionIndex(store.data?.items ?? []));
   const groups = $derived.by(() => {
-    const query = search.trim().toLocaleLowerCase('de');
-    const items = [...(store.data?.items ?? [])]
-      .filter((item) => `${item.question} ${item.category}`.toLocaleLowerCase('de').includes(query))
+    const matches = new Set(searchQuestions(index, search).map((item) => item.id));
+    const items = (store.data?.items ?? [])
+      .filter((item) => matches.has(item.id))
       .sort(
         (a, b) =>
           a.category.localeCompare(b.category, 'de') || a.question.localeCompare(b.question, 'de')
@@ -164,7 +166,7 @@
 <div class="space-y-6">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div class="w-full sm:max-w-sm">
-      <label for="faq-search" class="form-label">Frage oder Thema suchen</label>
+      <label for="faq-search" class="form-label">Frage, Antwort oder Thema suchen</label>
       <input id="faq-search" type="search" class="form-input" bind:value={search} />
     </div>
     <div class="flex flex-wrap gap-2">
@@ -209,7 +211,10 @@
             variant="secondary"
             type="button"
             class="mt-3"
-            onclick={() => (search = '')}
+            onclick={() => {
+              search = '';
+              document.getElementById('faq-search')?.focus();
+            }}
           >
             Suche zurücksetzen
           </ActionButton>

@@ -74,7 +74,10 @@ test('returning through Astro navigation reloads changed content', async ({ page
   });
   await page.goto('/leitendenbereich/redaktion');
   await expect(page.locator('main li.surface')).toHaveCount(6);
-  await page.locator('main li.surface').first().getByRole('link').click();
+  const first = page.locator('main li.surface').first();
+  const title = await first.getByRole('heading').innerText();
+  await first.getByRole('link').click();
+  await expect(page.getByLabel('Titel', { exact: true })).toHaveValue(title);
   await expect(page).not.toHaveURL(/redaktion/);
   await page.evaluate(() => {
     const link = document.createElement('a');

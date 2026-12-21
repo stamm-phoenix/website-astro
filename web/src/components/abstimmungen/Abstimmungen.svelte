@@ -15,7 +15,7 @@
   /** Abstimmungen (`docs/abstimmungen.md`): the list, newest first, and creating a new one. */
 
   const store = abstimmungenStore.state;
-  let ansicht = $state<'offen' | 'beendet'>('offen');
+  let ansicht = $state<'offen' | 'ausstehend' | 'beendet'>('offen');
   let neu = $state(false);
 
   onMount(() => {
@@ -23,10 +23,15 @@
   });
 
   const liste = $derived(
-    (store.data ?? []).filter((a) => (ansicht === 'offen' ? !a.geschlossen : a.geschlossen))
+    (store.data ?? []).filter((a) =>
+      ansicht === 'beendet'
+        ? a.geschlossen
+        : !a.geschlossen && (ansicht === 'offen' || !a.ichGeantwortet)
+    )
   );
   const counts = $derived({
     offen: (store.data ?? []).filter((a) => !a.geschlossen).length,
+    ausstehend: (store.data ?? []).filter((a) => !a.geschlossen && !a.ichGeantwortet).length,
     beendet: (store.data ?? []).filter((a) => a.geschlossen).length,
   });
 </script>
@@ -50,6 +55,7 @@
     label="Abstimmungen"
     options={[
       { value: 'offen', label: 'Laufend', count: counts.offen },
+      { value: 'ausstehend', label: 'Meine Stimme fehlt', count: counts.ausstehend },
       { value: 'beendet', label: 'Beendet', count: counts.beendet },
     ]}
     value={ansicht}
@@ -64,8 +70,12 @@
     onretry={() => void abstimmungenStore.load({ force: true })}
   >
     {#if liste.length === 0}
-      <p class="py-4 text-sm text-neutral-700">
-        {ansicht === 'offen' ? 'Keine laufenden Abstimmungen.' : 'Keine beendeten Abstimmungen.'}
+      <p role="status" class="py-4 text-sm text-neutral-700">
+        {ansicht === 'ausstehend' && counts.offen > 0
+          ? 'Du hast bei allen laufenden Abstimmungen abgestimmt.'
+          : ansicht !== 'beendet'
+            ? 'Keine laufenden Abstimmungen.'
+            : 'Keine beendeten Abstimmungen.'}
       </p>
     {:else}
       <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
