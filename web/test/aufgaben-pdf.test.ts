@@ -65,12 +65,19 @@ describe('aufgabenPdfReport', () => {
 
   test('a chosen project gives one table and names the filters', () => {
     const report = aufgabenPdfReport(
-      { tasks: [task(1)], projects, status: 'offen', project: '1', ownOnly: true },
+      {
+        tasks: [task(1)],
+        projects,
+        status: 'offen',
+        project: '1',
+        ownOnly: true,
+        search: 'Aufgabe',
+      },
       TODAY
     );
     assert.equal(report.title, 'Aufgaben · Herbstlager');
     assert.deepEqual(report.notes, [
-      'Filter: Status: Offen · Projekt: Herbstlager · Nur mir zugewiesen',
+      'Filter: Status: Offen · Projekt: Herbstlager · Nur mir zugewiesen · Suche: Aufgabe',
     ]);
     assert.equal(report.sections.length, 1);
     assert.equal(report.sections[0].heading, undefined);

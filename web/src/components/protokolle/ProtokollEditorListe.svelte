@@ -19,10 +19,27 @@
   // Kept across pages: a revisit shows the last loaded list at once while it loads again
   const store = protokollEditorOverview.state;
   const overview = $derived(store.data);
+  const instanceId = $props.id();
 
   /** The newest few; the rest of a long list opens on request. */
   const FIRST = 3;
   let showAll = $state(false);
+  let search = $state('');
+  const searchTerms = $derived(search.trim().toLocaleLowerCase('de').split(/\s+/).filter(Boolean));
+  const entries = $derived(
+    (overview?.protokolle ?? []).map((protokoll) => ({
+      ...protokoll,
+      dateLabel: formatMeetingDateShort(protokoll.date),
+    }))
+  );
+  const matchingEntries = $derived(
+    entries.filter(({ title, dateLabel }) => {
+      const text = `${title} ${dateLabel}`.toLocaleLowerCase('de');
+      return searchTerms.every((term) => text.includes(term));
+    })
+  );
+  const searching = $derived(searchTerms.length > 0);
+  const visibleEntries = $derived(searching || showAll ? matchingEntries : entries.slice(0, FIRST));
 
   let draft = $state<{ title: string; date: string; beginnJetzt: boolean } | null>(null);
   let draftErrors = $state<Record<string, string>>({});
@@ -99,31 +116,77 @@
       </p>
     {/snippet}
     {#snippet children(overview)}
-      <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-        {#each showAll ? overview.protokolle : overview.protokolle.slice(0, FIRST) as protokoll (protokoll.id)}
-          <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-            <div class="min-w-0">
-              <a href={protokollEditorUrl(protokoll.id)} class="text-link font-semibold">
-                {protokoll.title}
-              </a>
-              <span class="text-neutral-700">· {formatMeetingDateShort(protokoll.date)}</span>
-              <p class="text-sm text-neutral-700">
-                {#if protokoll.writer}
-                  <span class="font-semibold text-warning">{protokoll.writer} schreibt gerade</span>
-                {:else}
-                  Zuletzt geändert {formatDateTime(protokoll.updatedAt)}
-                {/if}
-              </p>
-            </div>
-            <StatusLabel
-              label={STATUS[protokoll.status].label}
-              tone={STATUS[protokoll.status].tone}
-            />
-          </li>
-        {/each}
-      </ul>
-      {#if overview.protokolle.length > FIRST}
-        <ActionButton aria-expanded={showAll} onclick={() => (showAll = !showAll)}>
+      <FormField id="editor-protokolle-suche" label="Protokolle suchen" class="max-w-xl">
+        {#snippet children(attrs)}
+          <input
+            {...attrs}
+            type="search"
+            class="form-input min-h-11"
+            placeholder="Titel oder Datum"
+            bind:value={search}
+          />
+        {/snippet}
+      </FormField>
+      <p role="status" class={searching ? 'text-sm text-neutral-700' : 'sr-only'}>
+        {#if searching && matchingEntries.length === 0}
+          Keine passenden Protokolle gefunden.
+        {:else if searching && matchingEntries.length === 1}
+          1 Protokoll gefunden.
+        {:else if searching}
+          {matchingEntries.length} Protokolle gefunden.
+        {/if}
+      </p>
+      {#if visibleEntries.length > 0}
+        <ul id="{instanceId}-liste" class="divide-y divide-neutral-200 border-y border-neutral-200">
+          {#each visibleEntries as protokoll (protokoll.id)}
+            <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2">
+              <div class="min-w-0">
+                <a
+                  href={protokollEditorUrl(protokoll.id)}
+                  class="inline-flex min-h-11 flex-wrap items-center gap-x-2"
+                  aria-labelledby="{instanceId}-titel-{protokoll.id}"
+                  aria-describedby="{instanceId}-datum-{protokoll.id}"
+                >
+                  <span
+                    id="{instanceId}-titel-{protokoll.id}"
+                    class="text-link wrap-anywhere font-semibold"
+                  >
+                    {protokoll.title}
+                  </span>
+                  <time
+                    id="{instanceId}-datum-{protokoll.id}"
+                    datetime={protokoll.date}
+                    class="text-neutral-700"
+                  >
+                    {protokoll.dateLabel}
+                  </time>
+                </a>
+                <p class="text-sm text-neutral-700">
+                  {#if protokoll.writer}
+                    <span class="font-semibold text-warning">
+                      {protokoll.writer} schreibt gerade
+                    </span>
+                  {:else}
+                    Zuletzt geändert {formatDateTime(protokoll.updatedAt)}
+                  {/if}
+                </p>
+              </div>
+              <div class="pt-2">
+                <StatusLabel
+                  label={STATUS[protokoll.status].label}
+                  tone={STATUS[protokoll.status].tone}
+                />
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if !searching && overview.protokolle.length > FIRST}
+        <ActionButton
+          aria-expanded={showAll}
+          aria-controls="{instanceId}-liste"
+          onclick={() => (showAll = !showAll)}
+        >
           {showAll
             ? 'Nur die neuesten zeigen'
             : `Alle ${overview.protokolle.length} Protokolle zeigen`}

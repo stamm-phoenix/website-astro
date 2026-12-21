@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import AufklappPfeil from '../ui/AufklappPfeil.svelte';
   import BelegQuellenFilter from './BelegQuellenFilter.svelte';
@@ -44,6 +45,7 @@
   }: Props = $props();
 
   const activeFilters = $derived([stand, costUnitId, categoryId].filter(Boolean).length);
+  let searchInput = $state<HTMLInputElement>();
 </script>
 
 <form
@@ -58,6 +60,7 @@
       type="search"
       class="form-input"
       placeholder="Geschäft, Person, Nummer …"
+      bind:this={searchInput}
       bind:value={search}
     />
   </label>
@@ -130,4 +133,18 @@
       onselect={onansicht}
     />
   </div>
+  {#if search.trim() || quelle || activeFilters || onlyMine}<div class="sm:col-span-3">
+      <FilterReset
+        active
+        input={searchInput}
+        onreset={() => {
+          search = '';
+          quelle = '';
+          stand = '';
+          costUnitId = '';
+          categoryId = '';
+          onlyMine = false;
+        }}
+      />
+    </div>{/if}
 </form>

@@ -28,6 +28,14 @@ const searchGroups = [
         client:load
       />
     </div>
+    <nav aria-label="Auf der Übersicht" class="flex flex-wrap gap-x-6 text-sm font-semibold">
+      <a class="text-link inline-flex min-h-11 items-center gap-1" href="#for-you-heading">
+        Für dich <span aria-hidden="true">↓</span>
+      </a>
+      <a class="text-link inline-flex min-h-11 items-center gap-1" href="#all-areas-heading">
+        Alle Bereiche <span aria-hidden="true">↓</span>
+      </a>
+    </nav>
   </section>
 
   <div class="mt-4">
@@ -38,7 +46,11 @@ const searchGroups = [
 
   <!-- The full directory also works without opening a topic or knowing a search term -->
   <section aria-labelledby="all-areas-heading" class="mt-8">
-    <h2 id="all-areas-heading" class="font-serif text-lg font-semibold text-brand-900">
+    <h2
+      id="all-areas-heading"
+      tabindex="-1"
+      class="font-serif text-lg font-semibold text-brand-900"
+    >
       Alle Bereiche
     </h2>
     {sections.map((section) => (

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import { onMount } from 'svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -119,6 +120,7 @@
     void [ansicht, search];
     shown = PAGE;
   });
+  let searchInput = $state<HTMLInputElement>();
 </script>
 
 <div class="space-y-5">
@@ -163,6 +165,7 @@
           <span class="font-semibold text-neutral-700">Suche</span>
           <input
             type="search"
+            bind:this={searchInput}
             bind:value={search}
             placeholder="Name, Mitgliedsnummer oder E-Mail"
             class="form-input mt-1 w-full"
@@ -191,6 +194,15 @@
           />
         </div>
 
+        <FilterReset
+          active={Boolean(search.trim() || ansicht !== 'alle')}
+          input={searchInput}
+          count={list.length}
+          onreset={() => {
+            search = '';
+            select('alle');
+          }}
+        />
         {#if list.length === 0}
           <p class="surface p-6 text-sm text-neutral-700">
             {search.trim()

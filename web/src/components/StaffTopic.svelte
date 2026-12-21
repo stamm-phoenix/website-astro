@@ -5,13 +5,22 @@
   interface Props {
     group: StaffModuleGroup;
     active: boolean;
+    preview?: boolean;
     children: Snippet;
   }
 
-  let { group, active, children }: Props = $props();
+  let { group, active, preview = false, children }: Props = $props();
   const id = $props.id();
   let expanded = $derived(active);
   let links: HTMLDivElement;
+  // Only name accessible destinations that the topic itself doesn't already name.
+  const examples = $derived(
+    group.modules
+      .map((module) => module.title)
+      .filter((title) => !group.title.includes(title) && !title.startsWith(group.title))
+      .slice(0, 2)
+      .join(', ')
+  );
 
   async function toggle(): Promise<void> {
     expanded = !expanded;
@@ -28,6 +37,7 @@
       type="button"
       {id}
       aria-expanded={expanded}
+      aria-describedby={preview && !expanded && examples ? id + '-examples' : undefined}
       aria-controls="{id}-links"
       class="flex min-h-12 w-full items-center gap-2 px-2 py-2 text-left text-base font-semibold text-brand-900 hover:bg-[var(--color-brand-50)] aria-expanded:bg-[var(--color-brand-50)]"
       onclick={toggle}
@@ -44,7 +54,22 @@
       >
         <path d={group.modules[0].icon} />
       </svg>
-      {group.title}
+      {#if preview && examples}
+        <span class="min-w-0">
+          {group.title}
+          {#if !expanded}
+            <span
+              id="{id}-examples"
+              aria-hidden="true"
+              class="block text-sm font-normal text-neutral-700 wrap-anywhere"
+            >
+              {examples}
+            </span>
+          {/if}
+        </span>
+      {:else}
+        {group.title}
+      {/if}
       <svg
         aria-hidden="true"
         class="ml-auto size-4 shrink-0"

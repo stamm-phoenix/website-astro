@@ -159,6 +159,12 @@ test('task views, status filters and administration pages are separate and proto
   await expect(
     page.getByRole('group', { name: 'Status', exact: true }).getByRole('button')
   ).toHaveCount(3);
+  const search = page.getByRole('searchbox', { name: 'Aufgaben suchen' });
+  await search.fill('kein-treffer-999');
+  await expect(page.getByText('Keine passenden Aufgaben.')).toBeVisible();
+  await page.getByRole('button', { name: 'Suche und Filter zurücksetzen' }).click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
   await taskStatus(page, 'Erledigt');
   await page.keyboard.press('Tab');
   await page.locator('main').evaluate((element) => element.focus());

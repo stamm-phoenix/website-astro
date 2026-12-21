@@ -46,6 +46,14 @@ test('on a wide screen the sidebar leads to every module and finds one by typing
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('Control+k');
   await expect(search).toBeFocused();
+  await search.fill('kassenzettel');
+  await search.press('ArrowDown');
+  await expect(sidebar.getByRole('link', { name: 'Belege', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(sidebar.getByRole('link', { name: 'Eigenbeleg' })).toBeFocused();
+  await sidebar.getByRole('button', { name: 'Suche löschen' }).click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
   await search.fill('gruppenst');
   // The best match first; other modules mention Gruppenstunden in their description
   await expect(sidebar.getByRole('link').nth(1)).toHaveText('Gruppenstunden');

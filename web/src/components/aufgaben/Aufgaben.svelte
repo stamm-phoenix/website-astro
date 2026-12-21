@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import StaffPageHead from '../StaffPageHead.svelte';
   import { onMount, tick } from 'svelte';
@@ -16,6 +17,7 @@
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
+  import FormField from '../pflege/FormField.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import AufgabenFilter from './AufgabenFilter.svelte';
   import AufgabenListe from './AufgabenListe.svelte';
@@ -28,6 +30,7 @@
   let statusFilter = $state('offen');
   let projectFilter = $state('alle');
   let ownOnly = $state(false);
+  let search = $state('');
   let addButton = $state<HTMLButtonElement | null>(null);
   let editing = $state(false);
   let target = $state<Task | null>(null);
@@ -37,11 +40,15 @@
   const data = $derived(aufgabenStore.data);
   const actions = createTaskActions(() => addButton?.focus());
   const busy = $derived(actions.state.busy);
+  const searchTerm = $derived(search.trim().toLocaleLowerCase('de'));
   const filtered = $derived(
     (data?.tasks ?? []).filter(
       (task) =>
         ['offen', 'erledigt'].includes(task.state) &&
-        matchesTaskFilters(task, { project: projectFilter, own: ownOnly, login: data?.login })
+        matchesTaskFilters(task, { project: projectFilter, own: ownOnly, login: data?.login }) &&
+        (!searchTerm ||
+          task.title.toLocaleLowerCase('de').includes(searchTerm) ||
+          task.description.toLocaleLowerCase('de').includes(searchTerm))
     )
   );
   const visible = $derived(
@@ -105,6 +112,7 @@
       projectAction = action;
     });
   });
+  let searchInput = $state<HTMLInputElement>();
 </script>
 
 <StaffPageHead href="/leitendenbereich/aufgaben">
@@ -137,6 +145,7 @@
               status: statusFilter,
               project: projectFilter,
               ownOnly,
+              search: search.trim(),
             };
             await (await import('../../lib/aufgabenPdf')).downloadAufgabenPdf(shown);
           }}
@@ -182,11 +191,34 @@
     />
   </div>
   <AufgabenFilter bind:projectFilter bind:ownOnly />
+  <FormField id="aufgaben-suche" label="Aufgaben suchen" class="mb-3 max-w-xl">
+    {#snippet children(attrs)}
+      <input
+        {...attrs}
+        type="search"
+        class="form-input min-h-11"
+        placeholder="Titel oder Beschreibung"
+        bind:this={searchInput}
+        bind:value={search}
+      />
+    {/snippet}
+  </FormField>
+  <FilterReset
+    active={Boolean(searchTerm || projectFilter !== 'alle' || ownOnly || statusFilter !== 'offen')}
+    input={searchInput}
+    count={visible.length}
+    onreset={() => {
+      search = '';
+      projectFilter = 'alle';
+      ownOnly = false;
+      statusFilter = 'offen';
+    }}
+  />
   <AufgabenListe
     {visible}
     {presentation}
     view={statusFilter}
-    emptyText={projectFilter !== 'alle' || ownOnly ? 'Keine passenden Aufgaben.' : ''}
+    emptyText={searchTerm || projectFilter !== 'alle' || ownOnly ? 'Keine passenden Aufgaben.' : ''}
     {busy}
     onopen={edit}
     ontoggle={(task) => actions.taskAction(task, 'toggle')}
