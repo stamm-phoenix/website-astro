@@ -65,6 +65,41 @@
   });
 
   const id = $props.id();
+  const enhanced = $derived(!current.startsWith('/leitendenbereich/essensplanung'));
+  let container: HTMLDivElement;
+
+  function clearSearch(): void {
+    query = '';
+    input?.focus();
+  }
+
+  function moveFocus(event: KeyboardEvent): void {
+    if (
+      !enhanced ||
+      !searching ||
+      event.isComposing ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return;
+    if (event.key === 'Escape' && event.target !== input) {
+      event.preventDefault();
+      event.stopPropagation();
+      input?.focus();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('.staff-search-link'));
+    const index = links.findIndex((link) => link === event.target);
+    if (!links.length || (index < 0 && event.target !== input)) return;
+    event.preventDefault();
+    const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+    const target = links[next] ?? input;
+    target?.focus();
+    target?.scrollIntoView({ block: 'nearest' });
+  }
   let query = $state('');
   // The folded sidebar has no field, so no search may keep filtering its icons
   $effect(() => {
@@ -89,6 +124,7 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
+    if (enhanced && event.isComposing) return;
     if (event.key === 'Enter') {
       const best = results[0]?.modules[0];
       if (searching && best) {
@@ -104,7 +140,7 @@
   }
 </script>
 
-<div class="staff-search" data-variant={variant}>
+<div class="staff-search" bind:this={container} data-variant={variant}>
   <!-- In the sidebar the controls stay visible when the list scrolls to the current area -->
   <div class={variant === 'sidebar' ? 'sticky top-0 z-10 bg-neutral-50 pb-1' : undefined}>
     {@render top?.()}
@@ -163,8 +199,22 @@
           'sidebar'
             ? ''
             : 'min-h-11'}"
-          {onkeydown}
+          onkeydown={(event) => {
+            moveFocus(event);
+            onkeydown(event);
+          }}
+          class:custom-clear={enhanced}
         />
+        {#if enhanced && query}
+          <button
+            type="button"
+            class="-mr-3 size-11 shrink-0 text-xl text-brand-900"
+            aria-label="Suche löschen"
+            onclick={clearSearch}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        {/if}
         {#if variant === 'sidebar' && !searching}
           <kbd
             class="hidden shrink-0 border border-neutral-300 px-1.5 text-xs text-neutral-700 pointer-fine:inline"
@@ -179,6 +229,7 @@
     id="{id}-status"
     role="status"
     aria-live="polite"
+    class:wrap-anywhere={enhanced}
     class="text-sm text-neutral-700 {searching ? 'mt-1.5' : 'sr-only'} {variant === 'sidebar'
       ? 'px-2'
       : ''}"
@@ -206,6 +257,7 @@
                   href={module.href}
                   data-astro-reload={module.reload || undefined}
                   aria-current={currentState(module.href)}
+                  onkeydown={moveFocus}
                   data-flyout={variant === 'sidebar' ? module.title : undefined}
                   data-flyout-icon={variant === 'sidebar' ? module.icon : undefined}
                   onclick={() => {
@@ -271,7 +323,11 @@
         {:else if group.id === 'neues'}
           {@render links()}
         {:else}
-          <StaffTopic {group} active={group.modules.some((module) => currentState(module.href))}>
+          <StaffTopic
+            {group}
+            preview={enhanced && group.id !== 'essensplanung' && group.id !== 'nikolaus'}
+            active={group.modules.some((module) => currentState(module.href))}
+          >
             {@render links()}
           </StaffTopic>
         {/if}
@@ -281,6 +337,9 @@
 </div>
 
 <style>
+  input.custom-clear::-webkit-search-cancel-button {
+    display: none;
+  }
   /* The sidebar marks the current area in bold; elsewhere the titles are bold anyway */
   [data-variant='sidebar'] .staff-search-link[aria-current] {
     font-weight: 600;

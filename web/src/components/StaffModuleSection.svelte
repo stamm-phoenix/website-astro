@@ -13,6 +13,15 @@
 
   let { title, modules, level = 3 }: Props = $props();
   const id = $props.id();
+  // Short task labels in the quick links. The directory keeps the full descriptions.
+  const quickLabels: Record<string, string> = {
+    aufgaben: 'Aufgaben verteilen und abhaken',
+    belege: 'Kassenbelege fotografieren und einreichen',
+    protokolle: 'Protokolle lesen und schreiben',
+    anwesenheit: 'Eintragen, wer da war',
+    mitglieder: 'Kontaktdaten nachschlagen',
+    aktionen: 'Termine und Teilnehmende ansehen',
+  };
 </script>
 
 {#snippet moduleTitle(module: StaffModule)}
@@ -58,7 +67,11 @@
             >
               {@render moduleTitle(module)}
             </span>
-            <span class="mt-0.5 block text-sm text-neutral-700">{module.description}</span>
+            <span class="mt-0.5 block text-sm text-neutral-700">
+              {level === 2
+                ? (quickLabels[module.href.split('/').at(-1) ?? ''] ?? module.description)
+                : module.description}
+            </span>
           </span>
         </a>
         <FavoriteStar {module} />

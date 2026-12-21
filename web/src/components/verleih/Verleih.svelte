@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import { anzeigeName } from '../../lib/protokollNamen';
   import { fetchPersonenNamen, personenNamen } from '../../lib/personenNamen.svelte';
   import { onMount, tick } from 'svelte';
@@ -107,6 +108,7 @@
       sending = null;
     }
   }
+  let searchInput = $state<HTMLInputElement>();
 </script>
 
 <div class="space-y-5">
@@ -117,6 +119,7 @@
         type="search"
         class="form-input"
         placeholder="Person, Gruppe oder Material"
+        bind:this={searchInput}
         bind:value={suche}
       />
     </div>
@@ -150,6 +153,15 @@
     value={filter}
     onselect={(value) => (filter = value)}
   />
+  {#if store.data}<FilterReset
+      active={Boolean(suche.trim() || filter !== 'offen')}
+      input={searchInput}
+      count={gefiltert.length}
+      onreset={() => {
+        suche = '';
+        filter = 'offen';
+      }}
+    />{/if}
   <StatusNotice {message} popup />
   {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
   {#if inventurPflege.state.error}<p role="alert" class="text-danger">

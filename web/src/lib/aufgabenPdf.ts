@@ -27,6 +27,7 @@ export interface AufgabenPdfAuswahl {
   /** `alle`, `''` (without project) or the ID of a project, as the filter. */
   project: string;
   ownOnly: boolean;
+  search?: string;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -71,6 +72,7 @@ export function aufgabenPdfReport(auswahl: AufgabenPdfAuswahl, today = taskToday
     `Status: ${STATUS_LABEL[auswahl.status] ?? auswahl.status}`,
     projectName && `Projekt: ${projectName}`,
     auswahl.ownOnly && 'Nur mir zugewiesen',
+    auswahl.search && `Suche: ${auswahl.search}`,
   ].filter(Boolean);
   // Projects in the order of the project list, tasks without one last
   const groups = [

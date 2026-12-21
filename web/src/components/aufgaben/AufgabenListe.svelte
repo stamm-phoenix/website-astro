@@ -81,13 +81,16 @@
     {#each visible as task (task.id)}
       {@render taskRow(task)}
     {:else}<li class="py-3 text-neutral-700">
-        Keine {view === 'vorschlag'
-          ? 'Vorschläge'
-          : view === 'erledigt'
-            ? 'erledigten Aufgaben'
-            : view === 'alle'
-              ? 'Aufgaben'
-              : 'offenen Aufgaben'} für diese Auswahl.
+        {emptyText ||
+          `Keine ${
+            view === 'vorschlag'
+              ? 'Vorschläge'
+              : view === 'erledigt'
+                ? 'erledigten Aufgaben'
+                : view === 'alle'
+                  ? 'Aufgaben'
+                  : 'offenen Aufgaben'
+          } für diese Auswahl.`}
       </li>{/each}
   </ul>
 {/if}
