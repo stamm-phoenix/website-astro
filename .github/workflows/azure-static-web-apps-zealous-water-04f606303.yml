@@ -34,7 +34,7 @@ on:
 # continue remotely after cancellation; its queue keeps the order in which the builds finished. Two
 # queues, so a preview never waits for another preview or for production (#566): production
 # (Deploy, Deploy content) shares the group website-astro-production, and everything that
-# touches the preview of one PR (database, Deploy preview, Close Pull Request, and the reset in
+# touches the preview of one PR (database, Close Pull Request, and the reset in
 # preview-db-reset.yml) shares website-astro-preview-pr-<number>. The number, not github.ref:
 # the ref of a "closed" event is the base branch. A cancelled build or test skips its deploy.
 permissions:
@@ -400,81 +400,28 @@ jobs:
       contents: read
       pull-requests: read
 
-  deploy-preview:
-    outputs:
-      deployed: ${{ steps.current.outputs.deploy }}
-      playwright: ${{ steps.playwright.outputs.url }}
-    # The PR preview waits only for the website build, the API package and its database, not
-    # for the tests (#565): agents and reviewers need it early, and the checks on the PR still
-    # show a red test. Build and Browser tests never depend on it.
-    # Only on request: PRs without the label "preview", PRs from forks (neither secrets nor OIDC
-    # tokens) and Dependabot PRs get no preview; prepare-preview reports them as not prepared or
-    # is skipped, which skips this job. Close Pull Request still runs for them and removes any
-    # leftovers.
-    needs: [build-web, api-static, preview-database]
-    if: github.event_name == 'pull_request' && needs.preview-database.outputs.prepared == 'true'
+  # Resolve the optional link on a read-only runner while SQL and the image are prepared.
+  preview-playwright:
+    needs: [plan, prepare-preview]
+    if: needs.plan.outputs.preview == 'true' && needs.prepare-preview.outputs.prepared == 'true' && (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Not "Deploy": the push runs look up their newest deploy by that job name.
-    name: Deploy preview
-    # The queue of this PR: behind its database, its earlier deploys, its cleanup and its reset,
-    # but not behind other PRs or production
-    concurrency:
-      group: website-astro-preview-pr-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      contents: read
-      pull-requests: read
-      actions: read
+    timeout-minutes: 5
+    permissions: {contents: read, pull-requests: read}
+    outputs:
+      playwright: ${{ steps.playwright.outputs.url }}
     steps:
-      # Runs no longer wait for each other, so a run can reach this group after a newer one. The
-      # PR must still be open (Close Pull Request shares the group of this PR; a deploy after it
-      # would bring back the preview and its database) and still point at this commit. Fails
-      # closed.
-      - name: Skip if the PR moved on or was closed
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # A separate assignment, so a failed request fails the step (read would hide it)
-          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '"\(.state) \(.head.sha)"')"
-          read -r state head <<< "$pr"
-          if [ "$state" != open ]; then
-            reason="the pull request is $state"
-          elif [ "$head" != "$HEAD_SHA" ]; then
-            reason="the pull request moved on to $head"
-          fi
-          if [ -n "${reason:-}" ]; then
-            echo "::notice::Not deploying: $reason."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v7
-        if: steps.current.outputs.deploy == 'true'
-      - name: Setup Bun (database)
-        if: steps.current.outputs.deploy == 'true'
+      - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
-      - name: Install API dependencies (database)
-        if: steps.current.outputs.deploy == 'true'
+      - name: Install API dependencies
         working-directory: api
         run: bun install --frozen-lockfile --ignore-scripts
-      - name: Download preview database configuration
-        if: steps.current.outputs.deploy == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: preview-deployment
-          path: api/lib
       # A playwright-api PR named in the description (playwright-api#12) lends its preview to
       # this one, so both can be tried together; otherwise, or while its preview does not
       # answer, no Playwright credential is supplied. Never fails the deploy.
       - name: Link playwright-api preview
-        if: steps.current.outputs.deploy == 'true'
         working-directory: api
         env:
           GH_TOKEN: ${{ github.token }}
@@ -952,8 +899,8 @@ jobs:
       commit: ${{ github.sha }}
 
   aca-deploy-preview:
-    needs: [deploy-preview, preview-image]
-    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && needs.deploy-preview.outputs.deployed == 'true'
+    needs: [build-web, api-static, preview-database, preview-image, preview-playwright]
+    if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && needs.preview-database.outputs.prepared == 'true'
     permissions:
       contents: read
       actions: read
@@ -964,7 +911,7 @@ jobs:
       mode: preview
       packaged: ${{ needs.preview-image.outputs.artifact }}
       commit: ${{ github.sha }}
-      playwright: ${{ needs.deploy-preview.outputs.playwright }}
+      playwright: ${{ needs.preview-playwright.outputs.playwright }}
 
   aca-content-deploy:
     needs: [content-build, content-deploy]
