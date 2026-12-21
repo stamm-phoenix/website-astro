@@ -1,9 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ContentReviewItem } from '../../api/lib/content-review-model';
+import { blogEntries, questions } from './mock-data/content';
+
 const kinds = ['blog', 'faq', 'gruppenstunde', 'leitende', 'aktion', 'download'] as const;
 const titles = [
-  'Sommerlager am See',
-  'Was kostet die Mitgliedschaft?',
+  blogEntries[0].title,
+  questions[1].question,
   'Wölflinge',
   'Alex Beispiel',
   'Stammeswochenende',
@@ -12,7 +14,7 @@ const titles = [
 const initialItems = (): ContentReviewItem[] =>
   kinds.map((kind, index) => ({
     kind,
-    id: String(index + 1),
+    id: kind === 'blog' ? blogEntries[0].id : kind === 'faq' ? questions[1].id : String(index + 1),
     title: titles[index],
     updatedAt: '2026-10-01T12:00:00Z',
     updatedBy: 'Alex Beispiel',

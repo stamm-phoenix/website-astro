@@ -86,19 +86,29 @@ test('several mails are handed to one person at once', async ({ page }) => {
   await expect(nochmal.getByText('Tom Test ist jetzt für 2 E-Mails zuständig.')).toBeVisible();
   await expect(nochmal.getByText(/Mail ging nicht raus/)).toHaveCount(0);
 
+  const search = liste.getByRole('searchbox', { name: 'Posteingang durchsuchen' });
+  await liste.getByRole('checkbox', { name: NEWSLETTER }).check();
+  await search.fill('Rechnung Zeltplatz');
+  await expect(liste.getByText('1 ausgewählte E-Mail ist ausgeblendet.')).toBeVisible();
+  await liste.getByRole('button', { name: 'Suche löschen' }).click();
+  await expect(liste.getByRole('checkbox', { name: NEWSLETTER })).toBeChecked();
+  await liste.getByRole('checkbox', { name: NEWSLETTER }).uncheck();
+
   // „Alle auswählen“ takes what the filter shows
   await liste
     .getByRole('group', { name: 'Stand' })
     .getByRole('button', { name: /^Erledigt/ })
     .click();
-  await liste.getByRole('checkbox', { name: /^Alle \d+ auswählen/ }).check();
+  await liste.getByRole('checkbox', { name: /^(Alle \d+|Diese E-Mail) auswählen/ }).check();
   await expect(liste.getByRole('checkbox', { name: /Danke für das Sommerlager/ })).toBeChecked();
   await expect(liste.getByRole('checkbox', { name: NEWSLETTER })).toHaveCount(0);
   await liste
     .getByRole('region', { name: 'Aktionen für die Auswahl' })
     .getByRole('button', { name: 'Auswahl aufheben' })
     .click();
-  await expect(liste.getByRole('checkbox', { name: /^Alle \d+ auswählen/ })).not.toBeChecked();
+  await expect(
+    liste.getByRole('checkbox', { name: /^(Alle \d+|Diese E-Mail) auswählen/ })
+  ).not.toBeChecked();
 
   await liste.getByRole('group', { name: 'Stand' }).getByRole('button', { name: /^Alle/ }).click();
   await zuruecksetzen(page);

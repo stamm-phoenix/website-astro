@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Listensuche from '../ui/Listensuche.svelte';
+  import { listenFilter } from '../../lib/listenFilter';
   import { onMount } from 'svelte';
   import { SvelteDate, SvelteSet } from 'svelte/reactivity';
   import ReloadButton from './ReloadButton.svelte';
@@ -13,6 +15,8 @@
   import { sendApi, errorMessage } from '../../lib/api';
   import { formatDateTime } from '../../lib/format';
   import type { ContentReviewItem } from '../../../../api/lib/content-review-model';
+  let suche = $state('');
+  const passt = $derived(listenFilter(suche));
 
   const id = $props.id();
   const labels = {
@@ -31,6 +35,12 @@
     aktion: 'aktionen',
     download: 'downloads',
   };
+  function target(item: ContentReviewItem): string {
+    const path = `/leitendenbereich/${links[item.kind]}`;
+    if (item.kind === 'blog') return `${path}/beitrag?id=${encodeURIComponent(item.id)}`;
+    if (item.kind === 'faq') return `${path}?bearbeiten=${encodeURIComponent(item.id)}`;
+    return path;
+  }
   let filter = $state('all');
   let kind = $state('all');
   let busy = $state<string | null>(null);
@@ -50,6 +60,7 @@
   const visible = $derived(
     (resource.state.data ?? []).filter(
       (item) =>
+        passt(item.title) &&
         (kind === 'all' || item.kind === kind) &&
         (filter === 'all' ||
           justReviewed.has(key(item)) ||
@@ -121,12 +132,29 @@
           </option>{/each}
       </select>
     </div>
+    <div class="min-w-0 flex-1 max-sm:w-full max-sm:flex-none">
+      <Listensuche label="Titel suchen" bind:suche count={visible.length} />
+    </div>
     <ReloadButton {resource} />
   </div>
 </div>
 <LoadState {...resource.state} onretry={() => resource.load({ force: true })}>
-  <p class="mb-3 text-sm" role="status">{visible.length} Einträge</p>
-  {#if visible.length === 0}<p>Keine passenden Inhalte.</p>{/if}
+  {#if !suche.trim()}<p class="mb-3 text-sm" role="status">
+      {visible.length}
+      {visible.length === 1 ? 'Eintrag' : 'Einträge'}
+    </p>{/if}
+  {#if visible.length === 0 && (kind !== 'all' || filter !== 'all')}
+    <ActionButton
+      type="button"
+      onclick={() => {
+        kind = 'all';
+        filter = 'all';
+        justReviewed.clear();
+      }}
+    >
+      Filter zurücksetzen
+    </ActionButton>
+  {/if}
   <ul class="grid gap-4 lg:grid-cols-2">
     {#each visible as item (key(item))}
       <li class="surface min-w-0 rounded-lg p-4">
@@ -134,9 +162,13 @@
         <h2 class="mb-2 break-words text-lg font-semibold">{item.title}</h2>
         <a
           class="mb-3 mr-3 inline-flex min-h-11 items-center text-link underline"
-          href={`/leitendenbereich/${links[item.kind]}`}
+          href={target(item)}
         >
-          {labels[item.kind]} öffnen
+          {item.kind === 'blog' ? 'Beitrag' : item.kind === 'faq' ? 'Frage' : labels[item.kind]} öffnen<span
+            class="sr-only"
+          >
+            ({item.title})
+          </span>
         </a>
         <StatusLabel
           label={!item.reviewedAt

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import StatusNotice from '../pflege/StatusNotice.svelte';
@@ -30,6 +31,7 @@
   );
 
   let search = $state('');
+  let searchInput = $state<HTMLInputElement>();
   let hideDone = $state(false);
 
   const visible = $derived.by(() => {
@@ -100,6 +102,7 @@
       <span class="font-semibold text-neutral-700">Suche</span>
       <input
         type="search"
+        bind:this={searchInput}
         bind:value={search}
         placeholder="Name der Aktion"
         class="form-input mt-1 w-full"
@@ -111,6 +114,15 @@
     </label>
   </div>
 
+  <FilterReset
+    active={Boolean(search.trim() || hideDone)}
+    input={searchInput}
+    count={visible.length}
+    onreset={() => {
+      search = '';
+      hideDone = false;
+    }}
+  />
   {#if visible.length === 0}
     <p class="surface p-6 text-sm text-neutral-700">
       {search.trim()

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import { paymentSummary, orderStateLabel } from '../../lib/sammelPayment';
   import ReloadAction from '../ui/ReloadAction.svelte';
@@ -53,6 +54,7 @@
   }: Props = $props();
   /** Availability values worth a line; an unknown availability says nothing. */
   const KNOWN_AVAILABILITY = ['available', 'unavailable', 'preorder'];
+  let searchInput = $state<HTMLInputElement>();
   const filtered = $derived(filterOrders(orders, filters));
   let pdfBusy = $state(false);
   let pdfNotice = $state<Notice | null>(null);
@@ -97,10 +99,8 @@
       ...items,
     ];
   }
-  /** Clears filters.search and active filters and reveals completed orders. */
-  function showAllOrders(): void {
+  function resetOrderFilters(): void {
     filters.search = '';
-    filters.showFinished = true;
     filters.activeFilters = {
       submitted: false,
       unpriced: false,
@@ -183,6 +183,7 @@
     id="order-search"
     class="form-input max-w-md"
     type="search"
+    bind:this={searchInput}
     bind:value={filters.search}
   />
   <fieldset class="mt-4">
@@ -207,7 +208,14 @@
     <input type="checkbox" bind:checked={filters.showFinished} class="h-4 w-4 accent-brand-900" />
     Erledigte und stornierte Bestellungen anzeigen
   </label>
-  <p class="mt-3 text-sm text-neutral-700" role="status" aria-live="polite">
+  <div class="mt-3">
+    <FilterReset
+      active={Boolean(filters.search.trim() || Object.values(filters.activeFilters).some(Boolean))}
+      input={searchInput}
+      onreset={() => resetOrderFilters()}
+    />
+  </div>
+  <p class="mt-3 text-sm text-neutral-700" role="status">
     {filtered.length} von {orders.length} Bestellungen angezeigt
   </p>
   <div class="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
@@ -287,12 +295,20 @@
           </p>{/if}
       </article>
     {:else}<div class="py-5">
-        <p class="text-neutral-700">Keine Bestellungen passen zur aktuellen Auswahl.</p>
-        {#if orders.length}<ActionButton
+        <p class="text-neutral-700">
+          {orders.length
+            ? 'Keine Bestellungen passen zur aktuellen Auswahl.'
+            : 'Noch keine Bestellungen eingegangen.'}
+        </p>
+        {#if orders.length && !filters.showFinished}<ActionButton
             variant="secondary"
             type="button"
             class="mt-3"
-            onclick={showAllOrders}
+            onclick={() => {
+              resetOrderFilters();
+              filters.showFinished = true;
+              searchInput?.focus();
+            }}
           >
             Alle Bestellungen anzeigen
           </ActionButton>{/if}

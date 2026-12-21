@@ -230,17 +230,6 @@
               {/if}
               <h2 class="font-serif text-xl font-semibold text-brand-900">{item.stufe}</h2>
             </div>
-            <Aktionsraster data-gruppenstunden-actions>
-              <ActionButton variant="secondary" type="button" onclick={() => edit(item)}>
-                Bearbeiten<span class="sr-only"> ({item.stufe})</span>
-              </ActionButton>
-              <a
-                href="/leitendenbereich/leitende?team={encodeURIComponent(item.stufe)}"
-                class="btn-secondary"
-              >
-                Team bearbeiten
-              </a>
-            </Aktionsraster>
           </div>
           <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt class="font-semibold text-neutral-700">Wann</dt>
@@ -265,6 +254,26 @@
               <span class="text-sm text-neutral-700">Keine Leitenden im Team „{item.stufe}“.</span>
             {/each}
           </div>
+          <Aktionsraster class="mt-4" data-gruppenstunden-actions>
+            <ActionButton variant="secondary" type="button" onclick={() => edit(item)}>
+              Bearbeiten<span class="sr-only"> ({item.stufe})</span>
+            </ActionButton>
+            <a
+              href="/leitendenbereich/leitende?team={encodeURIComponent(item.stufe)}"
+              class="btn-secondary"
+            >
+              Team bearbeiten
+            </a>
+            <a
+              href="/leitendenbereich/gruppenstunden-hinweise?stufe={encodeURIComponent(
+                item.stufe
+              )}&hinweis={encodeURIComponent(item.id)}"
+              class="text-link col-span-2 inline-flex min-h-11 items-center justify-center text-sm font-semibold"
+            >
+              {item.exception ? 'Hinweis bearbeiten' : 'Neuer Hinweis'}
+              <span class="sr-only"> ({item.stufe})</span>
+            </a>
+          </Aktionsraster>
         </li>
       {/each}
     </ul>

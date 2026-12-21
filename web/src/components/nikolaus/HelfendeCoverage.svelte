@@ -14,7 +14,11 @@
 </script>
 
 <section aria-labelledby="helfende-coverage-heading" class="border-t border-neutral-200 pt-6">
-  <h2 id="helfende-coverage-heading" class="inline font-serif text-xl font-semibold text-brand-900">
+  <h2
+    id="helfende-coverage-heading"
+    tabindex="-1"
+    class="scroll-mt-24 inline font-serif text-xl font-semibold text-brand-900"
+  >
     Meldungen pro Tag und Posten
   </h2>
   <InfoHint

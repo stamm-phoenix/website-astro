@@ -1,11 +1,7 @@
 <script lang="ts">
+  import LeitendeListe from './LeitendeListe.svelte';
   import LeitendeNameField from './LeitendeNameField.svelte';
-  import LeaderAvatar from '../LeaderAvatar.svelte';
   import { toSquareJpeg } from '../../lib/image';
-  import ReloadButton from './ReloadButton.svelte';
-  import ActionButton from '../ui/ActionButton.svelte';
-  import LoadState from '../ui/LoadState.svelte';
-  import FilterTabs from '../ui/FilterTabs.svelte';
   import { onMount } from 'svelte';
   import { sendApi } from '../../lib/api';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
@@ -37,10 +33,6 @@
   const store = leitendePflege.state;
 
   let filter = $state(ALL);
-  onMount(() => {
-    filter = new URLSearchParams(location.search).get('team') || ALL;
-  });
-  let search = $state('');
   let form = $state<Form | null>(null);
   const dialog = createDialogForm();
   const actions = createActionRunner();
@@ -59,14 +51,6 @@
   const isVorstand = $derived(form?.teams.includes(VORSTAND) ?? false);
 
   const teams = $derived(store.data?.teams ?? []);
-  const visible = $derived.by(() => {
-    const query = search.trim().toLowerCase();
-    return [...(store.data?.items ?? [])]
-      .filter((p) => filter === ALL || p.teams.includes(filter))
-      .filter((p) => !query || p.name.toLowerCase().includes(query))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  });
-
   onMount(() => {
     leitendePflege.load();
   });
@@ -274,84 +258,8 @@
 </script>
 
 <div class="space-y-6">
-  <form
-    class="grid gap-4 border-b border-neutral-200 pb-5 sm:grid-cols-[1fr_auto] sm:items-end"
-    role="search"
-    aria-label="Leitende filtern"
-    onsubmit={(event) => event.preventDefault()}
-  >
-    <label class="block text-sm">
-      <span class="form-label">Nach Name suchen</span>
-      <input type="search" class="form-input" bind:value={search} />
-    </label>
-    <div class="flex gap-2">
-      <ReloadButton resource={leitendePflege} />
-      <ActionButton variant="primary" type="button" disabled={!store.data} onclick={create}>
-        Neue Person
-      </ActionButton>
-    </div>
-    <FilterTabs
-      class="grid! grid-cols-2 gap-x-2 sm:flex! sm:col-span-2"
-      label="Nach Team filtern"
-      options={[ALL, ...teams].map((team) => ({
-        value: team,
-        label: team === ALL ? 'Alle' : team,
-      }))}
-      value={filter}
-      onselect={(team) => (filter = team)}
-    />
-  </form>
-
   <StatusNotice message={actions.message} kind={actions.kind} popup />
-
-  <LoadState
-    data={store.data}
-    loading={store.loading}
-    error={store.error}
-    loadingText="Leitende werden geladen …"
-    onretry={() => void leitendePflege.load({ force: true })}
-    isEmpty={() => visible.length === 0}
-  >
-    {#snippet skeleton()}
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {#each [1, 2, 3, 4, 5, 6] as n (n)}
-          <div class="skeleton-element h-20 rounded-[var(--radius-lg)]"></div>
-        {/each}
-      </div>
-    {/snippet}
-    {#snippet empty()}
-      <p class="py-4 text-sm text-neutral-700">Keine Personen für diese Auswahl.</p>
-    {/snippet}
-    <ul class="grid border-b border-neutral-200 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
-      {#each visible as person (person.id)}
-        <li class="border-t border-neutral-200">
-          <button
-            type="button"
-            class="group flex w-full items-center gap-3 py-3 text-left"
-            onclick={() => edit(person)}
-          >
-            <LeaderAvatar
-              id={person.id}
-              name={person.name}
-              hasImage={person.hasImage}
-              version={photoVersion}
-              decorative
-            />
-            <span class="min-w-0">
-              <span class="block truncate font-semibold text-brand-900 group-hover:underline">
-                {person.name}
-              </span>
-              <span class="mt-0.5 block text-sm text-neutral-700">
-                {person.teams.length > 0 ? person.teams.join(' · ') : 'Kein Team'}
-              </span>
-            </span>
-            <span class="sr-only">bearbeiten</span>
-            <span aria-hidden="true" class="ml-auto pl-2 text-xl text-neutral-700">›</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
-  </LoadState>
+  <LeitendeListe bind:filter {teams} {photoVersion} oncreate={create} onedit={edit} />
 </div>
 
 <EditDialog

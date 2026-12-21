@@ -83,10 +83,8 @@
   .gruppe {
     display: block;
     margin: 0 0 0.25rem 0.125rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--color-neutral-700);
   }
 </style>

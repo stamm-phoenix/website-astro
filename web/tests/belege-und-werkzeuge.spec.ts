@@ -385,7 +385,10 @@ test('a QR code is styled and downloaded as PNG', async ({ page }) => {
     page.getByRole('img', { name: 'QR-Code für https://stamm-phoenix.de' })
   ).toBeVisible();
 
-  // Colour and form
+  // The download is available before opening the optional design controls.
+  await expect(download).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'DPSG-Rot', exact: true })).toHaveCount(0);
+  await page.getByText('Farbe, Form und Logo anpassen').click();
   await page.getByRole('button', { name: 'DPSG-Rot', exact: true }).click();
   await expect(page.getByRole('button', { name: 'DPSG-Rot', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -473,7 +476,16 @@ test('an Eigenbeleg is filled in and downloaded as PDF', async ({ page }) => {
   await page.getByLabel('Zahlungsart').selectOption('Bar');
   await page.getByLabel('Aktion oder Zweck').fill('Sommerlager 2026 Oberjoch');
   await page.getByLabel('Posten 1', { exact: true }).fill('Parkgebühr Materialanhänger');
-  await page.getByLabel('Betrag Posten 1 in €').fill('12,50');
+  const amount = page.getByLabel('Betrag Posten 1 in €');
+  await amount.fill('falsch');
+  await download.click();
+  await expect(amount).toBeFocused();
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Posten 1', { exact: true })).not.toHaveAttribute(
+    'aria-invalid',
+    'true'
+  );
+  await amount.fill('12,50');
   await page.getByRole('button', { name: 'Posten hinzufügen' }).click();
   await expect(page.getByLabel('Posten 2', { exact: true })).toBeFocused();
   await page.getByLabel('Posten 2', { exact: true }).fill('Trinkgeld Platzwart');

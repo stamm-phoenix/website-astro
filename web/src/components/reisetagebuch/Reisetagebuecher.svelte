@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Listensuche from '../ui/Listensuche.svelte';
+  import { listenFilter } from '../../lib/listenFilter';
   import { onMount, tick } from 'svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -8,8 +10,13 @@
   import { reiseTagebuecher } from '../../lib/reisetagebuchStore.svelte';
   import { umfangText, zeitraumText } from '../../lib/reisetagebuch';
   import { REISE_ROLLE_NAMEN, reiseFotoUrl } from '../../../../api/lib/reisetagebuch-model';
+  let suche = $state('');
+  const passt = $derived(listenFilter(suche));
 
   const store = reiseTagebuecher.state;
+  const sichtbar = $derived(
+    (store.data ?? []).filter((t) => passt(`${t.titel} ${zeitraumText(t.von, t.bis)}`))
+  );
   let neu = $state(false);
   let message = $state<string | null>(null);
 
@@ -55,14 +62,22 @@
       </p>
     {/snippet}
     {#snippet children(liste)}
+      {#if liste.length > 3 || suche}
+        <Listensuche
+          label="Reisetagebuch suchen"
+          placeholder="Titel oder Jahr"
+          bind:suche
+          count={sichtbar.length}
+        />
+      {/if}
       <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Deine Reisetagebücher">
-        {#each liste as tagebuch (tagebuch.id)}
+        {#each sichtbar as tagebuch (tagebuch.id)}
           <li>
             <a
               href={`/leitendenbereich/reisetagebuch/tagebuch?id=${tagebuch.id}`}
               class="card group block h-full overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <div class="surface-muted aspect-[3/2]">
+              <div class="surface-muted h-32 sm:aspect-[3/2] sm:h-auto">
                 {#if tagebuch.titelFoto}
                   <img
                     src={reiseFotoUrl(tagebuch.id, tagebuch.titelFoto, 'klein')}
@@ -95,7 +110,7 @@
               </div>
               <div class="space-y-1 p-4">
                 <h2
-                  class="line-clamp-2 min-h-14 font-serif text-lg font-semibold text-brand-900 [overflow-wrap:anywhere] group-hover:underline"
+                  class="wrap-anywhere font-serif text-lg font-semibold text-brand-900 [overflow-wrap:anywhere] group-hover:underline"
                 >
                   {tagebuch.titel}
                 </h2>

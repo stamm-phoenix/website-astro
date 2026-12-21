@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FilterReset from '../ui/FilterReset.svelte';
+  import ActionButton from '../ui/ActionButton.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import { abrechnungGroups } from '../../lib/abrechnungList';
   import LoadState from '../ui/LoadState.svelte';
@@ -15,14 +17,15 @@
 
   let showArchive = $state(false);
   let search = $state('');
+  let searchInput = $state<HTMLInputElement>();
 
   const events = $derived(campflowEventsStore.data ?? []);
-  const visible = $derived.by(() => {
+  const matching = $derived.by(() => {
     const query = search.trim().toLowerCase();
-    return events
-      .filter((e) => e.archived === showArchive)
-      .filter((e) => !query || e.title.toLowerCase().includes(query));
+    return events.filter((event) => !query || event.title.toLowerCase().includes(query));
   });
+  const visible = $derived(matching.filter((event) => event.archived === showArchive));
+  const otherCount = $derived(matching.length - visible.length);
 
   const groups = $derived(abrechnungGroups(visible, today, showArchive));
 
@@ -87,8 +90,12 @@
       <FilterTabs
         label="Aktionen auswählen"
         options={[
-          { value: 'aktuell', label: 'Aktuell', count: events.filter((e) => !e.archived).length },
-          { value: 'archiv', label: 'Archiviert', count: events.filter((e) => e.archived).length },
+          { value: 'aktuell', label: 'Aktuell', count: matching.filter((e) => !e.archived).length },
+          {
+            value: 'archiv',
+            label: 'Archiviert',
+            count: matching.filter((e) => e.archived).length,
+          },
         ]}
         value={showArchive ? 'archiv' : 'aktuell'}
         onselect={(value) => changeArchive(value === 'archiv')}
@@ -98,6 +105,7 @@
         <span class="font-semibold text-neutral-700">Suche</span>
         <input
           type="search"
+          bind:this={searchInput}
           bind:value={search}
           placeholder="Name der Aktion"
           class="form-input mt-1 w-full"
@@ -105,14 +113,37 @@
       </label>
     </div>
 
+    <FilterReset
+      active={Boolean(search.trim() || showArchive)}
+      input={searchInput}
+      onreset={() => {
+        search = '';
+        if (showArchive) changeArchive(false);
+      }}
+    />
     {#if visible.length === 0}
       <p class="surface p-6 text-sm text-neutral-700">
         {search.trim()
-          ? 'Keine Aktion passt zur Suche.'
+          ? otherCount
+            ? showArchive
+              ? 'Keine archivierte Aktion passt zur Suche.'
+              : 'Keine aktuelle Aktion passt zur Suche.'
+            : 'Keine Aktion passt zur Suche.'
           : showArchive
             ? 'Keine archivierten Aktionen.'
             : 'Keine Aktionen in CampFlow.'}
       </p>
+      {#if search.trim() && otherCount > 0}
+        <ActionButton
+          type="button"
+          onclick={() => {
+            changeArchive(!showArchive);
+            searchInput?.focus();
+          }}
+        >
+          {showArchive ? 'Aktuelle Treffer' : 'Archivierte Treffer'} anzeigen ({otherCount})
+        </ActionButton>
+      {/if}
     {:else}
       {#each groups as group (group.id)}
         <section aria-labelledby={`abrechnung-gruppe-${group.id}`} class="space-y-3">

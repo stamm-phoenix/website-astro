@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
+  import FilterReset from '../ui/FilterReset.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
@@ -30,6 +31,7 @@
   const store = namiAbgleichStore.state;
   let ansicht = $state<NamiAbgleichAnsicht>('unterschiede');
   let suche = $state('');
+  let suchfeld = $state<HTMLInputElement>();
   let ausgetretene = $state(false);
   let refreshed = $state('');
   const filter = $derived({ suche, ausgetretene });
@@ -119,6 +121,7 @@
             <input
               type="search"
               bind:value={suche}
+              bind:this={suchfeld}
               placeholder="Name oder Mitgliedsnummer"
               class="form-input mt-1 w-full"
             />
@@ -149,6 +152,16 @@
             countNouns={['Person', 'Personen']}
           />
         </div>
+
+        <FilterReset
+          active={Boolean(suche.trim() || ausgetretene)}
+          input={suchfeld}
+          count={anzahl(data, ansicht, filter)}
+          onreset={() => {
+            suche = '';
+            ausgetretene = false;
+          }}
+        />
 
         {#if ansicht === 'unterschiede' || ansicht === 'gleich'}
           {@const paare = paareIn(data, ansicht, filter)}

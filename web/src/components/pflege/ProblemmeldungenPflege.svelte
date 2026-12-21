@@ -1,29 +1,24 @@
 <script lang="ts">
+  import ProblemmeldungenListe from './ProblemmeldungenListe.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import ConfirmDialog from '../ui/ConfirmDialog.svelte';
   import LazyTextEditor from '../ui/LazyTextEditor.svelte';
-  import FilterTabs from '../ui/FilterTabs.svelte';
-  import LoadState from '../ui/LoadState.svelte';
-  import ReloadButton from './ReloadButton.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import { onMount } from 'svelte';
   import { ApiError, sendApi } from '../../lib/api';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
   import { confirmAction } from '../../lib/confirm';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
-  import { formatDateTime } from '../../lib/format';
   import { problemmeldungenPflege } from '../../lib/pflegeStore.svelte';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { isProblemOpen, PROBLEM_LABELS, PROBLEM_MAX_LENGTH } from '../../lib/problemMelden';
   import type { ProblemLabel, StaffProblemMeldung } from '../../lib/problemMelden';
-  import { assessment, PROBLEM_STATUS as STATUS } from '../../lib/problemAnzeige';
+  import { PROBLEM_STATUS as STATUS } from '../../lib/problemAnzeige';
   import EditDialog from './EditDialog.svelte';
   import ProblemmeldungAngaben from './ProblemmeldungAngaben.svelte';
   import ProblemmeldungWeitergeben from './ProblemmeldungWeitergeben.svelte';
   import FormField from './FormField.svelte';
   import StatusNotice from './StatusNotice.svelte';
-
-  type View = 'offen' | 'verworfen' | 'uebermittelt' | 'alle';
 
   interface Draft {
     title: string;
@@ -37,7 +32,6 @@
   const actions = createActionRunner();
   const busy = $derived(dialog.state.busy);
 
-  let view = $state<View>('offen');
   let selectedId = $state<string | null>(null);
   let draft = $state<Draft>({ title: '', body: '', label: 'bug' });
   /** The draft as it was loaded into the fields: what the leader started from. */
@@ -49,13 +43,6 @@
   const items = $derived(store.data?.items ?? []);
   const selected = $derived(items.find((item) => item.id === selectedId) ?? null);
   const github = $derived(store.data?.github);
-  const visible = $derived(
-    items.filter((item) =>
-      view === 'alle' ? true : view === 'offen' ? isProblemOpen(item.status) : item.status === view
-    )
-  );
-  const count = (match: (item: StaffProblemMeldung) => boolean): number =>
-    items.filter(match).length;
   const open = $derived(selected ? isProblemOpen(selected.status) : false);
   const sameDraft = (a: Draft, b: Draft): boolean =>
     a.title === b.title && a.body === b.body && a.label === b.label;
@@ -75,11 +62,6 @@
   onMount(() => {
     void problemmeldungenPflege.load({ force: true });
   });
-
-  function title(item: StaffProblemMeldung): string {
-    const text = item.draft.title || item.description;
-    return text.length > 90 ? `${text.slice(0, 90)} …` : text;
-  }
 
   function fillDraft(item: StaffProblemMeldung): void {
     draft = { ...item.draft };
@@ -282,83 +264,9 @@
 </script>
 
 <div class="space-y-6">
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-    <FilterTabs
-      label="Meldungen filtern"
-      class="max-sm:grid max-sm:grid-cols-2 max-sm:justify-items-start"
-      countNouns={['Meldung', 'Meldungen']}
-      options={[
-        {
-          value: 'offen',
-          label: 'Offen',
-          count: store.data ? count((item) => isProblemOpen(item.status)) : undefined,
-        },
-        {
-          value: 'verworfen',
-          label: 'Verworfen',
-          count: store.data ? count((item) => item.status === 'verworfen') : undefined,
-        },
-        {
-          value: 'uebermittelt',
-          label: 'Weitergegeben',
-          count: store.data ? count((item) => item.status === 'uebermittelt') : undefined,
-        },
-        { value: 'alle', label: 'Alle', count: store.data ? items.length : undefined },
-      ]}
-      value={view}
-      onselect={(value) => (view = value)}
-    />
-    <ReloadButton resource={problemmeldungenPflege} />
-  </div>
-
-  <StatusNotice message={actions.message} kind={actions.kind} popup />
-
-  <LoadState
-    data={store.data}
-    loading={store.loading}
-    error={store.error}
-    loadingText="Meldungen werden geladen …"
-    onretry={() => void reload()}
-    isEmpty={() => visible.length === 0}
-  >
-    {#snippet empty()}
-      <div class="border-t border-neutral-200 pt-5" role="status">
-        <h2 class="font-serif text-xl text-brand-900">
-          {view === 'offen' ? 'Keine offenen Meldungen' : 'Keine Meldungen in dieser Ansicht'}
-        </h2>
-      </div>
-    {/snippet}
-    <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
-      {#each visible as item (item.id)}
-        {@const ai = assessment(item)}
-        <li
-          class="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div class="min-w-0">
-            <p class="font-semibold text-brand-900 [overflow-wrap:anywhere]">{title(item)}</p>
-            <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <StatusLabel label={STATUS[item.status].label} tone={STATUS[item.status].tone} dot />
-              {#if ai && isProblemOpen(item.status)}
-                <StatusLabel label={ai.label} tone={ai.tone} />
-              {/if}
-              <span class="text-sm text-neutral-700">
-                PM-{item.id} · {formatDateTime(item.createdAt)}
-              </span>
-            </p>
-          </div>
-          <ActionButton
-            variant="secondary"
-            type="button"
-            class="shrink-0"
-            aria-label={`Ansehen: Meldung PM-${item.id}`}
-            onclick={() => openItem(item)}
-          >
-            Ansehen
-          </ActionButton>
-        </li>
-      {/each}
-    </ul>
-  </LoadState>
+  <ProblemmeldungenListe {openItem} {reload}>
+    <StatusNotice message={actions.message} kind={actions.kind} popup />
+  </ProblemmeldungenListe>
 </div>
 
 <EditDialog

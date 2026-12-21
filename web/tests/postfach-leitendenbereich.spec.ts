@@ -8,6 +8,13 @@ test('a Leitende:r reads a mail of the Kontakt-Postfach, hands it on and finds t
   // The old address of the mailbox (links in older mails) leads on to the module
   await page.goto('/leitendenbereich/email/kontakt');
   await expect(page).toHaveURL(/\/leitendenbereich\/email\?postfach=kontakt$/);
+  const inbox = page.getByRole('region', { name: 'Posteingang' });
+  const search = inbox.getByRole('searchbox', { name: 'Posteingang durchsuchen' });
+  await search.fill('Mia Erika');
+  await expect(inbox.getByRole('link', { name: /Schnupperstunde für Mia/ })).toBeVisible();
+  await expect(inbox.getByRole('link', { name: /Frage zum Nikolausdienst/ })).toHaveCount(0);
+  await inbox.getByRole('button', { name: 'Suche löschen' }).click();
+  await expect(search).toBeFocused();
   await page
     .getByRole('region', { name: 'Posteingang' })
     .getByRole('link', { name: /Frage zum Nikolausdienst/ })

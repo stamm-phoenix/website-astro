@@ -75,9 +75,10 @@
 {/snippet}
 
 {#snippet actions(stop: StaffNikolausFahrtStop, primary: boolean)}
-  <div class="mt-4 flex flex-wrap gap-2">
+  <div class="mt-4 grid max-w-xl grid-cols-2 gap-2">
     <a
       class="btn-secondary min-h-12"
+      class:col-span-2={!stop.phone && !stop.location}
       href={navigationLink(mapsPoint(stop))}
       target="_blank"
       rel="noopener noreferrer"
@@ -98,13 +99,17 @@
       </button>
     {/if}
     {#if stop.phone}
-      <a class="btn-secondary min-h-12 inline-flex min-h-11 items-center" href="tel:{stop.phone}">
+      <a
+        class="btn-secondary inline-flex min-h-12 items-center justify-center"
+        class:col-span-2={Boolean(stop.location)}
+        href="tel:{stop.phone}"
+      >
         Anrufen<span class="sr-only"> bei Familie {stop.familyName}</span>
       </a>
     {/if}
     <button
       type="button"
-      class="{primary ? 'btn-primary' : 'btn-secondary'} min-h-12 grow sm:grow-0 sm:px-6"
+      class="{primary ? 'btn-primary' : 'btn-secondary'} col-span-2 min-h-12"
       disabled={busy}
       onclick={() => onvisited(true)}
     >
@@ -158,7 +163,7 @@
       class="border-l-4 py-4 pl-4"
       style:border-left-color={color}
     >
-      <p class="text-sm font-semibold" style:color>
+      <p class="text-sm font-semibold text-brand-900">
         Als Nächstes · {index + 1}. Besuch
       </p>
       <p class="mt-1 flex flex-wrap items-baseline gap-x-2">

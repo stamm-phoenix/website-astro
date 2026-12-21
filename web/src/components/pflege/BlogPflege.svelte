@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterTabs from '../ui/FilterTabs.svelte';
   import StatusLabel from '../ui/StatusLabel.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -15,6 +16,7 @@
   const LIST_MAX_AGE_MS = 60_000;
   const store = blogPflege.state;
 
+  let status = $state('alle');
   let search = $state('');
   let deleted = $state(false);
   onMount(() => {
@@ -28,7 +30,11 @@
 
   const visible = $derived.by(() => {
     const query = search.trim().toLowerCase();
-    return (store.data ?? []).filter((post) => !query || post.title.toLowerCase().includes(query));
+    return (store.data ?? []).filter(
+      (post) =>
+        (!query || post.title.toLowerCase().includes(query)) &&
+        (status === 'alle' || (status === 'online' ? post.published : !post.published))
+    );
   });
 
   // The editor marks the list as outdated after a change; posts others changed show once the
@@ -56,6 +62,16 @@
     </div>
   </form>
 
+  <FilterTabs
+    label="Veröffentlichung"
+    options={[
+      { value: 'alle', label: 'Alle' },
+      { value: 'offen', label: 'Unveröffentlicht' },
+      { value: 'online', label: 'Veröffentlicht' },
+    ]}
+    value={status}
+    onselect={(value) => (status = value)}
+  />
   <LoadState
     data={store.data}
     loading={store.loading}
@@ -72,8 +88,12 @@
       </div>
     {/snippet}
     {#snippet empty()}
-      <p class="py-4 text-sm text-neutral-700">
-        {store.data?.length === 0 ? 'Noch keine Beiträge.' : 'Keine Beiträge für diese Suche.'}
+      <p role="status" class="py-4 text-sm text-neutral-700">
+        {store.data?.length === 0
+          ? 'Noch keine Beiträge.'
+          : status === 'alle'
+            ? 'Keine Beiträge für diese Suche.'
+            : 'Keine passenden Beiträge in dieser Ansicht.'}
       </p>
     {/snippet}
     <ul class="divide-y divide-neutral-200 border-b border-neutral-200">

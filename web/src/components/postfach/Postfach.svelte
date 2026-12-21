@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Listensuche from '../ui/Listensuche.svelte';
+  import { listenFilter } from '../../lib/listenFilter';
   import { onMount, type Snippet } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { navigate } from 'astro:transitions/client';
@@ -26,6 +28,8 @@
     type PostfachFilter,
   } from '../../lib/postfachAnsicht';
   import { postfachOutlookUrl } from '../../../../api/lib/postfach-liste';
+  let suche = $state('');
+  const passt = $derived(listenFilter(suche));
 
   /**
    * The page of a shared mailbox: the conversations of the inbox on the left, the open one on
@@ -55,19 +59,31 @@
 
   const daten = $derived(store.data?.postfach.id === postfach ? store.data : null);
   const ich = $derived(daten?.ich ?? '');
-  const zeilen = $derived(filterKonversationen(daten?.konversationen ?? [], filter, ich));
-  const anzahl = $derived(filterAnzahl(daten?.konversationen ?? [], filter, ich));
+  const gefunden = $derived(
+    (daten?.konversationen ?? []).filter((z) =>
+      passt(`${z.betreff} ${z.von.name} ${z.von.adresse}`)
+    )
+  );
+  const zeilen = $derived(filterKonversationen(gefunden, filter, ich));
+  const anzahl = $derived(filterAnzahl(gefunden, filter, ich));
   /** Empty list: nothing in the inbox, or nothing that fits the filters. */
   const leer = $derived(
     !daten?.konversationen.length
       ? 'Im Posteingang liegt keine E-Mail.'
-      : daten.begrenzt
-        ? 'Unter den neuesten 100 E-Mails passt keine zu den Filtern. Ältere siehst du in Outlook.'
-        : 'Keine E-Mail passt zu den Filtern.'
+      : suche.trim() && !gefunden.length
+        ? daten.begrenzt
+          ? 'Durchsuche ältere E-Mails in Outlook.'
+          : 'Kein passender Betreff oder Absender.'
+        : daten.begrenzt
+          ? 'Unter den neuesten 100 E-Mails passt keine zu den Filtern. Ältere siehst du in Outlook.'
+          : 'Keine E-Mail passt zu den Filtern.'
   );
   /** The chosen ones still in the mailbox, in the order of the list. */
   const gewaehlteZeilen = $derived(
     (daten?.konversationen ?? []).filter((zeile) => ausgewaehlt.has(zeile.id))
+  );
+  const hiddenCount = $derived(
+    gewaehlteZeilen.length - zeilen.filter((z) => ausgewaehlt.has(z.id)).length
   );
   const alleSichtbarenGewaehlt = $derived(
     zeilen.length > 0 && zeilen.every((zeile) => ausgewaehlt.has(zeile.id))
@@ -157,7 +173,7 @@
   {#if auswahl}<div class:max-xl:hidden={aktiv}>{@render auswahl()}</div>{/if}
   <div class="flex flex-wrap items-center gap-2" class:max-xl:hidden={aktiv}>
     <a
-      class="btn-primary inline-flex items-center gap-1"
+      class="text-link inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
       href={outlook}
       target="_blank"
       rel="noopener noreferrer"
@@ -182,6 +198,14 @@
   >
     <div class="grid gap-4 xl:grid-cols-[minmax(18rem,26rem)_1fr]">
       <section aria-label="Posteingang" class="surface min-w-0" class:max-xl:hidden={aktiv}>
+        <div class="px-2 pt-2">
+          <Listensuche
+            label="Posteingang durchsuchen"
+            placeholder="Betreff, Name oder E-Mail-Adresse"
+            bind:suche
+            count={zeilen.length}
+          />
+        </div>
         <PostfachFilterLeiste bind:filter {anzahl}>
           {#snippet vorne()}
             {#if zeilen.length}
@@ -197,11 +221,17 @@
                     zeilen.some((zeile) => ausgewaehlt.has(zeile.id))}
                   onchange={(event) => alleSichtbaren(event.currentTarget.checked)}
                 />
-                Alle {zeilen.length} auswählen
+                {zeilen.length === 1 ? 'Diese E-Mail auswählen' : `Alle ${zeilen.length} auswählen`}
               </label>
             {/if}
           {/snippet}
         </PostfachFilterLeiste>
+        {#if hiddenCount > 0}
+          <p role="status" class="px-3 py-2 text-sm font-semibold text-warning">
+            {hiddenCount}
+            {hiddenCount === 1 ? 'ausgewählte E-Mail ist' : 'ausgewählte E-Mails sind'} ausgeblendet.
+          </p>
+        {/if}
         <MehrfachAktionen
           bind:busy={mehrfachBusy}
           {postfach}

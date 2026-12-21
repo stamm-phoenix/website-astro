@@ -28,6 +28,7 @@
   let ansicht = $state<KostenstellenAnsicht>('aktuell');
   let sortierung = $state<KostenstellenSortierung>('name');
   /** Only bookings of this year; `null` for all. */
+  let yearSelect = $state<HTMLSelectElement>();
   let jahr = $state<number | null>(null);
   let refreshed = $state('');
   /** Whether the last load asked CampFlow again, so „Erneut versuchen“ repeats that. */
@@ -142,6 +143,47 @@
       {@const liste = sichtbar(data)}
       {@const summe = gesamt(liste)}
       {@const anzahl = kostenstellenAnzahl(data)}
+      <div class="space-y-3">
+        <FilterTabs
+          label="Kostenstellen zeigen"
+          options={tabs(data)}
+          value={ansicht}
+          onselect={(value) => (ansicht = value)}
+          countNouns={['Kostenstelle', 'Kostenstellen']}
+        />
+        <div class="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap sm:gap-x-6">
+          <label class="block min-w-0 text-sm sm:w-56">
+            <span class="font-semibold text-neutral-700">Buchungen im Jahr</span>
+            <select bind:this={yearSelect} bind:value={jahr} class="form-input mt-1 w-full">
+              <option value={null}>Alle Jahre</option>
+              {#each jahre(data.costUnits) as option (option)}
+                <option value={option}>{option}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="block min-w-0 text-sm sm:w-56">
+            <span class="font-semibold text-neutral-700">Kostenstellen sortieren nach</span>
+            <select bind:value={sortierung} class="form-input mt-1 w-full">
+              {#each SORTIERUNGEN as option (option.value)}
+                <option value={option.value}>{option.label}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+        {#if jahr !== null || ansicht !== 'aktuell'}
+          <ActionButton
+            type="button"
+            onclick={() => {
+              jahr = null;
+              ansicht = 'aktuell';
+              yearSelect?.focus();
+            }}
+          >
+            Filter zurücksetzen
+          </ActionButton>
+        {/if}
+      </div>
+
       <section aria-labelledby="sphaeren-gesamt" class="surface-muted space-y-2 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="sphaeren-gesamt" class="font-semibold text-brand-900">
@@ -159,35 +201,6 @@
         <KostenstellenZahlen summen={summe} gross />
       </section>
       <StatusNotice message={pdfNotice?.text ?? null} kind={pdfNotice?.kind} popup />
-
-      <div class="space-y-3">
-        <FilterTabs
-          label="Kostenstellen zeigen"
-          options={tabs(data)}
-          value={ansicht}
-          onselect={(value) => (ansicht = value)}
-          countNouns={['Kostenstelle', 'Kostenstellen']}
-        />
-        <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-          <label class="block w-full text-sm sm:w-56">
-            <span class="font-semibold text-neutral-700">Buchungen im Jahr</span>
-            <select bind:value={jahr} class="form-input mt-1 w-full">
-              <option value={null}>Alle Jahre</option>
-              {#each jahre(data.costUnits) as option (option)}
-                <option value={option}>{option}</option>
-              {/each}
-            </select>
-          </label>
-          <label class="block w-full text-sm sm:w-56">
-            <span class="font-semibold text-neutral-700">Kostenstellen sortieren nach</span>
-            <select bind:value={sortierung} class="form-input mt-1 w-full">
-              {#each SORTIERUNGEN as option (option.value)}
-                <option value={option.value}>{option.label}</option>
-              {/each}
-            </select>
-          </label>
-        </div>
-      </div>
 
       {#if anzahl === 0}
         <p class="surface p-6 text-sm text-neutral-700">
