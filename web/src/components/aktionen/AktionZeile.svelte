@@ -54,7 +54,7 @@
   );
 </script>
 
-<li class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center" class:opacity-70={past}>
+<li class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
   <div class="flex min-w-0 flex-1 items-start gap-4">
     <span
       class="flex size-14 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--color-neutral-200)] bg-neutral-100"
@@ -64,7 +64,7 @@
         <span class="text-xs font-semibold text-brand-900">
           {badgeMonth.format(new Date(`${row.start}T00:00:00Z`))}
         </span>
-        <span class="text-xl leading-none font-bold text-brand-900">
+        <span class="text-xl leading-none {past ? 'text-neutral-700' : 'font-bold text-brand-900'}">
           {Number(row.start.slice(8, 10))}
         </span>
       {:else}
@@ -75,9 +75,9 @@
       {#if row.event}
         <a
           href="/leitendenbereich/aktionen/aktion?id={encodeURIComponent(row.event.id)}"
-          class="block leading-snug font-semibold text-brand-900 underline-offset-2 hover:underline"
+          class="flex min-h-11 items-center gap-1 wrap-anywhere leading-snug font-semibold text-brand-900 underline-offset-2 hover:underline"
         >
-          {row.title}<span aria-hidden="true" class="ml-1 text-brand-700">→</span>
+          {row.title}<span aria-hidden="true" class="text-brand-700">→</span>
         </a>
       {:else}
         <span class="block leading-snug font-semibold text-brand-900">

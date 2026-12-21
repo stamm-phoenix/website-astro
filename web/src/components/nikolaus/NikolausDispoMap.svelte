@@ -110,7 +110,7 @@
 <div
   bind:this={container}
   class="dispo-map overflow-hidden rounded-md border border-[var(--color-brand-200)]"
-  role="img"
+  role="region"
   aria-label="Karte mit den Routen aller Teams"
 ></div>
 

@@ -22,7 +22,32 @@
     text="Gebraucht wird pro Team eine Person pro Posten. Wer sich für mehrere Posten meldet, zählt bei jedem mit."
     class="ml-1"
   />
-  <div class="mt-3 overflow-x-auto">
+  <dl class="mt-3 divide-y divide-neutral-200 sm:hidden">
+    {#each coverage as day (day.date)}
+      <div class="py-3">
+        <dt class="font-semibold">
+          {formatShortDate(day.date)} · {day.teams}
+          {day.teams === 1 ? 'Team' : 'Teams'}
+        </dt>
+        <dd>
+          <ul class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            {#each day.counts as entry (entry.role)}
+              {@const missing = entry.role !== KITCHEN && entry.count < day.teams}
+              <li
+                class="flex flex-wrap justify-between gap-x-2 tabular-nums"
+                class:text-danger={missing}
+                class:font-semibold={missing}
+              >
+                <span>{entry.role}</span>
+                <span>{entry.count}{entry.role !== KITCHEN ? ` von ${day.teams}` : ''}</span>
+              </li>
+            {/each}
+          </ul>
+        </dd>
+      </div>
+    {/each}
+  </dl>
+  <div class="mt-3 hidden overflow-x-auto sm:block">
     <table class="w-full min-w-[32rem] text-left text-sm">
       <thead class="border-b-2 border-neutral-300 text-neutral-700">
         <tr>

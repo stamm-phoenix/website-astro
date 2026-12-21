@@ -54,6 +54,17 @@ test('on a wide screen the sidebar leads to every module and finds one by typing
   await sidebar.getByRole('button', { name: 'Suche löschen' }).click();
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await search.fill('a');
+  for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowUp');
+  const focused = sidebar.locator('a:focus');
+  await expect(focused).toBeInViewport({ ratio: 1 });
+  const field = await search.boundingBox();
+  expect((await focused.boundingBox())!.y).toBeGreaterThan(field!.y + field!.height);
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await search.fill('gruppenst');
   // The best match first; other modules mention Gruppenstunden in their description
   await expect(sidebar.getByRole('link').nth(1)).toHaveText('Gruppenstunden');
@@ -144,6 +155,11 @@ test('the start page lists every area and the recently used ones without opening
       .getByRole('region', { name: 'Material & Bestellungen' })
       .getByRole('link', { name: /^Sammelbestellungen/ })
   ).toBeVisible();
+
+  await page.getByRole('link', { name: 'Für dich', exact: true }).click();
+  await expect(page.locator('#for-you-heading')).toBeFocused();
+  await page.getByRole('link', { name: 'Alle Bereiche', exact: true }).click();
+  await expect(page.locator('#all-areas-heading')).toBeFocused();
 
   // The search above finds an area by what it is for
   const search = page.getByRole('main').getByRole('searchbox', { name: 'Bereich finden' });

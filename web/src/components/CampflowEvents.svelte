@@ -16,6 +16,8 @@
   import InfoHint from './ui/InfoHint.svelte';
   import MonthGrid from './MonthGrid.svelte';
   import AktionenPruefen from './aktionen/AktionenPruefen.svelte';
+  import AktionenLegende from './aktionen/AktionenLegende.svelte';
+  import AktionenFilter from './aktionen/AktionenFilter.svelte';
   import AktionZeile from './aktionen/AktionZeile.svelte';
 
   type View = 'liste' | 'monat';
@@ -297,43 +299,17 @@
       </div>
     {/if}
 
-    <form
-      class="surface flex flex-col gap-4 p-4 sm:flex-row sm:items-end"
-      role="search"
-      aria-label="Aktionen filtern"
-      onsubmit={(event) => event.preventDefault()}
-    >
-      {#if view === 'liste'}<label class="block text-sm">
-          <span class="font-semibold text-neutral-700">Jahr</span>
-          <select
-            value={year}
-            onchange={(event) => selectYear(event.currentTarget.value)}
-            class="form-input mt-1"
-          >
-            {#each years as option (option)}
-              <option value={option}>{option}</option>
-            {/each}
-            <option value={ALL}>Alle Jahre</option>
-          </select>
-        </label>{/if}
-
-      {#if folders.length > 0}
-        <label class="block text-sm">
-          <span class="font-semibold text-neutral-700">Ordner</span>
-          <select bind:value={folder} class="form-input mt-1">
-            <option value={ALL}>Alle Ordner</option>
-            {#each folders as option (option.id)}
-              <option value={option.id}>{option.name}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
-
-      <label class="block text-sm sm:flex-1">
-        <span class="font-semibold text-neutral-700">Suche</span>
-        <input type="search" bind:value={search} placeholder="Suchen …" class="form-input mt-1" />
-      </label>
-    </form>
+    <AktionenFilter
+      list={view === 'liste'}
+      {year}
+      {currentYear}
+      {years}
+      {folders}
+      bind:folder
+      bind:search
+      onyear={selectYear}
+      otherYears={filtered.length - visible.length}
+    />
 
     {#if view === 'monat'}
       <MonthGrid rows={filtered} {month} onmonth={selectMonth} {card} {barClass} {legend} />
@@ -379,36 +355,7 @@
 </LoadState>
 
 {#snippet legend()}
-  <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-700" aria-label="Legende">
-    <li class="flex items-center gap-1.5">
-      <span
-        class="inline-block size-3 shrink-0 rounded-sm border border-success bg-success-soft"
-        aria-hidden="true"
-      ></span>
-      Öffentlich im Kalender
-    </li>
-    <li class="flex items-center gap-1.5">
-      <span
-        class="inline-block size-3 shrink-0 rounded-sm border border-brand-900 bg-surface"
-        aria-hidden="true"
-      ></span>
-      Öffentlich · ohne CampFlow
-    </li>
-    <li class="flex items-center gap-1.5">
-      <span
-        class="inline-block size-3 shrink-0 rounded-sm border border-[var(--color-brand-300)] bg-[var(--color-brand-100)]"
-        aria-hidden="true"
-      ></span>
-      Nur in CampFlow
-    </li>
-    <li class="flex items-center gap-1.5">
-      <span
-        class="inline-block size-3 shrink-0 rounded-sm border border-[var(--color-neutral-700)]/40 bg-[var(--color-neutral-200)]"
-        aria-hidden="true"
-      ></span>
-      Leitenden-Kalender
-    </li>
-  </ul>
+  <AktionenLegende />
 {/snippet}
 
 {#snippet card(row: Row)}

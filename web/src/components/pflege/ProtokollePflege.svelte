@@ -16,7 +16,7 @@
   import StatusLabel from '../ui/StatusLabel.svelte';
 
   import ProtokollKarteAktionen from './ProtokollKarteAktionen.svelte';
-  import ProtokollTerminBlock from './ProtokollTerminBlock.svelte';
+  import ProtokollNachbereitung from './ProtokollNachbereitung.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import StatusNotice from './StatusNotice.svelte';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
@@ -308,16 +308,6 @@
   /** The newest archived minutes: older ones have no use for a next date. */
   const newestArchivId = $derived(items.find((item) => item.status === 'Archiv')?.id ?? null);
 
-  /** Minutes whose next meeting is shown: approved and sent ones, and the newest archived. */
-  function showsTermin(protokoll: StaffProtokoll): boolean {
-    return (
-      protokoll.status === 'Freigegeben' ||
-      protokoll.status === 'Verschickt' ||
-      (protokoll.status === 'Archiv' &&
-        (protokoll.id === newestArchivId || protokoll.termin !== null))
-    );
-  }
-
   async function startSend(protokoll: StaffProtokoll, retry = false): Promise<void> {
     busyId = protokoll.id;
     const fallback =
@@ -436,23 +426,12 @@
                     geben.
                   </p>
                 {/if}
-                {#if showsTermin(protokoll)}
-                  <ProtokollTerminBlock
-                    {protokoll}
-                    recognitionConfigured={data.terminConfigured}
-                    notify={actions.show}
-                  />
-                {/if}
-                {#if showsTermin(protokoll)}
-                  <a
-                    class="text-link text-sm"
-                    href="/leitendenbereich/aufgaben/vorschlaege?protokoll={encodeURIComponent(
-                      protokoll.id
-                    )}"
-                  >
-                    Aufgaben aus diesem Protokoll prüfen
-                  </a>
-                {/if}
+                <ProtokollNachbereitung
+                  {protokoll}
+                  {newestArchivId}
+                  recognitionConfigured={data.terminConfigured}
+                  notify={actions.show}
+                />
                 {#if protokoll.delivery?.state === 'attempted'}
                   <p class="border-l-2 border-danger py-1 pl-4 text-sm text-danger">
                     Der Versand wurde gestartet, aber nicht bestätigt. Bitte im Postfach des

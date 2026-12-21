@@ -13,10 +13,11 @@
   import { canOpenModule } from '../lib/staffAccess.svelte';
   import { campflowEventsStore, fetchCampflowEvents } from '../lib/campflowStore.svelte';
   import { nurAktionen } from '../lib/aktionArt';
-  import { formatDate, formatEventRange } from '../lib/campflowFields';
+  import { formatEventRange } from '../lib/campflowFields';
   import { dueLabel, dueSoon, pendingTask } from '../lib/aufgabenView';
   import { localDate } from '../lib/dateUtils';
-  import { KJR_ABGABE_MONATE, kjrRestzeit, offeneKjrFristen } from '../lib/kjrFristen';
+  import StaffKjrFristen from './StaffKjrFristen.svelte';
+  import { offeneKjrFristen } from '../lib/kjrFristen';
   import CopyCode from './ui/CopyCode.svelte';
   import LoadState from './ui/LoadState.svelte';
   import MessageText from './ui/MessageText.svelte';
@@ -243,7 +244,7 @@
     <ul class="mt-1 divide-y divide-neutral-200">
       {#each upcoming.slice(0, CARD_LIMIT) as event (event.id)}<li class="py-2">
           <a
-            class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0"
+            class="text-link block min-h-11 wrap-anywhere py-2.5 font-semibold"
             href="/leitendenbereich/aktionen/aktion?id={encodeURIComponent(event.id)}"
             title={event.title}
           >
@@ -271,7 +272,7 @@
       {ownTasks.length} dir zugewiesen · {openTasks.length} offen
     </p>
     {#if pendingCount > 0}<a
-        class="text-link text-sm font-semibold"
+        class="text-link inline-flex min-h-11 items-center text-sm font-semibold"
         href="/leitendenbereich/aufgaben/vorschlaege"
       >
         {pendingCount}
@@ -283,7 +284,7 @@
         <li class="py-2">
           <a
             href="/leitendenbereich/aufgaben#aufgabe-{task.id}"
-            class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0"
+            class="text-link block min-h-11 wrap-anywhere py-2.5 font-semibold"
             title={task.title}
           >
             {task.title}
@@ -334,7 +335,7 @@
       <li>
         <!-- The whole line is the link, so it is easy to hit on a phone -->
         <a href="/leitendenbereich/belege" class="block min-h-11 py-2" title={beleg.title}>
-          <span class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0">
+          <span class="text-link block wrap-anywhere font-semibold">
             {beleg.title}
           </span>
           <span class="flex flex-wrap items-center gap-x-2 text-sm text-neutral-700">
@@ -377,10 +378,10 @@
           <!-- Only the title is the link: the Verwendungszweck is a button that copies it -->
           <a
             href={beitrag.href}
-            class="text-link flex min-h-11 items-center font-semibold sm:min-h-0 any-pointer-coarse:min-h-11"
+            class="text-link flex min-h-11 items-center font-semibold"
             title={beitrag.title}
           >
-            <span class="truncate">{beitrag.title}</span>
+            <span class="wrap-anywhere">{beitrag.title}</span>
           </a>
           <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
             <span class="tabular-nums">{formatEuro(beitrag.dueCent)}</span>
@@ -395,35 +396,7 @@
 {/snippet}
 
 {#snippet fristenBody()}
-  {#if eventsLoading}<p role="status" class="mt-2 text-sm text-neutral-700">
-      Fristen werden geladen …
-    </p>
-  {:else if campflowEventsStore.error}<p class="mt-2 text-sm text-neutral-700">
-      Ohne CampFlow lassen sich die Fristen nicht berechnen.
-    </p>
-  {:else}
-    <p class="text-sm text-neutral-700">
-      Abrechnung spätestens {KJR_ABGABE_MONATE} Monate nach Ende
-    </p>
-    <ul class="mt-1 divide-y divide-neutral-200" data-testid="kjr-fristen">
-      {#each fristen as frist (frist.event.id)}
-        <li class="py-2">
-          <a
-            href="/leitendenbereich/abrechnung/{frist.event.id}"
-            class="text-link block min-h-11 truncate py-2.5 font-semibold sm:min-h-0 sm:py-0"
-            title="{frist.event.title} (Ende {formatDate(frist.ende)})"
-          >
-            {frist.event.title}
-          </a>
-          <p class="text-sm text-neutral-700">
-            <span class={frist.bald ? 'font-semibold text-warning' : ''}>
-              Abgabe bis {formatDate(frist.frist)}, {kjrRestzeit(frist.tage)}
-            </span>
-          </p>
-        </li>
-      {/each}
-    </ul>
-  {/if}
+  <StaffKjrFristen {fristen} />
 {/snippet}
 
 <div class="mt-6 space-y-6">
@@ -446,7 +419,9 @@
   <StaffCommonTasks modules={allModules} shown={selectedModules.map((module) => module.href)} />
 
   <section aria-labelledby="for-you-heading">
-    <h2 id="for-you-heading" class="font-serif text-lg font-semibold text-brand-900">Für dich</h2>
+    <h2 id="for-you-heading" tabindex="-1" class="font-serif text-lg font-semibold text-brand-900">
+      Für dich
+    </h2>
     {#if cardCount > 0}
       <div class="surface mt-2 grid divide-y divide-neutral-200 {gridColumns}">
         {#if postfaecher && !mailsEmpty}{@render card(

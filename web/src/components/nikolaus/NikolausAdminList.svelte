@@ -273,7 +273,7 @@
               <th scope="col" class="px-3 py-2" aria-sort={ariaSort(column.key)}>
                 <button
                   type="button"
-                  class="inline-flex min-h-9 items-center gap-1 font-semibold hover:text-brand-900"
+                  class="inline-flex min-h-11 items-center gap-1 font-semibold hover:text-brand-900"
                   onclick={() => sortBy(column.key)}
                 >
                   {column.label}

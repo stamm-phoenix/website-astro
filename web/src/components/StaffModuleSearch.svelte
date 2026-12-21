@@ -8,6 +8,7 @@
   import { canOpenModule } from '../lib/staffAccess.svelte';
   import { favoriteToggle } from '../lib/staffFavoritesStore.svelte';
   import { longPress } from '../lib/longPress';
+  import { isMealPlanningPage } from '../lib/staffSections';
   import StaffTopic from './StaffTopic.svelte';
   import FavoriteStar from './FavoriteStar.svelte';
 
@@ -65,8 +66,9 @@
   });
 
   const id = $props.id();
-  const enhanced = $derived(!current.startsWith('/leitendenbereich/essensplanung'));
+  const enhanced = $derived(!isMealPlanningPage(current));
   let container: HTMLDivElement;
+  let controlsHeight = $state(0);
 
   function clearSearch(): void {
     query = '';
@@ -142,7 +144,10 @@
 
 <div class="staff-search" bind:this={container} data-variant={variant}>
   <!-- In the sidebar the controls stay visible when the list scrolls to the current area -->
-  <div class={variant === 'sidebar' ? 'sticky top-0 z-10 bg-neutral-50 pb-1' : undefined}>
+  <div
+    bind:clientHeight={controlsHeight}
+    class={variant === 'sidebar' ? 'sticky top-0 z-10 bg-neutral-50 pb-1' : undefined}
+  >
     {@render top?.()}
     {#if collapsed}
       <button
@@ -210,6 +215,7 @@
             type="button"
             class="-mr-3 size-11 shrink-0 text-xl text-brand-900"
             aria-label="Suche löschen"
+            onkeydown={moveFocus}
             onclick={clearSearch}
           >
             <span aria-hidden="true">×</span>
@@ -242,7 +248,12 @@
   </p>
 
   {#if shown.length > 0}
-    <div class="mt-3" class:space-y-3={searching || collapsed}>
+    <div
+      class="mt-3"
+      class:space-y-3={searching || collapsed}
+      class:sidebar-results={enhanced && variant === 'sidebar'}
+      style:--controls-height={controlsHeight + 'px'}
+    >
       {#each shown as group (group.id)}
         {#snippet links()}
           <ul class={variant === 'start' ? 'surface mt-1 divide-y divide-neutral-200' : 'mt-1'}>
@@ -337,6 +348,10 @@
 </div>
 
 <style>
+  /* A focused link, topic or favourite must clear the sticky search, including on Shift+Tab. */
+  .sidebar-results :global(:is(a, button)) {
+    scroll-margin-top: calc(var(--controls-height) + 4px);
+  }
   input.custom-clear::-webkit-search-cancel-button {
     display: none;
   }

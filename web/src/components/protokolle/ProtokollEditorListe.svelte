@@ -141,18 +141,14 @@
           {#each visibleEntries as protokoll (protokoll.id)}
             <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2">
               <div class="min-w-0">
-                <a
-                  href={protokollEditorUrl(protokoll.id)}
-                  class="inline-flex min-h-11 flex-wrap items-center gap-x-2"
-                  aria-labelledby="{instanceId}-titel-{protokoll.id}"
-                  aria-describedby="{instanceId}-datum-{protokoll.id}"
-                >
-                  <span
-                    id="{instanceId}-titel-{protokoll.id}"
-                    class="text-link wrap-anywhere font-semibold"
+                <div class="relative flex min-h-11 flex-wrap items-center gap-x-2">
+                  <a
+                    href={protokollEditorUrl(protokoll.id)}
+                    class="text-link inline-flex min-h-11 items-center wrap-anywhere font-semibold after:absolute after:inset-0"
+                    aria-describedby="{instanceId}-datum-{protokoll.id}"
                   >
                     {protokoll.title}
-                  </span>
+                  </a>
                   <time
                     id="{instanceId}-datum-{protokoll.id}"
                     datetime={protokoll.date}
@@ -160,7 +156,7 @@
                   >
                     {protokoll.dateLabel}
                   </time>
-                </a>
+                </div>
                 <p class="text-sm text-neutral-700">
                   {#if protokoll.writer}
                     <span class="font-semibold text-warning">

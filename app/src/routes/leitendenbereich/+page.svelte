@@ -1,5 +1,6 @@
 <script lang="ts">
   // Port of pages/leitendenbereich/index.astro of website-astro
+  import StaffOverviewLinks from '../../../../web/src/components/StaffOverviewLinks.svelte';
   import StaffDashboard from '../../../../web/src/components/StaffDashboard.svelte';
   import StaffGreeting from '../../../../web/src/components/StaffGreeting.svelte';
   import StaffModuleSearch from '../../../../web/src/components/StaffModuleSearch.svelte';
@@ -26,6 +27,7 @@
   <div class="max-w-xl xl:hidden">
     <StaffModuleSearch groups={searchGroups} nikolausModules={NIKOLAUS_MODULES} variant="start" />
   </div>
+  <StaffOverviewLinks />
 </section>
 
 <ClientOnly>
@@ -34,9 +36,8 @@
 
 <StaffDashboard />
 
-<!-- On wide screens the sidebar lists every area -->
-<section aria-labelledby="all-areas-heading" class="mt-8 xl:hidden">
-  <h2 id="all-areas-heading" class="font-serif text-lg font-semibold text-brand-900">
+<section aria-labelledby="all-areas-heading" class="mt-8">
+  <h2 id="all-areas-heading" tabindex="-1" class="font-serif text-lg font-semibold text-brand-900">
     Alle Bereiche
   </h2>
   {#each sections as section (section.id)}

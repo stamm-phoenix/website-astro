@@ -64,3 +64,12 @@ export const STAFF_MODULE_SECTIONS: { id: string; title: string; modules: StaffM
     ),
   },
 ];
+
+/** Keep the navigation of all kitchen pages as it is, including when a page is moved. */
+export function isMealPlanningPage(path: string): boolean {
+  const href = path.replace(/\/+$/, '');
+  return STAFF_MODULE_SECTIONS.some(
+    (section) =>
+      section.id === 'essensplanung' && section.modules.some((module) => module.href === href)
+  );
+}
