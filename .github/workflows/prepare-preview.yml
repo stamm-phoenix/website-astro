@@ -78,15 +78,7 @@ jobs:
         working-directory: api
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: ../.github/scripts/sql-firewall.sh retry bun scripts/db-preview.ts create "$PR_NUMBER" --write-deployment
+        run: ../.github/scripts/sql-firewall.sh retry bun scripts/db-preview.ts create "$PR_NUMBER"
       - name: Close the preview server's firewall again
         if: always() && steps.firewall.outcome == 'success'
         run: .github/scripts/sql-firewall.sh close stamm-phoenix-previews
-      - name: Upload preview database configuration
-        if: inputs.check-only == false && steps.current.outputs.prepared == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: preview-deployment
-          path: api/lib/deployment.ts
-          if-no-files-found: error
-          retention-days: 1

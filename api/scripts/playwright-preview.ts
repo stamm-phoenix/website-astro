@@ -1,7 +1,7 @@
 /**
  * Points the preview of a website PR at the preview of a playwright-api PR, so changes in both
- * repositories can be tried together. Runs in the deploy workflow after
- * `db-preview.ts create … --write-deployment`.
+ * repositories can be tried together. The preview workflow reads only the resulting URL
+ * and prepares the database separately.
  *
  *   bun scripts/playwright-preview.ts <website PR>
  *
