@@ -1,4 +1,5 @@
 import { setTimeout as pause } from 'node:timers/promises';
+import { backgroundSettled } from '../../../../api/lib/background';
 import { checkConnections, keepDatabaseConnected } from '../../../../api/lib/db';
 import { getCredential, keepTokensValid } from '../../../../api/lib/token';
 import { env } from './env';
@@ -69,9 +70,10 @@ export function startWarmUp(): void {
   if (!isDeployedServer()) return;
   keepTokensValid((error) => report('token', error));
   const disconnect = keepDatabaseConnected((error) => report('database', error));
-  // Open connections would keep the process from exiting after the last request
+  // Open connections would keep the process from exiting after the last request; a mail that is
+  // still being written needs them
   process.once('sveltekit:shutdown', () => {
-    void disconnect().catch((error: unknown) => report('shutdown', error));
+    void backgroundSettled().then(disconnect).catch((error: unknown) => report('shutdown', error));
   });
   // The server listens before the first timer runs
   setTimeout(() => {
