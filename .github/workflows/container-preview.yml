@@ -7,8 +7,10 @@ permissions:
   contents: read
   actions: read
 jobs:
-  # GitHub can emit in_progress repeatedly for the same run. Reruns use the completion fallback.
-  # Only stage the image. Publication still needs a successful run and its validated request.
+  # A preview does not wait for the tests (#565). The first attempt is published while its run is
+  # still active, as soon as the image is staged and the run has requested the preview. GitHub can
+  # emit in_progress repeatedly for the same run, so reruns, late labels and anything missed here
+  # are published when the run completes.
   locate:
     if: >-
       github.event.action == 'requested' &&
@@ -85,33 +87,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
   request:
+    needs: stage
     if: >-
+      !cancelled() &&
       github.event.workflow_run.event == 'pull_request' &&
-      github.event.action == 'completed' &&
-      contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion) &&
+      (needs.stage.result == 'success' || (github.event.action == 'completed' &&
+      contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))) &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
       (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       mode: ${{ steps.request.outputs.mode }}
       number: ${{ steps.request.outputs.number }}
       artifact: ${{ steps.request.outputs.artifact }}
       playwright: ${{ steps.request.outputs.playwright }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - id: artifact
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-        run: |
-          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?name=isolated-preview-$ATTEMPT" --jq '.total_count')
-          if [[ $found == 1 ]]; then echo 'found=true' >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v7
-        if: steps.artifact.outputs.found == 'true'
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/scripts
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          TRIES: ${{ github.event.action == 'completed' && '0' || '60' }}
+        run: bash .github/scripts/find-preview-request.sh
       - uses: actions/download-artifact@v8
         if: steps.artifact.outputs.found == 'true'
         with:
@@ -121,11 +129,25 @@ jobs:
           path: ${{ runner.temp }}/request
       - id: request
         if: steps.artifact.outputs.found == 'true'
-        run: jq -serf .github/scripts/preview-request.jq "$RUNNER_TEMP/request/request.json" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          FIRST_RUN_COMPLETED: ${{ github.event.action == 'completed' && github.event.workflow_run.run_attempt == 1 }}
+        run: |
+          request=$(jq -serf .github/scripts/preview-request.jq "$RUNNER_TEMP/request/request.json")
+          PR=$(sed -n 's/^number=//p' <<<"$request")
+          export PR
+          if [[ $FIRST_RUN_COMPLETED == true ]] && grep -qx mode=preview <<<"$request" &&
+            bash .github/scripts/preview-published.sh; then
+            echo "::notice::This commit was already published while its tests were running."
+            exit 0
+          fi
+          echo "$request" >> "$GITHUB_OUTPUT"
   publish:
     needs: request
-    # A failed database cleanup must not keep the app and its callback alive.
-    if: needs.request.outputs.number != '' && (needs.request.outputs.mode == 'close' || github.event.workflow_run.conclusion == 'success')
+    # The request exists only after its image and database succeeded. Tests do not count: the
+    # checks on the PR show them. A failed database cleanup must not keep the app alive either.
+    if: "!cancelled() && needs.request.result == 'success' && needs.request.outputs.number != ''"
     permissions:
       contents: read
       actions: read
