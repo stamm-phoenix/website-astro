@@ -8,7 +8,6 @@ import type { JobPlan } from '../scripts/ci/job-plan';
 const jobs = (plan: JobPlan): Omit<JobPlan, 'reason'> => ({
   web: plan.web,
   api_tests: plan.api_tests,
-  api_package: plan.api_package,
   browser: plan.browser,
   preview: plan.preview,
   queue_tested: plan.queue_tested,
@@ -16,7 +15,6 @@ const jobs = (plan: JobPlan): Omit<JobPlan, 'reason'> => ({
 const ALL = {
   web: true,
   api_tests: true,
-  api_package: true,
   browser: true,
   preview: true,
   queue_tested: false,
@@ -24,13 +22,12 @@ const ALL = {
 const NONE = {
   web: false,
   api_tests: false,
-  api_package: false,
   browser: false,
   preview: false,
   queue_tested: false,
 };
-const WEB = { ...ALL, api_tests: false, api_package: false };
-// Website build with live content and the API package for the deploy, no tests
+const WEB = { ...ALL, api_tests: false };
+// Website build with live content for the deploy, no tests
 const QUEUE_TESTED = { ...NONE, web: true, queue_tested: true };
 
 test('runs everything for every event but a pull request', () => {
@@ -47,7 +44,6 @@ test('runs everything when the diff is unreadable or empty', () => {
 test('runs everything when a file changes how CI builds', () => {
   for (const file of [
     '.github/workflows/browser-tests.yml',
-    '.github/actions/swa-upload/action.yml',
     'package.json',
     'web/package.json',
     'api/package.json',
@@ -55,7 +51,7 @@ test('runs everything when a file changes how CI builds', () => {
     'api/bun.lock',
     'flake.nix',
     'flake.lock',
-    'scripts/package-swa-api.sh',
+    'scripts/setup-worktree.sh',
   ]) {
     assert.deepEqual(jobs(planJobs('pull_request', ['docs/a.md', file])), ALL, file);
   }
@@ -75,7 +71,7 @@ test('skips everything for documentation only', () => {
   );
 });
 
-test('skips the API tests and the package build without API changes', () => {
+test('skips the API checks without API changes', () => {
   assert.deepEqual(
     jobs(
       planJobs('pull_request', ['web/src/pages/index.astro', 'web/tests/home.spec.ts', 'docs/a.md'])
@@ -110,7 +106,7 @@ test('runs the API and the website jobs for API changes', () => {
 test('formats the plan for $GITHUB_OUTPUT', () => {
   assert.equal(
     formatPlan(planJobs('pull_request', ['web/src/x.ts'])),
-    'web=true\napi_tests=false\napi_package=false\nbrowser=true\npreview=true\nqueue_tested=false\n'
+    'web=true\napi_tests=false\nbrowser=true\npreview=true\nqueue_tested=false\n'
   );
 });
 

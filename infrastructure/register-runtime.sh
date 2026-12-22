@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run once after bootstrap provisioning, with permission to manage the website registration.
-# Do not replace credentials used by Static Web Apps or callbacks of active previews.
+# Keeps other credentials and callbacks of the registration.
 set -euo pipefail
 : "${RESOURCE_GROUP:?}"
 client=5dd5864b-e2c3-4c21-9ef2-8bb3290cd374

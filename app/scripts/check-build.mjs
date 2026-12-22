@@ -56,6 +56,9 @@ function extract(bytes) {
   });
 }
 
+// Native and unbundled packages of the API; a missing binary would only show on the first upload or PDF
+await import('sharp');
+await import('pdfmake');
 if (!existsSync(WORKER)) {
   console.error(`The PDF worker is missing: ${WORKER} (vite.worker.config.ts)`);
   process.exit(1);

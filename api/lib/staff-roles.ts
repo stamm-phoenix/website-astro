@@ -30,7 +30,7 @@ function allRoles(): string[] {
 }
 
 /**
- * The roles of Static Web Apps for the teams the user belongs to in Microsoft Teams. Accounts
+ * The roles of the login for the teams the user belongs to in Microsoft Teams. Accounts
  * of other tenants get none; test accounts for PR previews get every role there and none
  * elsewhere, so they can try every module without being in a team.
  */

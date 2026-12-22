@@ -19,8 +19,7 @@ on:
   # web/src/lib/content/). Triggered by the Pflege forms (repository_dispatch from
   # api/lib/site-rebuild.ts), by hand, and by an hourly check that only builds when the content
   # differs from the deployed version. The check runs from about 6 to 23 o'clock German time
-  # (cron is in UTC); at night it never found anything. It lives in this file because the Static
-  # Web App accepts OIDC deploys only from the workflow file named after it.
+  # (cron is in UTC); at night it never found anything.
   schedule:
     - cron: "17 4-21 * * *"
   repository_dispatch:
@@ -30,11 +29,10 @@ on:
 # Build and test jobs have a group per PR (by number: github.ref of a "closed" event is the base
 # branch) or pushed branch, and a newer push cancels them; a series of merges builds only the
 # newest commit, which contains the others. Other events (merge groups too) get a group per run.
-# Every job that deploys or removes a deployment is never cancelled, because an Azure upload may
-# continue remotely after cancellation; its queue keeps the order in which the builds finished. Two
-# queues, so a preview never waits for another preview or for production (#566): production
-# (Deploy, Deploy content) shares the group website-astro-production, and everything that
-# touches the preview of one PR (database, Close Pull Request, and the reset in
+# Every job that deploys or removes a deployment is never cancelled, because Azure may continue
+# after cancellation; its queue keeps the order in which the builds finished. Dev, releases, content
+# and infrastructure share the group website-aca-revisions (container-deploy.yml, release.yml).
+# Everything that touches the preview of one PR (database, Close Pull Request, and the reset in
 # preview-db-reset.yml) shares website-astro-preview-pr-<number>. The number, not github.ref:
 # the ref of a "closed" event is the base branch. A cancelled build or test skips its deploy.
 permissions:
@@ -56,7 +54,6 @@ jobs:
     outputs:
       web: ${{ steps.plan.outputs.web }}
       api_tests: ${{ steps.plan.outputs.api_tests }}
-      api_package: ${{ steps.plan.outputs.api_package }}
       browser: ${{ steps.plan.outputs.browser }}
       preview: ${{ steps.plan.outputs.preview }}
       queue_tested: ${{ steps.plan.outputs.queue_tested }}
@@ -82,7 +79,7 @@ jobs:
         run: |
           if ! bun scripts/ci/plan-jobs.ts "$GITHUB_EVENT_NAME" "$BASE" > "$RUNNER_TEMP/plan"; then
             echo "::warning::Planning failed, running everything."
-            printf 'web=true\napi_tests=true\napi_package=true\nbrowser=true\npreview=true\nqueue_tested=false\n' > "$RUNNER_TEMP/plan"
+            printf 'web=true\napi_tests=true\nbrowser=true\npreview=true\nqueue_tested=false\n' > "$RUNNER_TEMP/plan"
           fi
           tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/plan"
           if grep -qx 'queue_tested=true' "$RUNNER_TEMP/plan"; then
@@ -186,25 +183,18 @@ jobs:
         with:
           path: web/.eslintcache
           key: eslint-${{ runner.os }}-${{ hashFiles('web/bun.lock', 'web/eslint.config.mjs') }}-${{ github.sha }}
-  # Two calls, so the PR preview can wait for the API package (api-static) without waiting
-  # for the API tests. Both are named "api" to keep the check names "api / Check API tests"
-  # and "api / Check API static"; the gate job Build requires both.
+  # Two calls, both named "api" to keep the check names "api / Check API tests" and
+  # "api / Check API static"; the gate job Build requires both.
   api:
     needs: plan
     if: needs.plan.outputs.api_tests == 'true'
     name: api
     uses: ./.github/workflows/check-api.yml
-  # Runs whenever a preview needs the package; without API changes it may take the package
-  # built on main for the same inputs from the cache and skip the build and checks.
-  # A push that the merge queue tested needs the package for the deploy and uses the cache the
-  # same way (merge groups save none: their branch is not main, so main could not restore it).
   api-static:
     needs: plan
-    if: needs.plan.outputs.api_package == 'true' || needs.plan.outputs.preview == 'true' || (needs.plan.outputs.queue_tested == 'true' && needs.plan.outputs.queue_image_id == '')
+    if: needs.plan.outputs.api_tests == 'true'
     name: api
     uses: ./.github/workflows/check-api-static.yml
-    with:
-      use-cache: ${{ needs.plan.outputs.api_package != 'true' }}
   build:
     # One stable check name for branch protection over the website and API jobs. Always runs
     # and fails on anything but success. Cancelled jobs pass only when the run was replaced by a
@@ -231,7 +221,7 @@ jobs:
             build-web:${{ needs.build-web.result }}:${{ needs.plan.outputs.web }}
             check-web:${{ needs.check-web.result }}:${{ needs.plan.outputs.web }}
             api:${{ needs.api.result }}:${{ needs.plan.outputs.api_tests }}
-            api-static:${{ needs.api-static.result }}:${{ needs.plan.outputs.api_package == 'true' || needs.plan.outputs.preview == 'true' || (needs.plan.outputs.queue_tested == 'true' && needs.plan.outputs.queue_image_id == '') }}
+            api-static:${{ needs.api-static.result }}:${{ needs.plan.outputs.api_tests }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -428,112 +418,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         id: playwright
-        run: |
-          bun scripts/playwright-preview.ts "${{ github.event.pull_request.number }}"
-          bun -e 'import { PREVIEW_PLAYWRIGHT_API } from "./lib/deployment"; console.log("url="+(PREVIEW_PLAYWRIGHT_API ?? ""))' >> "$GITHUB_OUTPUT"
+        run: bun scripts/playwright-preview.ts "${{ github.event.pull_request.number }}"
 
-  deploy:
-    environment: swa-main
-    # Production: a push to main deploys only after Build and all Browser tests passed. Skipped
-    # Browser tests count only when the plan deselected them because the merge queue tested
-    # exactly this commit (#568).
-    needs: [plan, build, browser-tests]
-    if: >-
-      vars.ACA_RELEASES != 'true' && always() && !cancelled() && github.event_name == 'push' &&
-      needs.build.result == 'success' && needs.build.outputs.superseded != 'true' &&
-      (needs.browser-tests.result == 'success' ||
-      (needs.browser-tests.result == 'skipped' && needs.plan.result == 'success' &&
-      needs.plan.outputs.queue_tested == 'true' && needs.plan.outputs.browser == 'false'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    name: Deploy
-    # Shared only with Deploy content, never with a preview
-    concurrency:
-      group: website-astro-production
-      cancel-in-progress: false
-      queue: max
-    outputs:
-      deployed: ${{ steps.current.outputs.deploy }}
-    permissions:
-      id-token: write
-      contents: read
-      pull-requests: write
-      # The runs and jobs of newer pushes, read before deploying
-      actions: read
-    steps:
-      # Runs no longer wait for each other, so a run can reach this group after a newer one
-      # (its Build job got a runner later). Its deploy would roll the site back, so it deploys
-      # only while no newer push run has deployed yet. Fails closed.
-      - name: Skip if a newer state was deployed
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/azure-static-web-apps-zealous-water-04f606303.yml/runs?branch=main&event=push&per_page=30" \
-            --jq ".workflow_runs[] | select(.run_number > $RUN_NUMBER) | .id")"
-          for run in $runs; do
-            deploy="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '[.jobs[] | select(.name == "Deploy")][0].conclusion // ""')"
-            if [ "$deploy" = success ]; then
-              reason="the newer run $run deployed already"
-              break
-            fi
-          done
-          if [ -n "${reason:-}" ]; then
-            echo "::notice::Not deploying: $reason."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v7
-        if: steps.current.outputs.deploy == 'true'
-      - name: Download build artifact
-        if: steps.current.outputs.deploy == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: dist
-          path: dist
-      # Schema changes reach the database before the code that needs them (docs/azure-sql.md).
-      # main migrates the production database; a missing SQL_MIGRATION_CLIENT_ID fails the
-      # deploy instead of shipping code without its schema.
-      - name: Setup Bun (database)
-        if: steps.current.outputs.deploy == 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.2
-      - name: Install API dependencies (database)
-        if: steps.current.outputs.deploy == 'true'
-        working-directory: api
-        run: bun install --frozen-lockfile --ignore-scripts
-      - name: Azure login (database migrations)
-        if: steps.current.outputs.deploy == 'true'
-        uses: azure/login@v3
-        with:
-          client-id: ${{ vars.SQL_MIGRATION_CLIENT_ID }}
-          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
-          allow-no-subscriptions: true
-      # Not every hosted runner runs in Azure, the only network the server lets in
-      - name: Open the production server's firewall for this runner
-        id: firewall
-        if: steps.current.outputs.deploy == 'true'
-        run: .github/scripts/sql-firewall.sh open stamm-phoenix-website
-      - name: Apply database migrations
-        if: steps.current.outputs.deploy == 'true'
-        working-directory: api
-        run: ../.github/scripts/sql-firewall.sh retry bun scripts/db-migrate.ts
-      - name: Verify protocol cutover gate or current SQL import
-        if: steps.current.outputs.deploy == 'true'
-        working-directory: api
-        run: ../.github/scripts/sql-firewall.sh retry bun scripts/protokoll-migrate.ts --check
-      - name: Close the production server's firewall again
-        if: always() && steps.firewall.outcome == 'success'
-        run: .github/scripts/sql-firewall.sh close stamm-phoenix-website
-      - name: Upload to Azure Static Web Apps
-        if: steps.current.outputs.deploy == 'true'
-        uses: ./.github/actions/swa-upload
-        with:
-          api-token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_WATER_04F606303 }}
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
   close_pull_request:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
@@ -596,75 +482,6 @@ jobs:
             }
             core.setOutput('requested', String(requested));
 
-  deploy-task-worker:
-    # Explicit status check: prepare-preview is a skipped ancestor on main.
-    # Only after a successful website deployment that was not skipped as outdated.
-    if: >-
-      !cancelled() && needs.deploy.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.TASK_REMINDER_FUNCTION_APP != '' && needs.deploy.outputs.deployed == 'true'
-    needs: [deploy]
-    name: Deploy Azure task timer
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Runs no longer wait for each other, so the timer deploys of two merges could overlap or
-    # arrive out of order (a job may get its runner later); the queue serializes them and the
-    # first step skips a timer deploy once a newer state is out.
-    concurrency:
-      group: task-reminder-deployment
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      contents: read
-      id-token: write
-      # The runs and jobs of newer pushes, read before deploying
-      actions: read
-    steps:
-      # A newer push run that deployed its website brings its own timer (or already did), so
-      # this older one would roll the timer back. Fails closed like the check of Deploy.
-      - name: Skip if a newer state was deployed
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/azure-static-web-apps-zealous-water-04f606303.yml/runs?branch=main&event=push&per_page=30" \
-            --jq ".workflow_runs[] | select(.run_number > $RUN_NUMBER) | .id")"
-          for run in $runs; do
-            deployed="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
-              --jq '[.jobs[] | select((.name == "Deploy" or .name == "Deploy Azure task timer") and .conclusion == "success")] | length')"
-            if [ "$deployed" != 0 ]; then
-              echo "::notice::Not deploying: the newer run $run deployed already."
-              echo "deploy=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          echo "deploy=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
-        if: steps.current.outputs.deploy == 'true'
-      - uses: oven-sh/setup-bun@v2
-        if: steps.current.outputs.deploy == 'true'
-        with:
-          bun-version: 1.4.2
-      - uses: actions/setup-node@v7
-        if: steps.current.outputs.deploy == 'true'
-        with:
-          node-version: "22"
-          check-latest: true
-      - name: Build standalone timer package
-        if: steps.current.outputs.deploy == 'true'
-        run: bash scripts/package-task-worker.sh /tmp/task-reminder-worker
-      - name: Azure login (timer deployment only)
-        if: steps.current.outputs.deploy == 'true'
-        uses: azure/login@v3
-        with:
-          client-id: ${{ vars.TASK_REMINDER_DEPLOY_CLIENT_ID }}
-          tenant-id: ${{ vars.ENTRA_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Deploy timer code
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          FUNCTION_APP: ${{ vars.TASK_REMINDER_FUNCTION_APP }}
-        run: az functionapp deployment source config-zip --resource-group website-astro --name "$FUNCTION_APP" --src /tmp/task-reminder-worker.zip --build-remote false --output none
-
   content-check:
     if: (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -689,31 +506,6 @@ jobs:
         working-directory: web
         # Changes from the Pflege forms and manual runs always build
         run: bun scripts/content-check.ts ${{ github.event_name != 'schedule' && '--force' || '' }}
-
-  main-deployed:
-    # Only a signal, apart from the content jobs: a failure here does not skip them
-    if: vars.ACA_RELEASES != 'true' && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
-    needs: content-check
-    runs-on: ubuntu-24.04
-    name: Check that main is deployed
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.2
-      - name: Compare the deployed commit with main
-        working-directory: web
-        env:
-          DEPLOYED_COMMIT: ${{ needs.content-check.outputs.commit }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun scripts/main-deployed-check.ts
 
   content-build:
     needs: content-check
@@ -784,124 +576,8 @@ jobs:
           path: web/dist
           retention-days: 1
 
-  content-deploy:
-    environment: swa-main
-    if: vars.ACA_RELEASES != 'true'
-    outputs:
-      deployed: ${{ steps.current.outputs.deploy }}
-    needs: content-build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    name: Deploy content
-    concurrency:
-      group: website-astro-production
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      id-token: write
-      contents: read
-      actions: read
-    steps:
-      - name: Skip if the code was deployed in the meantime
-        id: current
-        env:
-          BUILT_COMMIT: ${{ needs.content-build.outputs.commit }}
-          GH_TOKEN: ${{ github.token }}
-        # A newer deploy of main already contains the current content; ours would roll it back.
-        # The deployed commit is the one of the newest push run whose Deploy job succeeded; that
-        # job shares this concurrency group (website-astro-production). stamm-phoenix.de is not
-        # asked, because Cloudflare answers requests from runners with a bot check at random.
-        # Fails closed: if the deployed commit cannot be read, nothing is deployed.
-        run: |
-          deployed=""
-          if runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/azure-static-web-apps-zealous-water-04f606303.yml/runs?branch=main&event=push&per_page=100" --jq '.workflow_runs[] | select(.status == "completed") | "\(.id) \(.head_sha)"')"; then
-            while read -r run sha; do
-              [ -n "$run" ] || continue
-              deploy="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '[.jobs[] | select(.name == "Deploy")][0].conclusion // ""')" || break
-              if [ "$deploy" = "success" ]; then deployed="$sha"; break; fi
-            done <<< "$runs"
-          fi
-          if [ -z "$deployed" ]; then
-            echo "::warning::Could not read the deployed commit; not deploying."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          elif [ "$deployed" != "$BUILT_COMMIT" ]; then
-            echo "::warning::Deployed commit changed from $BUILT_COMMIT to $deployed; not deploying."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v7
-        if: steps.current.outputs.deploy == 'true'
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Use the API of the built commit
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          BUILT_COMMIT: ${{ needs.content-build.outputs.commit }}
-        # The build job only builds commits on main; checked again before the API is deployed
-        run: |
-          git merge-base --is-ancestor "$BUILT_COMMIT" HEAD
-          git checkout --quiet --detach "$BUILT_COMMIT"
-      - name: Download build artifact
-        if: steps.current.outputs.deploy == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: content-dist
-          path: dist
-      # An older deployed commit may predate prebuilt API packages; keep its old build path.
-      - uses: oven-sh/setup-bun@v2
-        if: steps.current.outputs.deploy == 'true' && hashFiles('scripts/package-content-api.sh') != ''
-        with:
-          bun-version: 1.4.2
-      - uses: actions/setup-node@v7
-        if: steps.current.outputs.deploy == 'true' && hashFiles('scripts/package-content-api.sh') != ''
-        with:
-          node-version: "22"
-      - name: Prepare tested production API
-        id: package
-        if: steps.current.outputs.deploy == 'true' && hashFiles('scripts/package-content-api.sh') != ''
-        run: |
-          bash scripts/package-content-api.sh
-          echo "prebuilt=true" >> "$GITHUB_OUTPUT"
-      - name: Get Id Token
-        if: steps.current.outputs.deploy == 'true'
-        uses: actions/github-script@v9
-        id: idtoken
-        with:
-          script: |
-            return await core.getIDToken()
-          result-encoding: string
-      - name: Deploy to Azure Static Web Apps
-        if: steps.current.outputs.deploy == 'true'
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_WATER_04F606303 }}
-          action: "upload"
-          app_location: "dist"
-          api_location: ${{ steps.package.outputs.prebuilt == 'true' && 'content-swa-api' || 'api' }}
-          skip_api_build: ${{ steps.package.outputs.prebuilt == 'true' }}
-          output_location: ""
-          skip_app_build: true
-          github_id_token: ${{ steps.idtoken.outputs.result }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-
-  aca-deploy:
-    needs: deploy
-    if: github.event_name == 'push' && !cancelled() && (vars.ACA_PARALLEL == 'true' || vars.ACA_BOOTSTRAP_IMAGE_ONLY == 'true') && needs.deploy.result == 'success' && needs.deploy.outputs.deployed == 'true'
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-      id-token: write
-    uses: ./.github/workflows/container-deploy.yml
-    with:
-      mode: main
-      commit: ${{ github.sha }}
-
   aca-deploy-preview:
-    needs: [build-web, api-static, preview-database, preview-image, preview-playwright]
+    needs: [preview-database, preview-image, preview-playwright]
     if: (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true') && needs.preview-database.outputs.prepared == 'true'
     permissions:
       contents: read
@@ -914,20 +590,6 @@ jobs:
       packaged: ${{ needs.preview-image.outputs.artifact }}
       commit: ${{ github.sha }}
       playwright: ${{ needs.preview-playwright.outputs.playwright }}
-
-  aca-content-deploy:
-    needs: [content-build, content-deploy]
-    if: vars.ACA_PARALLEL == 'true' && needs.content-deploy.outputs.deployed == 'true'
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-      id-token: write
-    uses: ./.github/workflows/container-deploy.yml
-    with:
-      mode: main
-      commit: ${{ needs.content-build.outputs.commit }}
-      artifact: content-dist
 
   aca-close-pull-request:
     needs: close_pull_request

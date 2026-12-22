@@ -7,9 +7,8 @@ import TextLink from '../components/TextLink.astro';
 ---
 
 <!--
-  Answer of Static Web Apps for a page without the needed role (`responseOverrides.403` in
-  staticwebapp.config.json). The roles come from the Microsoft Teams at login (`GetRoles`), so a
-  new login picks up a team someone was just added to.
+  Shown for a page without the needed role (app/src/hooks.server.ts). The roles come from the
+  Microsoft Teams and are read again every few minutes, so a new team needs no new login.
 -->
 <BaseLayout
   title="Kein Zugang | Stamm Phoenix"

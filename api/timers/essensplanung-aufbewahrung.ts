@@ -4,7 +4,7 @@ import { EnvironmentVariable, findEnvironment } from '../lib/environment';
 
 /**
  * Daily retention of the Essensplanung (`docs/essensplanung.md`), in the separate Function App
- * of the timers (`docs/aufgaben-timer.md`); the SWA HTTP app never registers it.
+ * of the timers (`docs/aufgaben-timer.md`); the web app never registers it.
  */
 export async function essensplanungAufbewahrungTimer(
   _timer: Timer,

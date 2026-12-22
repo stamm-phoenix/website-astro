@@ -5,8 +5,8 @@ import { PRODUCTION_SITE_URL } from './public-site';
  * Secrets and the operational switches stay environment variables (see `environment.ts`).
  * Everything else lives here, so changes are reviewed and take effect with the next deployment.
  * There are no environment overrides: the value in this file is always the one that applies.
- * The one exception is the database, blob container and Playwright API of PR previews, written
- * into `deployment.ts` at deploy time.
+ * The one exception is the database, blob container and Playwright API of dev and the PR previews,
+ * which their Container Apps name (`runtime-deployment.ts`).
  */
 import { PREVIEW_CLIENT_ID } from './preview-config';
 import {

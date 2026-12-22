@@ -2,9 +2,8 @@ name: Check API
 on:
   workflow_call:
 
-# The API tests; they need the SQL Server and are the long part. The static checks and the
-# artifact `swa-api` are in check-api-static.yml, a call of its own, so the PR preview can
-# deploy without waiting for these tests (#565).
+# The API tests; they need the SQL Server and are the long part. The static checks are in
+# check-api-static.yml.
 jobs:
   api-test:
     runs-on: ubuntu-24.04

@@ -22,9 +22,9 @@ jobs:
       superseded: ${{ steps.current.outputs.superseded }}
     steps:
       # Repeat the check in publish because main can advance during the build.
-      - name: Skip obsolete main and dev images
+      - name: Skip obsolete dev images
         id: current
-        if: github.event_name != 'merge_group' && (inputs.mode == 'main' || inputs.mode == 'dev')
+        if: github.event_name != 'merge_group' && inputs.mode == 'dev'
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ inputs.commit }}

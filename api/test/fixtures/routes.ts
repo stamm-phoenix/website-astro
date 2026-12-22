@@ -61,7 +61,6 @@ export const ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'intern/pflege/schnupperanfragen/{id}/absagen',
   },
-  { name: 'getRoles', methods: ['POST'], authLevel: 'anonymous', route: 'GetRoles' },
   { name: 'gruppenstunden', methods: ['GET'], authLevel: 'anonymous', route: null },
   { name: 'vorstand', methods: ['GET'], authLevel: 'anonymous', route: null },
   { name: 'leitende', methods: ['GET'], authLevel: 'anonymous', route: null },

@@ -1,4 +1,4 @@
-// Entry point of the standalone timer package (`scripts/package-task-worker.sh`): registers every timer.
+// Registers every timer. The Container Apps Jobs load it (app/src/lib/server/functions/timers.ts).
 import './task-reminders';
 import './leitendenrunde-reminders';
 import './essensplanung-aufbewahrung';

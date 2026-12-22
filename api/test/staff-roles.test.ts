@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { InvocationContext } from '@azure/functions';
-import { HttpRequest } from '@azure/functions';
 import { CONFIG } from '../lib/config';
-import { createGetRolesEndpoint } from '../endpoints/get-roles';
 import type { ReadMemberGroups } from '../lib/staff-roles';
 import { getTeamRoles } from '../lib/staff-roles';
 import { overrideConfig } from './fixtures/config';
@@ -22,16 +19,6 @@ function reader(groups: string[], calls: string[] = []): ReadMemberGroups {
     calls.push(id);
     return groupIds.filter((groupId) => groups.includes(groupId));
   };
-}
-
-const context = { error: () => {} } as unknown as InvocationContext;
-
-function login(body: unknown): HttpRequest {
-  return new HttpRequest({
-    url: 'http://localhost/api/GetRoles',
-    method: 'POST',
-    body: { string: JSON.stringify(body) },
-  });
 }
 
 test('maps the teams of the user to roles, asked by the object ID', async () => {
@@ -79,22 +66,4 @@ test('gives preview test accounts every role on previews only, without asking Gr
     'team_verein',
   ]);
   assert.deepEqual(calls, []);
-});
-
-test('GetRoles answers Static Web Apps with the roles, and none when Graph fails', async () => {
-  const endpoint = createGetRolesEndpoint(reader([LEITENDE]));
-  const response = await endpoint(login(user('anna@stamm-phoenix.de')), context);
-  assert.deepEqual(response, { status: 200, jsonBody: { roles: ['team_leitende'] } });
-
-  const failing = createGetRolesEndpoint(async () => {
-    throw new Error('Graph down');
-  });
-  assert.deepEqual(await failing(login(user('anna@stamm-phoenix.de')), context), {
-    status: 200,
-    jsonBody: { roles: [] },
-  });
-  assert.deepEqual(await endpoint(login({ nonsense: true }), context), {
-    status: 200,
-    jsonBody: { roles: [] },
-  });
 });

@@ -12,7 +12,7 @@ export const PRINCIPAL: ClientPrincipal = {
   identityProvider: 'aad',
   userId: 'mock-0f3c2a7e9b1d4c58',
   userDetails: 'leitung@example.test',
-  // Roles of the teams „Leitende“, „Kasse“ and „Vorstand“, as `GetRoles` assigns them at login
+  // Roles of the teams „Leitende“, „Kasse“ and „Vorstand“, as the login assigns them
   userRoles: ['anonymous', 'authenticated', 'team_leitende', 'team_kasse', 'team_vorstand'],
   claims: [
     { typ: 'name', val: 'Demo Leitung' },

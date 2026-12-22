@@ -2,8 +2,7 @@
  * Finishes a login as `finishLogin` does on the callback, with Microsoft's answer faked
  * (`LOGIN_CLAIMS`), and prints where it redirected, the session it wrote and the roles of that
  * session. Run by test/preview-login.test.ts in a process of its own, with `PREVIEW_DATABASE`
- * set or not: the preview name is read on import, and the code of website-astro gets this
- * app's `deployment.ts` as in the build (vite/legacyCode.ts).
+ * set or not, because the preview name is read on import.
  */
 import { plugin } from 'bun';
 import type { Cookies } from '@sveltejs/kit';

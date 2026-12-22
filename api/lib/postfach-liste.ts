@@ -50,7 +50,7 @@ export const POSTFAECHER: readonly PostfachEintrag[] = [
   },
 ];
 
-/** The role of Static Web Apps of a team, as `GetRoles` hands it out (`team_<key>`). */
+/** The role of a team, as `getTeamRoles` hands it out (`team_<key>`). */
 function postfachTeamRole(team: PostfachTeam): string {
   return `team_${team}`;
 }

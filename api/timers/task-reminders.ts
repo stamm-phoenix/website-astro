@@ -2,7 +2,7 @@ import { app, type Timer, type InvocationContext } from '@azure/functions';
 import { EnvironmentVariable, findEnvironment } from '../lib/environment';
 import { runTaskReminderWorker } from '../lib/task-reminder-worker';
 
-/** Separate Function App entry point: the SWA HTTP app never registers this timer. */
+/** Runs as a Container Apps Job (`docs/aufgaben-timer.md`); the web app never registers it. */
 export async function taskReminderTimer(_timer: Timer, context: InvocationContext): Promise<void> {
   if (findEnvironment(EnvironmentVariable.TASK_REMINDERS_ENABLED) !== 'true') {
     context.log('[task-reminders] disabled');

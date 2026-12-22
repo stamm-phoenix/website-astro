@@ -1,7 +1,6 @@
 /**
  * Points the preview of a website PR at the preview of a playwright-api PR, so changes in both
- * repositories can be tried together. The preview workflow reads only the resulting URL
- * and prepares the database separately.
+ * repositories can be tried together. Writes the URL as output `url` of the workflow step.
  *
  *   bun scripts/playwright-preview.ts <website PR>
  *
@@ -9,16 +8,11 @@
  * playwright-api PR is the one named there (`playwright-api#12` or its link); playwright-api is
  * private, so this deployment cannot look it up and asks its preview instead. Without one, or
  * when its preview does not answer (not deployed yet, or removed with its closed PR), the
- * preview uses the production Playwright API. Never fails the deploy.
+ * output stays empty. Never fails the deploy.
  */
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { appendFileSync } from 'node:fs';
 import { CONFIG } from '../lib/config';
-import {
-  linkedPlaywrightPr,
-  playwrightPreviewUrl,
-  setDeploymentValue,
-} from '../lib/preview-deployment';
+import { linkedPlaywrightPr, playwrightPreviewUrl } from '../lib/preview-deployment';
 
 /** A preview scaled to zero needs about 25 seconds to start. */
 const HEALTH_TIMEOUT_MS = 120_000;
@@ -90,12 +84,8 @@ async function main(): Promise<void> {
     console.error('Usage: bun scripts/playwright-preview.ts <website PR>');
     process.exit(1);
   }
-  const url = await previewUrl(websitePr);
-  const file = resolve(__dirname, '../lib/deployment.ts');
-  writeFileSync(
-    file,
-    setDeploymentValue(readFileSync(file, 'utf8'), 'PREVIEW_PLAYWRIGHT_API', url)
-  );
+  const url = (await previewUrl(websitePr)) ?? '';
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`);
 }
 
 main().catch((error: unknown) => {
