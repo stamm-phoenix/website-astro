@@ -16,6 +16,7 @@ if [[ $MODE == close ]]; then
       exit 1
     fi
   fi
+  echo 'removed=true' >> "$GITHUB_OUTPUT"
   exit 0
 fi
 [[ $MODE == preview && $IMAGE =~ ^stammphoenixpreviewacr\.azurecr\.io/website@sha256:[a-f0-9]{64}$ ]]
@@ -72,3 +73,5 @@ jq -e --arg id "$id" --arg host "$host" --arg image "$IMAGE" '
   (.properties.template.containers[0].env | map({key:.name,value:.value}) | from_entries |
     .APP_ENVIRONMENT=="preview" and .PREVIEW_DATABASE==("website-pr-"+env.PR) and .PREVIEW_CONTAINER==("pr-"+env.PR))' <<<"$snapshot" >/dev/null
 curl -fsS --retry-max-time 75 --retry 12 --retry-all-errors --retry-delay 5 --max-time 60 "https://$host/healthz" | grep -qx ok
+# Stale requests exit before this line, so only a serving preview reports its URL.
+echo "url=https://$host" >> "$GITHUB_OUTPUT"

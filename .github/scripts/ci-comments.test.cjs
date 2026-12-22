@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { timingTable, logComment, seconds, report } = require('./ci-comments.cjs');
+const { timingTable, logComment, seconds, report, reportPreview } = require('./ci-comments.cjs');
 const job = (name, duration, conclusion = 'success') => ({ name, conclusion, started_at: '2026-11-12T00:00:00Z', completed_at: `2026-11-12T00:00:${String(duration).padStart(2, '0')}Z` });
 test('compares actual job times, marks skipped and missing jobs without invented zeroes', () => {
   const table = timingTable([job('Build', 20), job('main only', 5)], [job('Build', 25), job('skip', 1, 'skipped')]);
@@ -49,4 +49,51 @@ test('publishes timing and unavailable logs; updates the existing failure commen
   assert.match(writes[0].body, /Build \| 20.0 s \| 25.0 s \| \+5.0 s/);
   assert.equal(writes[1].comment_id, 99);
   assert.match(writes[1].body, /Logs nicht verfügbar/);
+});
+async function preview({ state = 'open', sha = 'abc1234', comments = [], ...input }) {
+  const writes = [];
+  const github = {
+    rest: {
+      pulls: { get: async () => ({ data: { state, head: { sha } } }) },
+      issues: {
+        listComments: 'comments',
+        createComment: async args => writes.push({ create: true, ...args }),
+        updateComment: async args => writes.push(args),
+      },
+    },
+    paginate: async () => comments,
+  };
+  await reportPreview({ github, context: { repo: { owner: 'o', repo: 'r' } }, number: 7, head: 'abc1234', removed: false, ...input });
+  return writes;
+}
+const url = 'https://preview.example';
+const existing = [
+  { id: 1, user: { type: 'User' }, body: '<!-- preview-url -->\nquoted' },
+  { id: 2, user: { type: 'Bot' }, body: '<!-- ci-timing -->' },
+  { id: 3, user: { type: 'Bot' }, body: '<!-- preview-url -->\nold' },
+];
+test('creates the preview comment with link and commit, then updates it in place', async () => {
+  const [created, ...rest] = await preview({ url });
+  assert.equal(rest.length, 0);
+  assert.equal(created.create, true);
+  assert.equal(created.issue_number, 7);
+  assert.match(created.body, /^<!-- preview-url -->/);
+  assert.match(created.body, /\(https:\/\/preview\.example\/leitendenbereich\)/);
+  assert.match(created.body, /abc1234/);
+  const updated = await preview({ url, comments: existing });
+  assert.deepEqual(updated, [{ owner: 'o', repo: 'r', comment_id: 3, body: created.body }]);
+});
+test('marks an existing preview comment as removed, but creates none on close', async () => {
+  const closed = { state: 'closed', removed: true };
+  const [updated, ...rest] = await preview({ ...closed, comments: existing });
+  assert.equal(rest.length, 0);
+  assert.equal(updated.comment_id, 3);
+  assert.match(updated.body, /entfernt/);
+  assert.doesNotMatch(updated.body, /https?:/);
+  assert.deepEqual(await preview(closed), []);
+});
+test('keeps the preview comment for skipped deploys, newer heads, closed and reopened PRs', async () => {
+  for (const input of [{ url: '' }, { url, sha: 'newer' }, { url, state: 'closed' }, { removed: true }]) {
+    assert.deepEqual(await preview({ comments: existing, ...input }), []);
+  }
 });

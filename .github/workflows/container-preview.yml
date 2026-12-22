@@ -134,6 +134,9 @@ jobs:
     environment: aca-preview
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      url: ${{ steps.app.outputs.url }}
+      removed: ${{ steps.app.outputs.removed }}
     # Graph replaces the callback list as a whole. Serialize only preview writes.
     concurrency:
       group: website-isolated-previews
@@ -188,7 +191,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
         run: bash .github/scripts/preview-image.sh push
-      - if: steps.current.outputs.deploy == 'true'
+      - id: app
+        if: steps.current.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
@@ -204,3 +208,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
         run: .github/scripts/entra-preview-redirect.sh
+  comment:
+    needs: [request, publish]
+    # A removed app is gone even if its login callback could not be cleaned up afterwards.
+    if: >-
+      !cancelled() && (needs.publish.outputs.removed == 'true' ||
+      (needs.publish.result == 'success' && needs.publish.outputs.url != ''))
+    # The only job that may write to the PR. It has no Azure login.
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: website-preview-comment-${{ needs.request.outputs.number }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v9
+        env:
+          PR: ${{ needs.request.outputs.number }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          URL: ${{ needs.publish.outputs.url }}
+          REMOVED: ${{ needs.publish.outputs.removed }}
+        with:
+          script: |
+            const { PR, HEAD, URL, REMOVED } = process.env;
+            await require('./.github/scripts/ci-comments.cjs').reportPreview({
+              github, context, number: Number(PR), head: HEAD, url: URL, removed: REMOVED === 'true',
+            });
