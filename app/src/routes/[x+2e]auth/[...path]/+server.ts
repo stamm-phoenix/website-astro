@@ -6,12 +6,14 @@ import { clearSession, readSession } from '#lib/server/session';
 // SvelteKit attaches cookies to the response returned by resolve(). A redirect
 // constructed directly in the handle hook would lose the login and session cookies.
 export const GET: RequestHandler = async (event) => {
-  const { url, cookies } = event;
+  const { url, cookies, setHeaders } = event;
   const { pathname } = url;
   if (pathname === '/.auth/login/aad') return startLogin(url, cookies);
   if (pathname === '/.auth/login/aad/callback') return finishLogin(url, cookies);
   if (pathname === '/.auth/logout') {
     clearSession(cookies, url.protocol === 'https:');
+    // The browser may keep private photos (cacheControl.ts), but not for the next person
+    setHeaders({ 'clear-site-data': '"cache"' });
     return redirect(
       302,
       safeReturnPath(url.searchParams.get('post_logout_redirect_uri'), '/abgemeldet')
