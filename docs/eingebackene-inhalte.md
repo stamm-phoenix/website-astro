@@ -21,9 +21,9 @@ Die API braucht einen GitHub-Token, um den Neubau auszulösen. Ohne Token wird n
 2. Resource owner `stamm-phoenix`, **Only select repositories** → `website-astro`.
 3. Repository permissions: **Contents: Read and write** (das verlangt die Dispatch-API), sonst nichts.
 4. Ablaufdatum wählen (höchstens ein Jahr) und im Kalender eine Erinnerung zum Erneuern setzen.
-5. Im Azure Portal bei der Static Web App unter **Einstellungen → Umgebungsvariablen** (Produktion) `GITHUB_REBUILD_TOKEN` mit dem Token anlegen.
+5. Im Key Vault `stamm-phoenix-web-kv` das Secret `github-rebuild-token` mit dem Token anlegen.
 
-Ob es funktioniert, zeigt eine Änderung über ein Pflege-Formular (Testeintrag „TEST – bitte löschen“, danach wieder löschen): Kurz darauf startet unter **Actions** ein Lauf von **Azure Static Web Apps CI/CD** mit dem Ereignis `repository_dispatch`. In den Logs der Function steht `[rebuild] Content build requested …`; bei einem abgelaufenen Token `GitHub refused the content build … 401`.
+Ob es funktioniert, zeigt eine Änderung über ein Pflege-Formular (Testeintrag „TEST – bitte löschen“, danach wieder löschen): Kurz darauf startet unter **Actions** ein Lauf von **Azure Static Web Apps CI/CD** mit dem Ereignis `repository_dispatch`. In den Logs der Container App steht `[rebuild] Content build requested …`; bei einem abgelaufenen Token `GitHub refused the content build … 401`.
 
 ## Für Entwickelnde
 

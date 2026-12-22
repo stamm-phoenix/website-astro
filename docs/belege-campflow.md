@@ -61,8 +61,8 @@ Name wird gefunden und nicht noch einmal angelegt. Scheitert das Anlegen, antwor
 mit `502` (`TARGET_NOT_CREATED`) und hat keinen Beleg übertragen.
 
 Prüfen und Anlegen haben zusammen eine Frist: Von den 40 Sekunden einer Anfrage bleiben 25 für
-Upload, Buchung und Speichern des Ergebnisses (`UPLOAD_RESERVE_MS`), weil Static Web Apps nach
-45 Sekunden abbricht. Braucht CampFlow für die Vorbereitung länger, beginnt kein Upload; der
+Upload, Buchung und Speichern des Ergebnisses (`UPLOAD_RESERVE_MS`), damit die Anfrage innerhalb ihres
+Zeitbudgets bleibt. Braucht CampFlow für die Vorbereitung länger, beginnt kein Upload; der
 Endpunkt antwortet mit `503` (`CAMPFLOW_SLOW`), und ein neuer Versuch findet, was schon angelegt
 ist.
 

@@ -63,12 +63,12 @@ Aufgaben müssen dabei berücksichtigt werden. Bestätigte Aufgaben bleiben bei 
 Quellprotokoll und Fundstelle bleiben sichtbar. Aufgaben aus Protokollen werden erledigt statt
 physisch gelöscht, damit erneutes Erkennen sie nicht wieder anlegt.
 
-`CONFIG.protokolle.aufgaben` enthält Deployment und Tageslimit (initial 20 pro Functions-Instanz),
+`CONFIG.protokolle.aufgaben` enthält Deployment und Tageslimit (initial 20 pro Serverinstanz),
 mit derselben Azure-Ressource wie die Terminerkennung. Leere Deploymentwerte oder ein Limit von 0
 schalten die Erkennung aus; manuelle Pflege bleibt verfügbar. Der Modellaufruf hat ein Timeout
 von 40 Sekunden. Protokolltext und Modellantworten werden nicht geloggt. Die Protokollerkennung
 startet ausschließlich auf ausdrücklichen Aufruf, ohne automatische Erkennung oder Erinnerungen
-an die Protokollprüfung. Sie nutzt die bestehende Function App. Erinnerungsmails für fällige
+an die Protokollprüfung. Erinnerungsmails für fällige
 Aufgaben sind davon unabhängig und im Abschnitt „Erinnerungsmails“ beschrieben.
 Die Bereitstellung `gpt-6.1-sol-datazone` (Datenzonenstandard) verarbeitet nur in der EU.
 
@@ -139,7 +139,7 @@ PR-Previews erhalten ausschließlich erfundene Daten für jede Tabelle (`seedPre
 Es müssen keine zusätzlichen SharePoint-Spalten eingerichtet werden.
 
 Favoriten der Startseite liegen pro Account in Azure SQL (`organisation.staff_favorites`, Schlüssel
-ist die SWA-Benutzer-ID) und gelten so auf jedem Gerät; `GET`/`PUT /api/intern/favoriten` liest
+ist die Benutzer-ID der Anmeldung) und gelten so auf jedem Gerät; `GET`/`PUT /api/intern/favoriten` liest
 bzw. ersetzt die eigene Auswahl. Favoriten werden direkt an den Bereichen gesetzt: Mit der Maus
 erscheint beim Zeigen auf einen Bereich (Seitenleiste, Liste „Alle Bereiche“, Suchergebnisse) ein
 Stern (`FavoriteStar.svelte`, ausgefüllt bei Favoriten), der umschaltet; die Kacheln der
@@ -193,8 +193,8 @@ verknüpften CampFlow-Person ([Personen](personen.md#benachrichtigungen-an-einze
 Mehrere Zuständige erhalten jeweils ihre eigene Mail. Vorschläge, erledigte/abgelehnte Aufgaben, vergangene Fristen, Aufgaben ohne Frist oder
 ohne auflösbaren internen Login werden nicht versendet.
 
-Der Versand läuft in einer eigenständigen Azure Function App über einen Timer Trigger
-(`0 17 * * * *`). Die verwaltete HTTP-API der Static Web App unterstützt keine Timer.
+Der Versand läuft als Container Apps Job `web-task-reminders` stündlich zur Minute 17 UTC
+([Aufgaben-Timer](aufgaben-timer.md)).
 Der Worker beginnt ab 9 Uhr Europe/Berlin; Sommer-/Winterzeit und verspätete Läufe werden
 anhand der Berliner Uhr berücksichtigt. Weitere Läufe am selben Tag sind idempotent.
 GitHub Actions testet und deployt ausschließlich Code und löst keine Erinnerungsmails aus.

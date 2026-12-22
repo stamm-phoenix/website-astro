@@ -23,7 +23,7 @@ eigenen Blob-Container mit Testdaten ([Previews](#previews)).
 ## Ressourcen anlegen
 
 Einmalig, im Azure-Portal mit einem Konto, das in der Subscription Ressourcen anlegen darf.
-Alles kommt in die Ressourcengruppe `website-astro`, in der auch die Static Web App liegt.
+Alles kommt in die Ressourcengruppe `website-astro`, in der auch die Container App liegt.
 
 ### 1. Gruppe für die Datenbank-Admins
 
@@ -46,8 +46,8 @@ Portal → **SQL servers** → **Create**:
 Reiter **Networking**:
 
 - **Connectivity method:** Public endpoint
-- **Allow Azure services and resources to access this server:** **Yes**. Die Functions der
-  Static Web App haben keine festen ausgehenden IP-Adressen und keine Managed Identity, deshalb
+- **Allow Azure services and resources to access this server:** **Yes**. Die Container App hat
+  keine festen ausgehenden IP-Adressen, deshalb
   geht es nicht enger. Geschützt ist die Datenbank durch die Entra-Anmeldung: Ohne Benutzer in
   der Datenbank kommt niemand hinein, auch nicht aus Azure.
 - **Add current client IP address:** Yes, damit du lokal migrieren und Daten ansehen kannst.
@@ -73,10 +73,10 @@ Point-in-Time-Aufbewahrung auf **7 Tage** prüfen und keine Langzeitaufbewahrung
 Die 7 Tage stehen so in der Datenschutzerklärung (`/datenschutz#nikolaus`): Gelöschte
 Buchungen sind danach auch aus den Sicherungen verschwunden.
 
-### 4. Zugriff der Website
 
+### 4. Zugriff der Website
 Die Website meldet sich mit ihrer App-Registrierung an (Client-ID
-`5dd5864b-e2c3-4c21-9ef2-8bb3290cd374`, dasselbe Zertifikat `AZURE_CLIENT_CERT` wie für
+`5dd5864b-e2c3-4c21-9ef2-8bb3290cd374`). In Azure tauscht die Container App dafür das Token ihrer
 SharePoint). Sie darf nur lesen und schreiben, nicht das Schema ändern.
 
 Portal → Datenbank `website` → **Query editor**, mit deinem Entra-Konto anmelden (du bist über

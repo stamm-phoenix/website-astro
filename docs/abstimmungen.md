@@ -57,7 +57,7 @@ erlaubt, solange jemand so geantwortet hat.
   einmal, und an die zweite Adresse geht keine Erinnerung.
 - Mails: Einladung und Erinnerung werden zuerst vorgemerkt (`mail_status = 'offen'`), dann
   verschickt die Seite sie in Schritten über `POST /api/intern/pflege/abstimmungen/{id}/mails`
-  (fünf je Anfrage, wegen des Zeitlimits von Static Web Apps). Jede Mail wird vor dem Versand
+  (fünf je Anfrage, damit eine Anfrage kurz bleibt). Jede Mail wird vor dem Versand
   reserviert (`versucht`); eine Mail mit unklarem Ergebnis wird nie automatisch wiederholt, die
   nächste Erinnerung erreicht die Person aber. Wer abstimmt, bevor die vorgemerkte Erinnerung
   rausging, bekommt sie nicht mehr.

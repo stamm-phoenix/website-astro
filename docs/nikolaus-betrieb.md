@@ -41,7 +41,7 @@ Die Löschung entfernt die Daten aus der Datenbank. In den automatischen Sicheru
 
 ## Gemeinsamer Zustand
 
-Die Produktion und jede ihrer Azure-Functions-Instanzen verwenden dieselbe Datenbank (`CONFIG.database` in `api/lib/config.ts`) und damit denselben Zustand in der Tabelle `nikolaus.state`: Mailquote und Cache des Geocodings. Die Einstellungen der Steuerung stehen in `nikolaus.settings` und `nikolaus.day`. Jedes dieser JSON-Dokumente wird unter einer Zeilensperre geändert, gleichzeitige Änderungen laufen nacheinander. Ist die Datenbank nicht erreichbar, sucht das Geocoding ohne Cache. PR-Previews haben je eine eigene Datenbank mit Testdaten und damit auch eigene Einstellungen, eine eigene Mailquote und einen eigenen Geocoding-Cache ([azure-sql.md](azure-sql.md#previews)).
+Die Produktion und jede ihrer Instanzen verwenden dieselbe Datenbank (`CONFIG.database` in `api/lib/config.ts`) und damit denselben Zustand in der Tabelle `nikolaus.state`: Mailquote und Cache des Geocodings. Die Einstellungen der Steuerung stehen in `nikolaus.settings` und `nikolaus.day`. Jedes dieser JSON-Dokumente wird unter einer Zeilensperre geändert, gleichzeitige Änderungen laufen nacheinander. Ist die Datenbank nicht erreichbar, sucht das Geocoding ohne Cache. PR-Previews haben je eine eigene Datenbank mit Testdaten und damit auch eigene Einstellungen, eine eigene Mailquote und einen eigenen Geocoding-Cache ([azure-sql.md](azure-sql.md#previews)).
 
 `NIKOLAUS_STATE_SECRET` muss mindestens 32 Zeichen lang und in allen beteiligten Umgebungen identisch sein. Es bildet HMAC-Schlüssel für Adress-Lookups. Der Zustand enthält keine Klartextadressen im Geocoding-Schlüssel; die zwischengespeicherten Koordinaten sind trotzdem Standortdaten. Eine Änderung des Secrets verwirft die bisherige Zuordnung von Cache-Schlüsseln. Wie Dispo und Einteilung gespeichert werden, steht in [Planungen speichern](nikolaus-planungen.md).
 
@@ -92,7 +92,7 @@ Seit #187 verortet Azure Maps die Adressen (Karte im Buchungsformular, Speichern
 
 1. Der Account ist `website-astro-maps` (Gen2, West Europe) in der Ressourcengruppe `website-astro`. Für die Kosten eine Budgetwarnung einrichten wie in [belege-ki-pruefung.md](belege-ki-pruefung.md).
 2. Anmeldung, eine der beiden Varianten:
-   - **Entra ID (Standard):** Die Client-ID des Accounts (Seite „Authentication“, `az maps account show --query properties.uniqueId`) steht als `CONFIG.azureMaps.clientId` in `api/lib/config.ts`. Die App-Registrierung der Website (`website-astro`, `5dd5864b-e2c3-4c21-9ef2-8bb3290cd374`) braucht auf dem Account die Rolle „Azure Maps Data Reader“; Produktion und Previews melden sich mit demselben Zertifikat (`AZURE_CLIENT_CERT`) an wie für Graph und Azure SQL:
+   - **Entra ID (Standard):** Die Client-ID des Accounts (Seite „Authentication“, `az maps account show --query properties.uniqueId`) steht als `CONFIG.azureMaps.clientId` in `api/lib/config.ts`. Die App-Registrierung der Website (`website-astro`, `5dd5864b-e2c3-4c21-9ef2-8bb3290cd374`) braucht auf dem Account die Rolle „Azure Maps Data Reader“; in Azure meldet sich die Container App über ihre Managed Identity als diese App-Registrierung an, wie für Graph und Azure SQL (lokal und in Skripten mit dem Zertifikat `AZURE_CLIENT_CERT`):
 
      ```bash
      az role assignment create --role "Azure Maps Data Reader" \

@@ -8,22 +8,22 @@ How to work with the pipeline as an agent. Main workflow: `.github/workflows/azu
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `pull_request`                  | Plan, tests selected by the plan, PR preview with the label `preview`. `closed`: cleanup only.         |
 | `merge_group` (merge queue)     | Plan (runs everything), all tests, no preview, no deploy.                                              |
-| `push` to `main`                | Plan, tests unless the queue tested this commit, then `Deploy`.                                        |
-| `schedule` (hourly), dispatch   | Content refresh (`content-*` jobs), `Check that main is deployed`. See `docs/eingebackene-inhalte.md`. |
+| `push` to `main`                | Plan, tests unless the queue tested this commit, then dev (`dev-data`, `dev-image`).                   |
+| `schedule` (hourly), dispatch   | Content refresh (`content-*` jobs), `release-deployed`. See `docs/eingebackene-inhalte.md`.            |
 | `E2E budget` (`e2e-budget.yml`) | PRs and merge groups.                                                                                  |
 
 Commits with `[skip ci]` in the message never run the main workflow.
 
 ## Plan job and required checks
 
-The job `Plan` (`web/scripts/ci/job-plan.ts`, run by `plan-jobs.ts`) decides from the diff against `HEAD^1`. Outputs: `web`, `api_tests`, `api_package`, `browser`, `preview`, `queue_tested`; the reason is printed in the job log (`Plan: …`).
+The job `Plan` (`web/scripts/ci/job-plan.ts`, run by `plan-jobs.ts`) decides from the diff against `HEAD^1`. Outputs: `web`, `api_tests`, `browser`, `preview`, `queue_tested`; the reason is printed in the job log (`Plan: …`).
 
 | Changed paths                                                         | Result                                                               |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | only `docs/**` or `*.md`                                              | nothing runs (no preview either)                                     |
 | `.github/**`, any `package.json`, `bun.lock`, `flake.*`, `scripts/**` | everything                                                           |
-| `api/**` or `infrastructure/**`                                       | website, API tests, API package build, browser, preview              |
-| anything else                                                         | website, browser, preview; API tests skipped, API package from cache |
+| `api/**` or `infrastructure/**`                                       | website, API checks, browser, preview                                |
+| anything else                                                         | website, browser, preview; API checks skipped                        |
 | unreadable or empty diff, any event except PR/push                    | everything (fails open)                                              |
 
 Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E budget`**.
@@ -56,26 +56,25 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 
 - `api / Check API tests (1/3)` to `(3/3)` in `check-api.yml`: three jobs, each with its own SQL Server 2022 service (`TEST_SQL_PASSWORD` set in the job).
 - `api/scripts/ci/test-shard.mjs` picks the compiled `dist/test/*.test.js` files: sorted `api/test/*.test.ts`, round-robin separately for files that match `fixtures/database` and for the rest. A new test file needs no list; keep it directly in `api/test/`, named `*.test.ts`. Test the script with `node --test scripts/ci/test-shard.test.mjs`.
-- `api / Check API static` (`check-api-static.yml`) lints, validates Bicep and packages, and produces the artifact `swa-api`. Without `api/**` changes a PR restores the package from the cache that pushes to `main` saved (key: hash of `api/**` without tests, `scripts/package-swa-api.sh`, the workflow); merge groups save none.
+- `api / Check API static` (`check-api-static.yml`) builds and lints the API and type-checks its operator scripts. `Container checks` builds the image with the API in it.
 
 ## PR preview
 
 - Previews are built only on request: the label `preview` on the PR. It works for PRs of people and of bots such as the Claude remote manager; only Dependabot PRs (no secrets) and PRs from forks get none. Agents cannot set labels: ask the user for the label when you need a preview.
-- `Prepare preview database` runs on every PR with a preview-relevant diff, reads the labels from the PR (not from the event) and prepares the database only with the label. `Deploy preview` follows it. Both wait for `Build website`, `api / Check API static` and the database, not for the tests: a red test does not delay the preview.
-- Setting the label later starts `preview-request.yml`: it waits for the run of the PR's current commit and re-runs its `prepare-preview` job, which re-runs `Deploy preview` with that run's build (the whole run when its artifacts, kept for one day, are gone). A run whose database step had not started yet sees the label itself. Later pushes deploy on their own while the label stays. Removing the label stops further deploys; the existing preview goes when the PR closes.
+- `Prepare preview database` runs on every PR with a preview-relevant diff, reads the labels from the PR (not from the event) and prepares the database only with the label. `aca-deploy-preview` requests the preview once the image and the database are done, without waiting for the tests.
+- Setting the label later starts `preview-request.yml`: it waits for the run of the PR's current commit and re-runs its `prepare-preview` job, which builds and requests the preview. A run whose database step had not started yet sees the label itself. Later pushes deploy on their own while the label stays. Removing the label stops further deploys; the existing preview goes when the PR closes.
 - Each PR has its own database `website-pr-<n>` and blob container `pr-<n>`; `reset-preview-db` as label recreates the database (`preview-db-reset.yml`).
-- Everything touching one preview shares the concurrency group `website-astro-preview-pr-<n>` (no cancel); production shares `website-astro-production`. Build and test jobs have a group per PR (or shard) and a newer push cancels them.
+- Everything touching one preview shares the concurrency group `website-astro-preview-pr-<n>` (no cancel); dev, releases, content and infrastructure share `website-aca-revisions`. Build and test jobs have a group per PR (or shard) and a newer push cancels them.
 - `container-preview.yml` publishes the preview to Azure Container Apps. Its job `comment` then writes one PR comment with the link and the deployed commit, updates it after later deploys and marks it as removed on close. A skipped, failed or stale deploy leaves the comment as it was. The workflow runs from `main`, so changes to it take effect only after the merge.
 - On close: `Close Pull Request` drops the database and removes the login callback; `Cache cleanup` deletes the Actions caches of the PR.
 - `Clean up orphaned preview data` retries database and container cleanup daily. It lists resources on the preview SQL server and storage account and checks that the PR is still closed inside the same per-PR concurrency group.
-- Upload logic is the composite action `.github/actions/swa-upload`; it runs inside the calling job because the Static Web App accepts OIDC only from the main workflow file.
 
 ## Merging
 
 - `main` uses a merge queue. Merge with `gh pr merge <n> --auto --rebase`. The queue creates a `merge_group` run on the PR on top of the current `main`; when its required checks pass the PR is rebased onto `main`.
 - Do not rebase a PR just because `main` moved on. Rebase only for a real conflict (`git push --force-with-lease`).
 - If the queue run fails the PR leaves the queue. Read the failed job as above, push a fix (or re-run failed jobs for a flaky test), and enqueue again with the same command.
-- After a queue merge the push to `main` runs `Plan` with `queue_tested=true` if a successful `merge_group` run exists for exactly that commit (`queue-run.ts`; waits up to about 2 minutes for a still running one): API tests and browser tests are skipped, `Build website`, the API package (cache) and `Deploy` still run. Without a match, or on any lookup error, everything runs.
+- After a queue merge the push to `main` runs `Plan` with `queue_tested=true` if a successful `merge_group` run exists for exactly that commit (`queue-run.ts`; waits up to about 2 minutes for a still running one): all tests are skipped and dev takes the image of the queue run. If that image is missing, `Build website` runs and builds a new one. Without a match, or on any lookup error, everything runs.
 - Dependabot PRs (weekly, `.github/dependabot.yml`) go through the same path; they get no preview, also not with the label.
 
 ## After the merge
@@ -89,15 +88,11 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 - Approve or reject a waiting `Container infrastructure` run right away. While it waits it holds the queue `website-aca-revisions`, and dev deploys, releases and content refreshes wait behind it (run 50657178127 held eight dev deploys for four hours).
 - To roll back, run `Deploy website release` on `main` with the previous published tag as `version` and `rollback` enabled. The tested candidate artifact and its digest must still exist. The workflow switches the site and timer jobs back to the selected image, and the database keeps its forward migrations.
 
-The following checks and deploys apply while `ACA_RELEASES` is disabled.
-
-- `Deploy` (production, after `Build` and `Browser tests` passed or were deselected by `queue_tested`) skips itself when a newer push run already deployed. Then `Deploy Azure task timer` runs if configured.
-- Hourly (04:17 to 21:17 UTC) `Check that main is deployed` compares the commit in `/content-version.json` of the live site with `main` (`web/scripts/main-deployed*.ts`). Outcomes: ok; pending (a push run is still active); not-deployed (error "main ist nicht ausgerollt": the newest deployable commit is not live and no run is active, usually a red check on the push run); unknown (warning, no check made). `[skip ci]` commits (e.g. the nightly `flake.lock` update of `update-lockfiles.yml`) never count.
 - Never claim a change is live before checking the push run of the head SHA.
 
 ## Changing the pipeline
 
-- The main workflow stays in its file: the Static Web App accepts OIDC deploys only from the workflow named after it.
+- The main workflow keeps its file name for now. Release selection, the merge queue lookup and the previews find runs by it, so rename it in a PR of its own.
 - Every job has `timeout-minutes`.
 - Validate: `nix shell nixpkgs#actionlint -c actionlint` (repo root).
 - Logic goes into scripts under `web/scripts/ci/` with tests in `web/test/` (`node:test` and `node:assert/strict`, run by `bun test test/`), not into inline shell.
