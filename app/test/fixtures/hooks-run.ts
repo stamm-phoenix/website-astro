@@ -57,6 +57,7 @@ while (Date.now() < during) {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
 const result = {
+  longestWait: Math.max(...waits),
   page: await ask('/leitendenbereich'),
   foto: await ask('/api/intern/testfoto/a.jpg'),
   ohneLogin: await ask('/api/intern/testfoto/a.jpg', false),

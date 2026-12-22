@@ -110,12 +110,27 @@ export function getDb(): Kysely<Database> {
 /** Below the 30 minutes after which Azure SQL ends an idle connection. */
 const CHECK_CONNECTIONS_MS = 4 * 60_000;
 
-/** One query on each kept connection; the pool replaces one that no longer answers. */
+/**
+ * Takes all kept connections out of the pool at the same time: it tests each one with a query
+ * before handing it out and replaces one that no longer answers.
+ */
 export async function checkConnections(db = getDb(), connections = keptConnections): Promise<void> {
+  let missing = connections;
+  let release = (): void => undefined;
+  const allTaken = new Promise<void>((resolve) => (release = resolve));
   await Promise.all(
     Array.from({ length: connections }, () =>
-      // Held at the same time, so each gets a connection of its own
-      db.connection().execute((connection) => sql`SELECT 1 AS ok`.execute(connection))
+      db
+        .connection()
+        .execute(async () => {
+          // One given back early would be handed out again, and another never tested
+          if (--missing === 0) release();
+          await allTaken;
+        })
+        .catch((error: unknown) => {
+          release();
+          throw error;
+        })
     )
   );
 }
