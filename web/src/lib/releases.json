@@ -34,5 +34,53 @@
       "2026-12-15-02-gemeinsam",
       "2026-12-15-01-oeffentlich"
     ]
+  },
+  {
+    "version": "2026.12.22.1",
+    "date": "2026-12-22",
+    "entryIds": [
+      "2026-12-21-01-bereiche",
+      "2026-12-20-12-begriffe",
+      "2026-12-20-11-organisation",
+      "2026-12-20-10-aktionen",
+      "2026-12-20-09-protokolle",
+      "2026-12-20-08-nikolaus",
+      "2026-12-20-07-begriffe",
+      "2026-12-20-06-organisation",
+      "2026-12-20-04-protokolle",
+      "2026-12-20-03-nikolaus",
+      "2026-12-20-01-newsletter"
+    ],
+    "highlights": [
+      {
+        "title": "Neuigkeiten per E-Mail",
+        "text": "Du bekommst sonntags um 18 Uhr die wichtigsten Neuigkeiten per E-Mail, wenn sich für dich etwas geändert hat."
+      },
+      {
+        "title": "Suche im Leitendenbereich",
+        "text": "Du findest Aufgaben, Personen, Protokolle und weitere Inhalte über neue Suchfunktionen schneller."
+      },
+      {
+        "title": "Protokolle schreiben und präsentieren",
+        "text": "Du wechselst mit Tab zwischen Tagesordnungspunkten und die Präsentation folgt deiner Schreibposition."
+      },
+      {
+        "title": "Karte im Nikolausdienst",
+        "text": "Du findest den Startpunkt der Teams per Adresssuche und kannst Besuche am selben Haus einzeln antippen."
+      },
+      {
+        "title": "Anwesenheit zuverlässig speichern",
+        "text": "Du kannst eine Gruppenstunde auch dann als erfasst speichern, wenn alle Kinder abwesend waren."
+      },
+      {
+        "title": "Aktionen direkt bearbeiten",
+        "text": "Du änderst Stufen und Beschreibung direkt auf der Seite einer Aktion.",
+        "href": "/leitendenbereich/aktionen"
+      },
+      {
+        "title": "Automatisierte Release-Veröffentlichung",
+        "text": "Du veröffentlichst Releases per Knopfdruck mit den wichtigsten Änderungen vor dem vollständigen Änderungsprotokoll."
+      }
+    ]
   }
 ]
