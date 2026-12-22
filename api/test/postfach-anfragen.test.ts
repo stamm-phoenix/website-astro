@@ -101,6 +101,27 @@ test('only an inbox with more than 100 messages takes a second round', async (t)
   assert.deepEqual(zaehler, { anfragen: 3, runden: 2 });
 });
 
+test('a refused batch is read one by one, a slow Graph is not asked twice', async (t) => {
+  const { context } = setup(t);
+  t.mock.method(console, 'error', () => undefined);
+  const einzeln = t.mock.method(postfachGraph, 'get', postfachGraph.get);
+  let fehler: Error = Object.assign(new Error('Bad request'), { statusCode: 400 });
+  t.mock.method(postfachGraph, 'batch', async () => {
+    throw fehler;
+  });
+  const liste = (): Promise<{ status?: number; jsonBody?: unknown }> =>
+    PostfachListeRoute(request('GET', '?frisch=1', KONTAKT), context);
+  const antwort = await liste();
+  assert.equal(antwort.status, 200);
+  assert.ok((antwort.jsonBody as PostfachAnsicht).konversationen.length > 0);
+  const gelesen = einzeln.mock.callCount();
+  assert.ok(gelesen > 0);
+
+  fehler = new DOMException('Zeit abgelaufen', 'TimeoutError');
+  assert.equal((await liste()).status, 500);
+  assert.equal(einzeln.mock.callCount(), gelesen);
+});
+
 test('what Graph throttles inside the batch is asked again on its own', async (t) => {
   const { context } = setup(t);
   const batch = postfachGraph.batch;
