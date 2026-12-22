@@ -162,3 +162,31 @@ jobs:
             else $body + "\n\n" + $block end)}
           ' > "$RUNNER_TEMP/release.json"
           gh api -X PATCH "$endpoint" --input "$RUNNER_TEMP/release.json" --silent
+  # GitHub starts no workflow_run for runs dispatched with GITHUB_TOKEN, which every automatic
+  # release is. main-ci-alert.yml never sees those; a run that it does see is reported once.
+  report:
+    needs: [verify, migrate, deploy]
+    if: >-
+      always() && needs.verify.result != 'skipped' &&
+      (needs.deploy.result == 'success' || contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {contents: read, actions: read, issues: write}
+    concurrency:
+      group: website-main-ci-alert
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: web/scripts/ci
+      - uses: actions/github-script@v9
+        env:
+          CONCLUSION: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { reportMainResult } = await import(pathToFileURL('web/scripts/ci/main-ci-alert.mjs'));
+            const { data: run } = await github.rest.actions.getWorkflowRun({ ...context.repo, run_id: context.runId });
+            await reportMainResult(github, context.repo, { ...run, conclusion: process.env.CONCLUSION });
