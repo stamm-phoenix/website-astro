@@ -38,11 +38,11 @@ function logComment(run, logs) {
   });
   return intro + sections.join('\n\n') + '\n\nHöchstens 20 fehlgeschlagene Jobs; Logs können gekürzt sein. Vollständige Logs stehen im verlinkten Lauf.';
 }
-async function upsert(github, repo, pr, marker, body) {
+async function upsert(github, repo, pr, marker, body, { create = true } = {}) {
   const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr });
   const old = comments.find(c => c.user?.type === 'Bot' && c.body?.startsWith(marker));
   if (old) await github.rest.issues.updateComment({ ...repo, comment_id: old.id, body });
-  else await github.rest.issues.createComment({ ...repo, issue_number: pr, body });
+  else if (create) await github.rest.issues.createComment({ ...repo, issue_number: pr, body });
 }
 async function report({ github, context, core }) {
   const run = context.payload.workflow_run;
@@ -90,4 +90,14 @@ async function report({ github, context, core }) {
     await upsert(github, repo, pr.number, `${MARKER}${run.workflow_id} -->`, logComment(run, logs));
   }
 }
-module.exports = { report, timingTable, logComment, seconds };
+async function reportPreview({ github, context, number, head, url, removed }) {
+  if (!removed && !url) return;
+  const repo = context.repo;
+  const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
+  // The PR may have been pushed to, closed or reopened since the deploy.
+  if (removed ? pr.state !== 'closed' : pr.state !== 'open' || pr.head.sha !== head) return;
+  const marker = '<!-- preview-url -->';
+  const text = removed ? 'Die Vorschau wurde entfernt.' : `[Leitendenbereich öffnen](${url}/leitendenbereich)\n\nCommit: ${head}`;
+  await upsert(github, repo, number, marker, `${marker}\n### Vorschau\n\n${text}`, { create: !removed });
+}
+module.exports = { report, reportPreview, timingTable, logComment, seconds };

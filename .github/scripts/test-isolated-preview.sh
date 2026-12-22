@@ -12,7 +12,10 @@ gh() {
   fi
 }
 export -f gh
-export GITHUB_STEP_SUMMARY="$sandbox/summary"
+export GITHUB_STEP_SUMMARY="$sandbox/summary" GITHUB_OUTPUT="$sandbox/output"
+reported() { [[ $(cat "$GITHUB_OUTPUT") == "$1" ]]; : > "$GITHUB_OUTPUT"; }
+url=url=https://stamm-phoenix-pr-722.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io
+: > "$GITHUB_OUTPUT"
 echo '["https://other.invalid/callback"]' > "$sandbox/uris"
 az() {
   case "$*" in
@@ -59,26 +62,33 @@ app=.github/scripts/isolated-preview.sh
 redirect=.github/scripts/entra-preview-redirect.sh
 if PR=main "$app" || IMAGE="${IMAGE/stammphoenixpreviewacr/websiteastroacr}" "$app"; then exit 1; fi
 "$app"; "$redirect"
+reported "$url"
 touch "$sandbox/starting"
 "$app"; "$redirect"
+reported "$url"
 [[ ! -e $sandbox/starting ]]
 [[ $(cat "$sandbox/app") == $'create\nupdate' ]]
 jq -e 'length==2 and any(.[]; startswith("https://stamm-phoenix-pr-722."))' "$sandbox/uris" >/dev/null
 touch "$sandbox/missing"
 "$app"
+reported "$url"
 [[ ! -e $sandbox/missing ]]
 touch "$sandbox/failed"
 if "$app" 2>"$sandbox/error"; then exit 1; fi
 grep -q "provisioning Failed" "$sandbox/error"
+reported ''
 rm "$sandbox/failed"
 touch "$sandbox/stale"
 "$app"; "$redirect"
 [[ $(wc -l < "$sandbox/app") == 4 ]]
+reported ''
 rm "$sandbox/stale"
 export MODE=close
 if KEEP_APP=1 "$app" 2>"$sandbox/error"; then exit 1; fi
 grep -q 'still exists after deletion' "$sandbox/error"
+reported ''
 "$app"; "$redirect"
+reported removed=true
 "$app"; "$redirect"
 [[ ! -e $sandbox/app ]]
 jq -e '.==["https://other.invalid/callback"]' "$sandbox/uris" >/dev/null
