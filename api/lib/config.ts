@@ -24,7 +24,7 @@ const PREVIEW_SQL_SERVER = 'stamm-phoenix-previews.database.windows.net';
 const TEAM_LEITENDE = '554e9d9c-be77-407b-bd21-37b056947faf';
 
 /**
- * Azure OpenAI resource and the only model deployment of the website, used by every AI feature:
+ * Azure OpenAI resource and model deployment of every AI feature that runs on the website:
  * Data Zone Standard, so everything sent is processed in the EU only. A reasoning model, so
  * every feature sets `reasoningEffort` (without it `temperature: 0` is sent, which it refuses).
  */
@@ -34,8 +34,20 @@ const AZURE_OPENAI = {
   reasoningEffort: 'low',
 } as const;
 
+/**
+ * Highlights of the GitHub Releases, written in GitHub Actions and paid from the monthly API credits of ChatGPT Business.
+ * Only for texts that are public in the repository: OpenAI does not process them in the EU only.
+ */
+const RELEASE_HIGHLIGHTS = {
+  provider: 'openai',
+  endpoint: 'https://api.openai.com',
+  deployment: 'gpt-6.3-astra',
+  reasoningEffort: 'low',
+} as const;
+
 export const CONFIG: ApiConfig = {
   newsletter: AZURE_OPENAI,
+  releaseHighlights: RELEASE_HIGHLIGHTS,
   azure: {
     tenantId: '0e650e3e-3da0-4a47-bf6c-df3dd3980caa',
     clientId: IS_PR_PREVIEW ? PREVIEW_CLIENT_ID : '5dd5864b-e2c3-4c21-9ef2-8bb3290cd374',

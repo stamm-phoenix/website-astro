@@ -32,14 +32,21 @@ test('the number of genuine highlights is not capped', () => {
 });
 
 test('the model gets technical changes only for the release, links stay local', async (t) => {
-  const previous = process.env.AZURE_OPENAI_API_KEY;
-  process.env.AZURE_OPENAI_API_KEY = 'test-key';
-  t.after(() => {
-    if (previous === undefined) delete process.env.AZURE_OPENAI_API_KEY;
-    else process.env.AZURE_OPENAI_API_KEY = previous;
-  });
+  for (const [name, value] of [
+    ['AZURE_OPENAI_API_KEY', 'azure-key'],
+    ['OPENAI_API_KEY', 'openai-key'],
+  ] as const) {
+    const previous = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const calls: { url: string; headers: Headers }[] = [];
   const requests: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+  t.mock.method(globalThis, 'fetch', async (url: unknown, init: RequestInit) => {
+    calls.push({ url: String(url), headers: new Headers(init.headers) });
     requests.push(String(init.body));
     const content = JSON.stringify({
       highlights: [{ source: 0, text: 'Du kannst Belege teilen.' }],
@@ -49,6 +56,17 @@ test('the model gets technical changes only for the release, links stay local', 
   const entries = [{ title: 'Belege', changes: sources }];
   await summarize(entries, ['Build beschleunigt']);
   const mail = await summarize(entries);
+  await summarize(entries, []);
+  // The release uses OpenAI, also without technical changes. The newsletter stays on Azure.
+  for (const index of [0, 2]) {
+    assert.equal(calls[index]!.url, 'https://api.openai.com/v1/chat/completions');
+    assert.equal(calls[index]!.headers.get('authorization'), 'Bearer openai-key');
+    assert.equal(calls[index]!.headers.get('api-key'), null);
+    assert.match(requests[index]!, /"model":"gpt-6\.3-astra"/);
+  }
+  assert.match(calls[1]!.url, /^https:\/\/website-astro-openai\.openai\.azure\.com\//);
+  assert.equal(calls[1]!.headers.get('api-key'), 'azure-key');
+  assert.equal(calls[1]!.headers.get('authorization'), null);
   assert.match(requests[0]!, /Build beschleunigt/);
   assert.doesNotMatch(requests[0]!, /minItems|maxItems/);
   assert.doesNotMatch(requests[1]!, /Build beschleunigt|leitendenbereich\/belege/);

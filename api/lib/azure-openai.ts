@@ -89,7 +89,12 @@ export function dailyLimit(limit: () => number): (now?: Date) => boolean {
   };
 }
 
-async function authHeaders(): Promise<Record<string, string>> {
+async function authHeaders(deployment: AzureOpenAiDeployment): Promise<Record<string, string>> {
+  if (deployment.provider === 'openai') {
+    const key = process.env.OPENAI_API_KEY?.trim();
+    if (!key) throw new AzureOpenAiError('OPENAI_API_KEY is missing');
+    return { Authorization: `Bearer ${key}` };
+  }
   const apiKey = process.env.AZURE_OPENAI_API_KEY?.trim();
   if (apiKey) return { 'api-key': apiKey };
   const token = await getCredential().getToken('https://cognitiveservices.azure.com/.default');
@@ -130,10 +135,11 @@ async function performStructuredRequest(
 ): Promise<unknown> {
   let response: Response;
   try {
-    const headers = await authHeaders();
+    const headers = await authHeaders(deployment);
     if (signal.aborted) throw TIMED_OUT();
     assertProductionIntegrationReadsAllowed('Azure OpenAI');
-    response = await fetch(`${deployment.endpoint}/openai/v1/chat/completions`, {
+    const path = deployment.provider === 'openai' ? '/v1' : '/openai/v1';
+    response = await fetch(`${deployment.endpoint}${path}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       signal,
