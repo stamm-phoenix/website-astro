@@ -110,7 +110,8 @@ test('no early answer is used after a write, except for the counters of visits',
   assert.equal(sent.length, 4);
 
   await sendApi('PUT', '/intern/pflege/z', {});
-  assert.equal(writesSent(), before + 1);
+  // When it starts and when it ends
+  assert.equal(writesSent(), before + 2);
   assert.equal(sent[1].init.signal?.aborted, true);
   await fetchApi('/intern/y');
   assert.equal(sent.length, 6);

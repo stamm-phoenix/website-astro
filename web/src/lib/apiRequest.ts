@@ -37,6 +37,25 @@ export async function request<T>(
   consume: (response: Response) => Promise<T>,
   saves: boolean = (init.method ?? 'GET') !== 'GET'
 ): Promise<T> {
+  if (!saves || endpoint.includes('/ki/'))
+    return attempts(endpoint, init, timeoutMs, consume, saves);
+  const url = `${API_BASE}${endpoint}`;
+  // Before and after: a read sent while the write was running may have the old data too
+  noteWrite(url);
+  try {
+    return await attempts(endpoint, init, timeoutMs, consume, saves);
+  } finally {
+    noteWrite(url);
+  }
+}
+
+async function attempts<T>(
+  endpoint: string,
+  init: RequestInit,
+  timeoutMs: number,
+  consume: (response: Response) => Promise<T>,
+  saves: boolean
+): Promise<T> {
   const read = (init.method ?? 'GET') === 'GET';
   // A reload from CampFlow runs several slow requests on the server; repeating it starts them again
   const reload = /[?&]refresh=true\b/.test(endpoint);
@@ -44,7 +63,6 @@ export async function request<T>(
   const evaluation = endpoint.includes('/ki/');
   const limitMs = reload ? TIMEOUT_MS.reload : evaluation ? TIMEOUT_MS.evaluation : timeoutMs;
   const mayHaveSaved = saves && !evaluation;
-  if (mayHaveSaved) noteWrite(`${API_BASE}${endpoint}`);
   for (let attempt = 0; ; attempt++) {
     const limit = deadline(limitMs, init.signal ?? undefined);
     try {

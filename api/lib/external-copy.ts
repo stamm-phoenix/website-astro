@@ -74,7 +74,7 @@ export interface ExternalCopy<T> {
   held: () => boolean;
 }
 
-/** After a failed read in the background, the outdated copy is used this long without a new try. */
+/** After a failure, this long no read starts in the background; who waits for an answer still asks. */
 const RETRY_AFTER_MS = 30_000;
 
 interface Held<T> {
@@ -137,11 +137,8 @@ export function createExternalCopy<T>(
     const context = storage.getStore();
     if (!held || age(held) >= keepMs || !context) return running ?? start(load);
     const outdated = held;
-    if (!running) {
-      // The service failed just now: the page would only wait for the next failure
-      if (Date.now() - failedAt < RETRY_AFTER_MS) return outdated;
-      warm();
-    }
+    // Not after a failure just now: then only the page that asks again waits for the service
+    warm();
     context.used = true;
     return outdated;
   }
