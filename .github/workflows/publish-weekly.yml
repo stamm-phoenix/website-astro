@@ -1,4 +1,4 @@
-name: Wochen-Release veröffentlichen
+name: Release veröffentlichen
 on:
   workflow_run:
     workflows: ['Azure Static Web Apps CI/CD']
@@ -9,6 +9,7 @@ permissions:
 concurrency:
   group: publish-website-release
   cancel-in-progress: false
+  queue: max
 jobs:
   publish:
     if: >-
@@ -20,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2

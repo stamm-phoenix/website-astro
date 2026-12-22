@@ -10,6 +10,12 @@ test('only the referenced change can supply a newsletter link', () => {
   );
   assert.deepEqual(result, [{ text: 'Belege einreichen.', href: '/leitendenbereich/belege' }]);
 });
+test('a highlight title loses its final period and must not contain Markdown', () => {
+  const highlights = [{ source: 0, title: 'Belege teilen.', text: 'Du kannst Belege teilen.' }];
+  assert.equal(resolveHighlights({ highlights }, sources)[0]?.title, 'Belege teilen');
+  highlights[0]!.title = '**Belege**';
+  assert.throws(() => resolveHighlights({ highlights }, sources));
+});
 test('rejects unknown sources and model-generated URLs', () => {
   for (const highlights of [
     [],

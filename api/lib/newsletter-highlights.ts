@@ -9,7 +9,13 @@ interface SourceEntry {
 }
 const output = z.object({
   highlights: z
-    .array(z.object({ source: z.number().int().nonnegative(), text: z.string() }))
+    .array(
+      z.object({
+        source: z.number().int().nonnegative(),
+        title: z.string().optional(),
+        text: z.string(),
+      })
+    )
     .min(1),
 });
 
@@ -19,7 +25,8 @@ export function resolveHighlights(result: unknown, sources: Highlight[]): Highli
   const highlights = parsed.data.highlights.map((item) => {
     if (!sources[item.source]) throw new Error('Unbekannte Quelle im Newsletter');
     const href = sources[item.source]?.href;
-    return { text: item.text, ...(href ? { href } : {}) };
+    const title = item.title?.trim().replace(/\.$/, '');
+    return { ...(title ? { title } : {}), text: item.text, ...(href ? { href } : {}) };
   });
   if (!validHighlights(highlights)) throw new Error('Ungültige Highlights');
   return highlights;
@@ -49,8 +56,12 @@ export async function summarize(
           items: {
             type: 'object',
             additionalProperties: false,
-            required: ['source', 'text'],
-            properties: { source: { type: 'integer' }, text: { type: 'string' } },
+            required: ['source', 'title', 'text'],
+            properties: {
+              source: { type: 'integer' },
+              title: { type: 'string' },
+              text: { type: 'string' },
+            },
           },
         },
       },
@@ -60,9 +71,9 @@ export async function summarize(
         role: 'system',
         content:
           (technical.length
-            ? 'Schreibe die Highlights eines GitHub-Releases. Berücksichtige auch wichtige technische Änderungen. '
+            ? 'Schreibe die Highlights eines GitHub-Releases. Berücksichtige auch wichtige technische Änderungen. Höchstens sieben. '
             : 'Schreibe die wichtigsten Änderungen der Website für ehrenamtliche Leitende. Keine technischen Details. ') +
-          'Wähle nur die wichtigsten Highlights. Pro Highlight genau ein kurzer deutscher Satz in der Du-Form. ' +
+          'Wähle nur die wichtigsten Highlights. Pro Highlight genau ein kurzer deutscher Satz in der Du-Form, dazu als title der Name der Funktion in zwei bis vier Wörtern ohne Punkt. ' +
           'Beginne mit dem größten praktischen Nutzen. Bündle verwandte Änderungen, lasse Kleinigkeiten weg. ' +
           'Keine Einleitung, keine Namen, keine Links, kein Markdown. ' +
           'Erfinde nichts. Nutze als source die Nummer der passenden Änderung. ' +

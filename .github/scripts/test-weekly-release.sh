@@ -14,7 +14,7 @@ cd "$RUNNER_TEMP"
 cat > api/lib/newsletter-highlights.ts <<'TS'
 export async function summarize(entries, technical) {
   if (entries.length || technical[0] !== 'Build') throw Error('Wrong technical changes');
-  return [{text:'Der Build läuft schneller.'}];
+  return [{title:'Schneller Build',text:'Der Build läuft schneller.'}];
 }
 TS
 cat > git <<'SH'
@@ -22,34 +22,43 @@ cat > git <<'SH'
 case "$1" in
   diff) if [[ $changed == yes ]]; then echo file; fi;;
   log) echo Build;;
-  rev-parse) echo "$TESTED_SHA";;
+  merge-base) [[ $3 == "$TESTED_SHA" && $4 == origin/main ]];;
   show-ref) exit 1;;
   *) exit 2;;
 esac
 SH
-chmod +x git
-export PATH="$PWD:$PATH" changed=no latest=2026.12.14.1
+cat > gh <<'SH'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "api "*/releases/latest) echo "$latest";;
+  "api "*/generate-notes) [[ " $* " == *" target_commitish=$TESTED_SHA "* ]] && printf "## What's Changed\n* Build by @a in https://github.com/example/site/pull/1\n";;
+  "api "*/artifacts*) jq -n --arg name "$artifact-$TESTED_SHA-1" '{artifacts:[{expired:false,name:$name}]}';;
+  "release create") grep -q 'Der Build läuft schneller.' body && grep -q '<details>' body && echo "$*" >> calls;;
+  "workflow run") echo "$*" >> calls;;
+  *) exit 2;;
+esac
+SH
+chmod +x git gh
+export PATH="$PWD:$PATH" changed=no latest=2026.12.14.1 artifact=other
 echo '[{"version":"2026.12.14.1","date":"2026-12-14","entryIds":[],"highlights":[{"text":"Alt."}]}]' > web/src/lib/releases.json
-prepare() { bun web/scripts/release.ts prepare --date 2026-12-20 --automatic --published "$latest"; }
+prepare() { bun web/scripts/release.ts prepare --date 2026-12-20 --published "$latest"; }
 prepare
 jq -e 'length == 1' web/src/lib/releases.json
 changed=yes
 prepare
-jq -e 'length == 2 and last.automatic and last.entryIds == []' web/src/lib/releases.json
-gh() {
-  case "$1 $2" in
-    "api "*/releases/latest) echo "$latest";;
-    "api "*/artifacts*) jq -n --arg name "candidate-$TESTED_SHA-1" '{artifacts:[{expired:false,name:$name}]}';;
-    "api "*/commits/main) echo "$TESTED_SHA";;
-    "release create") grep -q 'Der Build läuft schneller.' body; echo "$*" >> calls;;
-    "workflow run") echo "$*" >> calls;;
-    *) exit 2;;
-  esac
-}
-export -f gh
+jq -e 'length == 2 and last.entryIds == []' web/src/lib/releases.json
+# A superseded image leaves the release to the next tested commit.
+bash "$root/.github/scripts/publish-weekly.sh"
+[[ ! -e calls ]]
+# Entries merged after the preparation do not block the release.
+echo 'export default {id:"2026-12-20-09-spaeter",date:"2026-12-20",title:"Später",changes:["Neu."]}' > web/src/lib/changelog/entries/2026-12-20-09-spaeter.ts
+artifact=candidate
 bash "$root/.github/scripts/publish-weekly.sh"
 grep -q "release create 2026.12.20.1 --target $TESTED_SHA" calls
 grep -q 'workflow run release.yml --ref main -f version=2026.12.20.1' calls
 latest=2026.12.20.1
+bash "$root/.github/scripts/publish-weekly.sh"
+[[ $(wc -l < calls) == 2 ]]
+latest=2026.12.21.1
 bash "$root/.github/scripts/publish-weekly.sh"
 [[ $(wc -l < calls) == 2 ]]

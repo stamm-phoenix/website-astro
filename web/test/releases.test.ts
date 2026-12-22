@@ -88,6 +88,45 @@ test('the release shows only the selected highlights and links to the original m
   assert.doesNotMatch(notes, /Ausführlicher Ausgangstext/);
 });
 
+test('GitHub notes show the highlights and fold the pull requests below', () => {
+  const release = {
+    version: '2026.12.20.1',
+    date: '2026-12-20',
+    entryIds: [],
+    highlights: [
+      {
+        title: 'Belege teilen',
+        text: 'Du kannst Belege teilen.',
+        href: '/leitendenbereich/belege',
+      },
+    ],
+  };
+  const pull = (title: string, login: string, number: number): string =>
+    `* ${title} by @${login} in https://github.com/example/site/pull/${number}`;
+  const generated = [
+    "## What's Changed",
+    pull('Belege', 'a', 1),
+    pull('Website-Release vorbereiten', 'a', 2),
+    pull('Pakete', 'dependabot[bot]', 3),
+    '',
+    '**Full Changelog**: https://github.com/example/site/compare/1...2',
+  ].join('\n');
+  assert.equal(
+    releaseNotes(release.version, [release], [], generated),
+    [
+      '**2026.12.20.1** · 2 Änderungen',
+      '- **[Belege teilen](https://www.stamm-phoenix.de/leitendenbereich/belege).** Du kannst Belege teilen.',
+      '### Dazu weitere Verbesserungen und Fehlerbehebungen.',
+      [
+        '<details>\n<summary>Vollständiges Changelog</summary>',
+        `## Was sich geändert hat\n${pull('Belege', 'a', 1)}\n${pull('Pakete', 'dependabot[bot]', 3)}`,
+        '**Alle Commits**: https://github.com/example/site/compare/1...2',
+        '</details>',
+      ].join('\n\n'),
+    ].join('\n\n')
+  );
+});
+
 test('a technical release has highlights but no changes for the newsletter', () => {
   const technical = createPreparedRelease([], [], '2026-12-20', true);
   assert.deepEqual(technical?.entryIds, []);

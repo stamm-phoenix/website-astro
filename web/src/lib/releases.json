@@ -34,34 +34,5 @@
       "2026-12-15-02-gemeinsam",
       "2026-12-15-01-oeffentlich"
     ]
-  },
-  {
-    "version": "2026.12.20.2",
-    "date": "2026-12-20",
-    "entryIds": [
-      "2026-12-20-07-begriffe",
-      "2026-12-20-06-organisation",
-      "2026-12-20-04-protokolle",
-      "2026-12-20-03-nikolaus",
-      "2026-12-20-01-newsletter"
-    ],
-    "highlights": [
-      {
-        "text": "Du bekommst die wichtigsten Website-Neuigkeiten sonntags um 18 Uhr per E-Mail statt auf der bisherigen Neuigkeiten-Seite."
-      },
-      {
-        "text": "Du wechselst im Protokoll mit Tab zwischen Tagesordnungspunkten, behältst beim Präsentieren den Schreibort im Blick und siehst Leerzeilen korrekt."
-      },
-      {
-        "text": "Du bedienst die Steuerung des Nikolausdienstes auf dem Handy ohne Inhalte verdeckende Speichern-Leiste."
-      },
-      {
-        "text": "Du profitierst bei Tagesabfragen im Nikolausdienst davon, dass nur Buchungen des jeweiligen Tages statt aller Buchungen geladen werden."
-      },
-      {
-        "text": "Du siehst in Einstellungen, beim Belegfoto, beim Verleih und bei der Tagessperre Personennamen statt Anmeldeadressen."
-      }
-    ],
-    "automatic": true
   }
 ]
