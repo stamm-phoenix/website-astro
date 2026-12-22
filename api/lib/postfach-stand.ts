@@ -1,5 +1,6 @@
 import { aenderungen, nachAenderung } from './postfach-aenderung';
-import { hatArchiv, readKonversationStand } from './postfach-graph';
+import { readKonversationStand } from './postfach-graph';
+import { hatArchiv } from './postfach-nachricht';
 import type { PostfachEintrag } from './postfach-liste';
 import {
   kategorieFuer,
@@ -91,10 +92,7 @@ interface Frisch {
 }
 
 /** The received messages of the conversation in every folder, and its line; null when none. */
-async function ladeFrisch(
-  postfach: PostfachEintrag,
-  konversation: string
-): Promise<Frisch | null> {
+async function ladeFrisch(postfach: PostfachEintrag, konversation: string): Promise<Frisch | null> {
   const [{ nachrichten, vollstaendig }, personen] = await Promise.all([
     readKonversationStand(postfach.address, konversation),
     personenFuerKategorien(postfach),

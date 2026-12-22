@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
-import { postfachGraph } from '../../lib/postfach-graph-basis';
+import { postfachGraph, type GraphAnfrage } from '../../lib/postfach-graph-basis';
 import { postfachVerzeichnis, resetPostfachCaches } from '../../lib/postfach';
 import { postfachBenachrichtigung } from '../../lib/postfach-mails';
 
@@ -88,6 +88,21 @@ function ohneDetails(entry: Record<string, unknown>): Record<string, unknown> {
   return rest;
 }
 
+/** A batch answered by the mocked single reads, so a test that replaces `get` changes both. */
+export function batchAusEinzelnen(
+  anfragen: readonly GraphAnfrage[]
+): Promise<{ status: number; body: unknown }[]> {
+  return Promise.all(
+    anfragen.map(async ({ path, query, prefer }) => {
+      try {
+        return { status: 200, body: await postfachGraph.get(path, query, prefer) };
+      } catch (error: unknown) {
+        return { status: (error as { statusCode?: number }).statusCode ?? 503, body: undefined };
+      }
+    })
+  );
+}
+
 export function setup(t: TestContext): { context: InvocationContext; mocks: Mocks } {
   resetPostfachCaches();
   const context = new InvocationContext({ functionName: 'postfach-test' });
@@ -128,11 +143,11 @@ export function setup(t: TestContext): { context: InvocationContext; mocks: Mock
     if (path.endsWith('/mailFolders/inbox')) return { id: 'FOLDER-INBOX' };
     if (path.endsWith('/outlook/masterCategories'))
       return { value: mocks.kategorien.map((displayName) => ({ displayName })) };
-    if (path.endsWith('/messages') && query.$filter?.startsWith('receivedDateTime ge ')) {
-      const ab = query.$filter.slice('receivedDateTime ge '.length);
+    if (path.endsWith('/messages') && !query.$filter) {
       return {
         value: mocks.postfach
-          .filter((entry) => String(entry.receivedDateTime) >= ab)
+          .toSorted((a, b) => String(b.receivedDateTime).localeCompare(String(a.receivedDateTime)))
+          .slice(0, Number(query.$top))
           .map(ohneDetails),
       };
     }
@@ -186,6 +201,7 @@ export function setup(t: TestContext): { context: InvocationContext; mocks: Mock
     }
     throw Object.assign(new Error('unexpected'), { statusCode: 404 });
   });
+  t.mock.method(postfachGraph, 'batch', (anfragen: GraphAnfrage[]) => batchAusEinzelnen(anfragen));
   t.mock.method(postfachGraph, 'post', async (path: string, body: { displayName?: string }) => {
     if (path.endsWith('/outlook/masterCategories')) {
       mocks.kategorien.push(body.displayName ?? '');

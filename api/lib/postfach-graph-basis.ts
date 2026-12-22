@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { getClient } from './token';
 import { getErrorStatus } from './response-utils';
-import { assertExternalWritesAllowed, assertProductionIntegrationReadsAllowed } from './external-write-policy';
+import {
+  assertExternalWritesAllowed,
+  assertProductionIntegrationReadsAllowed,
+} from './external-write-policy';
 
 /**
  * Shared building blocks of the Graph access of the module „E-Mail“ (`postfach-graph.ts`,
@@ -46,8 +49,57 @@ export class AnhangNichtLadbarError extends Error {
   }
 }
 
+/** One read of a batch. */
+export interface GraphAnfrage {
+  path: string;
+  query: Record<string, string>;
+  prefer: string[];
+}
+
+/** The answer to one read of a batch; `status` as Graph gives it for this read alone. */
+export interface GraphAntwort {
+  status: number;
+  body: unknown;
+}
+
+const batchSchema = z.object({
+  responses: z.array(z.object({ id: z.string(), status: z.number(), body: z.unknown() })),
+});
+
+/** The address of a read inside a batch, relative to the version of Graph. */
+function batchUrl({ path, query }: GraphAnfrage): string {
+  const werte = Object.entries(query).map(([name, wert]) => `${name}=${encodeURIComponent(wert)}`);
+  return werte.length ? `${path}?${werte.join('&')}` : path;
+}
+
 /** Graph requests of this module; a seam for the tests. */
 export const postfachGraph = {
+  /**
+   * Several reads in one request, at most 20. Exchange allows four requests at the same time per
+   * mailbox and refuses more; Graph sends at most four of a batch at a time, so a batch never
+   * runs into that limit by itself.
+   */
+  async batch(anfragen: readonly GraphAnfrage[]): Promise<GraphAntwort[]> {
+    assertProductionIntegrationReadsAllowed('Exchange mailbox');
+    const antwort: unknown = await getClient()
+      .api('/$batch')
+      .option('signal', AbortSignal.timeout(TIMEOUT_MS))
+      .post({
+        requests: anfragen.map((anfrage, index) => ({
+          id: String(index),
+          method: 'GET',
+          url: batchUrl(anfrage),
+          headers: { Prefer: anfrage.prefer.join(', ') },
+        })),
+      });
+    const { responses } = batchSchema.parse(antwort);
+    const nachId = new Map(responses.map((response) => [response.id, response]));
+    // One that is missing counts as failed for now, like a 503
+    return anfragen.map((_, index) => {
+      const response = nachId.get(String(index));
+      return { status: response?.status ?? 503, body: response?.body };
+    });
+  },
   async get(path: string, query: Record<string, string>, prefer: string[]): Promise<unknown> {
     assertProductionIntegrationReadsAllowed('Exchange mailbox');
     return getClient()
@@ -100,6 +152,33 @@ export const postfachGraph = {
 
 export function mailboxPath(address: string): string {
   return `/users/${encodeURIComponent(address)}`;
+}
+
+/** Graph refused one read of a batch; `statusCode` like the errors of single requests. */
+class GraphAntwortError extends Error {
+  constructor(public readonly statusCode: number) {
+    super(`Graph answered ${statusCode}.`);
+    this.name = 'GraphAntwortError';
+  }
+}
+
+/**
+ * Reads several things of a mailbox with one request; each settles on its own. What Graph could
+ * not answer just now (throttled, unavailable) is asked again alone, where the client waits as
+ * long as Graph says.
+ */
+export async function leseZusammen(
+  anfragen: readonly GraphAnfrage[]
+): Promise<PromiseSettledResult<unknown>[]> {
+  const antworten = await postfachGraph.batch(anfragen);
+  return Promise.allSettled(
+    antworten.map(async ({ status, body }, index) => {
+      if (status >= 200 && status < 300) return body;
+      if (status !== 429 && status < 500) throw new GraphAntwortError(status);
+      const { path, query, prefer } = anfragen[index];
+      return postfachGraph.get(path, query, prefer);
+    })
+  );
 }
 
 /** Maps a refusal of Graph (403, 404) to `PostfachZugriffError`; other errors pass. */
