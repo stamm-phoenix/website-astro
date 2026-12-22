@@ -43,10 +43,10 @@ gibt es nicht. Der noch nicht abgeschickte Text liegt wie offene Zeilen im Store
 (`.xlsx`) und CSV als Datei an `POST /api/intern/abrechnung/{id}/zeitplan`. Die API liest
 Excel selbst als Text (`api/lib/xlsx-text.ts`) und fragt die Bereitstellung der
 Belegprüfung (`gpt-6.1-sol-datazone`, Datenzonenstandard, mit wenig Denkaufwand wegen der
-45-Sekunden-Grenze der Static Web App; `api/lib/kurzbeschreibung-zeitplan.ts`). Es wird
+Antwortzeit; `api/lib/kurzbeschreibung-zeitplan.ts`). Es wird
 nichts gespeichert; die Seite übernimmt das Ergebnis erst nach Rückfrage, wenn schon ein
 Zeitplan da ist. Tageslimit: `CONFIG.abrechnung.zeitplanMaxReadsPerDay` (je
-Functions-Instanz, `0` schaltet es ab).
+Serverinstanz, `0` schaltet es ab).
 
 ## Betrieb
 

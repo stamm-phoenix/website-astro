@@ -1,6 +1,6 @@
 # Stamm Phoenix Website
 
-Modern site for the DPSG Stamm Phoenix (Feldkirchen-Westerham) built with Astro and Tailwind. The site currently lives at [www.stamm-phoenix.de](https://www.stamm-phoenix.de) and is deployed via Azure Static Web Apps.
+Modern site for the DPSG Stamm Phoenix (Feldkirchen-Westerham) built with Astro and Tailwind. The site currently lives at [www.stamm-phoenix.de](https://www.stamm-phoenix.de) and runs as one Azure Container App.
 
 > Canonical URLs, Open Graph tags, sitemap, and robots.txt always use `https://www.stamm-phoenix.de` (the apex redirects there) (`site` in `web/astro.config.mjs`), also in preview builds, so previews are not indexed as separate pages. Links in mails use the address the request was sent to (production, preview or localhost, see `api/lib/site-url.ts`), so no site URL needs to be configured per environment.
 
@@ -20,8 +20,7 @@ Versions below reflect the pinned dependencies in `web/package.json`,
 | Azure Functions            | `@azure/functions` 4.11.0 (Node programming model v4) | Separate TypeScript API in `api/`; Microsoft Graph and SharePoint access                                      |
 | Playwright / ESLint        | 1.63.0 / 10.11.0                                      | Desktop/mobile Chromium workflows and frontend/API linting                                                    |
 
-Azure Static Web Apps deploys the static frontend and the Functions API through
-`.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml`.
+One Azure Container App (`stamm-phoenix-web` in the resource group `website-astro`, Germany West Central, behind Cloudflare) runs the whole site. The SvelteKit server in `app/` serves the Leitendenbereich pages, the static Astro build (`web/dist`) for all other pages, and runs the functions of `api/` in-process (`app/src/lib/server/functions/`). The image is built from `app/Dockerfile`. Dev is `stamm-phoenix-dev`; each PR preview is its own app `stamm-phoenix-pr-<n>` in `website-astro-previews`. Infrastructure is Bicep in `infrastructure/`, applied by `.github/workflows/infrastructure.yml` after approval; timers run as Container Apps Jobs (`docs/aufgaben-timer.md`).
 
 ### Framework features in use
 
@@ -41,7 +40,7 @@ Azure Static Web Apps deploys the static frontend and the Functions API through
 
 The site uses `output: 'static'` without an Astro server adapter. Server islands,
 Astro Actions and Astro sessions would require an Astro runtime deployment;
-authentication and writes currently belong to Azure SWA and the Functions API.
+authentication and writes belong to the SvelteKit server in `app/` and the functions of `api/`.
 Astro's responsive image `layout` option and Fonts API are not configured. Incremental
 static builds (experimental since Astro 7.2) are also not enabled: adopting them
 would require per-page cache keys covering live content and images, persisted
@@ -49,8 +48,9 @@ Astro build caches, and verification of the existing staged-image/version pipeli
 
 ## Repository layout
 
-- `web/` – Astro frontend (built to `web/dist`, deployed as the SWA app)
-- `api/` – Azure Functions backend (deployed as the SWA `api_location`)
+- `app/` – SvelteKit server of the Container App (Leitendenbereich pages, login, static files, in-process functions)
+- `web/` – Astro frontend (built to `web/dist`, served by the server in `app/`)
+- `api/` – Azure Functions backend code (run in-process by `app/`; `dev:full` starts it in the Functions host)
 
 ## Getting started
 
@@ -95,7 +95,7 @@ starts the SWA CLI with Azure Functions and the routes in
 `web/public/staticwebapp.config.json`. The CLI can download Functions Core Tools
 on first use; on NixOS the launcher uses `steam-run` when available. Use the SWA
 mock login with provider `aad` and the roles `team_leitende` (and `team_kasse` to review
-receipts) for the staff area; the CLI does not call `GetRoles`.
+receipts) for the staff area; the CLI does not read Teams.
 The login is simulated, but API calls use the configured database, SharePoint
 libraries and mailboxes. Use `dev:mock` for demo data without those services.
 
@@ -230,8 +230,8 @@ Families book a 30-minute Nikolaus visit online; bookings, helpers and planning 
 
 Internal area for leaders, only reachable with a Microsoft account of the Stamm Phoenix tenant.
 
-- **Login:** Static Web Apps custom Entra ID provider (Standard plan), configured in `web/public/staticwebapp.config.json`. The `openIdIssuer` contains our tenant ID, so only accounts of our organisation can sign in. `/login` and `/logout` are shortcuts, other providers (GitHub, Twitter) are blocked.
-- **Protection:** after each login Static Web Apps asks `POST /api/GetRoles` (`rolesSource`) for the user's roles: one per Microsoft Team in `CONFIG.staff.teams`, read from Graph (`checkMemberGroups`). The routes `/leitendenbereich/*` and `/api/intern/*` require the role `team_leitende` of the team „Leitende“; anonymous visitors are redirected to the login, logged-in users without the role get the page `/kein-zugang`. Every `/api/intern/*` endpoint additionally calls `requireStaff()` (`api/lib/staff-auth.ts`), which checks the `x-ms-client-principal` header, the role and the tenant claim against `CONFIG.azure.tenantId` when one is present (in Azure, SWA does not forward claims to the API; the tenant is enforced by the login). Roles change with the next login. See [docs/berechtigungen.md](docs/berechtigungen.md).
+- **Login:** Entra ID code flow with PKCE in `app/src/lib/server/login.ts`, signed in with the managed identity of the Container App instead of a client secret. The authority and the `tid` claim are our tenant ID, so only accounts of our organisation can sign in. The addresses stay `/.auth/login/aad`, `/.auth/logout` and `/.auth/me`; `/login` and `/logout` are shortcuts, other providers (GitHub, Twitter) are blocked. The session lives in a cookie.
+- **Protection:** the server (`app/src/hooks.server.ts`, `app/src/lib/server/access.ts`) reads the user's roles from Graph (`checkMemberGroups`) on requests and caches them for 5 minutes (`app/src/lib/server/principal.ts`, `api/lib/staff-roles.ts`): one per Microsoft Team in `CONFIG.staff.teams`. The routes `/leitendenbereich/*` and `/api/intern/*` require the role `team_leitende` of the team „Leitende“; anonymous visitors are redirected to the login, logged-in users without the role get the page `/kein-zugang`. Every `/api/intern/*` endpoint additionally calls `requireStaff()` (`api/lib/staff-auth.ts`), which checks the `x-ms-client-principal` header, the role and the tenant claim against `CONFIG.azure.tenantId` when one is present (the login enforces the tenant). Team changes apply within 5 minutes, without a new login. See [docs/berechtigungen.md](docs/berechtigungen.md).
 - **Modules:** tiles on the start page come from `STAFF_MODULES` in `web/src/lib/staffModules.ts`; the Nikolaus pages (`NIKOLAUS_MODULES`) have their own section „Nikolausdienst“, shown while the staff modules are switched on in the Steuerung, which itself is always listed (`NIKOLAUS_CONTROL_MODULE`).
   - `/leitendenbereich/nikolaus-steuerung`: settings, deletion and log of the Nikolausdienst (see "Nikolausdienst" above).
   - `/leitendenbereich/nikolaus`: read-only list/matrix of the Nikolaus bookings (`GET /api/intern/nikolaus/bookings`).
@@ -243,7 +243,7 @@ Internal area for leaders, only reachable with a Microsoft account of the Stamm 
     - **Without KJR grant:** the checkbox „KJR-Zuschuss beantragen“ (on the page of an Aktion under Aktionen and in its Abrechnung; on by default) marks a CampFlow Aktion whose grant is not applied for, e.g. an external Aktion whose registrations we only collect. It is stored by CampFlow ID in `organisation.aktion_ohne_zuschuss` (`api/lib/aktion-zuschuss.ts`, `PUT /api/intern/pflege/aktionen-zuschuss/{evt_id}` with `{ zuschussfaehig }`), so it works for Aktionen that are not in the public calendar too; `GET /api/intern/aktionen`, `/api/intern/aktionen/{evt_id}` and `/api/intern/abrechnung/{evt_id}` return it as `zuschussfaehig`. Such an Aktion has no KJR deadline (start page, Abrechnung) and is marked „Ohne KJR-Zuschuss“ in the lists; its Abrechnung shows income, expenses, Auslagen, Leihgebühren (days preset with the overnight stays) and Deckblatt, the Betreuungsschlüssel without assessment, and no grant, Zusatztag, subsidy per person or KJR list (the API refuses it with 409).
     - **Tabs:** Teilnehmende lists the confirmed registrations with only the fields relevant for the Abrechnung (name, m/w/d, age, PLZ, KJR role and Wohnort), Betreuer*innen above the Teilnehmende like in the KJR's list, the Wohnort from CampFlow and whether and why the KJR subsidises each person; the Postleitzahl can be changed per person (it decides the subsidy and goes into the KJR list and the PDF; the Wohnort then follows it, as it does for added persons); persons can be left out or added, and „Zurücksetzen“ restores the list from CampFlow (also in the tab Leihgebühren, whose title shows the sum once something is entered). Einzelnachweise lists every income and expense, filtered by Kategorie and income/expense; clicking an entry opens its details and the receipt image (all pages, via the receipt image endpoint), where its amount can be changed for the session (kept in `AbrechnungSession.betraege` by a content key, since CampFlow exports no IDs; the Übersicht, Auslagen, KJR grant and PDFs use the changed amount, which is marked against CampFlow’s; leaving the page asks first and drops it, like the other entries). Both lists export as PDF in the browser (jsPDF, loaded only on export; `web/src/lib/abrechnungPdf.ts`).
     - **PDFs** (all A4 portrait, built in the browser): the Teilnehmende list; the Einzelnachweise as a list only or with every receipt on its own page (details on top, the image below, for stapling the original receipt to it); the Deckblatt of the Mappe (counts, „Vorkalkulation von“, „Abschließende Kalkulation von“); the Leihgebühren letter with the letterhead of the Mappe and the Vorstände of the Leitungsteam „Vorstand“ (`/api/vorstand`).
-    - **Receipt images:** `GET /api/intern/abrechnung/belege/{nummer}/bild?page=n` passes the PNG of one receipt page from the playwright-api through, with the page count in `x-campflow-pages`. The browser loads three at a time, so no single request runs into the timeout of the Functions.
+    - **Receipt images:** `GET /api/intern/abrechnung/belege/{nummer}/bild?page=n` passes the PNG of one receipt page from the playwright-api through, with the page count in `x-campflow-pages`. The browser loads three at a time, so no single request runs into the request timeout.
     - **Postleitzahlen → Orte:** `web/public/abrechnung/plz-orte.json` (about 70 KB gzipped, loaded only when needed) lists the Gemeinden of every German Postleitzahl. It is built by `bun scripts/plz-orte.ts <streets.updated.csv>` in `web/` from the street list of [openpotato/openplzapi.data](https://github.com/openpotato/openplzapi.data) (data © OpenStreetMap contributors, ODbL; the derived file is under the ODbL as well). Rebuild it about once a year. The subsidy still only depends on the KJR's Postleitzahlen in `api/lib/kjr-zuschuss.ts`.
     - **(ich):** names in the Teilnehmende, the Auslagen and the Einzelnachweise that match the `name` claim of the logged-in user are marked with „(ich)“ (`isOwnName`).
     - **Auslagen:** the Übersicht sums the expenses per „Auslage durch“, the money the Kasse pays back to each person (like „Übersicht Auslagen“ in the Mappe; the virtual Leihgebühren are not included, they come from the Sparbuch).
@@ -263,7 +263,7 @@ Internal area for leaders, only reachable with a Microsoft account of the Stamm 
   - `/leitendenbereich/qr-code`: QR codes for a link or text, without an external service or a redirect: the link is in the code itself. `qrcode-generator` (MIT, no dependencies; switched to UTF-8 in `web/src/lib/qrCode.ts`) computes the modules, the page draws them on a canvas: colour and background (presets in DPSG and Stufen colours, transparent, a warning for low contrast or a light code on dark ground), modules as squares, dots or rounded, finder and alignment patterns eckig, abgerundet or rund (always drawn as closed shapes, so scanners find them), optionally the Lilie or the new Phoenix of the hero (`Logo_Phoenix_Neu_Vector.svg`) in the middle (then with error correction H; a logo can only be chosen once its image is loaded). Downloads are PNGs of 512, 1024 or 2048 px; sizes where a module would be smaller than 6 px are disabled (checked with a decoder: version 39 failed at 5.7 px). Nothing is stored.
   - `/leitendenbereich/gruppenstunden`, `/leitendenbereich/leitende`: edit modules for the Gruppenstunden and Leitende (with photos) behind the public pages, stored in Azure SQL (`/api/intern/pflege/*`). They were taken over from SharePoint on the first access after the deploy ([docs/azure-sql.md](docs/azure-sql.md)). New teams are added with a migration (`content.team`).
   - `/leitendenbereich/downloads`: edit module for the public downloads (upload, replace, rename, delete). Changes are visible on the website immediately. See "Downloads" below.
-- **App registration:** the login reuses the existing registration (App Settings `AZURE_CLIENT_ID` / `AZURE_CLIENT_SECRET`, read by the SWA login; keep both in Azure). It needs a _Web_ platform with the redirect URI `https://<domain>/.auth/login/aad/callback` and ID tokens enabled. Preview environments are added and removed automatically by the deploy workflow (one-time setup: [docs/entra-preview-login.md](docs/entra-preview-login.md)); `AZURE_CLIENT_SECRET` must hold a valid client secret.
+- **App registration:** the login reuses the existing registration; no client secret is used in Azure. It needs a _Web_ platform with the redirect URI `https://<domain>/.auth/login/aad/callback` and ID tokens enabled. Preview apps are added and removed automatically by the preview workflow (one-time setup: [docs/entra-preview-login.md](docs/entra-preview-login.md)). `AZURE_CLIENT_CERT` is only used locally and by scripts outside Azure (`api/lib/token.ts`).
 - **Local testing:** `just dev-full`, then open http://localhost:4280/leitendenbereich. The SWA CLI shows a mock login: use provider `aad` and the role `team_leitende` (add `team_kasse` for the Kasse). If you add a `tid` claim, it must match `CONFIG.azure.tenantId`.
 
 ### Edited content in Azure SQL

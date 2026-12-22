@@ -37,7 +37,7 @@ Diese Modelle denken vor der Antwort (Reasoning). Sie lehnen `temperature: 0` ab
 
 ## Einrichtung
 
-Dafür brauchst du Zugriff auf das Azure-Abonnement mit der Nonprofit-Gutschrift und auf die Static Web App der Website.
+Dafür brauchst du Zugriff auf das Azure-Abonnement mit der Nonprofit-Gutschrift und auf den Key Vault `stamm-phoenix-web-kv` der Website.
 
 ### 1. Ressourcengruppe
 
@@ -50,7 +50,7 @@ Eine eigene Ressourcengruppe macht die Kosten übersichtlich und lässt sich gez
 
 1. **Ressource erstellen** → nach **Azure OpenAI** suchen → **Erstellen**.
 2. Ressourcengruppe `rg-stamm-phoenix-ki`, eine EU-Region wie **West Europe** oder **Sweden Central** (die Region bestimmt die Datenzone; zeigt das Portal beim Bereitstellen kein Kontingent, eine andere EU-Region probieren), Name z. B. `oai-stamm-phoenix`, Tarif **Standard S0**.
-3. Netzwerk: **Alle Netzwerke** – die Functions der Static Web App haben keine festen IP-Adressen.
+3. Netzwerk: **Alle Netzwerke** – die Container App der Website hat keine festen ausgehenden IP-Adressen.
 4. Erstellen.
 
 ### 3. Modell bereitstellen (Deployment)
@@ -76,7 +76,7 @@ Ohne Schlüssel geht es auch: Dann meldet sich die Website mit ihrer App-Registr
 
 In `api/lib/config.ts` unter `belege.check` den Endpunkt (ohne abschließenden `/`), den Namen der Bereitstellung und `maxChecksPerDay` (z. B. `100`) eintragen. Ist `endpoint` oder `deployment` leer, entfällt die Prüfung. Änderungen gelten mit dem nächsten Deployment.
 
-Den Schlüssel im Azure-Portal bei der Static Web App unter **Einstellungen → Umgebungsvariablen** als `AZURE_OPENAI_API_KEY` eintragen, Umgebung **Production** (für Tests auf Previews zusätzlich die Preview-Umgebung). Speichern, die Functions starten danach neu.
+Den Schlüssel im Key Vault `stamm-phoenix-web-kv` als Secret `azure-openai-api-key` eintragen (die Container App liest ihn von dort).
 
 ### 6. Speicherort des Ergebnisses
 

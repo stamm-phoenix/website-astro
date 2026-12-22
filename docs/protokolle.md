@@ -88,7 +88,7 @@ Unter `protokolle.termin`:
 | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `endpoint`             | Azure-OpenAI-Ressource, standardmäßig dieselbe wie für die Belegprüfung. Leer: „nicht eingerichtet“.         |
 | `deployment`           | Name der Bereitstellung, standardmäßig dieselbe wie für die Belegprüfung. Leer: „nicht eingerichtet“.        |
-| `maxExtractionsPerDay` | Erkennungen pro Tag und Functions-Instanz (Kostenbremse, wie `maxChecksPerDay` der Belege). `0` schaltet ab. |
+| `maxExtractionsPerDay` | Erkennungen pro Tag und Serverinstanz (Kostenbremse, wie `maxChecksPerDay` der Belege). `0` schaltet ab. |
 
 Das Tageslimit zählt nur im laufenden Prozess. Neustarts und weitere Instanzen haben eigene Zähler; es erfüllt damit noch nicht die persistente KI-Quote aus #184. Das Ratenlimit in Azure begrenzt Anfragen pro Minute und ist keine feste Ausgabenobergrenze.
 

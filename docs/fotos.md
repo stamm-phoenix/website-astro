@@ -31,7 +31,7 @@ Jeder Ordner hat eine eigene Adresse: Die Seite hält den offenen Ordner im Hash
 (`/leitendenbereich/fotos#pfad=Aktionen%2F2026`, `web/src/lib/fotoAnsicht.ts`), und „Link
 kopieren“ kopiert genau diesen Link (`fotoOrdnerLink` in `api/lib/foto-pfade.ts`, auch für die
 Benachrichtigung verwendet). Der Hash erreicht den Server nie; muss man sich erst anmelden, ist
-nicht geprüft, ob er den Umweg über die Anmeldung von Static Web Apps übersteht (wie bei den
+nicht geprüft, ob er den Umweg über die Anmeldung übersteht (wie bei den
 Links der Protokoll-Mails, `#protokoll-<id>`).
 
 Umbenennen, Verschieben und Löschen gibt es im Modul bewusst nicht; dafür führt „In SharePoint

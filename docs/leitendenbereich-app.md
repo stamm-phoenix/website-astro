@@ -20,9 +20,9 @@ Leitende können den Leitendenbereich auf den Startbildschirm legen. Er öffnet 
 
 ## Start über `/leitendenbereich-app/`
 
-Die App startet auf `/leitendenbereich-app/`, nicht direkt auf `/leitendenbereich/`. Ohne Anmeldung leitet die Static Web App `/leitendenbereich/` zur Anmeldung weiter und schickt danach zurück zum Referrer (`.referrer` in `staticwebapp.config.json`). Ein Start vom Startbildschirm hat keinen Referrer. Die Startseite fragt deshalb `/.auth/me` und öffnet `/leitendenbereich/`, wenn jemand angemeldet ist, sonst `/login`. `/login` führt nach der Anmeldung immer in den Leitendenbereich. Fehlt die Verbindung, sagt die Startseite das und bietet **Noch einmal versuchen** an.
+Die App startet auf `/leitendenbereich-app/`, nicht direkt auf `/leitendenbereich/`. Ohne Anmeldung leitet der Server `/leitendenbereich/` zur Anmeldung weiter (`app/src/hooks.server.ts`) und danach zurück zur aufgerufenen Seite. Die Startseite fragt deshalb `/.auth/me` und öffnet `/leitendenbereich/`, wenn jemand angemeldet ist, sonst `/login`. `/login` führt nach der Anmeldung immer in den Leitendenbereich. Fehlt die Verbindung, sagt die Startseite das und bietet **Noch einmal versuchen** an.
 
-Das Manifest liegt außerhalb von `/leitendenbereich/`, weil die Static Web App dort eine Anmeldung verlangt. Der Browser lädt das Manifest ohne Anmelde-Cookie.
+Das Manifest liegt außerhalb von `/leitendenbereich/`, weil der Server dort eine Anmeldung verlangt. Der Browser lädt das Manifest ohne Anmelde-Cookie.
 
 ## Offline-Dateien nur für ausdrücklich gespeicherte Routen
 

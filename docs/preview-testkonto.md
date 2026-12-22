@@ -1,10 +1,10 @@
 # Testkonto für PR-Previews (Claude Code)
 
-Mit einem eigenen Testkonto kann Claude Code (oder jede andere automatisierte Prüfung) sich auf einer PR-Preview anmelden und den Leitendenbereich dort mit der echten API, dem echten Routing von Static Web Apps und den Testdaten der Preview-Datenbank anschauen. `bun run dev:mock` bleibt für schnelle Prüfungen mit Demodaten. Die Preview zeigt dagegen, wie sich ein PR nach dem Deploy wirklich verhält.
+Mit einem eigenen Testkonto kann Claude Code (oder jede andere automatisierte Prüfung) sich auf einer PR-Preview anmelden und den Leitendenbereich dort mit der echten API, dem echten Routing der Container App und den Testdaten der Preview-Datenbank anschauen. `bun run dev:mock` bleibt für schnelle Prüfungen mit Demodaten. Die Preview zeigt dagegen, wie sich ein PR nach dem Deploy wirklich verhält.
 
 ## Wie es geschützt ist
 
-- Das Konto steht in `CONFIG.staff.previewOnlyLogins` (`api/lib/config.ts`). `requireStaff` (`api/lib/staff-auth.ts`) lehnt es außerhalb von PR-Previews mit `403 PREVIEW_ONLY` ab. Damit sieht es auf der Produktion keine Daten. Seine Rollen bekommt es nicht aus den Teams: `GetRoles` gibt ihm auf PR-Previews alle Rollen aus `CONFIG.staff.teams` (Leitende, Kasse und Vorstand) und sonst keine, also kommt es auf der Produktion nicht einmal in den Leitendenbereich (`docs/berechtigungen.md`).
+- Das Konto steht in `CONFIG.staff.previewOnlyLogins` (`api/lib/config.ts`). `requireStaff` (`api/lib/staff-auth.ts`) lehnt es außerhalb von PR-Previews mit `403 PREVIEW_ONLY` ab. Damit sieht es auf der Produktion keine Daten. Seine Rollen bekommt es nicht aus den Teams: die Rollenauflösung (`api/lib/staff-roles.ts`) gibt ihm auf PR-Previews alle Rollen aus `CONFIG.staff.teams` (Leitende, Kasse und Vorstand) und sonst keine, also kommt es auf der Produktion nicht einmal in den Leitendenbereich (`docs/berechtigungen.md`).
 - Previews haben eine eigene Datenbank und einen eigenen Blob-Container mit Testdaten (`docs/azure-sql.md`). Nicht abgetrennt sind aber zum Beispiel SharePoint (Fotos, Protokoll-Dateien), CampFlow und der Mailversand. Auf Previews also keine Mails, Uploads oder CampFlow-Änderungen auslösen, die nicht zum Test gehören.
 - Das Konto behält seine Zwei-Faktor-Anmeldung. Das Skript erzeugt den Code aus dem TOTP-Schlüssel, wie es eine Authenticator-App tut.
 - Die Zugangsdaten liegen nur in den Einstellungen der Claude-Code-Umgebung. Alles, was in einer Session läuft, kann sie lesen. Gib dem Konto deshalb keine weiteren Rechte, keine Lizenz und keine Gruppen.
@@ -43,21 +43,21 @@ Nicht in den Chat einfügen und nicht ins Repo schreiben. Eine neue Session übe
 
 ## Benutzen
 
-Eine Preview gibt es nur, wenn der PR das Label `preview` hat (Claude Code kann es nicht selbst setzen und bittet darum). Die Adresse der Preview steht im Kommentar „Your stage site is ready!“ am PR (die Region im Hostnamen ändert sich, deshalb nimmt das Skript keine PR-Nummer).
+Eine Preview gibt es nur, wenn der PR das Label `preview` hat (Claude Code kann es nicht selbst setzen und bittet darum). Die Adresse der Preview steht im Kommentar „Vorschau“ am PR; sie lautet `https://stamm-phoenix-pr-<PR-Nummer>.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io`.
 
 ```bash
-cd web
+cd app
 # Anmelden, Sitzung in test-results/preview-auth/<host>.json speichern
-bun scripts/preview-login.ts https://zealous-water-04f606303-123.westeurope.1.azurestaticapps.net
+bun scripts/preview-login.ts https://stamm-phoenix-pr-123.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io
 
 # Zusätzlich Screenshots in test-results/preview-shots/ (390px breit, --width für andere Breiten)
-bun scripts/preview-login.ts https://zealous-water-04f606303-123.westeurope.1.azurestaticapps.net \
+bun scripts/preview-login.ts https://stamm-phoenix-pr-123.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io \
   --shot /leitendenbereich/ --shot /leitendenbereich/aufgaben/
 ```
 
 Eine gespeicherte Sitzung wird wiederverwendet, solange sie gültig ist. Eigene Playwright-Skripte können sie als `storageState` laden.
 
-Das Skript nimmt nur Previews dieser Static Web App an. Meldet es „Microsoft refused the login“ oder „The login got stuck“, zeigt die Meldung den Text oder die Adresse der Anmeldeseite. Häufige Ursachen: abgelaufenes Passwort, eine andere Standardmethode als die Authenticator-App oder eine Richtlinie für bedingten Zugriff. Antwortet die API nach der Anmeldung mit `403 PREVIEW_ONLY`, stimmt die Adresse nicht zu einer Preview, oder ihre `deployment.ts` wurde nicht geschrieben.
+Das Skript nimmt nur Previews dieser Website an. Meldet es „Microsoft refused the login“ oder „The login got stuck“, zeigt die Meldung den Text oder die Adresse der Anmeldeseite. Häufige Ursachen: abgelaufenes Passwort, eine andere Standardmethode als die Authenticator-App oder eine Richtlinie für bedingten Zugriff. Antwortet die API nach der Anmeldung mit `403 PREVIEW_ONLY`, gehört die Adresse nicht zu einer Preview.
 
 ## Konto sperren
 

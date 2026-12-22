@@ -78,7 +78,7 @@ Die Adresse verlässt den Server nie. Die Seiten bekommen nur die IDs der eigene
 
 `GET /api/intern/ich` liefert `{ login, campflow }`: die verknüpfte CampFlow-ID mit Vor- und
 Nachname, oder `null` ohne Verknüpfung, ohne Adresse. Name und Adresse aus CampFlow bleiben
-höchstens zehn Minuten im Speicher der Function (`rememberIch`, ein Timer entfernt jeden
+höchstens zehn Minuten im Speicher des Servers (`rememberIch`, ein Timer entfernt jeden
 Eintrag); jedes Speichern in der Personenliste leert ihn. Ist CampFlow nicht erreichbar, kommt
 nur die ID, und es werden keine Anmeldungen markiert.
 
