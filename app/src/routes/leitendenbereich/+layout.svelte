@@ -76,6 +76,7 @@
     roles: () => authStore.principal?.userRoles,
   });
   onMount(() => watchStaffLinks(prefetch.pointedAt));
+  onMount(prefetch.warm);
   beforeNavigate(({ to, willUnload }) => {
     if (to && !willUnload) prefetch.opens(to.url);
   });

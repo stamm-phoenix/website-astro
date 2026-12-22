@@ -87,6 +87,10 @@ export function staffLinkUrl(target: EventTarget | null, base: string): URL | nu
 
 type Connection = { saveData?: boolean } | undefined;
 
+function savesData(): boolean {
+  return (navigator as Navigator & { connection?: Connection }).connection?.saveData === true;
+}
+
 /** Watches the links of the page until the returned function is called. */
 export function watchStaffLinks(pointedAt: (url: URL) => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,7 +101,7 @@ export function watchStaffLinks(pointedAt: (url: URL) => void): () => void {
     link = null;
   };
   const enter = (event: Event): void => {
-    if ((navigator as Navigator & { connection?: Connection }).connection?.saveData) return;
+    if (savesData()) return;
     // A finger also sends pointer events; it counts from `touchstart`
     if ('pointerType' in event && event.pointerType !== 'mouse') return;
     const url = staffLinkUrl(event.target, location.href);
@@ -128,30 +132,59 @@ export function watchStaffLinks(pointedAt: (url: URL) => void): () => void {
 
 type Loaders = typeof import('../../../web/src/lib/staffPageLoaders');
 
-/** `loadAhead` with the stores of all pages, whose code only loads when it is needed first. */
+/** After this long the page has its own code and data, also on a slow phone. */
+const WARM_AFTER_MS = 5000;
+
+/** `StaffPrefetch` whose code loads later. */
+export interface LazyStaffPrefetch extends StaffPrefetch {
+  /** Loads the code once the page is done, until the returned function is called. */
+  warm: () => () => void;
+}
+
+/**
+ * `loadAhead` with the stores of all pages, whose code loads after the page itself. A page that
+ * opens before it is there loads its data on its own: on a slow phone the code would only hold
+ * up the page.
+ */
 export function lazyPrefetch(
   options: Omit<PrefetchOptions, 'loadAhead'>,
   load: () => Promise<Pick<Loaders, 'loadAhead'>> = () =>
     import('../../../web/src/lib/staffPageLoaders')
-): StaffPrefetch {
-  let prefetch: Promise<StaffPrefetch> | null = null;
-  // Once the code is there only the latest call counts; a link pointed at never replaces the page
-  // that opens
-  const latest = { pointedAt: 0, opens: 0 };
-  const run = (name: keyof StaffPrefetch, url: URL): void => {
-    const mine = ++latest[name];
-    if (name === 'opens') latest.pointedAt++;
-    prefetch ??= load().then(({ loadAhead }) => createStaffPrefetch({ ...options, loadAhead }));
-    prefetch.then(
-      (ready) => {
-        if (mine === latest[name]) ready[name](url);
+): LazyStaffPrefetch {
+  let ready: StaffPrefetch | null = null;
+  let loading: Promise<void> | null = null;
+  /** The last link pointed at while the code loads. */
+  let waiting: URL | null = null;
+
+  function start(): void {
+    loading ??= load().then(
+      ({ loadAhead }) => {
+        ready = createStaffPrefetch({ ...options, loadAhead });
+        if (waiting) ready.pointedAt(waiting);
+        waiting = null;
       },
-      // Without the code the page loads its data itself; the next link tries again
-      () => (prefetch = null)
+      // Without the code the pages load their data themselves; the next link tries again
+      () => {
+        loading = null;
+      }
     );
-  };
+  }
+
   return {
-    pointedAt: (url) => run('pointedAt', url),
-    opens: (url) => run('opens', url),
+    pointedAt: (url) => {
+      if (ready) return ready.pointedAt(url);
+      waiting = url;
+      start();
+    },
+    opens: (url) => {
+      waiting = null;
+      ready?.opens(url);
+    },
+    warm: () => {
+      const timer = setTimeout(() => {
+        if (!savesData()) start();
+      }, WARM_AFTER_MS);
+      return () => clearTimeout(timer);
+    },
   };
 }

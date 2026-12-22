@@ -64,14 +64,35 @@ test('a page that opens loads everything at once, the page shown now nothing', (
   expect(loader.started()).toEqual(['aktion', 'aktionBeitraege', 'aktionenKalender', 'ich']);
 });
 
-test('while the code of the stores loads, pointing at a link does not replace the page that opens', async () => {
+test('until its code is there, a page that opens loads its data on its own', async () => {
+  const loader = heldLoader();
+  let loads = 0;
+  const prefetch = lazyPrefetch({ current: () => url('/leitendenbereich') }, async () => {
+    loads++;
+    return loader;
+  });
+  prefetch.opens(url('/leitendenbereich/anwesenheit'));
+  await settle();
+  expect(loads).toBe(0);
+
+  // The link is followed before the code has loaded
+  prefetch.pointedAt(url('/leitendenbereich/blog'));
+  prefetch.opens(url('/leitendenbereich/blog'));
+  await settle();
+  expect(loads).toBe(1);
+  expect(loader.started()).toEqual([]);
+
+  prefetch.opens(url('/leitendenbereich/anwesenheit'));
+  expect(loader.started()).toEqual(['anwesenheit']);
+});
+
+test('a link pointed at while the code loads counts once it is there', async () => {
   const loader = heldLoader();
   const prefetch = lazyPrefetch({ current: () => url('/leitendenbereich') }, async () => loader);
+  prefetch.pointedAt(url('/leitendenbereich/personen'));
   prefetch.pointedAt(url('/leitendenbereich/blog'));
-  prefetch.opens(url('/leitendenbereich/anwesenheit'));
-  prefetch.pointedAt(url('/leitendenbereich/anwesenheit'));
   await settle();
-  expect(loader.started()).toEqual(['anwesenheit']);
+  expect(loader.started()).toEqual(['blog']);
 });
 
 const original = {
