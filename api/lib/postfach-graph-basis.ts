@@ -165,12 +165,21 @@ class GraphAntwortError extends Error {
 /**
  * Reads several things of a mailbox with one request; each settles on its own. What Graph could
  * not answer just now (throttled, unavailable) is asked again alone, where the client waits as
- * long as Graph says.
+ * long as Graph says; everything, if Graph refuses the batch itself.
  */
 export async function leseZusammen(
   anfragen: readonly GraphAnfrage[]
 ): Promise<PromiseSettledResult<unknown>[]> {
-  const antworten = await postfachGraph.batch(anfragen);
+  const antworten = await postfachGraph.batch(anfragen).catch((error: unknown) => {
+    // Not when Graph is slow or down: asking again would only double the wait
+    const status = getErrorStatus(error);
+    const abgelehnt = status !== undefined && status >= 400 && status < 500 && status !== 429;
+    if (!abgelehnt && !(error instanceof z.ZodError)) throw error;
+    console.error(
+      `[postfach] Graph lehnt die gemeinsame Anfrage ab (${status ?? 'Antwort unklar'})`
+    );
+    return anfragen.map((): GraphAntwort => ({ status: 503, body: undefined }));
+  });
   return Promise.allSettled(
     antworten.map(async ({ status, body }, index) => {
       if (status >= 200 && status < 300) return body;
