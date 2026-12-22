@@ -38,6 +38,7 @@ try {
   assert.equal(expired.headers.get('cache-control'), 'no-store');
   const logout = await check('/.auth/logout', 302);
   assert.match(logout.headers.get('set-cookie') ?? '', /^lw_session=;.*Max-Age=0/i);
+  assert.equal(logout.headers.get('clear-site-data'), '"cache"');
   for (const path of [
     '/leitendenbereich',
     '/leitendenbereich/abrechnung/123',

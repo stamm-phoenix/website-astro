@@ -34,7 +34,8 @@ Zwischenspeicher für API- oder Anmeldeantworten.
 
 Für alle übrigen Inhalte gilt der normale HTTP-Cache nach den Antwortheadern: Seiten
 des Leitendenbereichs kommen mit `Cache-Control: no-store`, Belegvorschaubilder mit
-`private, max-age=300`. Neue Seiten werden immer zuerst über das Netz geladen.
+`private, max-age=300`, Fotos des Reisetagebuchs mit `private` für einen Tag. Beim Abmelden
+löscht der Browser sie (`Clear-Site-Data: "cache"`). Neue Seiten werden immer zuerst über das Netz geladen.
 
 Ohne Verbindung gilt:
 
