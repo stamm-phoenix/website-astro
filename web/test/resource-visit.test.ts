@@ -179,3 +179,18 @@ test('a change shown while the new answer is on its way keeps, and the next load
   await resource.load();
   assert.equal(resource.state.data?.n, 3);
 });
+
+test('data loaded ahead clears the error of an earlier load, a failure ahead keeps it', async () => {
+  let up = false;
+  stub = stubFetch(() => (up ? json({ n: 1 }) : json({ code: 'AUS', message: 'Aus.' }, 502)));
+  const resource = createResource<N>('/x');
+  await resource.load();
+  await resource.prefetch();
+  assert.equal(resource.state.errorCode, 'AUS');
+  up = true;
+  await resource.prefetch();
+  await resource.load({ visit: true });
+  assert.equal(resource.state.data?.n, 1);
+  assert.equal(resource.state.error, null);
+  assert.equal(resource.state.errorCode, null);
+});
