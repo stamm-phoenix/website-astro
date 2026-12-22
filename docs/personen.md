@@ -68,10 +68,13 @@ Die Adresse verlässt den Server nie. Die Seiten bekommen nur die IDs der eigene
   Playwright-API). Beim Mitgliedsbeitrag ist das die Person der Mitgliederliste, dort entscheidet
   die Verknüpfung, auch wenn CampFlow gerade nicht antwortet. Bei Beiträgen einer Aktion ist es
   die Anmeldung; der Server liest dafür die Anmeldungen der Aktion und vergleicht die Adressen wie
-  oben. Was der Server nicht prüfen konnte (keine `payerId`, die Aktion antwortet nicht binnen
-  zehn Sekunden, keine Adresse), fehlt in `ich` und die Seite entscheidet es über ID und Namen der
+  oben. Was der Server nicht prüfen konnte (keine `payerId`, die Aktion antwortet nicht
+  rechtzeitig, keine Adresse), fehlt in `ich` und die Seite entscheidet es über ID und Namen der
   zahlenden Person. Der Endpoint bleibt insgesamt unter 40 Sekunden; nach einer langsamen
-  Playwright-API ist `ich` deshalb auch `null`. Nach dem Speichern im Modul „Personen“ lädt die
+  Playwright-API ist `ich` deshalb auch `null`. Je verknüpfter Person und Aktion merkt sich der
+  Server nur das Ergebnis, also die IDs der Anmeldungen, ohne Namen und Adressen
+  (`eigene-beitraege.ts`): nach einer Stunde vergleicht er im Hintergrund neu, nach einer Woche
+  ohne neuen Vergleich vergisst er es. Eine geänderte Verknüpfung gilt sofort. Nach dem Speichern im Modul „Personen“ lädt die
   Startseite die Box neu.
 - Versand-Vorschau der Protokolle: `ich` an der eigenen Adresse der Empfängerliste
   (`mitEigenerAdresse`; die Adressen stehen dort ohnehin)

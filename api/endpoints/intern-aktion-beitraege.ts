@@ -1,13 +1,13 @@
 import { app } from '@azure/functions';
-import { readAktionBeitraege } from '../lib/beitraege';
 import { CAMPFLOW_EVENT_ID_PATTERN } from '../lib/campflow';
-import { getAktionBeitraege, PlaywrightApiError } from '../lib/playwright-api';
+import { loadAktionBeitraege } from '../lib/campflow-copies';
+import { PlaywrightApiError } from '../lib/playwright-api';
 import { errorResponse, NO_STORE_HEADERS } from '../lib/response-utils';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
 /**
- * The Beiträge of the participants of a CampFlow event, per person, read-only. The Playwright
- * API serves its last read; `?refresh=true` reads CampFlow again.
+ * The Beiträge of the participants of a CampFlow event, per person, read-only. The page
+ * gets the last read; `?refresh=true` reads CampFlow again.
  */
 const getInternAktionBeitraege: StaffRequestHandler = async (request) => {
   const id = request.params.id ?? '';
@@ -16,11 +16,9 @@ const getInternAktionBeitraege: StaffRequestHandler = async (request) => {
   }
 
   try {
-    const beitraege = readAktionBeitraege(
-      await getAktionBeitraege(id, { refresh: request.query.get('refresh') === 'true' })
-    );
-    // Never the Beiträge of another Aktion under this one's name
-    if (beitraege.eventId !== id) throw new PlaywrightApiError(502, 'Beiträge of another event');
+    const beitraege = await loadAktionBeitraege(id, {
+      refresh: request.query.get('refresh') === 'true',
+    });
     return { status: 200, headers: NO_STORE_HEADERS, jsonBody: beitraege };
   } catch (error: unknown) {
     if (!(error instanceof PlaywrightApiError)) throw error;

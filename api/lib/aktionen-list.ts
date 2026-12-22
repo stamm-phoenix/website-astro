@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { getKeineAktionen } from './aktion-art';
 import type { CampflowEvent } from './campflow';
 import { getCampflowEvents } from './campflow';
+import { withCurrentCopies } from './external-copy';
 import { getPublicDownloads } from './downloads-public';
 import { nextContentId } from './content-ids';
 import {
@@ -96,7 +97,8 @@ export function resetCampflowEventCache(): void {
  */
 function cachedCampflowEvents(): Promise<Map<string, CampflowEvent> | null> {
   if (eventCache && eventCache.expires > Date.now()) return Promise.resolve(eventCache.events);
-  pendingEvents ??= getCampflowEvents()
+  // Kept for minutes and also used by the public calendar
+  pendingEvents ??= withCurrentCopies(getCampflowEvents)
     .then((events) => {
       const map = new Map(events.map((event) => [event.id, event]));
       eventCache = { events: map, expires: Date.now() + EVENT_CACHE_TTL_MS };

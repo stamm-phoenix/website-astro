@@ -3,7 +3,8 @@ import test from 'node:test';
 import type { TestContext } from 'node:test';
 import * as env from '../lib/environment';
 import { CONFIG } from '../lib/config';
-import { ensureCampflowExpenseAssignment, PlaywrightApiError } from '../lib/playwright-api';
+import { PlaywrightApiError } from '../lib/playwright-api';
+import { ensureCampflowExpenseAssignment } from '../lib/playwright-writes';
 
 const CATEGORY = { name: 'Bestellungen', sphere: 'business' };
 const UNIT = { id: 'cun_Test', name: 'Frühjahr / 2027', archived: false, categories: [CATEGORY] };

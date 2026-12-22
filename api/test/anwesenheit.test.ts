@@ -8,11 +8,11 @@ import {
   addGuest,
   markChild,
   markAbsent,
-  getChildren,
   getMeetingRecord,
   getMeetingSummaries,
   retentionStart,
 } from '../lib/anwesenheit';
+import { getChildren, isCurrentChild, resetKnownChildren } from '../lib/anwesenheit-mitglieder';
 import { getDb } from '../lib/db';
 import { seedPreviewAttendance } from '../lib/db-preview-anwesenheit';
 import { dateToLocalParts } from '../lib/nikolaus-config';
@@ -104,6 +104,31 @@ test('getChildren leaves out members who have not joined yet or have left', asyn
     children.map((child) => child.id),
     ['per_Current']
   );
+});
+
+test('a child the Termin showed is checked in without asking CampFlow again', async (t) => {
+  resetKnownChildren();
+  t.after(resetKnownChildren);
+  t.mock.method(campflow, 'getCampflowMembers', async () => structuredClone(PERSONS));
+  mockCampflowPerson(t);
+  const asked = (campflow.campflowGet as unknown as { mock: { callCount(): number } }).mock;
+  const at = (time: string): Date => new Date(`2026-12-22T${time}:00Z`);
+
+  assert.equal(await isCurrentChild('per_Current', at('17:00')), true);
+  assert.equal(asked.callCount(), 1);
+  await getChildren(at('17:00'));
+  assert.equal(await isCurrentChild('per_Current', at('17:59')), true);
+  assert.equal(asked.callCount(), 1);
+  // Everyone the list did not show as a current child is still checked
+  assert.equal(await isCurrentChild('per_Old', at('17:30')), false);
+  assert.equal(await isCurrentChild('per_Invented', at('17:30')), false);
+  assert.equal(asked.callCount(), 3);
+  // After an hour, and on another day, CampFlow decides again
+  assert.equal(await isCurrentChild('per_Current', at('18:00')), true);
+  assert.equal(asked.callCount(), 4);
+  await getChildren(at('22:50'));
+  assert.equal(await isCurrentChild('per_Current', at('23:10')), true);
+  assert.equal(asked.callCount(), 5);
 });
 
 test('checking in a child that is not a current CampFlow member returns 404', async (t) => {

@@ -1,5 +1,6 @@
 import { plainGroupName } from './campflow-groups';
 import { EnvironmentVariable, findEnvironment } from './environment';
+import { createExternalCopy } from './external-copy';
 import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 
 const CAMPFLOW_BASE_URL = 'https://api.campflow.de';
@@ -130,69 +131,41 @@ export async function campflowGetAll<T>(
   return items;
 }
 
-/** How long a shared load is reused; a change in CampFlow shows up after at most this time. */
-const SHARED_TTL_MS = 60_000;
+/** A change in CampFlow shows up after at most this time, except in an outdated copy. */
+const SHARED_MS = 60_000;
 
-/**
- * Requests share a running load and its result for a minute after it arrived, so a page and the
- * pages opened from it do not each wait for CampFlow; a failed load is not kept. Callers must not
- * change the result.
- */
-function sharedLoad<T>(load: () => Promise<T>): {
-  get: () => Promise<T>;
-  getWithTime: () => Promise<{ value: T; loadedAt: Date }>;
-  reset: () => void;
-  held: () => boolean;
-} {
-  let current: { promise: Promise<T>; expires: number; startedAt: Date } | undefined;
-  function entry(): NonNullable<typeof current> {
-    if (current && current.expires > Date.now()) return current;
-    const started = { promise: load(), expires: Infinity, startedAt: new Date() };
-    current = started;
-    started.promise.then(
-      () => {
-        started.expires = Date.now() + SHARED_TTL_MS;
-        // Drop the result after the minute, so personal data does not stay until the next request
-        const timer = setTimeout(() => {
-          if (current === started) current = undefined;
-        }, SHARED_TTL_MS);
-        timer.unref?.();
-      },
-      () => {
-        if (current === started) current = undefined;
-      }
-    );
-    return started;
-  }
-  return {
-    get: () => entry().promise,
-    async getWithTime() {
-      const { promise, startedAt } = entry();
-      return { value: await promise, loadedAt: startedAt };
-    },
-    reset() {
-      current = undefined;
-    },
-    held: () => current !== undefined,
-  };
-}
+/** Events hold no personal data, so pages may show an outdated list while a new one is read. */
+const events = createExternalCopy(
+  async () => {
+    const loaded = await campflowGetAll<CampflowEvent>('/events');
+    for (const event of loaded) delete event.embed_snippet;
+    return loaded;
+  },
+  { freshMs: SHARED_MS, keepMs: 24 * 60 * 60_000 }
+);
 
-const events = sharedLoad(async () => {
-  const loaded = await campflowGetAll<CampflowEvent>('/events');
-  for (const event of loaded) delete event.embed_snippet;
-  return loaded;
+/** Personal data: the list leaves memory after the minute, so it is never outdated. */
+const members = createExternalCopy(() => campflowGetAll<CampflowPerson>('/lists/member/persons'), {
+  freshMs: SHARED_MS,
+  keepMs: SHARED_MS,
 });
 
-const members = sharedLoad(() => campflowGetAll<CampflowPerson>('/lists/member/persons'));
-
-/** All events, without the embed snippet as it is of no use here; shared for a minute. */
+/**
+ * All events, without the embed snippet as it is of no use here; shared for a minute. Callers
+ * must not change the result.
+ */
 export function getCampflowEvents(): Promise<CampflowEvent[]> {
-  return events.get();
+  return events.read();
 }
 
-/** All persons of the member list; shared for a minute. */
+/** Starts reading the events if their copy is missing or outdated. */
+export function warmCampflowEvents(): void {
+  events.warm();
+}
+
+/** All persons of the member list; shared for a minute. Callers must not change the result. */
 export function getCampflowMembers(): Promise<CampflowPerson[]> {
-  return members.get();
+  return members.read();
 }
 
 /**
@@ -202,8 +175,8 @@ export function getCampflowMembers(): Promise<CampflowPerson[]> {
 export function getCampflowMembersWithTime(
   refresh = false
 ): Promise<{ value: CampflowPerson[]; loadedAt: Date }> {
-  if (refresh) members.reset();
-  return members.getWithTime();
+  if (refresh) members.forget();
+  return members.readWithTime();
 }
 
 /** Whether the member list is still held in memory (for tests). */
@@ -213,8 +186,8 @@ export function holdsCampflowMembers(): boolean {
 
 /** Forgets the shared loads (for tests). */
 export function resetCampflowLoads(): void {
-  events.reset();
-  members.reset();
+  events.forget();
+  members.forget();
 }
 
 /** Removes payment details that should not leave the API. */

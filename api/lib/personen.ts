@@ -2,7 +2,7 @@ import { berlinDay } from './dates';
 import type { Selectable } from 'kysely';
 import { sql } from 'kysely';
 import type { CampflowPerson } from './campflow';
-import { CampflowError, campflowGet, campflowGetAll, getCampflowMembers } from './campflow';
+import { CampflowError, campflowGet, getCampflowMembers } from './campflow';
 import {
   RecordNotFoundError,
   VersionConflictError,
@@ -184,7 +184,7 @@ export async function getCampflowMitglieder(now: Date = new Date()): Promise<Cam
 export const UEBERSICHT_TIMEOUT_MS = 25_000;
 
 /** `promise`, or `null` if it takes longer than `timeoutMs`; a later answer is dropped. */
-async function innerhalb<T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> {
+export async function innerhalb<T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), timeoutMs);
@@ -241,6 +241,8 @@ type Verknuepfte = NonNullable<Ich['campflow']> & {
    * Then the address alone does not tell who a registration is.
    */
   adresseGeteilt: boolean;
+  /** The member list did not answer, so `adresseGeteilt` is only assumed. */
+  ungeprueft?: boolean;
 };
 interface IchEintrag {
   at: number;
@@ -265,8 +267,9 @@ export function cachedIch(id: string): IchEintrag | undefined {
 }
 
 /** Forgets every CampFlow person in memory, e.g. after a link changed. */
-function forgetIch(): void {
+export function forgetIch(): void {
   ichCache.clear();
+  ichLaden.clear();
 }
 
 /**
@@ -278,38 +281,53 @@ async function getVerknuepfte(login: string, now: number): Promise<Verknuepfte |
   return id ? ladeVerknuepfte(id, now) : null;
 }
 
-/** The linked CampFlow person by its ID, from memory or CampFlow. */
-async function ladeVerknuepfte(id: string, now: number): Promise<Verknuepfte> {
+/** Loads that are running: a page asks for the linked person in several requests at once. */
+const ichLaden = new Map<string, Promise<Verknuepfte>>();
+
+/**
+ * The linked CampFlow person by its ID, from memory or CampFlow. If CampFlow fails, only the ID
+ * is filled.
+ */
+export async function ladeVerknuepfte(id: string, now: number): Promise<Verknuepfte> {
   const cached = ichCache.get(id);
   if (cached && now - cached.at < ICH_CACHE_MS) return cached.campflow;
+  const running = ichLaden.get(id);
+  if (running) return running;
+  const started = frageVerknuepfte(id, now).finally(() => {
+    if (ichLaden.get(id) === started) ichLaden.delete(id);
+  });
+  ichLaden.set(id, started);
+  return started;
+}
+
+async function frageVerknuepfte(id: string, now: number): Promise<Verknuepfte> {
   try {
-    const person = await campflowGet<CampflowPerson>(`${MEMBER_PERSONS}/${encodeURIComponent(id)}`);
+    const [person, members] = await Promise.all([
+      campflowGet<CampflowPerson>(`${MEMBER_PERSONS}/${encodeURIComponent(id)}`),
+      getCampflowMembers().catch((error: unknown) => {
+        if (!(error instanceof CampflowError)) throw error;
+        return null;
+      }),
+    ]);
     const email = text(person.primary_email).toLowerCase();
     const campflow = {
       id,
       ...names(person),
       email,
-      adresseGeteilt: await adresseGeteilt(id, email),
+      // When unsure, the address counts as shared
+      adresseGeteilt:
+        email !== '' &&
+        (members?.some(
+          (member) => member.id !== id && text(member.primary_email).toLowerCase() === email
+        ) ??
+          true),
+      ...(members ? {} : { ungeprueft: true }),
     };
     rememberIch(id, campflow, now);
     return campflow;
   } catch (error: unknown) {
     if (!(error instanceof CampflowError)) throw error;
     return { id, firstName: '', lastName: '', email: '', adresseGeteilt: true };
-  }
-}
-
-/** Whether another person of the member list uses the address; when unsure, it counts as shared. */
-async function adresseGeteilt(id: string, email: string): Promise<boolean> {
-  if (!email) return false;
-  try {
-    const persons = await getCampflowMembers();
-    return persons.some(
-      (person) => person.id !== id && text(person.primary_email).toLowerCase() === email
-    );
-  } catch (error: unknown) {
-    if (!(error instanceof CampflowError)) throw error;
-    return true;
   }
 }
 
@@ -353,7 +371,7 @@ export async function eigeneAnmeldungen(
 }
 
 /** The IDs of the registrations with the primary address of the linked person. */
-function mitEigenerAnmeldung(
+export function mitEigenerAnmeldung(
   linked: Verknuepfte,
   persons: readonly { id: string; primary_email?: unknown; name?: unknown }[]
 ): string[] {
@@ -368,95 +386,11 @@ function mitEigenerAnmeldung(
     .map((p) => p.id);
 }
 
-/** How long „Meine Beiträge“ waits for the registrations to the Aktionen at most. */
-export const BEITRAEGE_ANMELDUNGEN_TIMEOUT_MS = 10_000;
-
-/** A Beitrag as `eigeneBeitraege` compares it: who pays, and the Aktion it belongs to. */
-export interface BeitragZahlende {
-  id: string;
-  payerId: string | null;
-  /** The CampFlow event of the Sammlung, null for a Mitgliedsbeitrag or a manual Sammlung. */
-  eventId: string | null;
-  /** In a Sammlung of Mitgliedsbeiträge (`annuity`): the payer is a person of the member list. */
-  mitgliedsbeitrag: boolean;
-}
-
-/**
- * Which Beiträge the login has to pay or gets paid back (`GET /api/intern/beitraege/meine`), per
- * Beitrag ID: `true` for an own one, `false` for another person's. A Mitgliedsbeitrag names the
- * person of the member list as payer, so the link decides. A Beitrag of an Aktion names the
- * registration, a person of its own (`docs/personen.md`): the server compares the addresses of
- * the registrations to the Aktion, as `eigeneAnmeldungen` does. A Beitrag the server could not
- * check (no payer ID, the Aktion did not answer in time, no address of the linked person) is left
- * out, so the page decides it by the payer's ID and name. `null`, like `eigeneAnmeldungen`, when
- * there is no link to compare with. Nothing waits past `deadline` (ms since the epoch), so the
- * page stays within the time limit of Static Web Apps (45 seconds).
- */
-export async function eigeneBeitraege(
-  login: string,
-  fees: readonly BeitragZahlende[],
-  deadline: number = Date.now() + EIGENE_BEITRAEGE_TIMEOUT_MS
-): Promise<Record<string, boolean> | null> {
-  // An older Playwright API sends no payer IDs: then only the names can tell
-  if (!fees.some((fee) => fee.payerId)) return null;
-  const now = Date.now();
-  const ichTimeoutMs = Math.min(ICH_TIMEOUT_MS, deadline - now);
-  if (ichTimeoutMs <= 0) return null;
-  const linked = await findVerknuepfte(login, now, ichTimeoutMs);
-  if (!linked) return null;
-
-  // Without CampFlow the linked person has no address: then the Aktionen cannot be compared
-  const offen = fees.filter((fee) => fee.payerId && fee.payerId !== linked.id && fee.eventId);
-  const anmeldungenTimeoutMs = Math.min(BEITRAEGE_ANMELDUNGEN_TIMEOUT_MS, deadline - Date.now());
-  const eventIds =
-    linked.email && anmeldungenTimeoutMs > 0
-      ? [...new Set(offen.map((fee) => fee.eventId as string))]
-      : [];
-  /** Per Aktion: the own registrations, and those with an address to compare at all. */
-  const anmeldungen = new Map<string, { eigene: Set<string>; geprueft: Set<string> }>();
-  await innerhalb(
-    Promise.all(
-      eventIds.map(async (eventId) => {
-        try {
-          const persons = await campflowGetAll<CampflowPerson>(
-            `/lists/${encodeURIComponent(eventId)}/persons`
-          );
-          anmeldungen.set(eventId, {
-            eigene: new Set(mitEigenerAnmeldung(linked, persons)),
-            geprueft: new Set(persons.filter((p) => text(p.primary_email)).map((p) => p.id)),
-          });
-        } catch {
-          // Without the registrations the page decides this Aktion by the names
-        }
-      })
-    ),
-    anmeldungenTimeoutMs
-  );
-
-  const ich: Record<string, boolean> = {};
-  for (const fee of fees) {
-    if (!fee.payerId) continue;
-    if (fee.payerId === linked.id) ich[fee.id] = true;
-    // Another person of the member list, even with the same name
-    else if (fee.mitgliedsbeitrag) ich[fee.id] = false;
-    else if (fee.eventId) {
-      const liste = anmeldungen.get(fee.eventId);
-      // A registration without an address, or not in the list, cannot be compared
-      if (liste?.eigene.has(fee.payerId)) ich[fee.id] = true;
-      else if (liste?.geprueft.has(fee.payerId)) ich[fee.id] = false;
-    }
-  }
-  return ich;
-}
-
 /**
  * How long pages wait for the linked person at most. Marking own entries is an extra, so it never
  * holds up an Aktion or an Abrechnung near the time limit of Static Web Apps (45 seconds).
  */
 export const ICH_TIMEOUT_MS = 5000;
-
-/** How long `eigeneBeitraege` takes at most when the caller sets no earlier deadline. */
-export const EIGENE_BEITRAEGE_TIMEOUT_MS = ICH_TIMEOUT_MS + BEITRAEGE_ANMELDUNGEN_TIMEOUT_MS;
 
 /**
  * `getVerknuepfte` for pages that only mark entries: a failure, or no answer within `timeoutMs`,

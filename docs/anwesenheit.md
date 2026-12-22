@@ -22,7 +22,7 @@ Die Tabellen liegen im Schema `gruppenstunde` der Azure-SQL-Datenbank (`api/migr
 | `meeting`    | Ein Termin: Stufe, Datum, Inhalt, ob er ausgefallen ist (`cancelled`) und wer ihn zuletzt geändert hat. Höchstens einer pro Stufe und Datum. Entsteht beim ersten Eintrag. |
 | `attendance` | Wer da war oder entschuldigt fehlte (`excused`): ein Mitglied mit CampFlow-ID (`person_id`) oder ein Gast mit Namen (`guest_name`). Gäste sind nie entschuldigt.           |
 
-Von Mitgliedern speichert die Datenbank nur die CampFlow-ID. Den Namen liest die API beim Anzeigen aus CampFlow.
+Von Mitgliedern speichert die Datenbank nur die CampFlow-ID. Den Namen liest die API beim Anzeigen aus CampFlow. Die IDs der dabei gezeigten Kinder merkt sie sich eine Stunde und höchstens bis Mitternacht, damit nicht jedes Eintragen auf CampFlow wartet; nach allen anderen fragt sie CampFlow (`anwesenheit-mitglieder.ts`).
 
 ## Aufbewahrung
 

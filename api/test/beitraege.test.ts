@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
+import { resetPlaywrightCopies } from '../lib/campflow-copies';
 import * as env from '../lib/environment';
 import { GetInternBeitraegeEndpoint } from '../endpoints/intern-beitraege';
 import { GetInternBeitraegeMeineEndpoint } from '../endpoints/intern-beitraege-meine';
@@ -28,6 +29,7 @@ function request(query = '', principal: object | null = PRINCIPAL): HttpRequest 
 }
 
 function mockPlaywright(t: TestContext, status: number, body: unknown) {
+  resetPlaywrightCopies();
   t.mock.method(env, 'getEnvironment', () => 'test-key');
   return t.mock.method(
     globalThis,
@@ -215,6 +217,7 @@ test('own Beiträge without a CampFlow login point to the admin', async (t) => {
 test('after a slow Playwright API the names decide instead of waiting longer', async (t) => {
   const now = Date.now();
   // The Beiträge took the whole budget
+  resetPlaywrightCopies();
   const clock = t.mock.method(Date, 'now', () => now);
   t.mock.method(env, 'getEnvironment', () => 'test-key');
   t.mock.method(globalThis, 'fetch', async () => {

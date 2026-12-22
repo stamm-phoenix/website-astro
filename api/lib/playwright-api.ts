@@ -1,22 +1,19 @@
 import type { HttpResponseInit } from '@azure/functions';
 import { CONFIG } from './config';
 import { EnvironmentVariable, getEnvironment } from './environment';
-import {
-  belegUploadedSchema,
-  categoryListSchema,
-  errorDetailSchema,
-  kostenstelleSchema,
-  kostenstellenListSchema,
-} from './playwright-api-schema';
-import type { CampflowSphere, KostenstelleWithCategories } from './playwright-api-schema';
+import { categoryListSchema, errorDetailSchema } from './playwright-api-schema';
 import { errorResponse } from './response-utils';
 import type { Kostenstelle } from './kostenstellen-model';
 export type { Kostenstelle } from './kostenstellen-model';
 
-export type { CampflowSphere } from './playwright-api-schema';
+/**
+ * The client of the Playwright API and its reads. They always ask the service, as a check before
+ * a financial write needs it; pages read the copies in `campflow-copies.ts`. The writes are in
+ * `playwright-writes.ts`, because they have to forget those copies.
+ */
 
 /** Stays below the HTTP limit of the Functions; an export takes about five seconds. */
-const REQUEST_TIMEOUT_MS = 40_000;
+export const REQUEST_TIMEOUT_MS = 40_000;
 
 /** One row of CampFlow's report „Einzelnachweise“ (Kasse → Auswertungen). */
 export interface Einzelnachweis {
@@ -105,7 +102,8 @@ async function send<T>(
   }
 }
 
-function request<T>(
+/** Sends a JSON request to the Playwright API; the answer is not checked. */
+export function playwrightRequest<T>(
   path: string,
   query: Record<string, string> = {},
   options: { method?: 'PUT' | 'POST'; body?: unknown; signal?: AbortSignal } = {}
@@ -117,78 +115,6 @@ function request<T>(
     async (response) => (await response.json()) as T,
     options
   );
-}
-
-/** Validate upstream mappings before relying on them for a financial write. */
-function readKostenstelle(value: unknown): KostenstelleWithCategories {
-  const result = kostenstelleSchema.safeParse(value);
-  if (!result.success) throw new PlaywrightApiError(502, 'Invalid cost centre');
-  return result.data;
-}
-
-/**
- * Whether two names of a Kostenstelle or Kategorie are the same, ignoring case and runs of spaces:
- * the website saves names with single spaces (`Reader.text`), CampFlow may hold more.
- */
-export function sameCampflowName(a: string, b: string): boolean {
-  const fold = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
-  return fold(a) === fold(b);
-}
-
-/** Ensure the saved expense assignment exists before the contribution becomes attempted. */
-export async function ensureCampflowExpenseAssignment(
-  costunitName: string,
-  categoryName: string,
-  sphere: CampflowSphere,
-  options: { signal?: AbortSignal } = {}
-): Promise<void> {
-  // Bound the entire prerequisite workflow, not just each separate browser request.
-  const signal = options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const sameName = sameCampflowName;
-  const find = async (): Promise<KostenstelleWithCategories | undefined> => {
-    const response = await request<unknown>('/campflow/kostenstellen', {}, { signal });
-    const list = kostenstellenListSchema.safeParse(response);
-    if (!list.success) throw new PlaywrightApiError(502, 'Invalid cost centre list');
-    const matches = list.data.data
-      .map(readKostenstelle)
-      .filter((unit) => sameName(unit.name, costunitName));
-    // An archived one of the same name only counts if there is no other
-    return matches.find((unit) => !unit.archived) ?? matches[0];
-  };
-  const put = async (
-    path: string,
-    body: unknown
-  ): Promise<KostenstelleWithCategories | undefined> => {
-    try {
-      return readKostenstelle(await request<unknown>(path, {}, { method: 'PUT', body, signal }));
-    } catch (error: unknown) {
-      // A concurrent caller may have created it. Read back; never blindly repeat a PUT.
-      if (error instanceof PlaywrightApiError && error.status === 409) return find();
-      throw error;
-    }
-  };
-  let unit = await find();
-  if (!unit)
-    unit = await put('/campflow/kostenstellen', {
-      name: costunitName,
-      categories: [{ name: categoryName, sphere }],
-    });
-  if (!unit || !sameName(unit.name, costunitName))
-    throw new PlaywrightApiError(502, 'Cost centre creation could not be confirmed');
-  if (unit.archived) throw new PlaywrightApiError(409, 'The cost centre is archived');
-  if (!unit.categories.some((category) => sameName(category.name, categoryName))) {
-    unit = await put(`/campflow/kostenstellen/${encodeURIComponent(unit.id)}/kategorien`, {
-      name: categoryName,
-      sphere,
-    });
-  }
-  if (
-    !unit ||
-    unit.archived ||
-    !sameName(unit.name, costunitName) ||
-    !unit.categories.some((category) => sameName(category.name, categoryName))
-  )
-    throw new PlaywrightApiError(502, 'Category creation could not be confirmed');
 }
 
 /** One page of a receipt as PNG, as CampFlow shows it in its preview. */
@@ -224,16 +150,15 @@ export function getBelegVorschau(nummer: string): Promise<Uint8Array> {
   );
 }
 
-/** All income and expenses of a Kostenstelle, by its name or `cun_…` ID. */
 /**
- * The Einzelnachweise of a Kostenstelle. The Playwright API keeps the last export; `refresh`
+ * All income and expenses of a Kostenstelle, by its name or `cun_…` ID. The Playwright API keeps the last export; `refresh`
  * makes it export them from CampFlow again (a few seconds).
  */
 export async function getEinzelnachweise(
   costUnit: string,
   { refresh = false }: { refresh?: boolean } = {}
 ): Promise<EinzelnachweiseResponse> {
-  return request<EinzelnachweiseResponse>('/campflow/einzelnachweise', {
+  return playwrightRequest<EinzelnachweiseResponse>('/campflow/einzelnachweise', {
     costUnit,
     ...(refresh ? { refresh: 'true' } : {}),
   });
@@ -245,7 +170,7 @@ export async function getEinzelnachweise(
  * seconds).
  */
 export function getBeitraege({ refresh = false }: { refresh?: boolean } = {}): Promise<unknown> {
-  return request<unknown>('/campflow/beitraege', refresh ? { refresh: 'true' } : {});
+  return playwrightRequest<unknown>('/campflow/beitraege', refresh ? { refresh: 'true' } : {});
 }
 
 /**
@@ -257,7 +182,7 @@ export function getAktionBeitraege(
   eventId: string,
   { refresh = false }: { refresh?: boolean } = {}
 ): Promise<unknown> {
-  return request<unknown>(
+  return playwrightRequest<unknown>(
     `/campflow/aktionen/${encodeURIComponent(eventId)}/beitraege`,
     refresh ? { refresh: 'true' } : {}
   );
@@ -270,7 +195,7 @@ export function getAktionBeitraege(
 export function getCampflowBelege({
   refresh = false,
 }: { refresh?: boolean } = {}): Promise<unknown> {
-  return request<unknown>('/campflow/belege', refresh ? { refresh: 'true' } : {});
+  return playwrightRequest<unknown>('/campflow/belege', refresh ? { refresh: 'true' } : {});
 }
 
 /**
@@ -281,7 +206,7 @@ export async function getKostenstellen({
   refresh = false,
   signal,
 }: { refresh?: boolean; signal?: AbortSignal } = {}): Promise<Kostenstelle[]> {
-  const response = await request<{
+  const response = await playwrightRequest<{
     data: { id: string; name: string; archived?: boolean; categories?: unknown }[];
   }>('/campflow/kostenstellen', refresh ? { refresh: 'true' } : {}, { signal });
   return response.data.map(({ id, name, archived, categories }) => ({
@@ -300,62 +225,10 @@ export async function getKostenstellen({
 export function getKostenstellenSummen({
   refresh = false,
 }: { refresh?: boolean } = {}): Promise<unknown> {
-  return request<unknown>('/campflow/kostenstellen/summen', refresh ? { refresh: 'true' } : {});
-}
-
-/** A receipt to upload to CampFlow and book as an expense (`POST /campflow/belege`). */
-export interface CampflowBelegUpload {
-  /** File name in CampFlow; the Playwright API's key against duplicates, unique per receipt. */
-  filename: string;
-  content: Uint8Array;
-  description: string;
-  /** `YYYY-MM-DD` */
-  date: string;
-  /**
-   * An income instead of an expense. Only sent for income, so expenses work also with a
-   * Playwright API that does not know the field yet.
-   */
-  type?: 'income';
-  /** Positive. */
-  amountCent: number;
-  /** „Auslage durch“: who gets the money back, null if nobody; always null for income. */
-  disburser: string | null;
-  /** `cun_…` */
-  costUnit: string;
-  /** `cat_…` */
-  category: string;
-}
-
-export interface CampflowBelegUploaded {
-  /** False if CampFlow had the receipt already, e.g. from an attempt whose answer was lost. */
-  created: boolean;
-  number: string;
-  receiptId: string;
-  expenseId: string;
-}
-
-/**
- * Uploads a receipt to CampFlow and books it. The Playwright API returns an existing booking
- * with the same file name instead of creating a second one, so repeating a call with the same
- * file name, Kostenstelle and Kategorie after a lost answer is safe.
- */
-export async function uploadCampflowBeleg(
-  beleg: CampflowBelegUpload,
-  options: { signal?: AbortSignal } = {}
-): Promise<CampflowBelegUploaded> {
-  const { content, ...fields } = beleg;
-  const response = await request<unknown>(
-    '/campflow/belege',
-    {},
-    {
-      method: 'POST',
-      body: { ...fields, content: Buffer.from(content).toString('base64') },
-      signal: options.signal,
-    }
+  return playwrightRequest<unknown>(
+    '/campflow/kostenstellen/summen',
+    refresh ? { refresh: 'true' } : {}
   );
-  const uploaded = belegUploadedSchema.safeParse(response);
-  if (!uploaded.success) throw new PlaywrightApiError(502, 'Invalid receipt upload response');
-  return uploaded.data;
 }
 
 /** Maps errors of the Playwright API to API responses; other errors are rethrown. */

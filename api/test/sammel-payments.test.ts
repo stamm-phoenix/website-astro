@@ -10,7 +10,8 @@ import { getDb } from '../lib/db';
 import * as env from '../lib/environment';
 import * as campflow from '../lib/campflow';
 import * as fees from '../lib/campflow-fees';
-import * as playwright from '../lib/playwright-api';
+import * as playwright from '../lib/playwright-writes';
+import { PlaywrightApiError } from '../lib/playwright-api';
 import * as products from '../lib/sammelbestellung-product';
 import * as list from '../lib/sammelbestellung-list';
 import { isSammelDuplicate } from '../lib/sammelbestellung-list-basis';
@@ -975,7 +976,7 @@ dbTest(
         order.paymentEvents.some((event) => event.action === 'attempted'),
         false
       );
-      throw new playwright.PlaywrightApiError(504, 'Timeout after mapping write');
+      throw new PlaywrightApiError(504, 'Timeout after mapping write');
     });
     const result = await s.action({ action: 'create', hash: preview.hash });
     assert.equal(result.status, 503);

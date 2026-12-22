@@ -1,3 +1,4 @@
+import { forgetBeitraegeCopies } from './campflow-copies';
 import { assertExternalWritesAllowed } from './external-write-policy';
 import { EnvironmentVariable, getEnvironment } from './environment';
 import type { SammelBillingSnapshot, SammelContribution } from './sammelbestellung-payment-model';
@@ -72,5 +73,8 @@ export async function createCampflowFee(
     throw new CampflowFeeUncertainError(
       timeout.aborted || options.signal?.aborted ? 'timeout' : 'transport_or_json'
     );
+  } finally {
+    // Also after an unclear result: the Beitrag may exist
+    forgetBeitraegeCopies();
   }
 }

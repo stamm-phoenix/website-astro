@@ -4,6 +4,7 @@ import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
 import * as aktionArt from '../lib/aktion-art';
 import * as campflow from '../lib/campflow';
+import { resetPlaywrightCopies } from '../lib/campflow-copies';
 import * as env from '../lib/environment';
 import * as personen from '../lib/personen';
 import { CONFIG } from '../lib/config';
@@ -92,6 +93,7 @@ const EVENT: campflow.CampflowEvent = {
 };
 
 function mockCampflow(t: TestContext, persons: campflow.CampflowPerson[]): void {
+  resetPlaywrightCopies();
   t.mock.method(env, 'getEnvironment', () => 'test-key');
   t.mock.method(campflow, 'getCampflowEvents', async () => [EVENT]);
   t.mock.method(campflow, 'campflowGetAll', async () => persons);
@@ -431,6 +433,7 @@ test('lists the Kostenstellen, active ones first', async (t) => {
 });
 
 test('a missing API key is a configuration error, not an unavailable upstream', async (t) => {
+  resetPlaywrightCopies();
   t.mock.method(env, 'getEnvironment', () => {
     throw new Error('Missing environment variable: PLAYWRIGHT_API_KEY');
   });

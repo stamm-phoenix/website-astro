@@ -1,7 +1,8 @@
 import { app } from '@azure/functions';
-import { offeneBeitraege, readBeitraege } from '../lib/beitraege';
-import { EIGENE_BEITRAEGE_TIMEOUT_MS, eigeneBeitraege } from '../lib/personen';
-import { getBeitraege, PlaywrightApiError } from '../lib/playwright-api';
+import { offeneBeitraege } from '../lib/beitraege';
+import { loadBeitraege } from '../lib/campflow-copies';
+import { EIGENE_BEITRAEGE_TIMEOUT_MS, eigeneBeitraege } from '../lib/eigene-beitraege';
+import { PlaywrightApiError } from '../lib/playwright-api';
 import { errorResponse, NO_STORE_HEADERS } from '../lib/response-utils';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
@@ -18,7 +19,7 @@ import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 const getInternBeitraegeMeine: StaffRequestHandler = async (request, _context, principal) => {
   const started = Date.now();
   try {
-    const { loadedAt, batches, fees } = offeneBeitraege(readBeitraege(await getBeitraege()));
+    const { loadedAt, batches, fees } = offeneBeitraege(await loadBeitraege());
     const sammlungen = new Map(batches.map((batch) => [batch.id, batch]));
     const ich = await eigeneBeitraege(
       principal.userDetails,

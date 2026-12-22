@@ -5,9 +5,10 @@ import { getAktionArt } from '../lib/aktion-art';
 import type { CampflowEvent, CampflowPerson } from '../lib/campflow';
 import { campflowGetAll, getCampflowEvents } from '../lib/campflow';
 import { campflowErrorResponse } from '../lib/campflow-api';
+import { loadEinzelnachweise } from '../lib/campflow-copies';
 import { CONFIG } from '../lib/config';
 import type { EinzelnachweiseResponse } from '../lib/playwright-api';
-import { getEinzelnachweise, playwrightErrorResponse } from '../lib/playwright-api';
+import { playwrightErrorResponse } from '../lib/playwright-api';
 import { errorResponse, NO_STORE_HEADERS } from '../lib/response-utils';
 import { eigeneAnmeldungen } from '../lib/personen';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
@@ -77,7 +78,7 @@ const getInternAbrechnung: StaffRequestHandler = async (request, _context, princ
   const ich = eigeneAnmeldungen(principal.userDetails, persons);
   let report: EinzelnachweiseResponse;
   try {
-    report = await getEinzelnachweise(costUnit, {
+    report = await loadEinzelnachweise(costUnit, {
       refresh: request.query.get('refresh') === 'true',
     });
   } catch (error: unknown) {

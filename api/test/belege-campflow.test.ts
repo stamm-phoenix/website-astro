@@ -14,6 +14,7 @@ import {
   campflowFileName,
   transferBelegToCampflow,
 } from '../lib/beleg-campflow';
+import { resetPlaywrightCopies } from '../lib/campflow-copies';
 import type { StoredBeleg } from '../lib/beleg-list';
 import { BelegCampflow, BelegeCampflow } from '../endpoints/intern-pflege-belege-campflow';
 import { BelegItem } from '../endpoints/intern-pflege-belege';
@@ -91,6 +92,7 @@ function setup(
       .filter((name) => name.startsWith(prefix))
       .map((name) => ({ name, lastModified: new Date(0) }))
   );
+  resetPlaywrightCopies();
   t.mock.method(env, 'getEnvironment', () => 'test-key');
   t.mock.method(console, 'warn', () => undefined);
   const calls: Call[] = [];
@@ -989,7 +991,8 @@ dbTest('every leader sees all receipts in CampFlow, own transfers marked', async
       [false, false, false],
     ]
   );
-  assert.deepEqual(refreshes, [true, false]);
+  // The second leader gets the copy the refresh left
+  assert.deepEqual(refreshes, [true]);
 });
 
 dbTest('a missing CampFlow login or a broken answer tells whom to ask', async (t) => {

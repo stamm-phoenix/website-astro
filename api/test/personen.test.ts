@@ -10,13 +10,13 @@ import {
   ICH_CACHE_MS,
   cachedIch,
   eigeneAnmeldungen,
-  eigeneBeitraege,
   getIch,
   getPersonenUebersicht,
   mitEigenerAdresse,
   rememberIch,
   toCampflowMitglied,
 } from '../lib/personen';
+import { eigeneBeitraege } from '../lib/eigene-beitraege';
 import type { CampflowMitglied, Ich as IchBody, PersonenUebersicht } from '../lib/personen-model';
 import { campflowVorschlaege, istVerknuepftePerson } from '../lib/personen-model';
 import { ValidationError } from '../lib/validation/errors';
