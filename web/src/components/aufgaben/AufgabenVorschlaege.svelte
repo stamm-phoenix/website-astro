@@ -7,8 +7,10 @@
   import {
     aufgabenStore,
     loadTasks,
-    loadTaskUsers,
     loadTaskProtocols,
+    visitTasks,
+    visitTaskUsers,
+    visitTaskProtocols,
     taskProblem,
     TASK_ENDPOINT,
   } from '../../lib/aufgabenStore.svelte';
@@ -88,9 +90,9 @@
   }
   onMount(() => {
     sourceId = new URLSearchParams(location.search).get('protokoll') ?? '';
-    void loadTasks();
-    void loadTaskUsers();
-    void loadTaskProtocols();
+    void visitTasks();
+    void visitTaskUsers();
+    void visitTaskProtocols();
   });
   async function recognize(): Promise<void> {
     if (!source) return;

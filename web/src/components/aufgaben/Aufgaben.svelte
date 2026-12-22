@@ -7,7 +7,8 @@
   import {
     aufgabenStore,
     loadTasks,
-    loadTaskUsers,
+    visitTasks,
+    visitTaskUsers,
     TASK_PRESENTATION_KEY,
   } from '../../lib/aufgabenStore.svelte';
   import { createTaskActions } from '../../lib/aufgabenActions.svelte';
@@ -95,8 +96,8 @@
       location.replace(`/leitendenbereich/aufgaben/vorschlaege${location.search}`);
       return;
     }
-    void loadTaskUsers();
-    void loadTasks().then(async () => {
+    void visitTaskUsers();
+    void visitTasks().then(async () => {
       await tick();
       if (location.hash.startsWith('#aufgabe-'))
         document.getElementById(location.hash.slice(1))?.scrollIntoView();

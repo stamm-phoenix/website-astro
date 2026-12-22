@@ -428,7 +428,7 @@
 
     void ladePersonenFrisch();
     // Projects may have been added in the module Aufgaben since the last editor on this page
-    void protokollAufgaben.load({ force: true });
+    void protokollAufgaben.load({ visit: true });
     // The settings arrive on their own; the start of the writing takes them up but must not
     // wait for them here, or a late answer would act on an outdated version
     settingsLoaded = loadStaffSettings();

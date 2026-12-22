@@ -53,7 +53,7 @@
   onMount(() => {
     void fetchPrincipal().then(() => {
       // The counts are only worth a request where there is a choice
-      if (nachRollen.length > 1) void postfachStart.load({ force: true });
+      if (nachRollen.length > 1) void postfachStart.load({ visit: true });
     });
   });
 </script>

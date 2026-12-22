@@ -6,6 +6,8 @@ export interface MapLoadOptions {
   force?: boolean;
   /** Reloads data older than this many milliseconds; it stays shown until the answer is there. */
   maxAge?: number;
+  /** For a page that opens, see `LoadOptions.visit`. */
+  visit?: boolean;
 }
 
 export interface ResourceMap<T, K> {
@@ -16,6 +18,8 @@ export interface ResourceMap<T, K> {
   state: Record<string, ResourceState<T>>;
   /** Loads one key with the same rules as `Resource.load`; keys do not affect each other. */
   load: (key: K, options?: MapLoadOptions) => Promise<void>;
+  /** Loads one key ahead of the page that shows it, see `Resource.prefetch`. */
+  prefetch: (key: K) => Promise<void>;
   /** Marks the data of one key as outdated, or of every key without an argument. */
   invalidate: (key?: K) => void;
   /** Shows the view a write answered with, and drops a load of that key still in flight. */
@@ -73,9 +77,13 @@ export function createResourceMap<T, K = string, R = T>(
 
   const map: ResourceMap<T, K> = {
     state,
-    load: (key, { force, maxAge } = {}) => {
+    load: (key, { force, maxAge, visit } = {}) => {
       const url = endpoint(key);
-      return cellOf(key).load({ identity: url, url, force, maxAge });
+      return cellOf(key).load({ identity: url, url, force, maxAge, visit });
+    },
+    prefetch: (key) => {
+      const url = endpoint(key);
+      return cellOf(key).prefetch({ identity: url, url });
     },
     invalidate: (key) => {
       if (key === undefined) for (const cell of cells.values()) cell.invalidate();

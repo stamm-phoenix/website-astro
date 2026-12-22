@@ -34,6 +34,9 @@ export function loadFotoFolder(path: string, { force = false } = {}): Promise<vo
   return folders.load(path, { force, maxAge: MAX_AGE_MS });
 }
 
+/** Loads a folder ahead of the page that shows it, see `Resource.prefetch`. */
+export const prefetchFotoFolder = folders.prefetch;
+
 /**
  * Drops the cached copy of a folder and the folders above it, e.g. after an upload into it. A
  * folder that is loading right now asked before the change, so it is asked again.

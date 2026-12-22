@@ -87,7 +87,7 @@
   }
 
   onMount(() => {
-    void load();
+    void protokollEditorOverview.load({ visit: true });
   });
 </script>
 

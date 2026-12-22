@@ -16,8 +16,12 @@ let started = false;
 /** Counts the loads, so an older answer never replaces a newer one. */
 let generation = 0;
 
-/** Starts loading; asked from templates, so it changes state only after an `await`. */
-function ensureLoaded(): void {
+/**
+ * Starts loading, unless this page did already. Templates ask through `isIch`, so it changes state
+ * only after an `await`; a page that marks own entries calls it on opening, so the answer does not
+ * have to wait for its list.
+ */
+export function ladeIch(): void {
   if (started || typeof window === 'undefined') return;
   started = true;
   const current = ++generation;
@@ -36,12 +40,13 @@ function ensureLoaded(): void {
 /** Loads the link again, e.g. after it was saved in the module „Personen“. */
 export function reloadIch(): void {
   started = false;
-  ensureLoaded();
+  ladeIch();
 }
 
-// Pages change without a full load (Astro's ClientRouter), so each new page asks once again
+// Pages change without a full load, so each new page asks once again. Before the change: the new
+// page may ask before the event after it
 if (typeof document !== 'undefined') {
-  document.addEventListener('astro:after-swap', () => {
+  document.addEventListener('astro:before-preparation', () => {
     started = false;
   });
 }
@@ -52,7 +57,7 @@ if (typeof document !== 'undefined') {
  * same name as in CampFlow or the Microsoft account. A namesake in the member list never is.
  */
 export function isIch(person: PersonMerkmale): boolean {
-  ensureLoaded();
+  ladeIch();
   const linked = istVerknuepftePerson(ichStore.ich?.campflow ?? null, person);
   if (linked !== undefined) return linked;
   return !!person.name && isOwnName(authStore.principal, person.name);

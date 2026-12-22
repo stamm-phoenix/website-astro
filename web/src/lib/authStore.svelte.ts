@@ -1,3 +1,4 @@
+import { takeEarlyAnswer } from './earlyRequests';
 import type { ClientPrincipal } from '../../../api/lib/staff-principal-model';
 
 interface AuthStoreState {
@@ -24,7 +25,8 @@ export function fetchPrincipal(): Promise<void> {
 
   fetchPromise = (async () => {
     try {
-      const response = await fetch('/.auth/me', { cache: 'no-store' });
+      const response = await (takeEarlyAnswer('/.auth/me') ??
+        fetch('/.auth/me', { cache: 'no-store' }));
       if (!response.ok) throw new Error(`Auth error: ${response.status}`);
       const body = (await response.json()) as { clientPrincipal: ClientPrincipal | null };
       authStore.principal = body.clientPrincipal;

@@ -15,6 +15,7 @@
   import {
     ladeNachKonflikt,
     ladePostfach,
+    oeffnePostfach,
     neuLaden,
     postfachListe,
   } from '../../lib/postfachStore.svelte';
@@ -132,7 +133,7 @@
 
   onMount(() => {
     ausAdresse();
-    void ladePostfach(postfach);
+    void oeffnePostfach(postfach);
     window.addEventListener('popstate', ausAdresse);
     window.addEventListener('hashchange', ausAdresse);
     return () => {

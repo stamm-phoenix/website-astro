@@ -62,11 +62,11 @@
     wahl = keep ? wahlOhne(wahl, optionen) : wahlVon(gespeichert);
   }
 
-  async function load(): Promise<void> {
+  async function load(options: { force: true } | { visit: true } = { force: true }): Promise<void> {
     if (id === null) return;
     const vorher = JSON.stringify(wahl);
     const keep = dirty;
-    await abstimmungStore.load({ force: true, param: id });
+    await abstimmungStore.load({ ...options, param: id });
     // A failed load keeps the data shown before; the choice stays as it is
     // A choice changed while loading is kept too
     if (!store.error) take(data, keep || JSON.stringify(wahl) !== vorher);
@@ -113,7 +113,7 @@
       url.searchParams.delete('neu');
       history.replaceState(history.state, '', url);
     }
-    void load().then(restoreAnswer);
+    void load({ visit: true }).then(restoreAnswer);
     return guardUnsavedChanges(() => dirty);
   });
 

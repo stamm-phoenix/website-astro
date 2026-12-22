@@ -47,7 +47,7 @@
     type BelegQuelle,
     type BelegStand,
   } from '../../lib/belegEintraege';
-  import { ichStore, isIch } from '../../lib/ichStore.svelte';
+  import { ichStore, isIch, ladeIch } from '../../lib/ichStore.svelte';
   import BelegLadehinweise from './BelegLadehinweise.svelte';
   import BelegFilter from './BelegFilter.svelte';
   import Toast from '../ui/Toast.svelte';
@@ -217,6 +217,7 @@
     // first, and are there by the time a receipt is opened (which also asks for them)
     void belegePflege.load().finally(() => fetchKostenstellen());
     void campflowBelegeStore.load();
+    ladeIch();
     readAnsicht();
     filtersOpen = window.matchMedia('(min-width: 640px)').matches;
     fetchPrincipal();

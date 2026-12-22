@@ -9,7 +9,7 @@
   import MitgliedDetails from './MitgliedDetails.svelte';
   import { ageAt, formatDate, formatName } from '../../lib/campflowFields';
   import { todayIso } from '../../lib/format';
-  import { isIch } from '../../lib/ichStore.svelte';
+  import { isIch, ladeIch } from '../../lib/ichStore.svelte';
   import {
     gruppeAnzeige,
     gruppen,
@@ -70,6 +70,7 @@
 
   onMount(() => {
     readUrl();
+    ladeIch();
     // The store outlives a change of page; a list older than the server's shared minute is
     // asked for again and stays shown until the answer is there
     void mitgliederStore.load({ maxAge: 60_000 });

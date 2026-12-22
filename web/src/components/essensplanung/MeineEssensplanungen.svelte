@@ -16,7 +16,7 @@
   let anlegenOffen = $state(false);
 
   onMount(() => {
-    essensplanungMeine.load({ force: true });
+    essensplanungMeine.load({ visit: true });
   });
 
   const ROLLE: Record<LeitungPlanung['rolle'], string> = {
