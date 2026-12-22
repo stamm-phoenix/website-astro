@@ -1,4 +1,5 @@
 import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
+import { withStaleCopies } from './external-copy';
 import { withServerTiming } from './server-timing';
 import type { ClientPrincipal } from './staff-auth';
 import { isStaffError, requireStaff } from './staff-auth';
@@ -52,9 +53,11 @@ async function catchUnexpected(
   }
 }
 
-/** Requests of the Leitendenbereich report their timings; public ones do not. */
+/** Requests of the Leitendenbereich report their timings and may use outdated copies; public ones do not. */
 function timed(request: HttpRequest, work: () => Promise<HttpResponseInit>) {
-  return new URL(request.url).pathname.startsWith('/api/intern/') ? withServerTiming(work) : work();
+  return new URL(request.url).pathname.startsWith('/api/intern/')
+    ? withServerTiming(() => withStaleCopies(request, work))
+    : work();
 }
 
 /** The pipeline of an anonymous route: a 500 for unexpected errors, nothing else. */

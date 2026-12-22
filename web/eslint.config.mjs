@@ -43,6 +43,7 @@ const BROWSER_SAFE_API_MODULES = [
   'essen-planung-model',
   'essen-teilnehmende-model',
   'etag-version',
+  'external-copy-headers',
   'foto-pfade',
   'fotos-model',
   'help-contacts',
