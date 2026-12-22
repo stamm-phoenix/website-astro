@@ -56,6 +56,11 @@ test('main CI failures notify Hugo once per attempt in the same issue', async ()
   ]) await reportMainResult(github, repo, { ...failure, ...ignored });
   assert.equal(reports.length, 0);
 
+  await reportMainResult(github, repo, {
+    ...failure, name: 'Release veröffentlichen', event: 'workflow_run',
+  });
+  assert.match(reports.pop().body, /Release veröffentlichen/);
+
   await reportMainResult(github, repo, failure);
   await reportMainResult(github, repo, failure);
   assert.equal(reports.length, 1);

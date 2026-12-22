@@ -1,6 +1,8 @@
 const ALERT_MARKER = '<!-- main-ci-alert -->';
 const BOT = 'github-actions[bot]';
 const ASSIGNEE = 'hugo-berendi';
+// These workflows run on main without a push.
+const RELEASE_WORKFLOWS = ['Release erstellen', 'Release veröffentlichen', 'Deploy website release'];
 const CONCLUSIONS = ['failure', 'timed_out', 'success'];
 
 function compareRuns(a, b) {
@@ -23,7 +25,7 @@ function reportedRuns(messages) {
 
 export async function reportMainResult(github, repo, run) {
   if (
-    run.event !== 'push' ||
+    (run.event !== 'push' && !RELEASE_WORKFLOWS.includes(run.name)) ||
     run.head_branch !== 'main' ||
     run.head_repository?.full_name !== `${repo.owner}/${repo.repo}` ||
     !CONCLUSIONS.includes(run.conclusion)
@@ -38,7 +40,7 @@ export async function reportMainResult(github, repo, run) {
   if (!recovered) {
     // A delayed failure must not reopen an alert if this workflow is green again.
     const { data } = await github.rest.actions.listWorkflowRuns({
-      ...repo, workflow_id: run.workflow_id, branch: 'main', event: 'push', status: 'success', per_page: 1,
+      ...repo, workflow_id: run.workflow_id, branch: 'main', event: run.event, status: 'success', per_page: 1,
     });
     const successful = data.workflow_runs[0];
     if (successful && compareRuns({ number: successful.run_number, attempt: successful.run_attempt }, event) >= 0) {
