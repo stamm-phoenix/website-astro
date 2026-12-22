@@ -31,8 +31,11 @@ interface ReadOptions {
   refresh?: boolean;
 }
 
-/** The pages show when the data were read and offer a refresh, so a day-old copy is no surprise. */
-const KEPT = { freshMs: 5 * 60_000, keepMs: 24 * 60 * 60_000 };
+/**
+ * The pages show when the data were read and offer a refresh, so a day-old copy is no surprise.
+ * Fresh only for a minute, because `forget…` reaches only this replica of the server.
+ */
+const KEPT = { freshMs: 60_000, keepMs: 24 * 60 * 60_000 };
 /** Answers per Aktion or Kostenstelle; more than there are current ones. */
 const MAX_KEYS = 50;
 

@@ -73,7 +73,7 @@ for (const { name, endpoint, cold, outdated } of [
     assert.equal(first.outdated, false);
     assert.deepEqual(count(), cold);
 
-    t.mock.timers.tick(4 * MINUTE);
+    t.mock.timers.tick(MINUTE / 2);
     const fresh = await ask(endpoint);
     assert.deepEqual(fresh, first);
     assert.deepEqual(count(), { playwright: 0, campflow: 0 });

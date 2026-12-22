@@ -174,7 +174,7 @@ export function createCell<T, R = T>(
 
   /**
    * After an outdated answer: waits for the new one and shows it, unless something newer was
-   * loaded or set meanwhile. A failure keeps the outdated data, whose age the page shows.
+   * loaded or set meanwhile. A failure keeps the outdated data and says that it is not current.
    */
   async function follow(url: string, id: number): Promise<void> {
     const controller = (running = new AbortController());
@@ -182,11 +182,16 @@ export function createCell<T, R = T>(
       onRequest?.();
       const answer = await fetchApi<R>(url, controller.signal);
       if (id === latest) show(answer);
-    } catch {
-      // The outdated data stays
+    } catch (error: unknown) {
+      if (id === latest && !controller.signal.aborted) fail(error);
     } finally {
       if (running === controller) running = null;
     }
+  }
+
+  function fail(error: unknown): void {
+    state.error = describeError(error, loadError);
+    state.errorCode = (error instanceof ApiError && error.code) || null;
   }
 
   /** Whether an answer loaded ahead still stands for a request sent now. */
@@ -203,12 +208,12 @@ export function createCell<T, R = T>(
     const usable = ahead ? aheadUsable() : !visit;
     ahead = null;
     if (!force && usable && sameData(identity) && isCurrent(maxAge)) return Promise.resolve();
-    // A request started before the data was marked as outdated may answer with the old data
+    // A request started before a write or before the data was marked as outdated may have the old data
     if (
       !force &&
       pending?.identity === identity &&
       pending.revision === revision &&
-      !(pending.ahead && pending.writes !== writesSent())
+      pending.writes === writesSent()
     ) {
       if (pending.ahead) {
         pending.ahead = false;
@@ -258,10 +263,7 @@ export function createCell<T, R = T>(
           ahead = entry.ahead ? { at: Date.now(), writes: entry.writes } : null;
         }
       } catch (error: unknown) {
-        if (id === latest && !entry.ahead) {
-          state.error = describeError(error, loadError);
-          state.errorCode = (error instanceof ApiError && error.code) || null;
-        }
+        if (id === latest && !entry.ahead) fail(error);
       }
       // A replaced load settles together with the newer one, so callers see its result
       if (id !== latest) return pending?.promise;
@@ -281,6 +283,8 @@ export function createCell<T, R = T>(
   }
 
   function set(data: T): void {
+    // The new answer to an outdated one is still on its way: the next load has to ask again
+    const outdated = running !== null && pending === null;
     latest++;
     running?.abort();
     running = null;
@@ -291,7 +295,7 @@ export function createCell<T, R = T>(
     state.error = null;
     state.errorCode = null;
     state.loading = false;
-    loadedRevision = revision;
+    loadedRevision = outdated ? revision - 1 : revision;
   }
 
   return { load, prefetch, invalidate, set, isCurrent };

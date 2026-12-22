@@ -246,5 +246,5 @@ test('the new answer never replaces what a write has shown meanwhile, and a fail
   await other.load();
   await new Promise((resolve) => setTimeout(resolve));
   assert.equal(other.state.data?.n, 1);
-  assert.equal(other.state.error, null);
+  assert.ok(other.state.error);
 });

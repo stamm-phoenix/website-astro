@@ -115,7 +115,7 @@ export function writesSent(): number {
   return writes;
 }
 
-/** Called before every write: an answer asked before it may show the old data. */
+/** Called when a write starts and when it ends: an answer asked before may show the old data. */
 export function noteWrite(url: string): void {
   if (COUNTERS.includes(url)) {
     drop(url);

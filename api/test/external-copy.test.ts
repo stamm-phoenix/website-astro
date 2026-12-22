@@ -111,8 +111,8 @@ test('a service that is down is not asked again by every page, only by those tha
   state.fail = true;
   assert.deepEqual(await ask(copy.read), { value: 1, outdated: true });
   await settle();
-  // The page would only wait for the next failure, so it is not told to ask again
-  assert.deepEqual(await ask(copy.read), { value: 1, outdated: false });
+  // The page asks again, waits and can say that the service does not answer
+  assert.deepEqual(await ask(copy.read), { value: 1, outdated: true });
   assert.equal(state.calls, 2);
   await assert.rejects(copy.read(), /down/);
 });

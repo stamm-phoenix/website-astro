@@ -119,3 +119,63 @@ test('loading ahead neither replaces a running request nor reports a failure', a
   await resource.load({ param: 2, visit: true });
   assert.notEqual(resource.state.error, null);
 });
+
+test('data read ahead while a save is running does not count after it', async () => {
+  let saved = 1;
+  const commit = gate();
+  stub = stubFetch(async (call) => {
+    if (call.method !== 'POST') return json({ n: saved });
+    await commit.promise;
+    saved = 2;
+    return json({});
+  });
+  const resource = createResource<N>('/x');
+  const save = sendApi('POST', '/y', {});
+  await resource.prefetch();
+  commit.open();
+  await save;
+  await resource.load({ visit: true });
+  assert.equal(resource.state.data?.n, 2);
+});
+
+test('a page that opens after a save does not join its own read from before', async () => {
+  const slow = gate();
+  let saved = 1;
+  stub = stubFetch(async (call) => {
+    if (call.method === 'POST') {
+      saved = 2;
+      return json({});
+    }
+    const n = saved;
+    if (n === 1) await slow.promise;
+    return json({ n });
+  });
+  const resource = createResource<N>('/x');
+  const first = resource.load({ visit: true });
+  await sendApi('POST', '/y', {});
+  const again = resource.load({ visit: true });
+  slow.open();
+  await Promise.all([first, again]);
+  assert.equal(resource.state.data?.n, 2);
+});
+
+test('a change shown while the new answer is on its way keeps, and the next load asks again', async () => {
+  const late = gate();
+  stub = stubFetch(async () => {
+    const n = stub!.calls.length;
+    if (n === 1) {
+      const response = json({ n });
+      response.headers.set('x-stale', '1');
+      return response;
+    }
+    if (n === 2) await late.promise;
+    return json({ n });
+  });
+  const resource = createResource<N>('/x');
+  await resource.load();
+  resource.set({ n: 10 });
+  late.open();
+  assert.equal(resource.state.data?.n, 10);
+  await resource.load();
+  assert.equal(resource.state.data?.n, 3);
+});
