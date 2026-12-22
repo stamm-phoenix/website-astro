@@ -23,6 +23,8 @@ export interface DatabaseTarget {
   requestTimeout?: number;
 }
 
+/** Connections the main pool keeps open while idle; none unless `keepDatabaseConnected` ran. */
+let keptConnections = 0;
 let instance: Kysely<Database> | undefined;
 let lockInstance: Kysely<Database> | undefined;
 let override: DatabaseTarget | undefined;
@@ -45,7 +47,22 @@ function configuredTarget(): DatabaseTarget {
   };
 }
 
-export function createDatabase(target: DatabaseTarget): Kysely<Database> {
+interface PoolOptions {
+  /** Connections that stay open however long they are idle. */
+  min?: number;
+  idleTimeoutMillis?: number;
+  /** A seam for the tests. */
+  connect?: (config: Tedious.ConnectionConfiguration) => Tedious.Connection;
+}
+
+export function createDatabase(
+  target: DatabaseTarget,
+  {
+    min = 0,
+    idleTimeoutMillis = 10 * 60_000,
+    connect = (config) => new Tedious.Connection(config),
+  }: PoolOptions = {}
+): Kysely<Database> {
   return new Kysely<Database>({
     log: (event) => {
       addTiming('query', event.queryDurationMillis);
@@ -57,12 +74,12 @@ export function createDatabase(target: DatabaseTarget): Kysely<Database> {
     dialect: new MssqlDialect({
       // Connections stay open for ten idle minutes: opening one to Azure SQL (TLS, login, token)
       // takes longer than most queries, and leaders often pause a few minutes between pages
-      tarn: { ...Tarn, options: { min: 0, max: 10, idleTimeoutMillis: 10 * 60_000 } },
+      tarn: { ...Tarn, options: { min, max: 10, idleTimeoutMillis } },
       tedious: {
         ...Tedious,
         connectionFactory: () => {
           const start = performance.now();
-          const connection = new Tedious.Connection({
+          const connection = connect({
             server: target.server,
             authentication: target.authentication,
             options: {
@@ -86,8 +103,38 @@ export function createDatabase(target: DatabaseTarget): Kysely<Database> {
 
 /** The shared connection pool of this process. */
 export function getDb(): Kysely<Database> {
-  instance ??= createDatabase(override ?? configuredTarget());
+  instance ??= createDatabase(override ?? configuredTarget(), { min: keptConnections });
   return instance;
+}
+
+/** Below the 30 minutes after which Azure SQL ends an idle connection. */
+const CHECK_CONNECTIONS_MS = 4 * 60_000;
+
+/** One query on each kept connection; the pool replaces one that no longer answers. */
+export async function checkConnections(db = getDb(), connections = keptConnections): Promise<void> {
+  await Promise.all(
+    Array.from({ length: connections }, () =>
+      // Held at the same time, so each gets a connection of its own
+      db.connection().execute((connection) => sql`SELECT 1 AS ok`.execute(connection))
+    )
+  );
+}
+
+/**
+ * Keeps two connections of the main pool open and checks them every few minutes, so a page after
+ * a pause pays neither TLS and login nor the wait for a connection that died meanwhile. For the
+ * web server only, before its first query: open connections keep a process running, so it must
+ * call the returned function to exit.
+ */
+export function keepDatabaseConnected(onFailure: (error: unknown) => void): () => Promise<void> {
+  keptConnections = 2;
+  const timer = setInterval(() => void checkConnections().catch(onFailure), CHECK_CONNECTIONS_MS);
+  timer.unref();
+  return async () => {
+    clearInterval(timer);
+    keptConnections = 0;
+    await closeDatabase();
+  };
 }
 
 /** Long-lived request locks use their own pool so they cannot starve the data queries they protect. */

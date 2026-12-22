@@ -6,10 +6,12 @@ import { Client } from '@microsoft/microsoft-graph-client';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { keepTokens } from './token-keeper';
 
 let cachedCredential: TokenCredential | undefined;
 let cachedManagedIdentity: ManagedIdentityCredential | undefined;
 let cachedClient: Client | undefined;
+let onRenewalFailure: ((error: unknown) => void) | undefined;
 
 export async function getClientAssertion(): Promise<string> {
   cachedManagedIdentity ??= new ManagedIdentityCredential({
@@ -20,16 +22,30 @@ export async function getClientAssertion(): Promise<string> {
   return token.token;
 }
 
-export function getCredential(): TokenCredential {
-  if (cachedCredential) return cachedCredential;
+/**
+ * From now on tokens are renewed before they expire (`token-keeper.ts`). For the web server only,
+ * before its first token: a job or a script ends before a token does.
+ */
+export function keepTokensValid(onFailure: (error: unknown) => void): void {
+  onRenewalFailure = onFailure;
+  cachedCredential = undefined;
+  cachedClient = undefined;
+}
 
+export function getCredential(): TokenCredential {
+  cachedCredential ??= onRenewalFailure
+    ? keepTokens(createCredential(), onRenewalFailure)
+    : createCredential();
+  return cachedCredential;
+}
+
+function createCredential(): TokenCredential {
   if (hasManagedIdentityEndpoint()) {
-    cachedCredential = new ClientAssertionCredential(
+    return new ClientAssertionCredential(
       CONFIG.azure.tenantId,
       CONFIG.azure.clientId,
       getClientAssertion
     );
-    return cachedCredential;
   }
 
   const rawCert = getEnvironment(EnvironmentVariable.AZURE_CLIENT_CERT);
@@ -45,8 +61,7 @@ export function getCredential(): TokenCredential {
   writeFileSync(tempPath, cert, { mode: 0o600 });
   chmodSync(tempPath, 0o600);
 
-  cachedCredential = new ClientCertificateCredential(tenantId, clientId, tempPath);
-  return cachedCredential;
+  return new ClientCertificateCredential(tenantId, clientId, tempPath);
 }
 
 export function getClient(): Client {
