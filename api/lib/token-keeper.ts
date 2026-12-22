@@ -12,6 +12,16 @@ const RENEW_BEFORE_MS = 5 * 60_000 - 10_000;
 /** A token this close to its end is no longer handed out. */
 const MIN_VALID_MS = 60_000;
 const RETRY_AFTER_MS = 30_000;
+/** Many requests wait for the same token, so one that hangs must not hold all of them for ever. */
+const LIMIT_MS = 20_000;
+
+function withinLimit<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('No access token in time')), LIMIT_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
 
 interface Kept {
   token?: AccessToken;
@@ -50,8 +60,7 @@ export function keepTokens(
 
       const ask = (extra: GetTokenOptions = {}): Promise<AccessToken | null> => {
         // Shared by several requests, so it does not end with the `abortSignal` of one of them
-        const running = credential
-          .getToken(scopes, { enableCae, tenantId, ...extra })
+        const running = withinLimit(credential.getToken(scopes, { enableCae, tenantId, ...extra }))
           .then((token) => {
             if (!token) return null;
             kept.token = token;

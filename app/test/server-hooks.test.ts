@@ -27,7 +27,12 @@ test('the server warms up, keeps protected files private and still exits', () =>
   );
   const errors = run.stderr.toString();
   expect(run.exitCode, errors).toBe(0);
-  expect(JSON.parse(run.stdout.toString().trim().split('\n').at(-1) ?? '')).toEqual({
+  const { longestWait, ...answers } = JSON.parse(
+    run.stdout.toString().trim().split('\n').at(-1) ?? ''
+  );
+  // The server keeps answering while the API loads
+  expect(longestWait).toBeLessThan(1000);
+  expect(answers).toEqual({
     page: [200, 'no-store'],
     foto: [200, 'private, max-age=86400, immutable'],
     ohneLogin: [401, 'no-store'],

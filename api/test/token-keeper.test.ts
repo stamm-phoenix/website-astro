@@ -100,3 +100,25 @@ test('a caller that gives up does not end the request of the others', async () =
   await kept.getToken(GRAPH, { abortSignal: AbortSignal.abort() });
   assert.equal(state.options[0].abortSignal, undefined);
 });
+
+test('a request for a token that hangs ends, and the next one asks again', async (t) => {
+  clock(t);
+  let asked = 0;
+  const kept = keepTokens(
+    {
+      getToken: () =>
+        ++asked === 1
+          ? new Promise(() => {})
+          : Promise.resolve({ token: 'neu', expiresOnTimestamp: Date.now() + 60 * MINUTE }),
+    },
+    () => undefined
+  );
+  const waiting = Promise.all([
+    assert.rejects(kept.getToken(GRAPH), /in time/),
+    assert.rejects(kept.getToken(GRAPH), /in time/),
+  ]);
+  t.mock.timers.tick(20_000);
+  await waiting;
+  assert.equal(asked, 1);
+  assert.equal((await kept.getToken(GRAPH))?.token, 'neu');
+});
