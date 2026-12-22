@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import test, { after, before } from 'node:test';
 import type { TestContext } from 'node:test';
 import { sql } from 'kysely';
+import { backgroundSettled } from '../../lib/background';
 import { createDatabase, getDb, useDatabase } from '../../lib/db';
 import type { DatabaseTarget } from '../../lib/db';
 import { migrate, readMigrations } from '../../lib/db-migrations';
@@ -61,6 +62,8 @@ function useTestDatabase(): void {
     await migrate(getDb(), readMigrations(resolve(__dirname, '../../../migrations')));
   });
   after(async () => {
+    // It would open the closed database again and keep the process running
+    await backgroundSettled();
     await close?.();
     const master = createDatabase(target('master'));
     try {
@@ -80,6 +83,7 @@ function useTestDatabase(): void {
  * (`fixtures/nikolaus-settings.ts`), so every test starts the same.
  */
 export async function resetDatabase(): Promise<void> {
+  await backgroundSettled();
   await sql`
     DELETE FROM newsletter.delivery;
     DELETE FROM newsletter.issue;

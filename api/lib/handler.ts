@@ -1,4 +1,5 @@
 import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
+import { inBackground } from './background';
 import { withStaleCopies } from './external-copy';
 import { withServerTiming } from './server-timing';
 import type { ClientPrincipal } from './staff-auth';
@@ -152,10 +153,10 @@ export function staffHandler(
           context.log(
             `[pflege] ${principal.userDetails} ${request.method} ${area} ${request.params.id ?? ''}`.trim()
           );
-          void trackStaffEvent(STAFF_ACTION, principal, { area, method: request.method });
+          inBackground(trackStaffEvent(STAFF_ACTION, principal, { area, method: request.method }));
         }
         // The public pages are baked at build time; changes to their content start a build
-        void requestSiteRebuild(area, context);
+        inBackground(requestSiteRebuild(area, context));
       }
       return response;
     } catch (error: unknown) {
