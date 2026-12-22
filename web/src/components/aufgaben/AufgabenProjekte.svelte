@@ -4,6 +4,7 @@
   import {
     aufgabenStore,
     loadTasks,
+    visitTasks,
     taskProblem,
     TASK_ENDPOINT,
   } from '../../lib/aufgabenStore.svelte';
@@ -33,7 +34,7 @@
     message = null;
   }
   onMount(() => {
-    void loadTasks();
+    void visitTasks();
     void fetchCampflowEvents();
   });
   async function removeProject(): Promise<void> {

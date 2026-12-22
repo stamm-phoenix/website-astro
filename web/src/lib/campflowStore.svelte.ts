@@ -1,18 +1,6 @@
-import { errorMessage, fetchApi } from './api';
 import { createResource } from './resource.svelte';
+import { createResourceMap } from './resourceMap.svelte';
 import type { AktionBeitraegeData, CampflowEvent, CampflowEventDetail } from './types/aktionen';
-
-interface CampflowDetailState {
-  data: Record<string, CampflowEventDetail>;
-  loading: boolean;
-  error: string | null;
-}
-
-export const campflowDetailStore = $state<CampflowDetailState>({
-  data: {},
-  loading: true,
-  error: null,
-});
 
 const LOAD_ERROR =
   'Die Termine aus CampFlow konnten nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.';
@@ -37,38 +25,41 @@ export function fetchCampflowEvents({ force = false }: { force?: boolean } = {})
   return promise;
 }
 
-const detailPromises: Record<string, Promise<void>> = {};
+const details = createResourceMap<CampflowEventDetail>(
+  (id) => `/intern/aktionen/${encodeURIComponent(id)}`,
+  { loadError: LOAD_ERROR }
+);
+/** The event asked for last: the one a page shows, whose loading and error count. */
+let shownId = $state<string | null>(null);
+
+/** The events with their participants by ID, and the loading state of the one asked for last. */
+export const campflowDetailStore = {
+  get data(): Record<string, CampflowEventDetail> {
+    return Object.fromEntries(
+      Object.entries(details.state).flatMap(([id, { data }]) => (data ? [[id, data]] : []))
+    );
+  },
+  get loading(): boolean {
+    return shownId === null || details.state[shownId]?.loading === true;
+  },
+  get error(): string | null {
+    return (shownId !== null && details.state[shownId]?.error) || null;
+  },
+};
 
 /** Loads one event with its participants; cached per event id unless `force` is set. */
 export function fetchCampflowEvent(
   id: string,
   { force = false }: { force?: boolean } = {}
 ): Promise<void> {
-  if (campflowDetailStore.data[id] && !force) {
-    campflowDetailStore.loading = false;
-    return Promise.resolve();
-  }
-  const pending = detailPromises[id];
-  if (pending) return pending;
-
-  campflowDetailStore.loading = true;
-  campflowDetailStore.error = null;
-
-  const promise = (async () => {
-    try {
-      campflowDetailStore.data[id] = await fetchApi<CampflowEventDetail>(
-        `/intern/aktionen/${encodeURIComponent(id)}`
-      );
-    } catch (error: unknown) {
-      campflowDetailStore.error = errorMessage(error, LOAD_ERROR);
-    } finally {
-      delete detailPromises[id];
-      campflowDetailStore.loading = false;
-    }
-  })();
-  detailPromises[id] = promise;
-  return promise;
+  shownId = id;
+  // A forced load joins a request that is already running instead of cancelling it
+  return details.load(id, { force: force && !details.state[id]?.loading });
 }
+
+/** Loads events or one event ahead of the page that shows them, see `Resource.prefetch`. */
+export const prefetchCampflowEvents = campflowEvents.prefetch;
+export const prefetchCampflowEvent = details.prefetch;
 
 /**
  * The Beiträge of the participants of one Aktion, read from CampFlow by the Playwright API. It
@@ -84,5 +75,5 @@ export const aktionBeitraegeStore = createResource<AktionBeitraegeData, string>(
  * (`ich`) after the link in the module „Personen“ changed.
  */
 export function forgetCampflowEvents(): void {
-  for (const id of Object.keys(campflowDetailStore.data)) delete campflowDetailStore.data[id];
+  details.forget();
 }

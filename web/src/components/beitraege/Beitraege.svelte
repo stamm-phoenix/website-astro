@@ -4,6 +4,7 @@
   import ReloadAction from '../ui/ReloadAction.svelte';
   import BeitraegeListe from './BeitraegeListe.svelte';
   import BeitraegeSammlungen from './BeitraegeSammlungen.svelte';
+  import { ladeIch } from '../../lib/ichStore.svelte';
   import { beitraegeStore, offeneBeitraegeStore } from '../../lib/pflegeStore.svelte';
   import type { BeitraegeData } from '../../lib/types/aktionen';
 
@@ -55,6 +56,7 @@
   onMount(() => {
     readUrl();
     window.addEventListener('popstate', readUrl);
+    ladeIch();
     void beitraegeStore.load();
     return () => window.removeEventListener('popstate', readUrl);
   });

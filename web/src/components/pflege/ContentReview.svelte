@@ -97,7 +97,7 @@
     }
   }
   onMount(() => {
-    resource.load({ force: true });
+    resource.load({ visit: true });
   });
 </script>
 

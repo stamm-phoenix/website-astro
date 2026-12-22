@@ -68,7 +68,7 @@
       showArchive = new URL(window.location.href).searchParams.get('archiv') === '1';
     };
     readArchive();
-    void loadCampaigns();
+    void sammelCampaigns.load({ visit: true });
     window.addEventListener('popstate', readArchive);
     return () => {
       window.removeEventListener('popstate', readArchive);

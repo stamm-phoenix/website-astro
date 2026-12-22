@@ -60,7 +60,7 @@
   });
 
   onMount(() => {
-    void problemmeldungenPflege.load({ force: true });
+    void problemmeldungenPflege.load({ visit: true });
   });
 
   function fillDraft(item: StaffProblemMeldung): void {

@@ -8,5 +8,8 @@ export const vorstandStore = loadStateOf(vorstand.state);
 
 /** Asks again on every call, unless a request is already running, which is joined. */
 export function fetchVorstand(): Promise<void> {
-  return vorstand.load({ maxAge: 0 });
+  return vorstand.load({ visit: true });
 }
+
+/** Loads the Vorstand ahead of the page that shows it, see `Resource.prefetch`. */
+export const prefetchVorstand = vorstand.prefetch;

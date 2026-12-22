@@ -198,3 +198,53 @@ test('a resource that starts idle is not loading before the first load', () => {
   assert.equal(createResource<number>('/x', { idle: true }).state.loading, false);
   assert.equal(createResource<number>('/x').state.loading, true);
 });
+
+/** An answer the server marks as outdated while it reads a new one. */
+function outdated(body: unknown): Response {
+  const response = json(body);
+  response.headers.set('x-stale', '1');
+  return response;
+}
+
+test('an outdated answer is shown at once and replaced by the new one', async () => {
+  const neu = gate();
+  stub = stubFetch(async () => {
+    if (stub!.calls.length === 1) return outdated({ n: 1 });
+    await neu.promise;
+    return json({ n: 2 });
+  });
+  const resource = createResource<{ n: number }>('/x');
+  await resource.load();
+  assert.equal(resource.state.data?.n, 1);
+  assert.equal(resource.state.loading, false);
+  neu.open();
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(resource.state.data?.n, 2);
+  assert.equal(stub.calls.length, 2);
+});
+
+test('the new answer never replaces what a write has shown meanwhile, and a failure keeps the data', async () => {
+  const neu = gate();
+  stub = stubFetch(async () => {
+    if (stub!.calls.length === 1) return outdated({ n: 1 });
+    await neu.promise;
+    return json({ n: 2 });
+  });
+  const resource = createResource<{ n: number }>('/x');
+  await resource.load();
+  resource.set({ n: 3 });
+  assert.equal(stub.calls[1].signal?.aborted, true);
+  neu.open();
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(resource.state.data?.n, 3);
+  stub.restore();
+
+  stub = stubFetch(async () =>
+    stub!.calls.length === 1 ? outdated({ n: 1 }) : json({ error: 'X' }, 500)
+  );
+  const other = createResource<{ n: number }>('/y');
+  await other.load();
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(other.state.data?.n, 1);
+  assert.equal(other.state.error, null);
+});

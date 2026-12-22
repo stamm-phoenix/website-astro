@@ -1,4 +1,8 @@
+import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
 import { ApiError, errorMessage, fetchApi } from './api';
+import { request } from './apiRequest';
+import { TIMEOUT_MS } from './apiTimeout';
+import { writesSent } from './earlyRequests';
 
 export interface ResourceState<T> {
   data: T | null;
@@ -17,6 +21,12 @@ export interface LoadOptions<P> {
   param?: P;
   /** Reloads data older than this many milliseconds; it stays shown until the answer is there. */
   maxAge?: number;
+  /**
+   * For a page that opens and wants the current state every time: loaded data stays shown and is
+   * asked for again, but a running request is joined and an answer loaded ahead for this visit
+   * (`prefetch`) counts as the new one.
+   */
+  visit?: boolean;
 }
 
 export interface Resource<T, P = void> {
@@ -27,6 +37,11 @@ export interface Resource<T, P = void> {
    * still in flight, and the promise of a replaced load settles with the newer one.
    */
   load: (options?: LoadOptions<P>) => Promise<void>;
+  /**
+   * Loads the data ahead of the page that shows it, while nothing current is there. It never
+   * replaces a running request and shows neither loading nor an error; a load of the page joins it.
+   */
+  prefetch: (param?: P) => Promise<void>;
   /**
    * Marks the data as outdated, e.g. after it was changed on another page: the next load asks
    * the server again, and the data stays shown until the answer is there.
@@ -54,6 +69,8 @@ export interface ResourceOptions<T, R = T> {
   loadError?: string;
   /** Turns the answer into the data that is shown, e.g. sorts it. */
   transform?: (answer: R) => T;
+  /** Called when a request starts, but not for a load that joins a running one. */
+  onRequest?: () => void;
   /** Turns a load error into the text shown (default: `errorMessage(error, loadError)`). */
   describeError?: (error: unknown, fallback: string) => string;
   /** Adds `refresh()`, which loads the URL with `refresh=true` appended. */
@@ -79,13 +96,45 @@ interface LoadRequest {
   url: string;
   force?: boolean;
   maxAge?: number;
+  visit?: boolean;
+}
+
+/** How long an answer loaded ahead counts as the one of the visit it was loaded for. */
+const AHEAD_MAX_AGE_MS = 10_000;
+
+/** A running request and what it was asked for. */
+interface Pending {
+  identity: string;
+  promise: Promise<void>;
+  revision: number;
+  /** Loaded ahead (`prefetch`) and not joined by a page yet, so nothing of it shows. */
+  ahead: boolean;
+  /** `writesSent()` when it started. */
+  writes: number;
 }
 
 interface Cell<T> {
   load: (request: LoadRequest) => Promise<void>;
+  prefetch: (request: Pick<LoadRequest, 'identity' | 'url'>) => Promise<void>;
   invalidate: () => void;
   set: (data: T) => void;
   isCurrent: (maxAge?: number) => boolean;
+}
+
+/** Loads `url` and says whether the server sent an outdated answer while it reads a new one. */
+function fetchOrStale<R>(
+  url: string,
+  signal: AbortSignal
+): Promise<{ answer: R; outdated: boolean }> {
+  return request(
+    url,
+    { signal, headers: { [STALE_OK_HEADER]: '1' } },
+    TIMEOUT_MS.read,
+    async (response) => ({
+      answer: (await response.json()) as R,
+      outdated: response.headers.get(STALE_HEADER) === '1',
+    })
+  );
 }
 
 /**
@@ -98,11 +147,14 @@ export function createCell<T, R = T>(
     loadError = LOAD_FAILED,
     transform,
     describeError = errorMessage,
-  }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform' | 'describeError'>
+    onRequest,
+  }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform' | 'describeError' | 'onRequest'>
 ): Cell<T> {
   let latest = 0;
   let running: AbortController | null = null;
-  let pending: { identity: string; promise: Promise<void>; revision: number } | null = null;
+  let pending: Pending | null = null;
+  /** The shown data was loaded ahead and no page has used it yet. */
+  let ahead: { at: number; writes: number } | null = null;
   /** Counts `invalidate` calls; the shown data is current while it matches `loadedRevision`. */
   let revision = 0;
   let loadedRevision = 0;
@@ -115,33 +167,101 @@ export function createCell<T, R = T>(
     return state.data !== null && loadedRevision === revision && !expired;
   }
 
-  function load({ identity, url, force = false, maxAge }: LoadRequest): Promise<void> {
-    const sameData = loadedIdentity === null || loadedIdentity === identity;
-    if (!force && sameData && isCurrent(maxAge)) return Promise.resolve();
+  function show(answer: R): void {
+    state.data = transform ? transform(answer) : (answer as unknown as T);
+    state.loadedAt = Date.now();
+  }
+
+  /**
+   * After an outdated answer: waits for the new one and shows it, unless something newer was
+   * loaded or set meanwhile. A failure keeps the outdated data, whose age the page shows.
+   */
+  async function follow(url: string, id: number): Promise<void> {
+    const controller = (running = new AbortController());
+    try {
+      onRequest?.();
+      const answer = await fetchApi<R>(url, controller.signal);
+      if (id === latest) show(answer);
+    } catch {
+      // The outdated data stays
+    } finally {
+      if (running === controller) running = null;
+    }
+  }
+
+  /** Whether an answer loaded ahead still stands for a request sent now. */
+  function aheadUsable(): boolean {
+    return !!ahead && ahead.writes === writesSent() && Date.now() - ahead.at < AHEAD_MAX_AGE_MS;
+  }
+
+  function sameData(identity: string): boolean {
+    return loadedIdentity === null || loadedIdentity === identity;
+  }
+
+  function load({ identity, url, force = false, maxAge, visit }: LoadRequest): Promise<void> {
+    // Data loaded ahead is used by one load; too old or from before a write it does not count
+    const usable = ahead ? aheadUsable() : !visit;
+    ahead = null;
+    if (!force && usable && sameData(identity) && isCurrent(maxAge)) return Promise.resolve();
     // A request started before the data was marked as outdated may answer with the old data
-    if (!force && pending?.identity === identity && pending.revision === revision) {
+    if (
+      !force &&
+      pending?.identity === identity &&
+      pending.revision === revision &&
+      !(pending.ahead && pending.writes !== writesSent())
+    ) {
+      if (pending.ahead) {
+        pending.ahead = false;
+        showLoading();
+      }
       return pending.promise;
     }
+    return start(identity, url, false);
+  }
 
+  function prefetch({
+    identity,
+    url,
+  }: Pick<LoadRequest, 'identity' | 'url'>): Promise<void> {
+    if (running) return pending?.promise ?? Promise.resolve();
+    if (sameData(identity) && isCurrent() && (!ahead || aheadUsable())) return Promise.resolve();
+    return start(identity, url, true);
+  }
+
+  function showLoading(): void {
+    state.loading = true;
+    state.error = null;
+    state.errorCode = null;
+  }
+
+  function start(identity: string, url: string, quiet: boolean): Promise<void> {
     const id = ++latest;
     const started = revision;
     // The request of a replaced load is cancelled, not only ignored
     running?.abort();
     const controller = (running = new AbortController());
-    state.loading = true;
-    state.error = null;
-    state.errorCode = null;
+    if (!quiet) showLoading();
+    onRequest?.();
+    const entry: Pending = {
+      identity,
+      promise: Promise.resolve(),
+      revision: started,
+      ahead: quiet,
+      writes: writesSent(),
+    };
     const promise = (async () => {
+      let outdated = false;
       try {
-        const answer = await fetchApi<R>(url, controller.signal);
+        const loaded = await fetchOrStale<R>(url, controller.signal);
         if (id === latest) {
-          state.data = transform ? transform(answer) : (answer as unknown as T);
-          state.loadedAt = Date.now();
+          show(loaded.answer);
+          outdated = loaded.outdated;
           loadedRevision = started;
           loadedIdentity = identity;
+          ahead = entry.ahead ? { at: Date.now(), writes: entry.writes } : null;
         }
       } catch (error: unknown) {
-        if (id === latest) {
+        if (id === latest && !entry.ahead) {
           state.error = describeError(error, loadError);
           state.errorCode = (error instanceof ApiError && error.code) || null;
         }
@@ -150,9 +270,12 @@ export function createCell<T, R = T>(
       if (id !== latest) return pending?.promise;
       pending = null;
       running = null;
-      state.loading = false;
+      // A page that never asked keeps the state it starts with after a failure
+      if (!entry.ahead || ahead) state.loading = false;
+      if (outdated) void follow(url, id);
     })();
-    pending = { identity, promise, revision: started };
+    entry.promise = promise;
+    pending = entry;
     return promise;
   }
 
@@ -165,6 +288,7 @@ export function createCell<T, R = T>(
     running?.abort();
     running = null;
     pending = null;
+    ahead = null;
     state.data = data;
     state.loadedAt = Date.now();
     state.error = null;
@@ -173,7 +297,7 @@ export function createCell<T, R = T>(
     loadedRevision = revision;
   }
 
-  return { load, invalidate, set, isCurrent };
+  return { load, prefetch, invalidate, set, isCurrent };
 }
 
 /**
@@ -202,6 +326,10 @@ export function createResource<T, P = void, R = T>(
     load: ({ param, ...rest } = {}) => {
       const url = urlOf(param);
       return cell.load({ identity: url, url, ...rest });
+    },
+    prefetch: (param) => {
+      const url = urlOf(param);
+      return cell.prefetch({ identity: url, url });
     },
     invalidate: cell.invalidate,
     set: cell.set,

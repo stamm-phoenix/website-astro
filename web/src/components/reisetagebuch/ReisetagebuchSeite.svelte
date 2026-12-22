@@ -59,7 +59,7 @@
   onMount(() => {
     const value = Number(new URLSearchParams(window.location.search).get('id'));
     id = Number.isInteger(value) && value > 0 ? value : null;
-    if (id !== null) void load();
+    if (id !== null) void reiseTagebuch.load({ param: id, visit: true });
   });
 
   async function load(): Promise<void> {

@@ -19,7 +19,7 @@
   let neu = $state(false);
 
   onMount(() => {
-    void abstimmungenStore.load({ force: true });
+    void abstimmungenStore.load({ visit: true });
   });
 
   const liste = $derived(

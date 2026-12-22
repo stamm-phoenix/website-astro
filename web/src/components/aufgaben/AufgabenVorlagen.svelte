@@ -1,7 +1,7 @@
 <script lang="ts">
   import AufgabenLadestatus from './AufgabenLadestatus.svelte';
   import { onMount } from 'svelte';
-  import { aufgabenStore, loadTasks, loadTaskUsers } from '../../lib/aufgabenStore.svelte';
+  import { aufgabenStore, visitTasks, visitTaskUsers } from '../../lib/aufgabenStore.svelte';
   import ActionButton from '../ui/ActionButton.svelte';
   import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
   import Toast from '../ui/Toast.svelte';
@@ -22,8 +22,8 @@
     message = null;
   }
   onMount(() => {
-    void loadTasks();
-    void loadTaskUsers();
+    void visitTasks();
+    void visitTaskUsers();
   });
 </script>
 

@@ -43,11 +43,18 @@ export function ladeKonversation(
 let offenesPostfach: string | null = null;
 let ladeRevision = 0;
 
-/** Loads the list of the mailbox whose page opens; a later load always wins. */
+/** Loads the list of the open mailbox again; a later load always wins. */
 export function ladePostfach(postfach: string): Promise<void> {
   offenesPostfach = postfach;
   ladeRevision++;
   return postfachListe.load({ param: postfach, force: true });
+}
+
+/** Loads the list of the mailbox whose page opens; the one of the last visit stays shown. */
+export function oeffnePostfach(postfach: string): Promise<void> {
+  offenesPostfach = postfach;
+  ladeRevision++;
+  return postfachListe.load({ param: postfach, visit: true });
 }
 
 /**

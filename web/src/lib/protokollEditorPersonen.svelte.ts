@@ -18,9 +18,7 @@ export function protokollEditorPersonen(): ProtokollEditorPersonen | null {
 }
 
 async function load(fresh: boolean): Promise<void> {
-  // A running request is joined; otherwise the data counts as outdated and is asked again
-  if (fresh && !resource.state.loading) resource.invalidate();
-  await resource.load();
+  await resource.load({ visit: fresh });
   failed = !!resource.state.error;
 }
 
@@ -32,6 +30,9 @@ export function ladePersonen(): Promise<void> {
   const list = protokollEditorPersonen();
   return load(!list || list.unavailable);
 }
+
+/** Loads the list ahead of the editor, see `Resource.prefetch`. */
+export const prefetchPersonen = resource.prefetch;
 
 /** For the editor: every mount asks again. */
 export function ladePersonenFrisch(): Promise<void> {

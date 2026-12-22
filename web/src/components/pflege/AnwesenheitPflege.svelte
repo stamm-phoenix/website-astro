@@ -53,9 +53,9 @@
     void selectStufe((own ?? data.stufen[0]).slug);
   }
 
-  async function loadOverview(): Promise<void> {
+  async function loadOverview(options: { force: true } | { visit: true }): Promise<void> {
     selectInitialStufe();
-    await anwesenheitOverview.load({ force: true });
+    await anwesenheitOverview.load(options);
     current = store.error === null;
     // Nothing shown yet, or the Stufe shown from the last visit is gone. The date of a Termin
     // already shown stays, as attendance may already be recorded for it.
@@ -115,7 +115,7 @@
   }
 
   onMount(() => {
-    void loadOverview();
+    void loadOverview({ visit: true });
   });
 </script>
 
@@ -124,7 +124,7 @@
   loading={store.loading || (store.data !== null && !loaded)}
   error={store.error}
   loadingText="Wird geladen …"
-  onretry={() => void loadOverview()}
+  onretry={() => void loadOverview({ force: true })}
 >
   {#snippet skeleton()}
     <p aria-hidden="true" class="text-sm text-neutral-700">Wird geladen …</p>

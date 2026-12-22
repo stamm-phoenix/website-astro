@@ -28,7 +28,8 @@
     kenntAlle,
   } from '../lib/aktionBeitraege';
   import { statusLabel } from '../lib/beitraege';
-  import { isIchCampflow } from '../lib/ichStore.svelte';
+  import { aktionenPflege } from '../lib/pflegeStore.svelte';
+  import { isIchCampflow, ladeIch } from '../lib/ichStore.svelte';
   import { formatDateTime, formatEuro } from '../lib/format';
   import type { CampflowPerson } from '../../../api/lib/campflow';
   import CampflowPersonDetails from './CampflowPersonDetails.svelte';
@@ -139,6 +140,9 @@
     }
     fetchCampflowEvent(id);
     void loadBeitraege(false);
+    // Shown with the Aktion (AktionKalendereintrag, „ich“), but they need not wait for it
+    void aktionenPflege.load();
+    ladeIch();
   });
 
   function toggleColumn(key: string): void {

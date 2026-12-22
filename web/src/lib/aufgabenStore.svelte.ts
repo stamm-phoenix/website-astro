@@ -11,7 +11,7 @@ const TASK_FALLBACK =
   'Die Aufgaben konnten nicht geladen oder gespeichert werden. Prüfe deine Internetverbindung und versuche es noch einmal.';
 
 let mutation = 0;
-/** The value of `mutation` when the running load started; later patches are newer than its answer. */
+/** The value of `mutation` when the running request started; later patches are newer than its answer. */
 let startedAt = 0;
 // Non-reactive request bookkeeping, never rendered.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -32,6 +32,7 @@ function withLocalChanges(data: TasksOverview): TasksOverview {
 
 const overview = createResource<TasksOverview>(TASK_ENDPOINT, {
   transform: withLocalChanges,
+  onRequest: () => (startedAt = mutation),
   loadError: TASK_FALLBACK,
 });
 
@@ -65,7 +66,7 @@ export const aufgabenStore = {
     return usersFailed ? [] : (people.state.data?.users ?? []);
   },
   get usersLoading(): boolean {
-    return people.state.loading;
+    return people.state.loading && people.state.data === null;
   },
   get usersUnavailable(): boolean {
     return usersFailed || (people.state.data?.unavailable ?? false);
@@ -90,19 +91,43 @@ export function taskProblem(error: unknown): string {
  * Resolves to whether the data shown now is the answer of a load that succeeded.
  */
 export async function loadTasks(): Promise<boolean> {
-  startedAt = mutation;
   await overview.load({ force: true });
+  return tasksCurrent();
+}
+
+/** Loads the tasks for a page that opens; the ones of the last page stay shown meanwhile. */
+export async function visitTasks(): Promise<boolean> {
+  await overview.load({ visit: true });
+  return tasksCurrent();
+}
+
+function tasksCurrent(): boolean {
   return overview.state.error === null && overview.state.data !== null;
 }
+
 /** Whether the last load of the people failed; until one succeeds, no earlier list is offered. */
 let usersFailed = $state(false);
 export async function loadTaskUsers(): Promise<void> {
   await people.load({ force: true });
   usersFailed = people.state.error !== null;
 }
+/** Loads the people for a page that opens, like `visitTasks`. */
+export async function visitTaskUsers(): Promise<void> {
+  await people.load({ visit: true });
+  usersFailed = people.state.error !== null;
+}
 export function loadTaskProtocols(): Promise<void> {
   return protocols.load({ force: true });
 }
+/** Loads the minutes for a page that opens, like `visitTasks`. */
+export function visitTaskProtocols(): Promise<void> {
+  return protocols.load({ visit: true });
+}
+
+/** Loads the data of a page ahead, see `Resource.prefetch`. */
+export const prefetchTasks = overview.prefetch;
+export const prefetchTaskUsers = people.prefetch;
+export const prefetchTaskProtocols = protocols.prefetch;
 
 /** Patch only the task; an in-flight overview still supplies all unrelated changes. */
 export function applyTask(task: Task): void {

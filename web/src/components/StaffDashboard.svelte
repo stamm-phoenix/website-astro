@@ -1,7 +1,12 @@
 <script lang="ts">
   import { taskHasAssignee, taskAssigneeNames } from '../../../api/lib/aufgaben-zuordnung';
   import { onMount, type Snippet } from 'svelte';
-  import { aufgabenStore, loadTasks, loadTaskUsers } from '../lib/aufgabenStore.svelte';
+  import {
+    aufgabenStore,
+    loadTasks,
+    visitTasks,
+    visitTaskUsers,
+  } from '../lib/aufgabenStore.svelte';
   import { fetchPrincipal } from '../lib/authStore.svelte';
   import { favoritesStore, loadFavorites } from '../lib/staffFavoritesStore.svelte';
   import { STAFF_FAVORITE_PATHS } from '../lib/staffModules';
@@ -35,7 +40,7 @@
   import { POSTFACH_MODULE } from '../lib/postfaecher';
   import { meineBeitraege } from '../lib/beitraege';
   import { meineBelege } from '../lib/campflowBelege';
-  import { isIch } from '../lib/ichStore.svelte';
+  import { isIch, ladeIch } from '../lib/ichStore.svelte';
   import { formatIsoDate } from '../lib/belege';
   import { formatEuro } from '../lib/format';
   import StaffFavoriteTiles from './StaffFavoriteTiles.svelte';
@@ -45,7 +50,6 @@
   const CARD_LIMIT = 3;
   /** Tiles of „Deine Bereiche“: two rows of four on a phone. */
   const TILE_LIMIT = 8;
-  const SECONDARY_LOAD_DELAY_MS = 1500;
   const modules = [...STAFF_MODULES, NIKOLAUS_CONTROL_MODULE];
   // Modules of the Nikolausdienst only while they are switched on (Steuerung always)
   const allModules = $derived(
@@ -89,32 +93,23 @@
   const pendingCount = $derived(tasks?.tasks.filter(pendingTask).length ?? 0);
 
   // A card is collapsed into the line „Nichts offen“ only once its data has loaded and is empty,
-  // so an empty area is never mistaken for one that failed to load.
+  // so an empty area is never mistaken for one that failed to load. It stays collapsed while the
+  // data of the last visit loads again.
   const eventsEmpty = $derived(
-    campflowEventsStore.data !== null &&
-      !eventsLoading &&
-      !campflowEventsStore.error &&
-      upcoming.length === 0
+    campflowEventsStore.data !== null && !campflowEventsStore.error && upcoming.length === 0
   );
   const fristenEmpty = $derived(
-    campflowEventsStore.data !== null &&
-      !eventsLoading &&
-      !campflowEventsStore.error &&
-      fristen.length === 0
+    campflowEventsStore.data !== null && !campflowEventsStore.error && fristen.length === 0
   );
-  const tasksEmpty = $derived(
-    tasks !== null && !tasksLoading && !tasksError && openTasks.length === 0
-  );
+  const tasksEmpty = $derived(tasks !== null && !tasksError && openTasks.length === 0);
   const belegeStore = belegePflege.state;
   const campflowStore = campflowBelegeStore.state;
   // Own Auslagen in the module and in CampFlow; CampFlow may answer later or not at all
   const ownBelege = $derived(meineBelege(belegeStore.data ?? [], campflowStore.data, isIch));
   const belegeEmpty = $derived(
     belegeStore.data !== null &&
-      !belegeStore.loading &&
       !belegeStore.error &&
       campflowStore.data !== null &&
-      !campflowStore.loading &&
       !campflowStore.error &&
       ownBelege.length === 0
   );
@@ -122,23 +117,17 @@
   // Own Beiträge with something left to do, whether to pay or to be paid back
   const ownBeitraege = $derived(meineBeitraege(beitraegeStore.data, isIch));
   const beitraegeEmpty = $derived(
-    beitraegeStore.data !== null &&
-      !beitraegeStore.loading &&
-      !beitraegeStore.error &&
-      ownBeitraege.length === 0
+    beitraegeStore.data !== null && !beitraegeStore.error && ownBeitraege.length === 0
   );
   const essenStore = essensplanungMeine.state;
   // Invitations and running or coming Planungen of the Essensplanung
   const essen = $derived(planungenFuerStartseite(essenStore.data?.planungen ?? [], localDate()));
-  const essenEmpty = $derived(
-    essenStore.data !== null && !essenStore.loading && !essenStore.error && essen.length === 0
-  );
+  const essenEmpty = $derived(essenStore.data !== null && !essenStore.error && essen.length === 0);
   // Unread and assigned mails of the mailboxes the person sees (module „Postfächer“)
   const postfaecher = $derived(canOpenModule(POSTFACH_MODULE));
   const mailStore = postfachStart.state;
   const mailsEmpty = $derived(
     mailStore.data !== null &&
-      !mailStore.loading &&
       !mailStore.error &&
       mailStore.data.fuerMich.length === 0 &&
       !mailStore.data.postfaecher.some((postfach) => postfach.fehler)
@@ -167,32 +156,21 @@
   );
 
   onMount(() => {
-    // The favorites come first: they are the main content and do not wait for the login check
-    const favorites = loadFavorites(STAFF_FAVORITE_PATHS);
-    void loadTaskUsers();
+    // Everything at once: no card waits for another one. The app starts the same requests from the
+    // HTML (staffPageRequests.ts); keep both in step.
+    void loadFavorites(STAFF_FAVORITE_PATHS);
+    void visitTasks();
+    void visitTaskUsers();
     void fetchPrincipal();
-    const tasks = loadTasks();
     void loadRecent();
     void fetchNikolausStatus();
-    // Prioritize favorites and tasks, but do not let either block the other cards.
-    let secondaryPending = true;
-    const startSecondary = (): void => {
-      if (!secondaryPending) return;
-      secondaryPending = false;
-      clearTimeout(timeout);
-      void fetchCampflowEvents();
-      void belegePflege.load();
-      void campflowBelegeStore.load();
-      void offeneBeitraegeStore.load();
-      void essensplanungMeine.load({ force: true });
-      void postfachStart.load({ force: true });
-    };
-    const timeout = setTimeout(startSecondary, SECONDARY_LOAD_DELAY_MS);
-    void Promise.allSettled([favorites, tasks]).then(startSecondary);
-    return () => {
-      secondaryPending = false;
-      clearTimeout(timeout);
-    };
+    ladeIch();
+    void postfachStart.load({ visit: true });
+    void fetchCampflowEvents();
+    void belegePflege.load();
+    void campflowBelegeStore.load();
+    void offeneBeitraegeStore.load();
+    void essensplanungMeine.load({ visit: true });
   });
   function retryFavorites(): void {
     void loadFavorites(STAFF_FAVORITE_PATHS);

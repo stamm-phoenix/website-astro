@@ -57,7 +57,7 @@
 
   onMount(() => {
     // New requests arrive any time, and the list survives a page change: always ask again
-    void schnupperPflege.load({ force: true });
+    void schnupperPflege.load({ visit: true });
   });
 
   async function show(text: string, kind: 'success' | 'warning' = 'success'): Promise<void> {

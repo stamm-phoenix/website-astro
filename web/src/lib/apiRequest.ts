@@ -1,4 +1,5 @@
 import { ApiError, SESSION_EXPIRED_MESSAGE, toApiError } from './apiError';
+import { noteWrite, takeEarlyAnswer } from './earlyRequests';
 import {
   READ_TIMEOUT_MESSAGE,
   TIMEOUT_MS,
@@ -25,6 +26,9 @@ export const API_BASE = '/api';
  * `consume` reads the answer (`json()`, `blob()`). It runs inside the same attempt: the time
  * limit ends with the headers, but the caller's abort and the retry of a read also cover a
  * connection that breaks while the body is still arriving.
+ *
+ * The first attempt of a read takes over the request the HTML already started for the same
+ * address, if there is one (`earlyRequests.ts`).
  */
 export async function request<T>(
   endpoint: string,
@@ -40,6 +44,7 @@ export async function request<T>(
   const evaluation = endpoint.includes('/ki/');
   const limitMs = reload ? TIMEOUT_MS.reload : evaluation ? TIMEOUT_MS.evaluation : timeoutMs;
   const mayHaveSaved = saves && !evaluation;
+  if (mayHaveSaved) noteWrite(`${API_BASE}${endpoint}`);
   for (let attempt = 0; ; attempt++) {
     const limit = deadline(limitMs, init.signal ?? undefined);
     try {
@@ -64,13 +69,15 @@ export async function request<T>(
 /** One attempt; the time limit ends with the headers of any answer, also an error status. */
 async function send(endpoint: string, init: RequestInit, limit: Deadline): Promise<Response> {
   const internal = endpoint.startsWith('/intern/');
+  const url = `${API_BASE}${endpoint}`;
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${endpoint}`, {
-      ...init,
-      cache: 'no-store',
-      ...(internal ? { redirect: 'manual' } : {}),
-    });
+    response = await (takeEarlyAnswer(url, init) ??
+      fetch(url, {
+        ...init,
+        cache: 'no-store',
+        ...(internal ? { redirect: 'manual' } : {}),
+      }));
   } catch (error: unknown) {
     if (!init.signal?.aborted) recordFailure(endpoint, 0, 'NETWORK', null);
     throw error;

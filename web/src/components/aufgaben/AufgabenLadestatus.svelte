@@ -4,7 +4,7 @@
   import { aufgabenStore, loadTasks } from '../../lib/aufgabenStore.svelte';
 </script>
 
-{#if aufgabenStore.loading}<div role="status" class="my-4 min-h-[60dvh]">
+{#if aufgabenStore.loading && !aufgabenStore.data}<div role="status" class="my-4 min-h-[60dvh]">
     <p>Aufgabenbereich wird geladen …</p>
     <div class="skeleton-element mt-4 h-64" aria-hidden="true"></div>
   </div>{/if}

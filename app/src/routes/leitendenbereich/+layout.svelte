@@ -4,7 +4,9 @@
    * leaders move between pages, so header, sidebar and the bar on the phone keep their state and
    * only the content is exchanged.
    */
+  import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
+  import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import StaffNav from '../../../../web/src/components/StaffNav.svelte';
   import StaffSidebar from '../../../../web/src/components/StaffSidebar.svelte';
@@ -16,12 +18,20 @@
   } from '../../../../web/src/lib/staffModulesNikolaus';
   import { STAFF_MODULE_SECTIONS, staffIntro } from '../../../../web/src/lib/staffSections';
   import { staffBreadcrumbs, staffModuleOf, staffPage } from '../../../../web/src/lib/staffModules';
+  import { authStore } from '../../../../web/src/lib/authStore.svelte';
+  import {
+    dropEarlyAnswers,
+    earlyRequestScript,
+    expireEarlyAnswers,
+  } from '../../../../web/src/lib/earlyRequests';
+  import { staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import StaffFooter from '#lib/components/StaffFooter.svelte';
   import StaffHeader from '#lib/components/StaffHeader.svelte';
   import OfflineNotice from '#lib/components/OfflineNotice.svelte';
   import { MOVED_PAGES, staffRegistryPath } from '#lib/staffPages';
+  import { lazyPrefetch, watchStaffLinks } from '#lib/staffPrefetch';
   import { PAGE_HEADER_CONTENT } from '#lib/staffPageHeaders';
 
   let { children }: { children: Snippet } = $props();
@@ -52,6 +62,24 @@
   const bare = $derived(options.bare === true);
   const HeaderContent = $derived(PAGE_HEADER_CONTENT[path]);
 
+  // Only for the page the browser loaded: read once, the same on the server and on hydration
+  const earlyRequests = (() => {
+    const opened = staffRegistryPath(page.url.pathname);
+    const { bare } = MOVED_PAGES[opened] ?? {};
+    return earlyRequestScript(staffPageRequests(opened, page.url, { bare }));
+  })();
+  onMount(expireEarlyAnswers);
+  beforeNavigate(dropEarlyAnswers);
+
+  const prefetch = lazyPrefetch({
+    current: () => page.url,
+    roles: () => authStore.principal?.userRoles,
+  });
+  onMount(() => watchStaffLinks(prefetch.pointedAt));
+  beforeNavigate(({ to, willUnload }) => {
+    if (to && !willUnload) prefetch.opens(to.url);
+  });
+
   // BaseLayout.astro marks the body of a bare page (no background pattern, global.css)
   $effect(() => {
     document.body.classList.toggle('is-bare', bare);
@@ -61,6 +89,7 @@
 
 <svelte:head>
   <title>{title}</title>
+  {@html earlyRequests}
   <link rel="manifest" href="/leitendenbereich.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Leitende" />
