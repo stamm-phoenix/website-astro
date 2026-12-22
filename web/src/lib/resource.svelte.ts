@@ -170,6 +170,9 @@ export function createCell<T, R = T>(
   function show(answer: R): void {
     state.data = transform ? transform(answer) : (answer as unknown as T);
     state.loadedAt = Date.now();
+    // An answer loaded ahead did not clear the error of an earlier load when it started
+    state.error = null;
+    state.errorCode = null;
   }
 
   /**
