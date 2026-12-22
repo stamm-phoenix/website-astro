@@ -219,10 +219,7 @@ export function createCell<T, R = T>(
     return start(identity, url, false);
   }
 
-  function prefetch({
-    identity,
-    url,
-  }: Pick<LoadRequest, 'identity' | 'url'>): Promise<void> {
+  function prefetch({ identity, url }: Pick<LoadRequest, 'identity' | 'url'>): Promise<void> {
     if (running) return pending?.promise ?? Promise.resolve();
     if (sameData(identity) && isCurrent() && (!ahead || aheadUsable())) return Promise.resolve();
     return start(identity, url, true);

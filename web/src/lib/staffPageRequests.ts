@@ -138,7 +138,8 @@ function mitId(url: PageAddress, pattern: RegExp, loads: (value: string) => Load
 }
 const NUMBER = /^[1-9]\d*$/;
 const EVENT = /^evt_[A-Za-z0-9]+$/;
-const lastSegment = (url: PageAddress): string => url.pathname.replace(/\/+$/, '').split('/').pop() ?? '';
+const lastSegment = (url: PageAddress): string =>
+  url.pathname.replace(/\/+$/, '').split('/').pop() ?? '';
 
 /** By the path of the registry (`STAFF_MODULES`, `STAFF_SUBPAGES`). */
 const PAGES: Record<string, Load[] | ((url: PageAddress) => Load[])> = {
@@ -160,11 +161,7 @@ const PAGES: Record<string, Load[] | ((url: PageAddress) => Load[])> = {
     url.searchParams.has('protokoll') ? [] : ['aufgaben', 'aufgabenBenutzer'],
   '/leitendenbereich/aufgaben/projekte': ['aufgaben', 'aktionen'],
   '/leitendenbereich/aufgaben/vorlagen': ['aufgaben', 'aufgabenBenutzer'],
-  '/leitendenbereich/aufgaben/vorschlaege': [
-    'aufgaben',
-    'aufgabenBenutzer',
-    'aufgabenProtokolle',
-  ],
+  '/leitendenbereich/aufgaben/vorschlaege': ['aufgaben', 'aufgabenBenutzer', 'aufgabenProtokolle'],
   '/leitendenbereich/protokolle': ['protokollEditor', 'protokolle'],
   // The minutes themselves are asked with the token of the tab, which only the page knows
   '/leitendenbereich/protokolle/protokoll': (url) =>

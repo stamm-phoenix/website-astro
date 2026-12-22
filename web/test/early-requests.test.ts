@@ -54,7 +54,7 @@ function request(url: string, more: Partial<StaffRequest> = {}): StaffRequest {
 /** Runs the script as the browser does while it reads the head. */
 function open(...requests: StaffRequest[]): void {
   const element = earlyRequestScript(requests);
-  const code = /^<script>([\s\S]*)<\/script>$/.exec(element)?.[1];
+  const code = element.slice('<script>'.length, -'</script>'.length);
   assert.ok(code);
   new Function(code)();
 }
@@ -186,7 +186,10 @@ test('the script leaves out what a fragment changes, and an ID cannot end it', (
     sent.map(({ url }) => url),
     ['/api/intern/x']
   );
-  const script = earlyRequestScript([request('/api/x?id=</script><script>alert(1)')]);
-  assert.equal(script.match(/<\/script>/g)?.length, 1);
+  for (const id of ['</script><script>alert(1)', '</SCRIPT ><SCRIPT>alert(1)', '<!--<script>']) {
+    const script = earlyRequestScript([request(`/api/x?id=${id}`)]);
+    // No tag or comment can start between the tags of the element itself
+    assert.equal(script.slice('<script>'.length, -'</script>'.length).includes('<'), false);
+  }
   assert.equal(earlyRequestScript([]), '');
 });
