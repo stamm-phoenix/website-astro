@@ -116,7 +116,6 @@ async function main(args: string[]): Promise<void> {
       entries.filter((entry) => release.entryIds.includes(entry.id)),
       technical
     );
-    if (options.includes('--automatic')) release.automatic = true;
     const invalid = releaseProblems([...releases, release], entries);
     if (invalid.length) fail(invalid.join('\n'));
     await writeFile(indexPath, `${JSON.stringify([...releases, release], null, 2)}\n`);
@@ -127,21 +126,37 @@ async function main(args: string[]): Promise<void> {
   if (command === 'notes') {
     const tagIndex = options.indexOf('--tag');
     const tag = tagIndex >= 0 ? options[tagIndex + 1] : undefined;
-    if (!tag) fail('Verwendung: bun scripts/release.ts notes --tag YYYY.MM.DD.N');
+    if (!tag) fail('Verwendung: bun scripts/release.ts notes --tag YYYY.MM.DD.N [--target SHA]');
     const latest = releases.at(-1)?.version;
     if (tag !== latest)
       fail(`Tag ${tag} ist nicht die neueste vorbereitete Website-Version (${latest ?? 'keine'}).`);
     const release = releases.find((item) => item.version === tag);
     if (!release) fail(`Release ${tag} fehlt im Index.`);
-    const assigned = new Set(releases.flatMap((item) => item.entryIds));
-    const pending = entries.filter((entry) => !assigned.has(entry.id));
-    if (pending.length)
-      fail(`Nicht alle Neuigkeiten sind vorbereitet: ${pending.map(({ id }) => id).join(', ')}`);
-    console.log(releaseNotes(tag, releases, entries));
+    // Entries merged after the preparation belong to the next release and never block this one.
+    const previous = releases.at(-2)?.version;
+    const targetIndex = options.indexOf('--target');
+    const target = targetIndex >= 0 ? options[targetIndex + 1] : undefined;
+    const generated =
+      release.highlights && previous
+        ? execFileSync(
+            'gh',
+            [
+              'api',
+              `repos/${process.env.GITHUB_REPOSITORY}/releases/generate-notes`,
+              ...['-f', `tag_name=${tag}`, '-f', `previous_tag_name=${previous}`],
+              ...(target ? ['-f', `target_commitish=${target}`] : []),
+              ...['--jq', '.body'],
+            ],
+            { encoding: 'utf8' }
+          )
+        : '';
+    console.log(releaseNotes(tag, releases, entries, generated));
     return;
   }
 
-  fail('Verwendung: bun scripts/release.ts prepare [--date YYYY-MM-DD] | notes --tag YYYY.MM.DD.N');
+  fail(
+    'Verwendung: bun scripts/release.ts prepare [--date YYYY-MM-DD] | notes --tag YYYY.MM.DD.N [--target SHA]'
+  );
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {

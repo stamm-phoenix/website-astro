@@ -1,7 +1,14 @@
-name: Release vorbereiten
+# The only button for a release. Everything after the merge runs on its own:
+# publish-weekly.yml creates the GitHub Release, release.yml deploys it.
+name: Release erstellen
 
 on:
   workflow_dispatch:
+    inputs:
+      review:
+        description: Highlights erst prüfen (der PR wird nicht automatisch gemergt)
+        type: boolean
+        default: false
   schedule:
     - cron: '0 14 * * 0'
     - cron: '0 15 * * 0'
@@ -25,7 +32,6 @@ jobs:
           CRON: ${{ github.event.schedule }}
           SCHEDULE: ${{ github.event_name == 'schedule' }}
         run: |
-          echo "automatic=$SCHEDULE" >> "$GITHUB_OUTPUT"
           berlin=$(TZ=Europe/Berlin date -d 'today 16:00' --iso-8601=seconds)
           hour=$(date -u -d "$berlin" +%H)
           if [[ $SCHEDULE == true && $CRON != "0 $hour * * 0" ]]; then
@@ -46,24 +52,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_REVIEW_KEY }}
-          AUTOMATIC: ${{ steps.slot.outputs.automatic }}
         run: |
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           index=web/src/lib/releases.json
-          args=()
-          if [[ $AUTOMATIC == true ]]; then
-            args+=(--automatic)
-          fi
           bun install --cwd api --frozen-lockfile --ignore-scripts
           for delay in 0 30 90; do
             sleep "$delay"
-            if bun web/scripts/release.ts prepare --published "$latest" "${args[@]}"; then
+            if bun web/scripts/release.ts prepare --published "$latest"; then
               break
             fi
             if [[ $delay == 90 ]]; then exit 1; fi
           done
           if ! git diff --quiet -- "$index"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            {
+              jq -r 'last | "**\(.version)**\n", (.highlights[] | "- " + (if .title then "**\(.title).** " else "" end) + .text)' "$index"
+              printf '\nNach dem Merge wird diese Version automatisch veröffentlicht und ausgerollt.\n'
+            } | tee "$RUNNER_TEMP/pr.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Keine Änderungen seit dem letzten Release.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Open or update preparation pull request
         id: pr
@@ -76,11 +83,9 @@ jobs:
           delete-branch: true
           commit-message: Prepare website release
           title: Website-Release vorbereiten
-          body: |
-            Die Highlights fassen die Änderungen seit dem letzten Release zusammen.
-            ${{ steps.slot.outputs.automatic == 'true' && 'Nach der Merge Queue und erfolgreichem Build auf main geht diese Version automatisch live.' || 'Nach dem Merge kann diese Version manuell veröffentlicht werden.' }}
+          body-path: ${{ runner.temp }}/pr.md
       - name: Queue only the generated release manifest
-        if: steps.slot.outputs.automatic == 'true' && steps.pr.outputs.pull-request-number
+        if: ${{ !inputs.review && steps.pr.outputs.pull-request-number }}
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
           PR: ${{ steps.pr.outputs.pull-request-number }}

@@ -11,7 +11,6 @@ export interface Release {
   /** Includes changes omitted from the short summary. */
   entryIds: string[];
   highlights?: Highlight[];
-  automatic?: boolean;
 }
 
 /** Deployed releases before the first newsletter have no summary and stay in the archive. */
@@ -27,6 +26,9 @@ export function newsletterEntryIds(releases: readonly Release[], cutoff?: string
 export function isHistoricEntry(entry: ChangelogEntry): boolean {
   return entry.id <= '2026-12-07-01-dispo-dauer';
 }
+
+/** Title of the pull request that adds a release to the manifest (prepare-release.yml). */
+const RELEASE_PR_TITLE = 'Website-Release vorbereiten';
 
 const VERSION_PATTERN = /^(\d{4})\.(\d{2})\.(\d{2})\.([1-9]\d*)$/;
 
@@ -143,11 +145,47 @@ export function releaseProblems(
   return problems;
 }
 
+const PULL_REQUEST_LINE = /^\* .+ by @(\S+) in https:\/\/\S+\/pull\/\d+$/;
+
+/** Highlights first, GitHub's generated list of pull requests folded below. */
+function highlightNotes(version: string, highlights: Highlight[], generated: string): string {
+  const lines = generated
+    .trim()
+    .split('\n')
+    .filter((line) => !line.startsWith(`* ${RELEASE_PR_TITLE} by @`));
+  const authors = lines.flatMap((line) => PULL_REQUEST_LINE.exec(line)?.[1] ?? []);
+  const people = new Set(authors.filter((login) => !login.endsWith('[bot]'))).size;
+  const count = `${authors.length} ${authors.length === 1 ? 'Änderung' : 'Änderungen'}`;
+  const header = [
+    `**${version}**`,
+    ...(authors.length ? [people > 1 ? `${count} von ${people} Personen` : count] : []),
+  ].join(' · ');
+  const bullets = highlights.map(({ title, text, href }) => {
+    const link = (label: string): string =>
+      href ? `[${label}](${PRODUCTION_SITE_URL}${href})` : label;
+    return title ? `- **${link(title)}.** ${text}` : `- ${link(text)}`;
+  });
+  const changelog = lines
+    .join('\n')
+    .replace("## What's Changed", '## Was sich geändert hat')
+    .replace('**Full Changelog**', '**Alle Commits**');
+  return [
+    header,
+    bullets.join('\n'),
+    ...(authors.length > highlights.length
+      ? ['### Dazu weitere Verbesserungen und Fehlerbehebungen.']
+      : []),
+    `<details>\n<summary>Vollständiges Changelog</summary>\n\n${changelog}\n\n</details>`,
+  ].join('\n\n');
+}
+
 /** Markdown body for a GitHub Release; older releases preserve their original notes. */
 export function releaseNotes(
   tag: string,
   releases: readonly Release[],
-  entries: readonly ChangelogEntry[]
+  entries: readonly ChangelogEntry[],
+  /** Body of GitHub's „generate release notes“ for the same range. */
+  generated = ''
 ): string {
   if (!validReleaseVersion(tag)) throw new Error(`Ungültiger Release-Tag: ${tag}`);
   const release = releases.find((item) => item.version === tag);
@@ -160,9 +198,7 @@ export function releaseNotes(
   });
   if (release.highlights) {
     if (!validHighlights(release.highlights)) throw new Error('Ungültige Highlights');
-    return release.highlights
-      .map(({ text, href }) => (href ? `- [${text}](${PRODUCTION_SITE_URL}${href})` : `- ${text}`))
-      .join('\n');
+    return highlightNotes(tag, release.highlights, generated);
   }
   const date = new Intl.DateTimeFormat('de-DE', {
     day: 'numeric',

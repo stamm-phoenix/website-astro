@@ -290,7 +290,7 @@ Images are made automatically; do not commit hand-made derivatives. SVGs in `web
 
 Every PR that changes what leaders see or can do in the Leitendenbereich adds or extends a changelog entry in `web/src/lib/changelog/entries/`. Each file is named after its ID (`<id>.ts`, default export of a `ChangelogEntry`). Pure refactorings, tests, CI, dependency updates and documentation need none. Say so in the PR description.
 
-„Release vorbereiten“ bundles the new entry IDs and highlights in `web/src/lib/releases.json` under `YYYY.MM.DD.N`. The GitHub Release uses the same highlights. Leaders receive the highlights from the week's releases in the Sunday email. The public and staff footers read the version from the deployed build.
+„Release erstellen“ bundles the new entry IDs and highlights in `web/src/lib/releases.json` under `YYYY.MM.DD.N`. The GitHub Release shows the same highlights above GitHub's list of merged pull requests, so write PR titles that a reader understands there. Leaders receive the highlights from the week's releases in the Sunday email. The public and staff footers read the version from the deployed build.
 
 - **Entry:** an `id`, the `date`, a short `title` and `changes`, a list of whole German sentences. Add to the file of an entry of the same topic from today if there is one, otherwise create a new file; never edit a list.
 - **ID:** `YYYY-MM-DD-NN-slug`: the day, a two-digit number that counts the entries of that day (`01` is the first), and a short slug, e.g. `2026-10-20-04-neuigkeiten`. Take today's date in Berlin (`TZ=Europe/Berlin date +%F`). Use the next free number for the day and preserve existing IDs, since the release manifest refers to them.
