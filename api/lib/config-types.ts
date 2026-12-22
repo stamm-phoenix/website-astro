@@ -7,6 +7,8 @@ export interface AzureOpenAiDeployment {
   /** `https://<resource>.openai.azure.com`, without a trailing slash. */
   endpoint: string;
   deployment: string;
+  /** Set for the API of OpenAI itself, which uses `OPENAI_API_KEY` and a model name. */
+  provider?: 'openai';
   /**
    * For reasoning models (GPT-5 and later): how long the model thinks before answering. They
    * refuse `temperature: 0`, so it is only sent without this.
@@ -16,6 +18,7 @@ export interface AzureOpenAiDeployment {
 
 export interface ApiConfig {
   newsletter: AzureOpenAiDeployment;
+  releaseHighlights: AzureOpenAiDeployment;
   /** App registration the API uses to access SharePoint, the database, Blob Storage and send mails. */
   azure: {
     tenantId: string;

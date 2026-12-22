@@ -51,7 +51,7 @@ jobs:
         id: prepare
         env:
           GH_TOKEN: ${{ github.token }}
-          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_REVIEW_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           index=web/src/lib/releases.json
