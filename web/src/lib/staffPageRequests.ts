@@ -82,7 +82,8 @@ const SOURCES = {
   anwesenheit: { url: api('/intern/anwesenheit'), onlyOnOpen: true },
   mitglieder: { url: api('/intern/mitglieder') },
   namiAbgleich: { url: api('/intern/nami-abgleich'), roles: LEITUNG },
-  schnupperanfragen: { url: api('/intern/pflege/schnupperanfragen') },
+  // Deletes requests past their retention along the way
+  schnupperanfragen: { url: api('/intern/pflege/schnupperanfragen'), onlyOnOpen: true },
   aktionen: { url: api('/intern/aktionen') },
   aktion: { url: id('/intern/aktionen/') },
   aktionBeitraege: { url: id('/intern/aktionen/', '/beitraege'), onlyOnOpen: true },

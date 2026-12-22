@@ -85,7 +85,7 @@ test('an ID that does not look like one asks for nothing, and pointing at a link
     'aktionenKalender',
     'ich',
   ]);
-  for (const page of ['anwesenheit', 'problemmeldungen', 'essensplanungen']) {
+  for (const page of ['anwesenheit', 'problemmeldungen', 'essensplanungen', 'schnupperanfragen']) {
     const path = `/leitendenbereich/${page}`;
     assert.deepEqual(requests(path, path, true), []);
     assert.equal(requests(path, path).length, 1);
