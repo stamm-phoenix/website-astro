@@ -1,7 +1,7 @@
-import * as swa from './deployment';
 import { validDevDeployment } from './dev-deployment';
 
-// SWA writes deployment.ts at build time. ACA runs the same image with revision-scoped names.
+// Production, dev and previews run the same image. The names of the preview resources come from the
+// environment of the Container App; `null` is production (`CONFIG`), also outside a container.
 const container = typeof process !== 'undefined' && !!process.env.CONTAINER_APP_NAME;
 const appName = container ? process.env.CONTAINER_APP_NAME : undefined;
 const configuredEnvironment = container ? process.env.APP_ENVIRONMENT : undefined;
@@ -9,15 +9,9 @@ const devApp = appName === 'stamm-phoenix-dev';
 
 export const APP_ENVIRONMENT = configuredEnvironment ?? (container ? 'production' : 'local');
 export const IS_DEV_DEPLOYMENT = APP_ENVIRONMENT === 'dev';
-export const PREVIEW_DATABASE = container
-  ? process.env.PREVIEW_DATABASE || null
-  : swa.PREVIEW_DATABASE;
-export const PREVIEW_CONTAINER = container
-  ? process.env.PREVIEW_CONTAINER || null
-  : swa.PREVIEW_CONTAINER;
-export const PREVIEW_PLAYWRIGHT_API = container
-  ? process.env.PREVIEW_PLAYWRIGHT_API || null
-  : swa.PREVIEW_PLAYWRIGHT_API;
+export const PREVIEW_DATABASE = (container && process.env.PREVIEW_DATABASE) || null;
+export const PREVIEW_CONTAINER = (container && process.env.PREVIEW_CONTAINER) || null;
+export const PREVIEW_PLAYWRIGHT_API = (container && process.env.PREVIEW_PLAYWRIGHT_API) || null;
 
 export const IS_PR_PREVIEW = container && configuredEnvironment === 'preview';
 

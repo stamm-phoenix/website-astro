@@ -10,7 +10,7 @@ import {
 import config from '../../../../web/public/staticwebapp.config.json';
 import { IS_DEV_DEPLOYMENT } from '../../../../api/lib/runtime-deployment';
 
-// Keep one route table while SWA and the container run side by side.
+// The same table drives the demo server (web/scripts/serve-built.ts) and the local SWA CLI.
 export const routes = config as SwaConfig;
 export function responseHeaders(path: string): Record<string, string> {
   return { ...routes.globalHeaders, ...matchRoute(routes, path)?.headers };

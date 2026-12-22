@@ -12,7 +12,8 @@ test('uses the address the request was sent to for our own hosts', () => {
     getSiteUrl(request('https://stamm-phoenix.de/api/nikolaus/booking')),
     'https://stamm-phoenix.de'
   );
-  const preview = 'zealous-water-04f606303-94.westeurope.6.azurestaticapps.net';
+  const preview =
+    'stamm-phoenix-pr-94.salmonhill-08cedb45.germanywestcentral.azurecontainerapps.io';
   assert.equal(
     getSiteUrl(
       request('http://internal-functions-host/api/sammelbestellungen', {
@@ -34,7 +35,7 @@ test('ignores foreign hosts and falls back to production', () => {
     getSiteUrl(
       request('https://evil.example/api/x', {
         'x-forwarded-host': 'stamm-phoenix.de.evil.example',
-        'x-ms-original-url': 'https://other-app-04f606303.azurestaticapps.net/api/x',
+        'x-ms-original-url': 'https://zealous-water-04f606303.azurestaticapps.net/api/x',
       })
     ),
     PRODUCTION_SITE_URL

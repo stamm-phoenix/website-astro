@@ -2,7 +2,7 @@ import { app, type Timer, type InvocationContext } from '@azure/functions';
 import { EnvironmentVariable, findEnvironment } from '../lib/environment';
 import { runLeitendenrundeWorker } from '../lib/leitendenrunde-worker';
 
-/** Separate Function App entry point: the SWA HTTP app never registers this timer. */
+/** Runs as a Container Apps Job (`docs/aufgaben-timer.md`); the web app never registers it. */
 export async function leitendenrundeReminderTimer(
   _timer: Timer,
   context: InvocationContext

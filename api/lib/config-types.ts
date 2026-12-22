@@ -244,8 +244,7 @@ export interface ApiConfig {
      */
     previewOnlyLogins: string[];
     /**
-     * Microsoft Teams whose members get a role of Static Web Apps at login (`GetRoles`, see
-     * `docs/berechtigungen.md`). Role names allow only letters, digits and `_`.
+     * Microsoft Teams whose members get a role (`getTeamRoles`, see `docs/berechtigungen.md`).
      */
     teams: Record<StaffTeam, { groupId: string; role: string }>;
   };

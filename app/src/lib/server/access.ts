@@ -11,7 +11,6 @@ export function routeAccess(_method: string, pathname: string): Access {
     return 'none';
   }
   if (/[\\\0]/.test(path) || /(^|\/)\.{1,2}(\/|$)/.test(path)) return 'none';
-  if (/^\/api\/getroles\/*$/i.test(path)) return 'none';
   if (/^\/(leitendenbereich|api\/intern)(\/|$)/i.test(path)) return 'staff';
   return 'public';
 }

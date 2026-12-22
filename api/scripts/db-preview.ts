@@ -8,9 +8,9 @@ import { seedPreviewData } from './preview-seeds';
  * `CONFIG.database.previewServer`, which has no production data), and may only use the preview
  * storage account (`docs/azure-sql.md`). Signs in with the Azure CLI.
  *
- *   bun scripts/db-preview.ts create <PR> [--write-deployment]
+ *   bun scripts/db-preview.ts create <PR>
  *       creates database and container if needed, applies the migrations, lets the website in
- *       and fills a new preview with test data; --write-deployment points this deployment at it
+ *       and fills a new preview with test data
  *   bun scripts/db-preview.ts reset <PR>
  *       drops the database and empties the container, then creates it anew with fresh test
  *       data (label `reset-preview-db`, .github/workflows/preview-db-reset.yml); the deployed
@@ -23,7 +23,7 @@ import { seedPreviewData } from './preview-seeds';
  *       preview server
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sql } from 'kysely';
 import { AzureCliCredential } from '@azure/identity';
@@ -46,17 +46,16 @@ import {
   previewDatabaseName,
   previewPrNumbers,
 } from '../lib/db-preview';
-import { setDeploymentValue } from '../lib/preview-deployment';
 
 const USAGE =
-  'Usage: bun scripts/db-preview.ts create <PR> [--write-deployment] | reset <PR> | drop <PR> [--closed-pr] | list <output file> | grant-creator <client ID>';
+  'Usage: bun scripts/db-preview.ts create <PR> | reset <PR> | drop <PR> [--closed-pr] | list <output file> | grant-creator <client ID>';
 
 // Creating or dropping a database in Azure SQL can take minutes
 const MASTER_TIMEOUT_MS = 10 * 60_000;
 
 function target(database: string): DatabaseTarget {
   return {
-    // Never the production server, also before deployment.ts points at the preview
+    // Never the production server
     server: CONFIG.database.previewServer,
     database,
     ...(database === 'master' ? { requestTimeout: MASTER_TIMEOUT_MS } : {}),
@@ -96,7 +95,7 @@ async function timed<T>(
   }
 }
 
-async function create(pr: string, writeDeployment: boolean): Promise<void> {
+async function create(pr: string): Promise<void> {
   const name = previewDatabaseName(pr);
   const blobs = blobTarget(pr);
   const containerCreated = (await createContainerClient(blobs).createIfNotExists()).succeeded;
@@ -143,20 +142,16 @@ async function create(pr: string, writeDeployment: boolean): Promise<void> {
       await closeDatabase();
     }
   }
-
-  if (writeDeployment) {
-    const file = resolve(__dirname, '../lib/deployment.ts');
-    const source = setDeploymentValue(readFileSync(file, 'utf8'), 'PREVIEW_DATABASE', name);
-    writeFileSync(file, setDeploymentValue(source, 'PREVIEW_CONTAINER', blobs.container));
-  }
 }
 
 function isClosedPullRequest(pr: string): boolean {
   const repository = process.env.GITHUB_REPOSITORY;
   if (!repository) throw new Error('GITHUB_REPOSITORY is required for --closed-pr');
-  return execFileSync('gh', ['api', `repos/${repository}/pulls/${pr}`, '--jq', '.state'], {
-    encoding: 'utf8',
-  }).trim() === 'closed';
+  return (
+    execFileSync('gh', ['api', `repos/${repository}/pulls/${pr}`, '--jq', '.state'], {
+      encoding: 'utf8',
+    }).trim() === 'closed'
+  );
 }
 
 async function drop(pr: string, closedOnly: boolean): Promise<void> {
@@ -217,7 +212,7 @@ async function reset(pr: string): Promise<void> {
   } finally {
     await master.destroy();
   }
-  await create(pr, false);
+  await create(pr);
 }
 
 /** One-time setup by a database admin (member of the admin group, signed in with `az login`). */
@@ -246,8 +241,8 @@ async function grantCreator(clientId: string): Promise<void> {
 
 async function main(): Promise<void> {
   const [command, value, ...rest] = process.argv.slice(2);
-  if (command === 'create' && value && rest.every((arg) => arg === '--write-deployment')) {
-    await create(value, rest.includes('--write-deployment'));
+  if (command === 'create' && value && rest.length === 0) {
+    await create(value);
   } else if (command === 'reset' && value && rest.length === 0) {
     await reset(value);
   } else if (

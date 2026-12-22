@@ -1,8 +1,8 @@
 /**
  * The user as Static Web Apps would describe them (`ClientPrincipal`), built from the login
  * cookie. The API of website-astro reads it from the `x-ms-client-principal` header and the
- * browser from `/.auth/me`. The team roles are read from Graph like `GetRoles` does at an SWA
- * login, but on every request (cached for a few minutes), so a team change needs no new login.
+ * browser from `/.auth/me`. The team roles are read from Graph on every request (cached for a few
+ * minutes), so a team change needs no new login.
  */
 import type { ClientPrincipal } from '../../../../api/lib/staff-auth';
 import { IS_PR_PREVIEW } from '../../../../api/lib/runtime-deployment';

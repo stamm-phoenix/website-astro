@@ -32,7 +32,7 @@ const NOT_IN_TEAM = errorResponse(
   'Der Leitendenbereich ist nur für das Team „Leitende“ in Microsoft Teams freigegeben. Bist du gerade erst ins Team gekommen, melde dich ab und wieder an.'
 );
 
-/** PR previews have a database of their own on the preview server (`deployment.ts`). */
+/** PR previews have a database of their own on the preview server. */
 export function isPreviewDeployment(): boolean {
   return CONFIG.database.server === CONFIG.database.previewServer;
 }
@@ -43,8 +43,8 @@ export function isPreviewOnlyLogin(login: string): boolean {
 }
 
 /**
- * Whether the user belongs to the team. `GetRoles` turns the team into a role of Static Web Apps
- * at login, so a change of the team takes effect with the next login.
+ * Whether the user belongs to the team. The app reads the teams from Graph and caches them for a
+ * few minutes (`app/src/lib/server/principal.ts`), so a change takes effect without a new login.
  */
 export function hasTeam(principal: ClientPrincipal, team: StaffTeam): boolean {
   return principal.userRoles.includes(CONFIG.staff.teams[team].role);
@@ -61,7 +61,7 @@ function isClientPrincipal(value: unknown): value is ClientPrincipal {
   );
 }
 
-/** Decodes the `x-ms-client-principal` header set by Static Web Apps, if present. */
+/** Decodes the `x-ms-client-principal` header set by the app, if present. */
 function getClientPrincipal(request: HttpRequest): ClientPrincipal | undefined {
   const header = request.headers.get('x-ms-client-principal');
   if (!header) return undefined;
@@ -85,12 +85,9 @@ export function getClaim(
 /**
  * Ensures the request comes from a logged-in member of our Entra ID tenant in the team „Leitende“.
  *
- * The routes in staticwebapp.config.json already restrict `/api/intern/*` to the team's role; this
- * check is a second line of defence in case a route rule is missing or misconfigured.
- *
- * The tenant itself is enforced by the login: the `openIdIssuer` of the Entra ID provider only
- * accepts accounts of our tenant. Static Web Apps does not forward the token claims to managed
- * functions, so the tenant claim can only be compared when it is present (e.g. with the SWA CLI).
+ * The app already restricts `/api/intern/*` to the team's role (`app/src/lib/server/access.ts`);
+ * this check is a second line of defence. The login accepts only accounts of our tenant, and the
+ * app passes the tenant claim on. The local SWA CLI sends none, so it is compared when present.
  *
  * Test accounts in `CONFIG.staff.previewOnlyLogins` are refused outside PR previews, so they
  * never see production data.

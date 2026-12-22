@@ -1,31 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import test from 'node:test';
-import {
-  linkedPlaywrightPr,
-  playwrightPreviewUrl,
-  setDeploymentValue,
-} from '../lib/preview-deployment';
-
-const SOURCE = readFileSync(resolve(__dirname, '../../lib/deployment.ts'), 'utf8');
-
-test('each preview value of deployment.ts is set without touching the others', () => {
-  const withDatabase = setDeploymentValue(SOURCE, 'PREVIEW_DATABASE', 'website-pr-7');
-  const both = setDeploymentValue(
-    withDatabase,
-    'PREVIEW_PLAYWRIGHT_API',
-    'https://app---pr-3.example.io'
-  );
-  assert.match(both, /^export const PREVIEW_DATABASE: string \| null = 'website-pr-7';$/m);
-  assert.match(both, /^export const PREVIEW_CONTAINER: string \| null = null;$/m);
-  assert.match(
-    both,
-    /^export const PREVIEW_PLAYWRIGHT_API: string \| null = 'https:\/\/app---pr-3\.example\.io';$/m
-  );
-  assert.equal(setDeploymentValue(both, 'PREVIEW_PLAYWRIGHT_API', null).includes('pr-3'), false);
-  assert.throws(() => setDeploymentValue('', 'PREVIEW_DATABASE', 'x'), /missing/);
-});
+import { linkedPlaywrightPr, playwrightPreviewUrl } from '../lib/preview-deployment';
 
 test('a website PR names its playwright-api PR by number or link', () => {
   assert.equal(linkedPlaywrightPr('Braucht playwright-api#12.'), 12);

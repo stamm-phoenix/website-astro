@@ -5,11 +5,9 @@
  *
  * Switches can be flipped without a deployment; missing or any value other than "true" is the
  * safe state.
- *
- * The App Settings `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` are not read here but by the
- * login of the Static Web App (`staticwebapp.config.json`), so they must stay in Azure.
  */
 export enum EnvironmentVariable {
+  /** Only outside Azure (local development, scripts); a container uses its Managed Identity. */
   AZURE_CLIENT_CERT = 'AZURE_CLIENT_CERT',
   /** Client ID of the user-assigned Managed Identity selected by a Container App. */
   AZURE_RUNTIME_IDENTITY_CLIENT_ID = 'AZURE_RUNTIME_IDENTITY_CLIENT_ID',

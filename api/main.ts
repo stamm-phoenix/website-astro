@@ -5,7 +5,6 @@ import './endpoints/content-review-routes';
 import './endpoints/ics-routes';
 import './endpoints/intern-haeufig';
 import './endpoints/schnupper-routes';
-import './endpoints/get-roles';
 import './endpoints/gruppenstunden';
 import './endpoints/vorstand';
 import './endpoints/leitende';

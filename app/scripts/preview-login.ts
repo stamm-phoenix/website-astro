@@ -1,8 +1,7 @@
 /**
  * Signs the test account of PR previews in on a preview of this app and keeps the session, so
- * pages can be checked there with the real API and the test data of the preview database. Like
- * `web/scripts/preview-login.ts` of website-astro (`docs/preview-testkonto.md` there), whose
- * steps cannot be imported: that script runs on import and exports nothing.
+ * pages can be checked there with the real API and the test data of the preview database
+ * (`docs/preview-testkonto.md`).
  *
  *   bun scripts/preview-login.ts <preview URL> [--out <file>] [--shot <path>]... [--width <px>]
  *

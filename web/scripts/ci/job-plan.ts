@@ -12,10 +12,8 @@ import type { QueueState } from './queue-run';
 export interface JobPlan {
   /** Build website, Check website */
   web: boolean;
-  /** Check API tests (job `api`) */
+  /** Check API tests and Check API static (jobs `api` and `api-static`) */
   api_tests: boolean;
-  /** Build the API package from source with all static checks; otherwise it may come from the cache */
-  api_package: boolean;
   /** Browser tests (the job `select` of browser-tests.yml then picks the specs and shards) */
   browser: boolean;
   /** Prepare and deploy the PR preview */
@@ -28,7 +26,6 @@ export interface JobPlan {
 const all = (reason: string): JobPlan => ({
   web: true,
   api_tests: true,
-  api_package: true,
   browser: true,
   preview: true,
   queue_tested: false,
@@ -69,13 +66,10 @@ export function planJobs(
   queue?: QueueState
 ): JobPlan {
   if (event === 'push' && queue === 'tested') {
-    // Production still needs the website built with live content and the API package. The
-    // package may come from the cache of main (its checks passed in the queue); the job
-    // api-static runs for queue_tested.
+    // Dev still needs the website built with live content, unless the queue run left its image
     return {
       web: true,
       api_tests: false,
-      api_package: false,
       browser: false,
       preview: false,
       queue_tested: true,
@@ -94,7 +88,6 @@ export function planJobs(
     return {
       web: false,
       api_tests: false,
-      api_package: false,
       browser: false,
       preview: false,
       queue_tested: false,
@@ -107,7 +100,6 @@ export function planJobs(
   return {
     web: true,
     api_tests: api,
-    api_package: api,
     browser: true,
     preview: true,
     queue_tested: false,
@@ -117,6 +109,6 @@ export function planJobs(
 
 /** Lines for `$GITHUB_OUTPUT`. */
 export function formatPlan(plan: JobPlan): string {
-  const keys = ['web', 'api_tests', 'api_package', 'browser', 'preview', 'queue_tested'] as const;
+  const keys = ['web', 'api_tests', 'browser', 'preview', 'queue_tested'] as const;
   return keys.map((key) => `${key}=${plan[key]}`).join('\n') + '\n';
 }

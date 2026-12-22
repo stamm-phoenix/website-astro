@@ -52,7 +52,6 @@ try {
       'base64'
     ),
   });
-  await check('/api/GetRoles', 404);
   await check('/api/protokoll-cutover-status', 200);
   await check('/staticwebapp.config.json', 404);
   console.log('Container HTTP checks passed');
