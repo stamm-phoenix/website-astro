@@ -482,12 +482,14 @@
   </section>
 
   <section aria-labelledby="tn-nachtragen-titel" class="surface p-6">
-    <h2 id="tn-nachtragen-titel" class="font-serif text-lg font-semibold text-brand-900">
+    <h2 id="tn-nachtragen-titel" class="inline font-serif text-lg font-semibold text-brand-900">
       Person nachtragen
     </h2>
-    <p class="mt-1 text-sm text-neutral-700">
-      Für Personen, die nicht in CampFlow angemeldet sind, aber mit abgerechnet werden.
-    </p>
+    <InfoHint
+      label="Person nachtragen"
+      text="Für Personen, die nicht in CampFlow angemeldet sind, aber mit abgerechnet werden."
+      class="ml-1"
+    />
     <form
       class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_8rem_6rem_8rem_auto] lg:items-end"
       onsubmit={(event) => {

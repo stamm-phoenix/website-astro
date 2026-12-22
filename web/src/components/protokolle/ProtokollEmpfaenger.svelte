@@ -111,8 +111,9 @@
 
 <div class="space-y-4">
   <fieldset class="space-y-2" {disabled}>
-    <legend class="form-label">Empfänger*innen ({selected} von {list.length})</legend>
-    <p class="text-xs text-neutral-700">Gilt nur für diesen Versand.</p>
+    <legend class="form-label">
+      Empfänger*innen für diesen Versand ({selected} von {list.length})
+    </legend>
     {#if list.length > 1}
       <div class="flex flex-wrap gap-2">
         <ActionButton onclick={() => (excluded = [])}>Alle auswählen</ActionButton>

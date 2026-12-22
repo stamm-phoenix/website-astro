@@ -811,7 +811,7 @@
 
 <ModalDialog open={endeFrage} title="Sitzungsende eintragen?" onclose={() => (endeFrage = false)}>
   <div class="space-y-3 px-5 py-4">
-    <p>Für das Sitzungsende ist noch keine Uhrzeit eingetragen. Endet die Sitzung jetzt?</p>
+    <p>Endet die Sitzung jetzt?</p>
   </div>
   <div class="flex flex-wrap justify-end gap-2 border-t border-neutral-200 px-5 py-3">
     <ActionButton onclick={() => (endeFrage = false)}>Weiter bearbeiten</ActionButton>
@@ -858,8 +858,7 @@
   onconfirm={() => void finishDraft('review')}
 >
   <p>
-    Danach kann niemand mehr schreiben, bis jemand anderes das Protokoll freigibt oder mit einem
-    Hinweis zurückgibt.
+    Bis eine andere Person das Protokoll freigibt oder zurückgibt, kann niemand weiterschreiben.
   </p>
 </ConfirmDialog>
 

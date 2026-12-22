@@ -96,9 +96,9 @@
       </h2>
       <InfoHint label="Bestellliste nach Anbieter">
         <p>
-          Gleiche Produktlinks oder Artikelnummern beim selben Anbieter mit gleicher Variante werden
-          zusammengefasst, auch bei unterschiedlichen Artikelnamen. Stornierte Bestellungen sind
-          nicht enthalten.
+          Gleiche Artikel eines Anbieters (Produktlink oder Artikelnummer) mit gleicher Variante
+          sind zusammengefasst, auch bei unterschiedlichen Artikelnamen. Ohne stornierte
+          Bestellungen.
         </p>
         <p>
           Stammesartikel mit Listenpreis, Shop-Artikel mit aktuellem Richtpreis, ohne Versand.
@@ -142,7 +142,7 @@
   />
   <div class="mt-4">
     <p id="combined-scroll-hint" class="mb-2 text-sm text-neutral-700 lg:hidden">
-      Wische in der Tabelle seitlich, um Variante, Anzahl und Preise zu sehen.
+      Seitlich wischen für Variante, Anzahl und Preise
     </p>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard scrolling of the wide table) -->
     <div

@@ -7,15 +7,14 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/aufgaben',
     title: 'Aufgaben',
-    description: 'Aufgaben verteilen, Fristen im Blick behalten und Erledigtes abhaken.',
+    description: 'Aufgaben verteilen und abhaken',
     keywords: ['todo', 'erledigen', 'frist', 'kanban', 'projekt', 'vorlage', 'zuständig'],
     icon: 'M9 11l3 3 8-8M4 4h11M4 9h4M4 14h4M4 19h16',
   },
   {
     href: '/leitendenbereich/sammelbestellungen',
     title: 'Sammelbestellungen',
-    description:
-      'Rüsthaus-Bestellungen der Mitglieder sammeln, bestellen und Zahlung sowie Auslieferung festhalten.',
+    description: 'Rüsthaus-Bestellungen und Zahlungen',
     wrap: 'Sammel|bestellungen',
     keywords: ['rüsthaus', 'kluft', 'bestellen', 'bestellung', 'halstuch', 'material'],
     icon: 'M3 3h2l3 12h10l3-8H6M9 21h.01M18 21h.01',
@@ -23,29 +22,26 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/belege',
     title: 'Belege',
-    description:
-      'Kassenbelege fotografieren und einreichen, und alle Belege aus CampFlow mit ihrem Stand ansehen.',
+    description: 'Kassenbelege fotografieren und einreichen',
     intro:
-      'Belege fotografieren und bei der Kasse einreichen. Lehnt die Kasse einen Beleg ab, bekommst du die Begründung per Mail und kannst ihn korrigiert erneut einreichen. Die Belege aus CampFlow kannst du hier nur ansehen; gebucht und erstattet wird in CampFlow. „Neu laden“ holt den aktuellen Stand aus CampFlow.',
+      'Bei Ablehnung bekommst du den Grund per E-Mail und kannst den Beleg erneut einreichen. Buchung und Erstattung erfolgen in CampFlow.',
     keywords: ['kasse', 'kassenzettel', 'quittung', 'rechnung', 'geld', 'auslage', 'erstattung'],
     icon: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
   },
   {
     href: '/leitendenbereich/eigenbeleg',
     title: 'Eigenbeleg',
-    description: 'Für Ausgaben ohne Kassenzettel einen Eigenbeleg als PDF erstellen.',
-    intro:
-      'Für Ausgaben ohne Originalbeleg, z. B. am Parkautomaten oder bei einem verlorenen Kassenzettel: ausfüllen, als PDF herunterladen, unterschreiben und wie einen Kassenbeleg unter „Belege“ einreichen.',
+    description: 'PDF bei fehlendem Kassenzettel',
+    intro: 'Unterschreibe das PDF und reiche es unter „Belege“ ein.',
     keywords: ['kasse', 'quittung', 'parkautomat', 'ohne beleg', 'pdf', 'geld'],
     icon: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 17h2l5-5-2-2-5 5z',
   },
   {
     href: '/leitendenbereich/protokolle',
     title: 'Protokolle',
-    description:
-      'Protokolle der Leitendenrunde schreiben, freigeben und an alle Leitenden schicken.',
+    description: 'Sitzungen dokumentieren und freigeben',
     intro:
-      'Eine Person schreibt, alle anderen lesen live mit. Nach der Freigabe, auf Wunsch mit Review, liegt das Protokoll als PDF im Protokoll-Ordner und geht an alle Leitenden.',
+      'Eine Person schreibt, alle anderen lesen live mit. Nach der Freigabe erhalten alle Leitenden das PDF.',
     keywords: ['leiterrunde', 'leitendenrunde', 'sitzung', 'treffen', 'word', 'mitschrift'],
     icon: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
   },
@@ -53,10 +49,9 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/abstimmungen',
     title: 'Abstimmungen',
     wrap: 'Abstim|mungen',
-    description:
-      'Termine finden oder über Vorschläge abstimmen, die Leitendenrunde und Gäste per Mail einladen und erinnern.',
+    description: 'Über Termine und Vorschläge abstimmen',
     intro:
-      'Wie Doodle oder eine Umfrage in WhatsApp: Du legst eine Frage mit Terminen oder anderen Optionen an. Leitende stimmen hier ab, alle anderen über ihren Link aus der Einladung oder über den Link für alle, bei dem sie ihren Namen eintragen. Ändern, einladen und erinnern kann nur, wer die Abstimmung angelegt hat.',
+      'Gäste stimmen per Link ab. Nur wer die Abstimmung angelegt hat, kann sie ändern, einladen und erinnern.',
     keywords: [
       'doodle',
       'umfrage',
@@ -73,10 +68,8 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/qr-code',
     title: 'QR-Code-Generator',
     wrap: 'QR-Code-|Generator',
-    description:
-      'QR-Codes für Links erstellen, Farbe und Form anpassen, als Bild herunterladen oder als PDF zum Drucken.',
-    intro:
-      'QR-Code für einen Link oder Text erstellen, Farbe und Form anpassen und als Bild herunterladen oder als PDF zum Drucken (Aushang, Aufkleber). Die Codes laufen nicht ab.',
+    description: 'Links als Bild oder PDF',
+    intro: 'Die Codes laufen nicht ab.',
     keywords: ['qr', 'link', 'code', 'plakat'],
     icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6 6h1M17 6h1M6 17h1M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3',
   },
@@ -84,32 +77,30 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/problemmeldungen',
     title: 'Problemmeldungen',
     wrap: 'Problem|meldungen',
-    description:
-      'Probleme, die Besuchende der Website melden, sichten, verwerfen oder an die Technik weitergeben.',
+    description: 'Meldungen prüfen und weitergeben',
     intro:
-      'Besuchende melden Probleme über „Problem melden“ auf der Website. Hier siehst du jede Meldung mit ihren technischen Angaben und einer automatischen Einschätzung, ob sie plausibel ist. Erst wenn du „An die Technik weitergeben“ wählst, entsteht ein Eintrag auf GitHub. Verworfene und gesendete Meldungen werden nach einiger Zeit gelöscht.',
+      'Erst „An die Technik weitergeben“ erstellt einen Eintrag auf GitHub. Gesendete und verworfene Meldungen werden später gelöscht.',
     keywords: ['fehler', 'bug', 'melden', 'github', 'issue', 'website', 'feedback'],
     icon: 'M4 21V4M4 4h13l-2 4 2 4H4',
   },
   {
     href: '/leitendenbereich/redaktion',
     title: 'Redaktionsübersicht',
-    description: 'Öffentliche Inhalte prüfen und ältere Prüfungen finden.',
+    description: 'Inhalte der Website prüfen',
     keywords: ['website', 'prüfung', 'redaktion'],
     icon: 'M9 12l2 2 4-4M4 4h16v16H4z',
   },
   {
     href: '/leitendenbereich/fragen-und-antworten',
     title: 'Fragen & Antworten',
-    description: 'Fragen, Antworten und Themen der öffentlichen FAQ bearbeiten.',
+    description: 'Häufige Fragen auf der Website bearbeiten',
     keywords: ['faq', 'fragen', 'antworten', 'website'],
     icon: 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
   },
   {
     href: '/leitendenbereich/anwesenheit',
     title: 'Anwesenheit',
-    description:
-      'Eintragen, wer in der Gruppenstunde war oder entschuldigt fehlte, was ihr gemacht habt, und Verlauf je Stufe ansehen.',
+    description: 'Teilnahme und Programm je Stufe',
     intro: 'Namen von Kindern werden nach zwölf Monaten gelöscht; die Zahlen bleiben.',
     wrap: 'Anwesen|heit',
     keywords: [
@@ -128,19 +119,18 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/schnupperanfragen',
     title: 'Schnupperanfragen',
     wrap: 'Schnupper|anfragen',
-    description:
-      'Anfragen von Familien für eine Schnupperstunde ansehen, einen Termin bestätigen oder absagen.',
+    description: 'Termine bestätigen oder absagen',
     intro:
-      'Familien fragen auf der Seite „Mitmachen“ eine Schnupperstunde an. Bestätigst du einen Termin oder sagst ab, bekommt die Familie sofort eine E-Mail mit dem neuen Stand. Offene Anfragen werden nach 180 Tagen gelöscht, bestätigte 60 Tage nach dem Termin und abgesagte 60 Tage nach der Absage.',
+      'Bei Bestätigung oder Absage erhält die Familie sofort eine E-Mail. Offene Anfragen werden nach 180 Tagen gelöscht, die übrigen 60 Tage nach Termin oder Absage.',
     keywords: ['schnuppern', 'schnupperstunde', 'probestunde', 'anfrage', 'neue kinder', 'termin'],
     icon: 'M8 7V3M16 7V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 16l2 2 4-4',
   },
   {
     href: '/leitendenbereich/mitglieder',
     title: 'Mitglieder',
-    description: 'Die Mitglieder aus CampFlow nach Gruppen ansehen und ihre Angaben nachschlagen.',
+    description: 'Kontaktdaten nachschlagen',
     intro:
-      'Die Mitgliederliste aus CampFlow zum Nachschlagen. Ändern, aufnehmen und austragen geht nur in CampFlow. Bankverbindungen, Gesundheitsangaben und Notizen werden hier nicht angezeigt.',
+      'Mitgliederdaten änderst du in CampFlow. Bankdaten, Gesundheitsangaben und Notizen bleiben hier verborgen.',
     keywords: [
       'mitgliederliste',
       'mitgliederverwaltung',
@@ -160,10 +150,9 @@ export const STAFF_MODULES: StaffModule[] = [
     href: '/leitendenbereich/nami-abgleich',
     title: 'NaMi-Abgleich',
     wrap: 'NaMi-|Abgleich',
-    description:
-      'Die Mitglieder in NaMi und CampFlow vergleichen: Unterschiede und wer nur in einer Liste steht.',
+    description: 'Unterschiede zu CampFlow finden',
     intro:
-      'Vergleicht die Mitglieder in NaMi mit der Mitgliederliste in CampFlow. Gleiche Personen werden über die Mitgliedsnummer, den Namen und das Geburtsdatum gefunden. Geändert wird nichts, weder in NaMi noch in CampFlow.',
+      'Der Abgleich nutzt Mitgliedsnummer, Namen und Geburtsdatum. Beide Listen bleiben unverändert.',
     roles: ['team_admin', 'team_vorstand'],
     keywords: [
       'nami',
@@ -180,10 +169,9 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/aktionen',
     title: 'Aktionen',
-    description:
-      'Aktionen aus CampFlow im Kalender (Liste oder Monat) ansehen, Teilnehmende, Fahrten und KJR-Zuschuss prüfen und im öffentlichen Kalender veröffentlichen.',
+    description: 'Kalender und Teilnehmende',
     intro:
-      'Titel, Datum und Anmeldelink kommen aus CampFlow; hier wählst du Stufen und Beschreibung für den Kalender der Website. Aktionen ohne CampFlow legst du hier an.',
+      'Titel, Datum und Anmeldelink änderst du in CampFlow. Aktionen ohne CampFlow kannst du hier anlegen.',
     keywords: [
       'termine',
       'kalender',
@@ -200,7 +188,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/aktionen/fahrten',
     title: 'Fahrten',
-    description: 'Fahrgemeinschaften für Hin- und Rückfahrt einer Aktion planen.',
+    description: 'Fahrgemeinschaften planen',
     parent: '/leitendenbereich/aktionen',
     keywords: ['auto', 'mitfahren', 'fahrgemeinschaft', 'plätze', 'anreise'],
     icon: 'M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3zM7 13h.01M17 13h.01',
@@ -208,8 +196,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/abrechnung',
     title: 'Abrechnung',
-    description:
-      'Einnahmen und Ausgaben einer Aktion nach Kategorien, Teilnehmende und möglicher KJR-Zuschuss.',
+    description: 'Ausgaben, Einnahmen und KJR-Zuschuss',
     intro:
       'KJR ist der Kreisjugendring Rosenheim. Er bezuschusst ein Defizit für Teilnehmende aus dem Landkreis; die Abrechnung zeigt, was möglich ist.',
     keywords: ['kasse', 'kjr', 'zuschuss', 'kreisjugendring', 'einnahmen', 'ausgaben', 'geld'],
@@ -218,8 +205,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/beitraege',
     title: 'Beiträge',
-    description:
-      'Nachschauen, wer für welche Aktion schon bezahlt hat – die Beiträge aus CampFlow, nur zum Lesen.',
+    description: 'Wer hat schon bezahlt?',
     icon: 'M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9',
     keywords: [
       'bezahlt',
@@ -287,7 +273,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/gruppenstunden',
     title: 'Gruppenstunden',
-    description: 'Zeiten, Orte und Beschreibungen der Gruppenstunden bearbeiten.',
+    description: 'Zeiten, Orte und Teams',
     intro: 'Änderungen erscheinen sofort auf der Website.',
     wrap: 'Gruppen|stunden',
     keywords: ['uhrzeit', 'wochentag', 'ort', 'website'],
@@ -296,7 +282,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/gruppenstunden-hinweise',
     title: 'Gruppenstunden-Hinweise',
-    description: 'Hinweise, abweichende Orte und Uhrzeiten für Gruppenstunden veröffentlichen.',
+    description: 'Ausfälle und Änderungen ankündigen',
     wrap: 'Gruppenstunden-|Hinweise',
     keywords: ['gruppenstunde', 'hinweis', 'abweichung', 'ort', 'uhrzeit', 'website'],
     icon: 'M12 6v6l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
@@ -304,7 +290,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/leitende',
     title: 'Leitende & Teams',
-    description: 'Leitende, Fotos und Teams (Stufen, Vorstand) verwalten.',
+    description: 'Profile, Fotos und Stufen',
     intro: 'Änderungen erscheinen sofort auf der Website.',
     keywords: ['vorstand', 'stufe', 'team', 'foto', 'kontakt', 'website'],
     icon: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
@@ -312,10 +298,9 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/personen',
     title: 'Personen',
-    description:
-      'Leitende mit ihrer Person in CampFlow verknüpfen, Altleitende und weitere Beteiligte pflegen.',
+    description: 'Konten mit CampFlow verknüpfen',
     intro:
-      'Über die Verknüpfung erkennen die Module dich in CampFlow, z. B. mit „(ich)“ in Teilnehmendenlisten. Altleitende und andere, die oft dabei sind, bietet der Protokoll-Editor neben den Leitenden zur Auswahl an.',
+      'Mit der Verknüpfung erkennst du deinen Eintrag in Listen an „(ich)“. Altleitende und weitere Personen stehen auch im Protokoll zur Auswahl.',
     keywords: [
       'altleitende',
       'protokoll',
@@ -331,8 +316,7 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/fotos',
     title: 'Fotos',
-    description:
-      'Fotos und Videos von Aktionen ansehen, herunterladen und vom Handy in die Foto-Ablage hochladen.',
+    description: 'Bilder und Videos von Aktionen',
     intro: 'Löschen geht nur in SharePoint.',
     keywords: ['bilder', 'videos', 'hochladen', 'sharepoint'],
     icon: 'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -340,24 +324,22 @@ export const STAFF_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/reisetagebuch',
     title: 'Reisetagebuch',
-    description:
-      'Fahrten und Lager als Tagebuch mit Fotos, Zeitstrahl und Karte festhalten und mit anderen Leitenden teilen.',
-    intro:
-      'Ein neues Reisetagebuch sieht nur, wer es angelegt hat. Unter „Personen“ lädst du andere Leitende als Co-Autor*in, Besitzer*in oder Besucher*in ein.',
+    description: 'Erlebnisse mit Fotos und Karte teilen',
+    intro: 'Nur du siehst dein neues Tagebuch, bis du unter „Personen“ weitere Leitende einlädst.',
     keywords: ['journi', 'fahrt', 'lager', 'reise', 'tagebuch', 'fotos', 'karte', 'zeitstrahl'],
     icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15',
   },
   {
     href: '/leitendenbereich/downloads',
     title: 'Downloads',
-    description: 'Dateien für die Downloads-Seite hochladen, umbenennen und löschen.',
+    description: 'Dateien für die Website',
     keywords: ['datei', 'pdf', 'formular', 'hochladen', 'website'],
     icon: 'M12 4v12M7 11l5 5 5-5M4 20h16',
   },
   {
     href: '/leitendenbereich/blog',
     title: 'Blog',
-    description: 'Blogbeiträge mit Bildern schreiben und veröffentlichen.',
+    description: 'Beiträge schreiben und veröffentlichen',
     intro: 'Entwürfe sind nur hier sichtbar, nicht auf der Website.',
     keywords: ['beitrag', 'bericht', 'news', 'neuigkeiten', 'website'],
     icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',

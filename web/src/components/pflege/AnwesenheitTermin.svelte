@@ -460,11 +460,6 @@
             disabled={!termin.editable || meetingBusy}
             onselect={(value) => setCancelled(value === 'ausgefallen')}
           />
-          {#if termin.editable && termin.cancelled}
-            <p class="text-sm text-neutral-700">
-              Mit „Fand statt“ kannst du wieder eintragen, wer da war.
-            </p>
-          {/if}
         </div>
       {/if}
 

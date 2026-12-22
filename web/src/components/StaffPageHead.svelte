@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { staffIntro } from '../lib/staffSections';
   import StaffIntro from './StaffIntro.svelte';
   import { staffPage } from '../lib/staffModules';
 
@@ -9,6 +10,7 @@
   }
   let { href, actions }: Props = $props();
   const page = $derived(staffPage(href));
+  const intro = $derived(staffIntro(page));
 </script>
 
 <header class="ui-pagehead mb-4 flex flex-wrap items-end gap-x-8 gap-y-4 pb-4">
@@ -19,17 +21,12 @@
       >
         {page.heading ?? page.title}
       </h1>
-      {#if !page.introOpen}
-        <StaffIntro heading={page.heading ?? page.title} intro={page.intro ?? page.description} />
+      {#if intro && !page.introOpen}
+        <StaffIntro heading={page.heading ?? page.title} {intro} />
       {/if}
     </div>
-    {#if page.introOpen}
-      <StaffIntro
-        heading={page.heading ?? page.title}
-        intro={page.intro ?? page.description}
-        open
-        class="mt-2"
-      />
+    {#if intro && page.introOpen}
+      <StaffIntro heading={page.heading ?? page.title} {intro} open class="mt-2" />
     {/if}
   </div>
   {#if actions}<div class="page-head-actions flex w-full flex-wrap items-center gap-2 lg:w-auto">

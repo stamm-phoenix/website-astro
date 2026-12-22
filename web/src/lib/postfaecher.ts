@@ -35,10 +35,9 @@ export function postfachAusAdresse(search: string): string {
 export const POSTFACH_MODULE: StaffModule = {
   href: POSTFACH_PATH,
   title: 'Postfächer',
-  description:
-    'E-Mails an kontakt@, vorstand@ und die anderen Adressen des Stammes lesen, Zuständige festlegen und in Outlook antworten.',
+  description: 'E-Mails lesen und zuweisen',
   intro:
-    'Oben wählst du das Postfach, wenn du mehrere siehst. Stand und Zuständigkeit stehen auch in Outlook: „Handlungsbedarf“ ist ein Fähnchen, „Erledigt“ heißt archiviert, die zuständige Person ist eine Kategorie mit 👤. Was du hier oder in Outlook änderst, sehen alle. Antworten und Löschen gehen in Outlook. Wer zuständig wird, bekommt eine Mail.',
+    'Änderungen sehen alle im Postfach und in Outlook. Wer eine E-Mail zugewiesen bekommt, wird benachrichtigt. Antworten und Löschen gehen in Outlook.',
   wrap: 'Post|fächer',
   keywords: [
     'mail',

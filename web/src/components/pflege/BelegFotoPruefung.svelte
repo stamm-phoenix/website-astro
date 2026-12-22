@@ -17,7 +17,6 @@
     <div class="h-1.5 overflow-hidden rounded-full bg-neutral-200" aria-hidden="true">
       <div class="pruefung-fortschritt h-full rounded-full bg-[var(--color-action)]"></div>
     </div>
-    <p class="text-sm text-neutral-700">Lesbarkeit, Vollständigkeit und Artikel</p>
   </div>
 {:else if photo.aiNotice}
   <p role="note" class="text-sm text-neutral-700"><MessageText text={photo.aiNotice} /></p>

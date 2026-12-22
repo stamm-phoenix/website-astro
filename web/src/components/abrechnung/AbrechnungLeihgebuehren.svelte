@@ -232,7 +232,7 @@
               colspan="4"
               class="text-left font-semibold text-brand-900 md:pt-3 md:text-right"
             >
-              Summe
+              Summe (schon eingerechnet)
             </th>
             <td
               class="text-right text-lg font-semibold tabular-nums text-brand-900 md:pt-3"
@@ -245,8 +245,7 @@
       </table>
     </div>
     <p class="mt-2 text-xs text-neutral-700">
-      Die Summe zählt bereits in der Übersicht und in den Einzelnachweisen. Gebühren laut Beschluss
-      der {leihgebuehrenBeschluss(abrechnung.leihgebuehren)}.
+      Gebühren laut Beschluss der {leihgebuehrenBeschluss(abrechnung.leihgebuehren)}.
     </p>
   </section>
 
@@ -256,7 +255,7 @@
     </h2>
     <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-neutral-700">
       <li>
-        Das PDF in CampFlow als Beleg der Aktion hochladen: Kategorie „{LEIHGEBUEHREN_KATEGORIE}“,
+        PDF in CampFlow als Beleg der Aktion hochladen: Kategorie „{LEIHGEBUEHREN_KATEGORIE}“,
         Ausgelegt von „Sparbuch“.
         <InfoHint
           label="Kategorie und Ausgelegt von"
@@ -264,10 +263,7 @@
           class="ml-1"
         />
       </li>
-      <li>
-        Danach die Abrechnung neu laden: Die Leihgebühren stehen dann als Einzelnachweis in der
-        Liste.
-      </li>
+      <li>Abrechnung neu laden: Die Leihgebühren stehen dann in den Einzelnachweisen.</li>
     </ol>
     {#if zuschussfaehig}
       <p class="mt-3 text-sm text-neutral-700">

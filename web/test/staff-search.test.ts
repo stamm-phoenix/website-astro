@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { staffModuleOf, staffPage } from '../src/lib/staffModules';
-import { STAFF_MODULE_SECTIONS } from '../src/lib/staffSections';
+import { STAFF_MODULE_SECTIONS, staffIntro } from '../src/lib/staffSections';
 import { NIKOLAUS_CONTROL_MODULE } from '../src/lib/staffModulesNikolaus';
 import { STAFF_MODULES } from '../src/lib/staffModuleList';
 import { searchStaffModules, yourStaffModules } from '../src/lib/staffSearch';
@@ -55,4 +55,14 @@ test('no room left means no recent areas, even with eight favorites', () => {
   const favorites = modules.slice(0, 8).map((module) => module.href);
   assert.deepEqual(yourStaffModules([], ['/leitendenbereich/blog'], modules, 0), []);
   assert.equal(yourStaffModules(favorites, ['/leitendenbereich/blog'], modules, 8).length, 8);
+});
+
+test('page help adds context while the kitchen keeps its existing descriptions', () => {
+  assert.equal(staffIntro(staffPage('/leitendenbereich/aufgaben')), undefined);
+  assert.match(staffIntro(staffPage('/leitendenbereich/eigenbeleg')) ?? '', /Unterschreibe/);
+  const kitchen = STAFF_MODULE_SECTIONS.find((section) => section.id === 'essensplanung')!;
+  assert.equal(kitchen.modules.length, 3);
+  for (const page of kitchen.modules) {
+    assert.equal(staffIntro(page), page.intro ?? page.description);
+  }
 });

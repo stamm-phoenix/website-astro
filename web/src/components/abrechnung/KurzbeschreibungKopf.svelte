@@ -25,7 +25,7 @@
       </h2>
       <InfoHint
         label="Kurzbeschreibung"
-        text="Der KJR verlangt beim Antrag auf Zuschuss eine Kurzbeschreibung: wozu die Aktion dient und einen groben Zeitplan. Lade sie als PDF herunter und füge sie dem Antrag bei. Sie gehört zu deinen Eingaben und wird mit „Eingaben speichern“ gesichert."
+        text="Der KJR verlangt sie als Anlage zum Zuschussantrag: Zielsetzung und grober Zeitplan. Gesichert wird sie mit „Eingaben speichern“."
       />
     </div>
     <div class="flex flex-wrap gap-2">

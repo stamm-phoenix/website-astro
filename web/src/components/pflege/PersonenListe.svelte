@@ -126,9 +126,8 @@
           class="mt-3 flex flex-col items-start gap-3 border-l-4 border-l-warning py-1 pl-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <p class="text-sm text-neutral-800">
-            Für {vorschlaege.size}
-            {vorschlaege.size === 1 ? 'Leiter*in' : 'Leitende'} gibt es in CampFlow genau eine Person
-            mit demselben Namen.
+            {vorschlaege.size}
+            {vorschlaege.size === 1 ? 'Person' : 'Personen'} mit gleichem Namen in CampFlow gefunden
           </p>
           <ActionButton variant="secondary" class="shrink-0" disabled={busy} onclick={onapply}>
             {applying ? 'Wird übernommen …' : 'Alle Vorschläge übernehmen'}

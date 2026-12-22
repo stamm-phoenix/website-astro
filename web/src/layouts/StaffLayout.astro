@@ -9,7 +9,7 @@ import StaffFooter from '../components/StaffFooter.astro';
 import GeretteteEingaben from '../components/GeretteteEingaben.svelte';
 import PageHeader from '../components/PageHeader.astro';
 import { staffBreadcrumbs, staffModuleOf, staffPage } from '../lib/staffModules';
-import { STAFF_MODULE_SECTIONS } from '../lib/staffSections';
+import { STAFF_MODULE_SECTIONS, staffIntro } from '../lib/staffSections';
 import { NIKOLAUS_CONTROL_MODULE, NIKOLAUS_MODULES } from '../lib/staffModulesNikolaus';
 
 interface Props {
@@ -40,7 +40,7 @@ const navProps = {
   current: page.href,
   ancestors: breadcrumbs.map((ancestor) => ancestor.href),
 };
-const intro = page.intro ?? page.description;
+const intro = staffIntro(page);
 const title =
   breadcrumbs.length === 0
     ? `${heading} | Stamm Phoenix`

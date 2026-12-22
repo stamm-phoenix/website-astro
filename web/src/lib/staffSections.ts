@@ -1,5 +1,5 @@
 import { STAFF_MODULES } from './staffModuleList';
-import type { StaffModule } from './staffModuleTypes';
+import type { StaffModule, StaffPage } from './staffModuleTypes';
 
 /** Keep the modules in the order of the category, independent of the favorites catalog. */
 const byPath = (...paths: string[]): StaffModule[] =>
@@ -71,5 +71,12 @@ export function isMealPlanningPage(path: string): boolean {
   return STAFF_MODULE_SECTIONS.some(
     (section) =>
       section.id === 'essensplanung' && section.modules.some((module) => module.href === href)
+  );
+}
+
+/** Show help only where it adds information. Keep the existing kitchen page headers. */
+export function staffIntro(page: StaffPage): string | undefined {
+  return (
+    page.intro ?? (isMealPlanningPage(page.href) || page.introOpen ? page.description : undefined)
   );
 }

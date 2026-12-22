@@ -333,14 +333,13 @@
 
   <Panel aria-labelledby="auslagen-titel">
     <h2 id="auslagen-titel" class={HEADING_CLASS}>Auslagen</h2>
-    <p class="mt-1 text-sm text-neutral-700">Die Kasse zahlt diese Beträge zurück.</p>
     {#if auslagenListe.length > 0}
       <table class="mt-4 w-full text-left text-sm" data-testid="auslagen">
         <thead class="border-b border-neutral-200 text-xs text-neutral-700">
           <tr>
             <th scope="col" class="py-2 pr-2">Auslage durch</th>
             <th scope="col" class="py-2 pr-2 text-right">Belege</th>
-            <th scope="col" class="py-2 text-right">Betrag</th>
+            <th scope="col" class="py-2 text-right">Zahlt die Kasse zurück</th>
           </tr>
         </thead>
         <tbody>
@@ -495,9 +494,6 @@
       <h2 id="kjr-liste-titel" class="{HEADING_CLASS} scroll-mt-24" tabindex="-1">
         Teilnahmeliste für den KJR
       </h2>
-      <p class="mt-1 text-sm text-neutral-700">
-        Die Excel-Vorlage des KJR mit den Personen der Abrechnung.
-      </p>
       <form
         class="mt-4 grid gap-4 sm:grid-cols-2"
         onsubmit={(event) => {
@@ -545,7 +541,7 @@
         </div>
         <div class="sm:col-span-2">
           <ActionButton variant="primary" type="submit" disabled={kjrBusy}>
-            {kjrBusy ? 'Wird erstellt …' : 'Teilnahmeliste herunterladen'}
+            {kjrBusy ? 'Wird erstellt …' : 'Teilnahmeliste herunterladen (Excel)'}
           </ActionButton>
           <StatusNotice class="mt-3" kind="error" message={kjrError} />
         </div>

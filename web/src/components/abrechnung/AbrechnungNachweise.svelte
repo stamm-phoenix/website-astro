@@ -481,7 +481,7 @@
           ? 'Betrag der Ausgabe'
           : 'Betrag der Einnahme'}
         error={amountError ?? undefined}
-        info="Gilt nur für diese Abrechnung auf diesem Gerät und ändert nichts in CampFlow."
+        info="Gilt nur für deine Abrechnung und ändert nichts in CampFlow."
       >
         {#snippet children(attrs)}
           <div class="relative mt-1 max-w-48">

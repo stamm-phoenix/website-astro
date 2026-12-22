@@ -417,14 +417,14 @@
           {/if}
         </dl>
         {#if mode === 'review'}
-          <p class="text-sm text-neutral-700">
-            Mit der Erstellung werden Betrag, Person und Artikel gesperrt.
-          </p>
           {#if !view.creationEnabled}<p class="text-sm text-neutral-700">
               Beiträge können hier noch nicht angelegt werden. Lege den Beitrag in CampFlow an und
               ordne ihn hier zu.
             </p>
-          {:else}<label class="flex items-start gap-3 text-sm text-brand-900">
+          {:else}<p class="text-sm text-neutral-700">
+              Nach dem Anlegen sind Betrag, Person und Artikel gesperrt.
+            </p>
+            <label class="flex items-start gap-3 text-sm text-brand-900">
               <input class="mt-1" type="checkbox" bind:checked={confirmed} />Person und endgültiger
               Betrag sind geprüft; in CampFlow gibt es noch keinen Beitrag für diese Bestellung.
             </label>{/if}
@@ -461,9 +461,8 @@
           </FormField>
           <FormField
             id="billing-evidence"
-            label="Nachweis der Prüfung"
+            label="Nachweis der Prüfung (ohne Bankdaten)"
             error={fields.evidence}
-            hint="Keine Bankdaten eintragen."
           >
             {#snippet children(attrs)}<textarea
                 {...attrs}
@@ -485,8 +484,7 @@
       {:else if mode === 'dispatch'}
         <h3 class="font-serif text-xl text-brand-900">Zahlungsaufforderung verschickt?</h3>
         <p class="text-sm text-neutral-700">
-          Prüfe in CampFlow, ob die Zahlungsaufforderung verschickt wurde, auch an CC-Adressen, und
-          verschicke sie dort bei Bedarf.
+          In CampFlow prüfen, auch für CC-Adressen. Fehlt sie, dort verschicken.
         </p>
         <FormField id="dispatch-evidence" label="Versandnachweis" error={fields.evidence}>
           {#snippet children(attrs)}<textarea

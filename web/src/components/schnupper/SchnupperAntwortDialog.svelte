@@ -59,7 +59,11 @@
       : `Absagen: ${wer}`
   );
   const submitLabel = $derived(
-    bestaetigen ? (current.termin ? 'Neuen Termin schicken' : 'Termin bestätigen') : 'Absagen'
+    bestaetigen
+      ? current.termin
+        ? 'Per E-Mail schicken'
+        : 'Per E-Mail bestätigen'
+      : 'Per E-Mail absagen'
   );
 
   async function save(): Promise<void> {
@@ -93,9 +97,7 @@
               : `${getan} Die E-Mail an ${current.name} konnte nicht gesendet werden. Schreib bitte selbst an ${current.email}.`
         );
       },
-      bestaetigen
-        ? 'Der Termin wurde nicht gespeichert. Deine Eingaben sind noch da. Tippe noch einmal auf „Termin bestätigen“.'
-        : 'Die Absage wurde nicht gespeichert. Deine Eingaben sind noch da. Tippe noch einmal auf „Absagen“.'
+      `${bestaetigen ? 'Der Termin' : 'Die Absage'} wurde nicht gespeichert. Deine Eingaben sind noch da. Tippe noch einmal auf „${submitLabel}“.`
     );
   }
 
@@ -182,7 +184,6 @@
       id="schnupper-antwort"
       label={`Nachricht an ${current.name}`}
       optional
-      hint="Die E-Mail geht sofort raus, wenn du auf „{submitLabel}“ tippst."
       error={fields.antwort}
     >
       {#snippet children(attrs)}

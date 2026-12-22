@@ -256,12 +256,11 @@
     </ActionButton>
     <InfoHint label="Zeitplan übernehmen">
       <p>
-        Hast du den Zeitplan schon als Foto, PDF (die ersten {MAX_ZEITPLAN_SEITEN} Seiten) oder Excel-Tabelle?
-        Dann wird er daraus gelesen und hier eingetragen. Die Datei selbst wird nicht gespeichert.
+        Aus Datei: Foto, PDF (die ersten {MAX_ZEITPLAN_SEITEN} Seiten) oder Excel-Tabelle. Die Datei selbst
+        wird nicht gespeichert.
       </p>
       <p class="mt-2">
-        Oder beschreibe den Ablauf in eigenen Worten. Daraus werden einmal Zielsetzung und Zeitplan
-        erstellt, ohne Rückfragen.
+        In eigenen Worten: Aus deinem Text entstehen Zielsetzung und Zeitplan, ohne Rückfragen.
       </p>
       <p class="mt-2">Prüfe die übernommenen Blöcke, bevor du das PDF herunterlädst.</p>
     </InfoHint>

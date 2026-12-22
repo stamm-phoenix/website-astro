@@ -5,6 +5,8 @@ export default {
   date: '2026-12-21',
   title: 'Im Leitendenbereich schneller finden und bearbeiten',
   changes: [
+    'Unter „Oft genutzt“ siehst du nur die Namen der Bereiche. Im Verzeichnis steht kurz dabei, was du dort tun kannst.',
+    'Bei Schnupperanfragen siehst du direkt am Knopf, wann du eine E-Mail an die Familie schickst.',
     {
       text: 'Du kannst im Posteingang nach Betreff, Name oder E-Mail-Adresse suchen. Wenn ausgewählte E-Mails ausgeblendet sind, siehst du vor einer gemeinsamen Änderung, wie viele das sind.',
       href: '/leitendenbereich/email',

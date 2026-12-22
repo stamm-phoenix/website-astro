@@ -123,20 +123,16 @@
         </select>{/snippet}
     </FormField>
     {#if editing.status === 'Eingereicht'}<p class="text-sm text-neutral-700">
-        Mitglieder können ihre Bestellung im Bestellzeitraum noch ändern.
+        Für Mitglieder im Bestellzeitraum änderbar
       </p>{:else if editing.status !== 'Storniert'}<p class="text-sm text-neutral-700">
-        Mitglieder können ihre Bestellung jetzt nicht mehr ändern.
+        Für Mitglieder nicht mehr änderbar
       </p>{/if}
-    <FormField
-      id="order-total"
-      label="Endgültiger Gesamtbetrag in Euro (inkl. Versand)"
-      optional
-      hint="Leer lassen, solange der Betrag offen ist."
-    >
+    <FormField id="order-total" label="Endgültiger Gesamtbetrag in Euro (inkl. Versand)" optional>
       {#snippet children(attrs)}<input
           {...attrs}
           class="form-input"
           type="number"
+          placeholder="Noch offen"
           min="0"
           max="100000"
           step="0.01"

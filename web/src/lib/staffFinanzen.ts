@@ -5,10 +5,9 @@ export const FINANZ_MODULES: StaffModule[] = [
     href: '/leitendenbereich/kostenstellen',
     title: 'Kostenstellen',
     wrap: 'Kosten|stellen',
-    description:
-      'Einnahmen, Ausgaben und Saldo je Kostenstelle und Kategorie aus CampFlow.',
+    description: 'Saldo je Kostenstelle und Kategorie',
     intro:
-      'Summen aller Buchungen in CampFlow über den gesamten Zeitraum, je Kostenstelle und je Kategorie; ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist: bei Einnahmen zum Beispiel unbezahlte Beiträge, bei Ausgaben noch nicht erstattete Auslagen.',
+      '„Offen“ bedeutet, dass noch keine Zahlung zugeordnet ist, etwa bei ausstehenden Beiträgen oder Erstattungen.',
     roles: ['team_kasse', 'team_vorstand'],
     keywords: [
       'kasse',
@@ -28,9 +27,9 @@ export const FINANZ_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/sphaeren',
     title: 'Sphären',
-    description: 'Einnahmen, Ausgaben und Saldo je Sphäre aus CampFlow.',
+    description: 'Buchungen nach steuerlichem Bereich',
     intro:
-      'Summen aller Buchungen in CampFlow, aufgeteilt nach der Sphäre, die ihre Kategorie in CampFlow hat. Ist ein Jahr gewählt, gelten alle Zahlen nur für dieses Jahr. „Ohne Sphäre“ sammelt Buchungen ohne Kategorie und Kategorien, denen in CampFlow keine Sphäre zugeordnet ist. „Offen“ ist der Teil, der noch keiner Zahlung auf dem Konto zugeordnet ist.',
+      '„Ohne Sphäre“ umfasst Buchungen ohne Kategorie oder ohne zugeordnete Sphäre. Bei „Offen“ fehlt die zugehörige Zahlung.',
     roles: ['team_kasse', 'team_vorstand'],
     keywords: [
       'kasse',

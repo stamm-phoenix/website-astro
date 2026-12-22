@@ -137,7 +137,7 @@ test('a failed receipt refresh keeps the previous data and labels it as an older
   await expect(page.getByRole('list', { name: 'Belege' }).getByRole('listitem')).toHaveCount(5);
 });
 
-test('a first visit shows common tasks before the overview cards and explains their purpose', async ({
+test('a first visit shows common tasks as direct links before the overview cards', async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -149,7 +149,10 @@ test('a first visit shows common tasks before the overview cards and explains th
   await page.goto('/leitendenbereich');
   const common = page.getByRole('region', { name: 'Oft genutzt', exact: true });
   await expect(common.getByRole('link', { name: /^Belege/ })).toBeInViewport();
-  await expect(common).toContainText('Kassenbelege fotografieren und einreichen');
+  await expect(common.getByRole('link', { name: 'Belege', exact: true })).toHaveAttribute(
+    'href',
+    '/leitendenbereich/belege'
+  );
   const positions = await page.evaluate(() => ({
     common: [...document.querySelectorAll('h2')]
       .find((heading) => heading.textContent?.trim() === 'Oft genutzt')!

@@ -50,9 +50,8 @@
   {#if uploaded}
     <p class="text-sm text-neutral-800">
       In CampFlow als Beleg <strong>{transfer?.number}</strong> gebucht ({transfer?.costUnitName} ·
-      {transfer?.categoryName}), mit dem Stand der Übertragung. Der Beleg wurde danach geändert und
-      deshalb hier nicht gelöscht. Prüfe in CampFlow, ob die Änderungen dort stehen, und lösche ihn
-      dann hier mit „Löschen“.
+      {transfer?.categoryName}). Danach wurde er hier geändert und deshalb nicht gelöscht. Prüfe, ob
+      die Änderungen in CampFlow stehen, und lösche ihn dann hier.
     </p>
   {:else}
     {#if transfer?.state === 'Gestartet'}

@@ -45,7 +45,7 @@
       <FormField
         id="bl-review-note"
         label="Bemerkung der Kasse"
-        hint={`Pflicht beim Ablehnen; geht dann per Mail an ${form.submittedBy || 'die Person, die den Beleg eingereicht hat'}.`}
+        hint={`Bei Ablehnung erforderlich. Geht dann per E-Mail an ${form.submittedBy || 'die Person, die den Beleg eingereicht hat'}.`}
         error={errors.reviewNote}
       >
         {#snippet children(attrs)}

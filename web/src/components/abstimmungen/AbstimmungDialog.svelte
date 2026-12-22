@@ -463,8 +463,7 @@
       </div>
       {#if beantwortet && bisherigeStufe > 0}
         <p class="text-sm text-neutral-700">
-          Es haben schon Leute abgestimmt. Ihre Antworten können nicht mehr für mehr Leute sichtbar
-          werden.
+          Nach der ersten Stimme kannst du die Antworten nicht für mehr Leute freigeben.
         </p>
       {/if}
       {#if errors.sichtbarkeit}

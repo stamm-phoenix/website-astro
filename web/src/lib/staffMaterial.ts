@@ -4,7 +4,7 @@ export const MATERIAL_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/verleih',
     title: 'Verleih',
-    description: 'Ausleihen von Stammesmaterial eintragen und Rückgaben erfassen.',
+    description: 'Ausleihe und Rückgabe',
     intro:
       'Material mit Reparaturbedarf oder fehlenden Teilen bleibt für weitere Ausleihen gesperrt.',
     keywords: ['material', 'ausleihe', 'rückgabe', 'materialwart'],
@@ -13,8 +13,7 @@ export const MATERIAL_MODULES: StaffModule[] = [
   {
     href: '/leitendenbereich/inventur',
     title: 'Inventur',
-    description:
-      'Pullis, Aufnäher, Zelte und anderes Material mit Bestand, Lagerort und Zustand erfassen und zählen.',
+    description: 'Bestand, Lagerort und Zustand',
     intro:
       'Bei Kleidung und Aufnähern hat jede Größe oder jedes Motiv einen eigenen Bestand. „Zählen“ speichert den gezählten Bestand mit Datum und deinem Namen.',
     keywords: [

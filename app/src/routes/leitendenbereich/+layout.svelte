@@ -14,7 +14,7 @@
     NIKOLAUS_CONTROL_MODULE,
     NIKOLAUS_MODULES,
   } from '../../../../web/src/lib/staffModulesNikolaus';
-  import { STAFF_MODULE_SECTIONS } from '../../../../web/src/lib/staffSections';
+  import { STAFF_MODULE_SECTIONS, staffIntro } from '../../../../web/src/lib/staffSections';
   import { staffBreadcrumbs, staffModuleOf, staffPage } from '../../../../web/src/lib/staffModules';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
@@ -35,7 +35,7 @@
   const breadcrumbs = $derived(current ? staffBreadcrumbs(current) : []);
   // One step up: the page above, or the start page („Übersicht“)
   const back = $derived(breadcrumbs.at(-1));
-  const intro = $derived(current ? (current.intro ?? current.description) : undefined);
+  const intro = $derived(current ? staffIntro(current) : undefined);
   const title = $derived(
     breadcrumbs.length === 0
       ? `${heading} | Stamm Phoenix`

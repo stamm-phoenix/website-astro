@@ -133,7 +133,7 @@ test('the start page lists every area and the recently used ones without opening
   );
   await page.goto('/leitendenbereich/eigenbeleg');
   // The intro waits behind the „(i)“ next to the heading, so the form starts high up
-  const intro = page.getByText('Für Ausgaben ohne Originalbeleg, z. B. am Parkautomaten');
+  const intro = page.getByText('Unterschreibe das PDF und reiche es unter „Belege“ ein.');
   await expect(intro).toBeHidden();
   await page.getByRole('button', { name: 'Erklärung zu Eigenbeleg' }).click();
   await expect(intro).toBeVisible();

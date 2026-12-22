@@ -239,7 +239,7 @@
                 : 'Aktuelle Sammelbestellung'}
             </h2>
             {#if view.campaign.archived}<p class="mt-1 text-sm text-neutral-700">
-                Mitglieder können nicht mehr bestellen oder ändern.
+                Bestellen und Ändern gesperrt
               </p>{/if}
           </div>
           <ActionButton
@@ -305,9 +305,8 @@
         {#if priceErrors}
           <div class="mt-4 border-l-2 border-warning pl-3 text-sm" role="status">
             <p>
-              Die Preisabfrage im Shop ist für {priceErrors}
-              {priceErrors === 1 ? 'Artikel' : 'Artikel'} fehlgeschlagen. Die Bestellungen sind gespeichert.
-              Prüfe die Preise im Shop oder lade sie noch einmal.
+              {priceErrors} Artikel ohne aktuellen Shop-Preis. Die Bestellungen sind gespeichert. Lade
+              die Preise noch einmal oder prüfe sie im Shop.
             </p>
             <ActionButton disabled={pricesLoading} onclick={() => view && loadPrices(view)}>
               Preise erneut laden

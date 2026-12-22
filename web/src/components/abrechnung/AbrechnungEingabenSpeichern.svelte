@@ -92,23 +92,22 @@
   <div class="flex items-start gap-2">
     <p bind:this={ablageText} tabindex="-1" role="status">
       {datumFehlt
-        ? 'Diese Aktion hat noch kein Datum in CampFlow. Du kannst die Abrechnung ansehen und bearbeiten. Zum Speichern deiner Eingaben trage zuerst das Aktionsdatum in CampFlow ein und lade die Seite neu. Bis dahin bleiben Eingaben nur auf dieser geöffneten Seite erhalten.'
+        ? 'Diese Aktion hat noch kein Datum in CampFlow. Zum Speichern trage es zuerst dort ein und lade die Seite neu. Bis dahin bleiben Eingaben nur auf dieser geöffneten Seite erhalten.'
         : aufbewahrungVorbei
-          ? 'Die Aufbewahrungsfrist ist abgelaufen. Speichern ist deshalb gesperrt. Neue Eingaben bleiben nur auf dieser geöffneten Seite erhalten; lade benötigte Unterlagen vor dem Verlassen herunter.'
+          ? 'Die Aufbewahrungsfrist ist abgelaufen. Speichern ist gesperrt. Neue Eingaben bleiben nur auf dieser geöffneten Seite erhalten; lade benötigte Unterlagen vorher herunter.'
           : ablage.saving
             ? 'Eingaben werden gespeichert …'
             : ablage.dirty
-              ? 'Ungespeicherte Änderungen. Tippe auf „Eingaben speichern“.'
+              ? 'Ungespeicherte Änderungen'
               : ablage.savedAt
                 ? `Gespeichert am ${formatDateTime(ablage.savedAt)} Uhr. Auf allen deinen Geräten verfügbar.`
                 : 'Deine Eingaben'}
     </p>
     <InfoHint label="Deine Eingaben">
-      Teilnehmende, Rollen, Zusatztag, geänderte Beträge, Leihgebühren, Deckblatt und
-      Kurzbeschreibung gehören zu dir und stehen auf all deinen Geräten bereit. {ablage.deleteAfter
+      Gespeichert werden Teilnehmende, Rollen, Zusatztag, geänderte Beträge, Leihgebühren, Deckblatt
+      und Kurzbeschreibung, nur für dich und auf all deinen Geräten. {ablage.deleteAfter
         ? `Nach dem ${formatDate(ablage.deleteAfter)} werden sie gelöscht.`
-        : ''} Beim Neu laden bleiben sie erhalten. Ältere Eingaben von diesem Gerät übernimmst du mit
-      „Eingaben speichern“.
+        : ''} Ältere Eingaben von diesem Gerät übernimmst du mit „Eingaben speichern“.
     </InfoHint>
   </div>
   {#if restored}

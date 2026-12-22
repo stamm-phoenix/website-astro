@@ -8,7 +8,7 @@ export interface StaffPage {
   heading?: string;
   /** Short description for the start page and the meta description. */
   description: string;
-  /** Text under the heading; `description` when omitted. */
+  /** Additional guidance for the heading. */
   intro?: string;
   /** href of the page above this one in the breadcrumb; the start page when omitted. */
   parent?: string;

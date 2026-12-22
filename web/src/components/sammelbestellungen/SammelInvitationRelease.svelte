@@ -79,7 +79,7 @@
     </ActionButton>
     <InfoHint
       label="Einladung"
-      text="Die Einladung geht per E-Mail an die Haupt- und CC-Adressen aller aktuellen CampFlow-Mitglieder. Jede E-Mail-Adresse erhält sie einmal, auch bei Geschwistern. Der Einladungslink ist nur für Mitglieder und nicht zum öffentlichen Teilen gedacht."
+      text="Geht per E-Mail an die Haupt- und CC-Adressen aller aktuellen CampFlow-Mitglieder, einmal pro Adresse, auch bei Geschwistern. Der Einladungslink ist nur für Mitglieder, bitte nicht öffentlich teilen."
     />
   </div>
   {#if reason}<p class="mt-2 text-sm text-neutral-700">{reason}</p>{/if}

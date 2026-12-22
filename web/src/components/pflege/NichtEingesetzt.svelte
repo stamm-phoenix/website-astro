@@ -43,13 +43,11 @@
   <h3 id="nicht-eingesetzt" class="font-semibold text-neutral-800">Noch nicht eingesetzt</h3>
   <p class="text-neutral-700">
     {#if conflict}
-      Diese Eingaben wurden nicht eingesetzt, damit die inzwischen gespeicherten Änderungen erhalten
-      bleiben. Vergleiche sie mit der aktuellen Fassung. Texte kannst du kopieren, Auswahlen gezielt
-      mit „Übernehmen“ einsetzen. Die Übernahme ändert zunächst nur dieses Formular.
+      Inzwischen wurden andere Änderungen gespeichert. Vergleiche deine Eingaben mit der aktuellen
+      Fassung. Was du übernimmst, ist erst nach dem Speichern gesichert.
     {:else}
-      Für diese Eingaben fehlt im Formular noch das Feld, zum Beispiel eine weitere Zeile. Leg es
-      an, dann setzt das Formular den Wert selbst ein. Sie bleiben gesichert, bis alles eingesetzt
-      ist.
+      Für diese Eingaben fehlt noch das Feld, zum Beispiel eine weitere Zeile. Leg es an, dann wird
+      der Wert eingesetzt. Bis dahin bleiben sie gesichert.
     {/if}
   </p>
   <ul class="space-y-2">

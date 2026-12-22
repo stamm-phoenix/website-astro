@@ -126,9 +126,7 @@
   }}
 >
   {#if sending}
-    <p class="text-sm text-neutral-800">
-      „{detail.title}“ geht als PDF mit Link an alle mit Häkchen.
-    </p>
+    <p class="text-sm text-neutral-800">„{detail.title}“ als PDF mit Link</p>
     {#if sending.retry}
       <p class="text-sm text-danger">
         Ein früherer Versand wurde nicht bestätigt. Schick es nur erneut, wenn die Mail nicht in den
