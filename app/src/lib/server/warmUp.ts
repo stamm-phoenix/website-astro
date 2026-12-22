@@ -73,7 +73,9 @@ export function startWarmUp(): void {
   // Open connections would keep the process from exiting after the last request; a mail that is
   // still being written needs them
   process.once('sveltekit:shutdown', () => {
-    void backgroundSettled().then(disconnect).catch((error: unknown) => report('shutdown', error));
+    void backgroundSettled()
+      .then(disconnect)
+      .catch((error: unknown) => report('shutdown', error));
   });
   // The server listens before the first timer runs
   setTimeout(() => {
