@@ -7,7 +7,10 @@ import { monitor } from '#lib/server/monitoring';
 import { responseHeaders, serveAstro } from '#lib/server/static';
 import { isRedirect, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { protectedCacheControl } from '#lib/server/cacheControl';
+import { warmUpPage } from '#lib/server/pageWarmUp';
+import { startWarmUp } from '#lib/server/warmUp';
 import { handleApiRequest } from '#lib/server/functions/router';
 import { principalHeader, principalOf } from '#lib/server/principal';
 import { readSession } from '#lib/server/session';
@@ -17,6 +20,8 @@ import { MOVED_PAGES, staffRegistryPath } from '#lib/staffPages';
 import { DEV_HOST } from '../../api/lib/dev-deployment';
 
 const PRINCIPAL_HEADER = 'x-ms-client-principal';
+
+export const init: ServerInit = () => startWarmUp();
 
 /** The API request with the principal of the login instead of anything the browser sent. */
 async function forwardToApi(event: RequestEvent): Promise<Response> {
@@ -92,6 +97,8 @@ const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
   if (access === 'none') return new Response(null, { status: 404 });
 
   if (pathname.startsWith('/api/')) return forwardToApi(event);
+  if (event.request.method === 'GET' && event.route.id && event.locals.principal)
+    warmUpPage(event.url, event.locals.principal);
   return resolve(event);
 };
 
@@ -136,7 +143,10 @@ const serve: Handle = async (input) => {
     if (!response.headers.has(name)) response.headers.set(name, value);
   }
   if (access === 'staff' || /^\/(api\/|\.auth\/|logout$)/.test(pathname))
-    response.headers.set('cache-control', 'no-store');
+    response.headers.set(
+      'cache-control',
+      protectedCacheControl(pathname, response.status, response.headers.get('cache-control'))
+    );
   if (!['www.stamm-phoenix.de', 'stamm-phoenix.de'].includes(event.url.hostname))
     response.headers.set('x-robots-tag', 'noindex, nofollow');
   return response;

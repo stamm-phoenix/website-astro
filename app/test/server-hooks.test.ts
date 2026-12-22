@@ -1,0 +1,40 @@
+import { expect, test } from 'bun:test';
+import { fileURLToPath } from 'node:url';
+
+test('the server warms up, keeps protected files private and still exits', () => {
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    SESSION_SECRET: 'test-secret-test-secret-test-secret-1234',
+    CONTAINER_APP_NAME: 'stamm-phoenix-web',
+    APP_ENVIRONMENT: 'production',
+  };
+  // Without access to Azure, CampFlow or monitoring: every step fails, nothing is sent
+  for (const name of [
+    'AZURE_CLIENT_CERT',
+    'IDENTITY_ENDPOINT',
+    'IDENTITY_HEADER',
+    'CAMPFLOW_API_TOKEN',
+    'PLAYWRIGHT_API_KEY',
+    'MONITOR_CONNECTION_STRING',
+    'MOCK_API',
+    'PREVIEW_DATABASE',
+    'PREVIEW_CONTAINER',
+  ])
+    delete env[name];
+  const run = Bun.spawnSync(
+    [process.execPath, fileURLToPath(new URL('fixtures/hooks-run.ts', import.meta.url))],
+    { env, timeout: 20_000 }
+  );
+  const errors = run.stderr.toString();
+  expect(run.exitCode, errors).toBe(0);
+  expect(JSON.parse(run.stdout.toString().trim().split('\n').at(-1) ?? '')).toEqual({
+    page: [200, 'no-store'],
+    foto: [200, 'private, max-age=86400, immutable'],
+    ohneLogin: [401, 'no-store'],
+    fehler: [404, 'no-store'],
+    oeffentlich: [200, 'no-store'],
+  });
+  expect(errors).toContain('"event":"warm-up-failed","step":"token"');
+  expect(errors).toContain('"event":"warm-up-failed","step":"database"');
+  expect(errors).not.toContain('"step":"api"');
+}, 30_000);
