@@ -112,13 +112,16 @@ export async function speichereReiseFoto(
     geschrieben.push(name);
     await putBlob(name, data, type);
   };
-  try {
-    await schreibe('original', bytes, CONTENT_TYPES[typ]);
-    await schreibe('gross', gross, 'image/webp');
-    await schreibe('klein', klein, 'image/webp');
-  } catch (error: unknown) {
+  const ergebnisse = await Promise.allSettled([
+    schreibe('original', bytes, CONTENT_TYPES[typ]),
+    schreibe('gross', gross, 'image/webp'),
+    schreibe('klein', klein, 'image/webp'),
+  ]);
+  const fehler = ergebnisse.find((ergebnis) => ergebnis.status === 'rejected');
+  if (fehler) {
+    // Only now, when no write can still arrive after its deletion
     await Promise.allSettled(geschrieben.map((name) => deleteBlob(name)));
-    throw error;
+    throw fehler.reason;
   }
   return { breite, hoehe };
 }

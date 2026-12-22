@@ -83,11 +83,8 @@ export const BelegeCollection = staffHandler(
     // The model takes a few seconds; let it work while the photo is stored
     const check = startCheck(photos, context);
     const id = await createBeleg(input, principal.userDetails, photos, check);
-    await beforeDeadline(
-      notifyKasse(input, false, principal, request, context, deadline),
-      deadline,
-      undefined
-    );
+    // Saved: the uploader does not wait for the mails, whose failure is only logged
+    void notifyKasse(input, false, principal, request, context, deadline);
     return ok({ id }, 201);
   }
 );
@@ -138,11 +135,7 @@ export const BelegItem = staffHandler(
 
     // A resubmitted receipt goes to the Kasse again; the Kasse resetting a decision mails nobody
     if (previous.status === 'Abgelehnt' && input.status === 'Eingereicht' && !reviewer) {
-      await beforeDeadline(
-        notifyKasse(input, true, principal, request, context, deadline),
-        deadline,
-        undefined
-      );
+      void notifyKasse(input, true, principal, request, context, deadline);
     }
     const rejected = input.status === 'Abgelehnt' && previous.status !== 'Abgelehnt';
     if (!rejected) return ok({ mailed: false, etag: saved });

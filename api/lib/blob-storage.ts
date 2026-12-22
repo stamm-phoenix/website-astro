@@ -2,6 +2,7 @@ import { BlobServiceClient } from '@azure/storage-blob';
 import type { ContainerClient } from '@azure/storage-blob';
 import type { TokenCredential } from '@azure/identity';
 import type { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import { CONFIG } from './config';
 import { getCredential } from './token';
 
@@ -62,7 +63,11 @@ export async function putBlob(name: string, bytes: Uint8Array, contentType: stri
 /** The content of a blob, or undefined if it does not exist. */
 export async function getBlob(name: string): Promise<Buffer | undefined> {
   try {
-    return await getContainer().getBlockBlobClient(name).downloadToBuffer();
+    // One request; `downloadToBuffer` asks for the size first
+    const response = await getContainer()
+      .getBlockBlobClient(name)
+      .download(0, undefined, { maxRetryRequests: 3 });
+    return response.readableStreamBody ? await buffer(response.readableStreamBody) : Buffer.alloc(0);
   } catch (error: unknown) {
     if (isNotFound(error)) return undefined;
     throw error;

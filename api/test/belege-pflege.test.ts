@@ -465,6 +465,13 @@ test('a mail that hangs past the deadline never holds the answer', async () => {
   assert.equal(await beforeDeadline(Promise.resolve(true), Date.now() + 1_000, false), true);
 });
 
+/** The mails go out after the answer, so their calls are awaited here. */
+async function reaches(count: () => number, expected: number): Promise<void> {
+  for (let tries = 0; count() < expected && tries < 200; tries++)
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(count(), expected);
+}
+
 dbTest('submitting and resubmitting a receipt mails the team „Kasse“', async (t) => {
   const { context } = setup(t);
   const warn = t.mock.method(context, 'warn', () => undefined);
@@ -487,6 +494,7 @@ dbTest('submitting and resubmitting a receipt mails the team „Kasse“', async
     context
   );
   assert.equal(response.status, 201);
+  await reaches(() => send.mock.callCount(), 2);
   assert.equal(directory.mock.calls[0]?.arguments[1], CONFIG.staff.teams.kasse.groupId);
   // Everything after saving stays within the request's time, without retries
   assert.ok(directory.mock.calls[0]?.arguments[0] instanceof AbortSignal);
@@ -532,7 +540,7 @@ dbTest('submitting and resubmitting a receipt mails the team „Kasse“', async
     .where('id', '=', Number(id))
     .execute();
   assert.equal(await patch('Eingereicht'), 200);
-  assert.equal(send.mock.callCount(), 4);
+  await reaches(() => send.mock.callCount(), 4);
   assert.equal(send.mock.calls[2].arguments[1], 'Beleg erneut eingereicht: REWE');
 
   // The Kasse resetting someone else's rejected receipt mails nobody
@@ -557,6 +565,7 @@ dbTest('submitting and resubmitting a receipt mails the team „Kasse“', async
     context
   );
   assert.equal(failing.status, 201);
+  await reaches(() => warn.mock.callCount(), 1);
   directory.mock.mockImplementation(async () => {
     throw new Error('directory');
   });
@@ -565,6 +574,7 @@ dbTest('submitting and resubmitting a receipt mails the team „Kasse“', async
     context
   );
   assert.equal(offline.status, 201);
+  await reaches(() => warn.mock.callCount(), 2);
   const warnings = warn.mock.calls.map((call) => String(call.arguments[0]));
   assert.ok(warnings.includes('[belege] Mail an die Kasse an 2 Person(en) fehlgeschlagen'));
   assert.ok(warnings.includes('[belege] Kasse konnte nicht benachrichtigt werden'));

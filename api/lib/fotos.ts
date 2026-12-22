@@ -233,6 +233,14 @@ export async function listFotoFolder(path: string): Promise<FotoFolderContent | 
 export async function getFotoFile(id: string): Promise<FotoFileDetail | undefined> {
   const driveId = await fotoDrive();
   const drive = getDrivePath(driveId);
+  // Asked for together with the file; without it the preview of the list is good enough
+  const large = fotoGraph
+    .get(`${drive}/items/${encodeURIComponent(id)}/thumbnails`, { select: 'c1920x1920' })
+    .then((answer) => {
+      const { value } = answer as { value?: Record<string, GraphThumbnail | undefined>[] };
+      return text(value?.[0]?.c1920x1920?.url);
+    })
+    .catch(() => null);
   let item: GraphItem;
   try {
     item = (await fotoGraph.get(`${drive}/items/${encodeURIComponent(id)}`, {
@@ -245,26 +253,12 @@ export async function getFotoFile(id: string): Promise<FotoFileDetail | undefine
   const file = toFotoFile(item);
   if (!file) return undefined;
 
-  let imageUrl = file.thumbnailUrl;
-  if (file.kind !== 'file') {
-    try {
-      const response = (await fotoGraph.get(`${drive}/items/${encodeURIComponent(id)}/thumbnails`, {
-        select: 'c1920x1920',
-      })) as { value?: Record<string, GraphThumbnail | undefined>[] };
-      imageUrl = text(response.value?.[0]?.c1920x1920?.url) ?? imageUrl;
-    } catch {
-      // The preview of the list is good enough
-    }
-  }
-
-  let embedUrl: string | null = null;
-  if (file.kind === 'video') {
-    try {
-      embedUrl = await fotoGraph.previewUrl(driveId, id);
-    } catch {
-      // Without the player the video can still be downloaded or opened in SharePoint
-    }
-  }
+  const [largeUrl, embedUrl] = await Promise.all([
+    file.kind === 'file' ? null : large,
+    // Without the player the video can still be downloaded or opened in SharePoint
+    file.kind === 'video' ? fotoGraph.previewUrl(driveId, id).catch(() => null) : null,
+  ]);
+  const imageUrl = largeUrl ?? file.thumbnailUrl;
 
   return {
     id: file.id,
