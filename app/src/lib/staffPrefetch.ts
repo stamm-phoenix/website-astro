@@ -92,7 +92,7 @@ function savesData(): boolean {
 }
 
 /** Watches the links of the page until the returned function is called. */
-export function watchStaffLinks(pointedAt: (url: URL) => void): () => void {
+export function watchStaffLinks(pointedAt: (url: URL, touch: boolean) => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let link: string | null = null;
 
@@ -110,7 +110,7 @@ export function watchStaffLinks(pointedAt: (url: URL) => void): () => void {
     leave();
     if (!url) return;
     link = url.href;
-    timer = setTimeout(() => pointedAt(url), DWELL_MS);
+    timer = setTimeout(() => pointedAt(url, event.type === 'touchstart'), DWELL_MS);
   };
 
   const listeners: [string, (event: Event) => void][] = [
@@ -120,6 +120,8 @@ export function watchStaffLinks(pointedAt: (url: URL) => void): () => void {
     // The finger scrolls instead of tapping
     ['touchmove', leave],
     ['touchcancel', leave],
+    // From here on the page opens and loads its data itself
+    ['click', leave],
   ];
   for (const [name, listener] of listeners) {
     document.addEventListener(name, listener, { passive: true });
@@ -137,6 +139,11 @@ const WARM_AFTER_MS = 5000;
 
 /** `StaffPrefetch` whose code loads later. */
 export interface LazyStaffPrefetch extends StaffPrefetch {
+  /**
+   * With `touch` the page opens in the next moment: its data loads ahead if the code is there,
+   * but the code itself would only hold the page up.
+   */
+  pointedAt: (url: URL, touch?: boolean) => void;
   /** Loads the code once the page is done, until the returned function is called. */
   warm: () => () => void;
 }
@@ -155,6 +162,7 @@ export function lazyPrefetch(
   let loading: Promise<void> | null = null;
   /** The last link pointed at while the code loads. */
   let waiting: URL | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   function start(): void {
     loading ??= load().then(
@@ -170,20 +178,28 @@ export function lazyPrefetch(
     );
   }
 
+  function warmLater(): void {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!savesData()) start();
+    }, WARM_AFTER_MS);
+  }
+
   return {
-    pointedAt: (url) => {
+    pointedAt: (url, touch = false) => {
       if (ready) return ready.pointedAt(url);
+      if (touch) return;
       waiting = url;
       start();
     },
     opens: (url) => {
       waiting = null;
       ready?.opens(url);
+      // The page that opens comes first
+      if (timer && !ready) warmLater();
     },
     warm: () => {
-      const timer = setTimeout(() => {
-        if (!savesData()) start();
-      }, WARM_AFTER_MS);
+      warmLater();
       return () => clearTimeout(timer);
     },
   };

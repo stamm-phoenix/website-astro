@@ -95,6 +95,22 @@ test('a link pointed at while the code loads counts once it is there', async () 
   expect(loader.started()).toEqual(['blog']);
 });
 
+test('a tap loads data ahead only if the code is there already', async () => {
+  const loader = heldLoader();
+  let loads = 0;
+  const prefetch = lazyPrefetch({ current: () => url('/leitendenbereich') }, async () => {
+    loads++;
+    return loader;
+  });
+  prefetch.pointedAt(url('/leitendenbereich/blog'), true);
+  await settle();
+  expect(loads).toBe(0);
+  prefetch.pointedAt(url('/leitendenbereich/blog'));
+  await settle();
+  prefetch.pointedAt(url('/leitendenbereich/personen'), true);
+  expect(loader.started()).toEqual(['blog', 'personen']);
+});
+
 const original = {
   document: globalThis.document,
   location: globalThis.location,
@@ -132,6 +148,11 @@ test('a link counts after a moment, not when it is scrolled over or data is save
   fire('touchmove');
   await wait();
   expect(seen).toEqual([]);
+  fire('touchstart');
+  fire('click');
+  await wait();
+  expect(seen).toEqual([]);
+
   fire('focusin');
   expect(seen).toEqual([]);
   await wait();
