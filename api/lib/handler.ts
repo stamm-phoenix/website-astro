@@ -144,16 +144,15 @@ export function staffHandler(
       const work = () => handler(request, context, principal);
       const response = gate?.run ? await gate.run(work) : await work();
       if (!readOnly && request.method !== 'GET' && (response.status ?? 200) < 400) {
-        let tracked: Promise<void> | undefined;
+        // Nobody waits for the two services below: the change is saved, and both catch their errors
         if (!quiet) {
           context.log(
             `[pflege] ${principal.userDetails} ${request.method} ${area} ${request.params.id ?? ''}`.trim()
           );
-          tracked = trackStaffEvent(STAFF_ACTION, principal, { area, method: request.method });
+          void trackStaffEvent(STAFF_ACTION, principal, { area, method: request.method });
         }
         // The public pages are baked at build time; changes to their content start a build
-        await requestSiteRebuild(area, context);
-        await tracked;
+        void requestSiteRebuild(area, context);
       }
       return response;
     } catch (error: unknown) {
