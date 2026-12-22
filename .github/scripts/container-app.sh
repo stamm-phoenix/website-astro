@@ -50,7 +50,13 @@ traffic | jq -e --arg new "$new" 'any(.[]; .revisionName==$new and .weight==100)
 slot=$(TZ=Europe/Berlin date '+%F %u%H')
 infrastructure/retire-revisions.sh
 jobs=$(jq -er '.[].name' infrastructure/timers.json)
+existing=$(az containerapp job list -g "$RESOURCE_GROUP" --query '[].name' -o tsv --only-show-errors)
 for job in $jobs; do
+  # "Container infrastructure" creates new jobs after its approval, with the image serving then.
+  if ! grep -qx "web-$job" <<<"$existing"; then
+    echo "::warning::Job web-$job does not exist yet. Approve or rerun \"Container infrastructure\"."
+    continue
+  fi
   extra=()
   if [[ $job == newsletter && -n ${RELEASE_COMMIT:-} && ${slot#* } -ge 718 ]]; then
     day=${slot% *}
