@@ -6,14 +6,8 @@ import {
   POSTFAECHER,
   type PostfachEintrag,
 } from './postfach-liste';
-import {
-  PostfachZugriffError,
-  readInbox,
-  readKonversation,
-  readRestId,
-  resetSentItemsCache,
-  type Posteingang,
-} from './postfach-graph';
+import { createExternalCopies } from './external-copy';
+import { PostfachZugriffError, readKonversation } from './postfach-graph';
 import {
   fuerMich,
   istMirZugewiesen,
@@ -27,18 +21,37 @@ import {
   type PostfachPerson,
   type PostfachStart,
 } from './postfach-model';
+import { resetOrdnerCache } from './postfach-nachricht';
+import { readInbox, type Posteingang } from './postfach-posteingang';
 import { resetKategorienCache } from './postfach-schreiben';
 import { isPreviewOnlyLogin, type ClientPrincipal } from './staff-auth';
 import { readTaskDirectory } from './task-directory';
+import type { TaskDirectoryUser } from './task-directory-types';
 
 /**
  * The module „E-Mail“: the inbox from Graph, with the status and the responsible person taken
  * from the flags and categories in Outlook (`docs/postfaecher.md`).
  */
 
-/** The inbox of a mailbox is read at most this often per Function instance. */
-const INBOX_CACHE_MS = 30_000;
-const PERSONEN_CACHE_MS = 300_000;
+const MINUTE = 60_000;
+
+/**
+ * What was read last per mailbox, for everyone who may see it: who that is, every request checks
+ * for itself (`sichtbarePostfaecher`), and nothing here depends on the person.
+ */
+const inboxes = createExternalCopies<string, Posteingang>(readInbox, {
+  freshMs: 0.5 * MINUTE,
+  keepMs: 60 * MINUTE,
+  maxKeys: POSTFAECHER.length,
+});
+
+type Team = keyof typeof CONFIG.staff.teams;
+
+/** The people per team, so mailboxes that share a team read it once. */
+const teams = createExternalCopies<Team, TaskDirectoryUser[]>(
+  (team) => postfachVerzeichnis.lesen(AbortSignal.timeout(5000), CONFIG.staff.teams[team].groupId),
+  { freshMs: 5 * MINUTE, keepMs: 24 * 60 * MINUTE, maxKeys: Object.keys(CONFIG.staff.teams).length }
+);
 
 /**
  * The mailboxes the person may see, by the roles of their teams. The test accounts of the
@@ -71,32 +84,27 @@ export function eigenerLogin(principal: Pick<ClientPrincipal, 'userDetails'>): s
   return principal.userDetails.trim().toLowerCase();
 }
 
-const inboxCache = new Map<string, { at: number; promise: Promise<Posteingang> }>();
-
-/** The inbox, shared by the requests of the next seconds; `frisch` reads it again. */
-export async function inbox(address: string, frisch = false): Promise<Posteingang> {
-  const cached = inboxCache.get(address);
-  if (cached && !frisch && Date.now() - cached.at < INBOX_CACHE_MS) return cached.promise;
-  const promise = readInbox(address);
-  inboxCache.set(address, { at: Date.now(), promise });
-  // A failure is not kept, so the next request tries again
-  promise.catch(() => {
-    if (inboxCache.get(address)?.promise === promise) inboxCache.delete(address);
-  });
-  return promise;
+/** After a change: nothing read before it is shown any more, also no read still on its way. */
+export function inboxVergessen(address: string): void {
+  inboxes.of(address).forget();
 }
 
-/** After a change: the next request reads the inbox anew. */
-export function inboxVergessen(address: string): void {
-  inboxCache.delete(address);
+/** Starts reading what the person's pages ask for in a moment, without waiting or failing. */
+export function warmPostfaecher(
+  principal: Pick<ClientPrincipal, 'userRoles' | 'userDetails'>
+): void {
+  for (const postfach of sichtbarePostfaecher(principal)) {
+    inboxes.of(postfach.address).warm();
+    for (const team of teamsVon(postfach)) teams.of(team).warm();
+  }
 }
 
 /** For the tests. */
 export function resetPostfachCaches(): void {
-  resetSentItemsCache();
+  resetOrdnerCache();
   resetKategorienCache();
-  inboxCache.clear();
-  personenCache.clear();
+  inboxes.forget();
+  teams.forget();
 }
 
 /**
@@ -110,16 +118,17 @@ export async function personenFuerKategorien(postfach: PostfachEintrag): Promise
   });
 }
 
-/** The list of a mailbox. */
+/** The list of a mailbox; `frisch` reads it from Graph now. */
 async function ladeKonversationen(
   postfach: PostfachEintrag,
   frisch = false
-): Promise<KonversationZeile[]> {
-  const [{ nachrichten }, personen] = await Promise.all([
-    inbox(postfach.address, frisch),
+): Promise<{ zeilen: KonversationZeile[]; begrenzt: boolean }> {
+  const inbox = inboxes.of(postfach.address);
+  const [{ nachrichten, begrenzt }, personen] = await Promise.all([
+    frisch ? inbox.refresh() : inbox.read(),
     personenFuerKategorien(postfach),
   ]);
-  return konversationenAus(postfach.id, nachrichten, personen);
+  return { zeilen: konversationenAus(postfach.id, nachrichten, personen), begrenzt };
 }
 
 export async function ladeAnsicht(
@@ -127,12 +136,11 @@ export async function ladeAnsicht(
   principal: Pick<ClientPrincipal, 'userDetails'>,
   frisch = false
 ): Promise<PostfachAnsicht> {
-  const konversationen = await ladeKonversationen(postfach, frisch);
+  const { zeilen, begrenzt } = await ladeKonversationen(postfach, frisch);
   return {
     postfach: postfachInfo(postfach),
-    konversationen,
-    // Read once above; the second call takes the same answer from the cache
-    begrenzt: (await inbox(postfach.address)).begrenzt,
+    konversationen: zeilen,
+    begrenzt,
     ich: eigenerLogin(principal),
   };
 }
@@ -147,7 +155,7 @@ export async function ladeStart(
       try {
         return {
           postfach,
-          zeilen: await ladeKonversationen(postfach),
+          zeilen: (await ladeKonversationen(postfach)).zeilen,
           gesperrt: false,
         };
       } catch (error: unknown) {
@@ -181,14 +189,12 @@ export async function ladeKonversation(
   postfach: PostfachEintrag,
   konversationId: string
 ): Promise<KonversationDetail | null> {
-  const [{ nachrichten, eingegangen, vollstaendig }, personen] = await Promise.all([
+  const [{ nachrichten, eingegangen, vollstaendig, restId }, personen] = await Promise.all([
     readKonversation(postfach.address, konversationId),
     personenFuerKategorien(postfach),
   ]);
   if (!nachrichten.length) return null;
   const konversation = zeileAus(konversationId, eingegangen, nachrichten);
-  const neueste = (eingegangen.length ? eingegangen : nachrichten).at(-1);
-  const restId = neueste ? await readRestId(postfach.address, neueste.id) : null;
   return {
     konversation: konversationenAus(postfach.id, konversation, personen)[0],
     nachrichten,
@@ -226,33 +232,28 @@ function zeileAus(
 /** The directory of the teams; a seam for the tests. */
 export const postfachVerzeichnis = { lesen: readTaskDirectory };
 
-const personenCache = new Map<string, { at: number; promise: Promise<PostfachPerson[]> }>();
+/**
+ * The teams whose members can be made responsible, „Leitende“ first: only they can open the
+ * Leitendenbereich the note links to.
+ */
+function teamsVon(postfach: PostfachEintrag): Team[] {
+  return ['leitende', ...postfach.teams.filter((team) => team !== 'leitende')];
+}
 
 /**
  * Who can be made responsible: the members of the mailbox's teams who are also in the team
- * „Leitende“, because only they can open the Leitendenbereich the note links to.
+ * „Leitende“.
  */
 export async function ladePersonen(postfach: PostfachEintrag): Promise<PostfachPerson[]> {
-  const cached = personenCache.get(postfach.id);
-  if (cached && Date.now() - cached.at < PERSONEN_CACHE_MS) return cached.promise;
-  const lesen = (team: keyof typeof CONFIG.staff.teams) =>
-    postfachVerzeichnis.lesen(AbortSignal.timeout(5000), CONFIG.staff.teams[team].groupId);
-  const promise = Promise.all([
-    lesen('leitende'),
-    ...postfach.teams.filter((team) => team !== 'leitende').map(lesen),
-  ]).then(([leitende, ...teams]) => {
-    const imLeitendenbereich = new Set(leitende.map((user) => user.login));
-    // Mailboxes of the Leitende take all of them; others only their members among them
-    const kandidaten = postfach.teams.includes('leitende') ? leitende : teams.flat();
-    const byLogin = new Map<string, PostfachPerson>();
-    for (const user of kandidaten)
-      if (imLeitendenbereich.has(user.login))
-        byLogin.set(user.login, { login: user.login, name: user.name });
-    return [...byLogin.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  });
-  personenCache.set(postfach.id, { at: Date.now(), promise });
-  promise.catch(() => {
-    if (personenCache.get(postfach.id)?.promise === promise) personenCache.delete(postfach.id);
-  });
-  return promise;
+  const [leitende, ...weitere] = await Promise.all(
+    teamsVon(postfach).map((team) => teams.of(team).read())
+  );
+  const imLeitendenbereich = new Set(leitende.map((user) => user.login));
+  // Mailboxes of the Leitende take all of them; others only their members among them
+  const kandidaten = postfach.teams.includes('leitende') ? leitende : weitere.flat();
+  const byLogin = new Map<string, PostfachPerson>();
+  for (const user of kandidaten)
+    if (imLeitendenbereich.has(user.login))
+      byLogin.set(user.login, { login: user.login, name: user.name });
+  return [...byLogin.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }

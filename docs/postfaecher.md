@@ -173,9 +173,15 @@ sie **einmalig**:
   übersetzt sie für „In Outlook öffnen“ mit `translateExchangeIds`
   (`https://outlook.office.com/mail/<postfach>/inbox/id/<rest-id>`). Klappt das nicht, öffnet der
   Knopf das Postfach.
-- **Zwischenspeicher:** Der Posteingang wird je Function-Instanz höchstens alle 30 Sekunden
-  gelesen, „Neu laden“ und jede eigene Änderung umgehen das; die Personenliste fünf Minuten.
-  Änderungen aus Outlook erscheinen also spätestens nach 30 Sekunden oder mit „Neu laden“.
+- **Abfragen:** Posteingang, Archiv und die neuesten Nachrichten aller Ordner kommen je Postfach
+  mit einer Anfrage (`$batch`, `postfach-posteingang.ts`), die Personen je Team mit einer
+  weiteren gleichzeitig. Nur bei mehr als 100 Nachrichten im Posteingang folgt eine zweite.
+- **Zwischenspeicher** (`api/lib/external-copy.ts`, im Speicher des Servers): Der Posteingang gilt
+  30 Sekunden als aktuell und bleibt 60 Minuten, die Personen je Team fünf Minuten und 24 Stunden.
+  Ist er älter, zeigt die Seite sofort den letzten Stand und holt gleich den neuen. „Neu laden“
+  und die Prüfung vor jeder Änderung lesen immer Graph; nach einer Änderung wird alles davor
+  Gelesene verworfen. Wer ein Postfach sehen darf, prüft jede Anfrage neu. Beim Öffnen der
+  Startseite und der Seite „Postfächer“ beginnt der Server schon zu lesen (`pageWarmUp.ts`).
 - **Routen** (`api/endpoints/intern-postfach.ts`, alle hinter `requireStaff`):
   `GET /api/intern/postfach`, `GET …/{postfach}`, `GET …/{postfach}/konversation?id=`,
   `GET …/{postfach}/personen`, `PUT …/{postfach}/zustaendig`, `PUT …/{postfach}/zustaendig-mehrere`, `PUT …/{postfach}/status`,
