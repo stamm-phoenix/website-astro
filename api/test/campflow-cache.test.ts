@@ -120,7 +120,7 @@ test('a load still running after a minute is shared, the minute counts from its 
   t.mock.timers.tick(59_000);
   await getCampflowEvents();
 
-  assert.equal(during, first);
+  assert.equal(await during, await first);
   assert.equal(calls.count, 1);
 });
 

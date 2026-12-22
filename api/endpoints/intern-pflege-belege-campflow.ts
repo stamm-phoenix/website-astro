@@ -5,10 +5,12 @@ import { parseId } from '../lib/db';
 import { NOT_FOUND, ok, readEtag, requireEtag } from '../lib/pflege-api';
 import { errorResponse, NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { BelegCampflowError, transferBelegToCampflow } from '../lib/beleg-campflow';
-import { readCampflowBelege } from '../lib/campflow-belege';
-import { getCampflowBelege, PlaywrightApiError } from '../lib/playwright-api';
+import { markCampflowBelege } from '../lib/campflow-belege';
+import { loadCampflowBelege } from '../lib/campflow-copies';
+import { eigeneBelege } from '../lib/eigene-belege';
+import { PlaywrightApiError } from '../lib/playwright-api';
 import { staffHandler } from '../lib/handler';
-import { FORBIDDEN, ownNames } from '../lib/belege-http';
+import { FORBIDDEN } from '../lib/belege-http';
 
 /**
  * POST: transfers an accepted receipt to CampFlow (the `etag` of the receipt in the body), booked
@@ -37,18 +39,18 @@ export const BelegCampflow = staffHandler(
 
 /**
  * GET: every receipt in CampFlow with its booking and payment state, read-only and for every
- * leader, like the Beiträge. The Playwright API serves its last read; `?refresh=true` reads
+ * leader, like the Beiträge. The page gets the last read; `?refresh=true` reads
  * CampFlow again. Receipts transferred from here carry who submitted them, as a flag for the user.
  */
 export const BelegeCampflow = staffHandler(
   'belege-campflow-liste',
   async (request: HttpRequest, _context: InvocationContext, principal: ClientPrincipal) => {
     try {
-      const belege = await readCampflowBelege(
-        await getCampflowBelege({ refresh: request.query.get('refresh') === 'true' }),
-        principal.userDetails,
-        await ownNames(principal)
-      );
+      const liste = await loadCampflowBelege({
+        refresh: request.query.get('refresh') === 'true',
+      });
+      const eigene = await eigeneBelege(liste, principal);
+      const belege = await markCampflowBelege(liste, principal.userDetails, eigene);
       return { status: 200, headers: NO_STORE_HEADERS, jsonBody: belege };
     } catch (error: unknown) {
       if (!(error instanceof PlaywrightApiError)) throw error;

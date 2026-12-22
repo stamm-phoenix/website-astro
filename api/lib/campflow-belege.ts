@@ -8,7 +8,6 @@ import {
   textOrEmpty,
 } from './campflow-schema';
 import { getDb } from './db';
-import { sameName } from './personen-model';
 import type { CampflowBelegStatus, CampflowBeleg } from './campflow-belege-model';
 export type { CampflowBelegStatus, CampflowBeleg } from './campflow-belege-model';
 
@@ -27,6 +26,11 @@ export interface CampflowBelege {
   loadedAt: string;
   costUnits: CampflowKostenstelle[];
   belege: CampflowBeleg[];
+}
+
+/** The receipts as CampFlow has them, the same for every user. */
+export interface CampflowBelegListe extends Omit<CampflowBelege, 'belege'> {
+  belege: Omit<CampflowBeleg, 'viaWebsite' | 'submittedByMe' | 'mine'>[];
 }
 
 /** A text without surrounding spaces; empty or no text is read as null. */
@@ -63,7 +67,7 @@ const belegSchema = z
     uploadedAt: trimmedOrNull,
     settledAt: dayOrNull,
   })
-  .transform((beleg): Omit<CampflowBeleg, 'viaWebsite' | 'submittedByMe' | 'mine'> => ({
+  .transform((beleg): CampflowBelegListe['belege'][number] => ({
     id: beleg.id,
     number: beleg.number,
     status: beleg.status,
@@ -80,27 +84,28 @@ const belegSchema = z
     settledAt: beleg.status === 'settled' ? beleg.settledAt : null,
   }));
 
-const answerSchema = z.object({
-  loadedAt: parseableTimestamp,
-  receipts: z.array(belegSchema),
-  costUnits: z.array(kostenstelleSchema),
-});
+const answerSchema: z.ZodType<CampflowBelegListe> = z
+  .object({
+    loadedAt: parseableTimestamp,
+    receipts: z.array(belegSchema),
+    costUnits: z.array(kostenstelleSchema),
+  })
+  .transform(({ receipts, ...rest }) => ({ ...rest, belege: receipts }));
+
+/** Checks the answer of the Playwright API (`GET /campflow/belege`). */
+export function checkCampflowBelege(value: unknown): CampflowBelegListe {
+  return readAnswer(answerSchema, value, 'Invalid CampFlow-Belege');
+}
 
 /**
- * Checks the answer of the Playwright API (`GET /campflow/belege`) and marks the receipts this
- * website transferred, which of them `login` submitted, and the Auslagen of one of `ownNames`.
+ * Marks the receipts this website transferred, which of them `login` submitted, and the own
+ * Auslagen (`eigene`, their IDs).
  */
-export async function readCampflowBelege(
-  value: unknown,
+export async function markCampflowBelege(
+  { loadedAt, costUnits, belege }: CampflowBelegListe,
   login: string,
-  ownNames: readonly string[] = []
+  eigene: ReadonlySet<string>
 ): Promise<CampflowBelege> {
-  const {
-    loadedAt,
-    receipts: belege,
-    costUnits,
-  } = readAnswer(answerSchema, value, 'Invalid CampFlow-Belege');
-
   const transfers = await getDb()
     .selectFrom('organisation.beleg_campflow')
     .select(['campflow_expense_id', 'submitted_by'])
@@ -119,7 +124,7 @@ export async function readCampflowBelege(
       ...beleg,
       viaWebsite: submitters.has(beleg.id),
       submittedByMe: submitters.get(beleg.id) === me,
-      mine: !!beleg.paidBy && ownNames.some((name) => sameName(name, beleg.paidBy!)),
+      mine: eigene.has(beleg.id),
     })),
   };
 }

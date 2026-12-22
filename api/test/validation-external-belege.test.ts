@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
-import { readCampflowBelege } from '../lib/campflow-belege';
+import { checkCampflowBelege, markCampflowBelege } from '../lib/campflow-belege';
+import type { CampflowBelege } from '../lib/campflow-belege';
 import * as db from '../lib/db';
 import * as env from '../lib/environment';
-import {
-  ensureCampflowExpenseAssignment,
-  getKostenstellen,
-  PlaywrightApiError,
-  uploadCampflowBeleg,
-} from '../lib/playwright-api';
+import { getKostenstellen, PlaywrightApiError } from '../lib/playwright-api';
+import { ensureCampflowExpenseAssignment, uploadCampflowBeleg } from '../lib/playwright-writes';
 
 const BELEG = {
   id: 'exp_1',
@@ -44,6 +41,15 @@ function mockTransfers(
   t.mock.method(db, 'getDb', () => ({ selectFrom: () => query }));
 }
 
+/** Reads an answer for `login`, with the receipts `eigene` as their own Auslagen. */
+async function readCampflowBelege(
+  value: unknown,
+  login: string,
+  eigene: string[] = []
+): Promise<CampflowBelege> {
+  return markCampflowBelege(checkCampflowBelege(value), login, new Set(eigene));
+}
+
 function rejects(value: unknown): Promise<void> {
   return assert.rejects(
     readCampflowBelege(value, 'kim@example.test'),
@@ -60,7 +66,7 @@ test('a complete answer of the receipts is converted to cents', async (t) => {
     { campflow_expense_id: null, submitted_by: 'x' },
   ]);
   const read = await readCampflowBelege({ ...ANSWER, more: 1 }, 'kim@example.test', [
-    'Kim Beispiel',
+    'exp_1',
   ]);
   assert.deepEqual(read, {
     loadedAt: '2026-10-19T12:00:00.000Z',

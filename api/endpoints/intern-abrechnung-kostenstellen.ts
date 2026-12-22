@@ -1,16 +1,17 @@
 import { app } from '@azure/functions';
-import { getKostenstellen, playwrightErrorResponse } from '../lib/playwright-api';
+import { loadKostenstellen } from '../lib/campflow-copies';
+import { playwrightErrorResponse } from '../lib/playwright-api';
 import { NO_STORE_HEADERS } from '../lib/response-utils';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
 /**
  * All Kostenstellen from CampFlow, to pick one when an Aktion's title matches none. The
- * Playwright API serves its last read; `?refresh=true` reads CampFlow again.
+ * page gets the last read; `?refresh=true` reads CampFlow again.
  */
 const getInternAbrechnungKostenstellen: StaffRequestHandler = async (request) => {
   try {
     const refresh = request.query.get('refresh') === 'true';
-    const kostenstellen = (await getKostenstellen({ refresh })).sort(
+    const kostenstellen = (await loadKostenstellen({ refresh })).toSorted(
       (a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name, 'de')
     );
     return { status: 200, headers: NO_STORE_HEADERS, jsonBody: kostenstellen };

@@ -1,18 +1,18 @@
 import { app } from '@azure/functions';
-import { readBeitraege } from '../lib/beitraege';
-import { getBeitraege, PlaywrightApiError } from '../lib/playwright-api';
+import { loadBeitraege } from '../lib/campflow-copies';
+import { PlaywrightApiError } from '../lib/playwright-api';
 import { errorResponse, NO_STORE_HEADERS } from '../lib/response-utils';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
 /**
- * All Sammlungen and Beiträge from CampFlow with who has paid, read-only. The Playwright API
- * serves its last read; `?refresh=true` reads CampFlow again.
+ * All Sammlungen and Beiträge from CampFlow with who has paid, read-only. The page
+ * gets the last read; `?refresh=true` reads CampFlow again.
  */
 const getInternBeitraege: StaffRequestHandler = async (request) => {
   try {
-    const beitraege = readBeitraege(
-      await getBeitraege({ refresh: request.query.get('refresh') === 'true' })
-    );
+    const beitraege = await loadBeitraege({
+      refresh: request.query.get('refresh') === 'true',
+    });
     return { status: 200, headers: NO_STORE_HEADERS, jsonBody: beitraege };
   } catch (error: unknown) {
     if (!(error instanceof PlaywrightApiError)) throw error;

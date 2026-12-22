@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
+import { resetPlaywrightCopies } from '../lib/campflow-copies';
 import * as env from '../lib/environment';
 import { GetInternKostenstellenSummenEndpoint } from '../endpoints/intern-kostenstellen-summen';
 
@@ -25,6 +26,7 @@ function request(query = '', principal: object | null = KASSE): HttpRequest {
 }
 
 function mockPlaywright(t: TestContext, status: number, body: unknown) {
+  resetPlaywrightCopies();
   t.mock.method(env, 'getEnvironment', () => 'test-key');
   return t.mock.method(
     globalThis,

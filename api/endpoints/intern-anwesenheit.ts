@@ -1,15 +1,13 @@
 import { app, type HttpRequest, type HttpResponseInit } from '@azure/functions';
-import type { Child, MeetingRecord, Termin } from '../lib/anwesenheit';
+import type { MeetingRecord, Termin } from '../lib/anwesenheit';
 import {
   PERSON_ID_PATTERN,
   addGuest,
   anonymizeExpired,
   deleteMeeting,
-  getChildren,
   getMeetingRecord,
   getMeetingSummaries,
   withoutNames,
-  isCurrentChild,
   isEditable,
   markAbsent,
   removeChild,
@@ -20,6 +18,8 @@ import {
   setCancelled,
   stufeFromSlug,
 } from '../lib/anwesenheit';
+import type { Child } from '../lib/anwesenheit-mitglieder';
+import { getChildren, isCurrentChild } from '../lib/anwesenheit-mitglieder';
 import type {
   AnwesenheitChild as ChildView,
   AnwesenheitOverview,

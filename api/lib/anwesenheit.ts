@@ -12,8 +12,6 @@ import type {
   AnwesenheitStufeName,
 } from './anwesenheit-model';
 import { STUFE_SLUGS, attendanceSnapshot, isStufeSlug } from './anwesenheit-model';
-import type { CampflowPerson } from './campflow';
-import { CampflowError, campflowGet, getCampflowMembers } from './campflow';
 import { CONFIG } from './config';
 import type { Db } from './db';
 import {
@@ -28,7 +26,6 @@ import {
 import type { Database } from './db-schema';
 import type { Leitende } from './leitende-list';
 import { dateToLocalParts } from './nikolaus-config';
-import { toStufenMember } from './nikolaus-stufen';
 import type { CancelledInput } from './validation/nikolaus-besuch';
 import { STUFEN } from './validation/constants';
 import { ValidationError } from './validation/errors';
@@ -464,49 +461,6 @@ export async function deleteMeeting(
       .executeTakeFirst();
     if (Number(result.numDeletedRows) === 0) throw new VersionConflictError();
   });
-}
-
-// --- CampFlow ---
-
-const MEMBER_PERSONS = '/lists/member/persons';
-
-/** A child of the CampFlow member list. */
-export interface Child {
-  id: string;
-  firstName: string;
-  lastName: string;
-  stufen: string[];
-}
-
-/** The child of a CampFlow person; `undefined` unless they are a current member of a Stufe. */
-function toChild(id: string, person: CampflowPerson, today: string): Child | undefined {
-  if (typeof person.join_date === 'string' && person.join_date > today) return undefined;
-  const member = toStufenMember(person, today);
-  if (!member) return undefined;
-  return { id, firstName: member.firstName, lastName: member.lastName, stufen: member.stufen };
-}
-
-/** Current members of the CampFlow member list that belong to a Stufe. */
-export async function getChildren(now: Date = new Date()): Promise<Child[]> {
-  const persons = await getCampflowMembers();
-  const today = dateToLocalParts(now).date;
-  return persons.flatMap((person) => {
-    const child = typeof person.id === 'string' ? toChild(person.id, person, today) : undefined;
-    return child ? [child] : [];
-  });
-}
-
-/** Whether the person is a current child of the member list; loads only that person. */
-export async function isCurrentChild(personId: string, now: Date = new Date()): Promise<boolean> {
-  try {
-    const person = await campflowGet<CampflowPerson>(
-      `${MEMBER_PERSONS}/${encodeURIComponent(personId)}`
-    );
-    return toChild(personId, person, dateToLocalParts(now).date) !== undefined;
-  } catch (error: unknown) {
-    if (error instanceof CampflowError && error.status === 404) return false;
-    throw error;
-  }
 }
 
 // --- Suggested Stufe ---
