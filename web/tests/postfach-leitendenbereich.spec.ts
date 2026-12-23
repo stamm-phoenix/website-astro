@@ -277,9 +277,7 @@ test('a long attachment name wraps on a phone instead of being cut off', async (
   }
 });
 
-test('mailbox page scrolling and list navigation across screen sizes', async ({
-  page,
-}, testInfo) => {
+test('mailbox scrolling and list navigation across screen sizes', async ({ page }, testInfo) => {
   for (const viewport of [
     { width: 390, height: 844 },
     { width: 1024, height: 768 },
@@ -310,31 +308,36 @@ test('mailbox page scrolling and list navigation across screen sizes', async ({
     await expect(inbox.getByRole('link')).toHaveCount(93);
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: testInfo.outputPath(`posteingang-${viewport.width}.png`) });
-    expect(await inbox.evaluate((element) => getComputedStyle(element).maxHeight)).toBe('none');
-    expect(
-      await mail.evaluate((element) => {
-        for (
-          let parent = element.parentElement;
-          parent && parent !== document.body;
-          parent = parent.parentElement
-        ) {
-          if (
-            ['auto', 'scroll'].includes(getComputedStyle(parent).overflowY) &&
-            parent.scrollHeight > parent.clientHeight
-          )
-            return true;
-        }
-        return false;
-      })
-    ).toBe(false);
+    // Side by side the list scrolls on its own; one after the other it scrolls with the page
+    const nebeneinander = viewport.width >= 1280;
+    const listenEnde = await page.getByTestId('postfach-liste').evaluate((element) => {
+      const rahmen = element.parentElement!;
+      const rollt =
+        getComputedStyle(rahmen).overflowY === 'auto' && rahmen.scrollHeight > rahmen.clientHeight;
+      return rollt ? rahmen.getBoundingClientRect().bottom : null;
+    });
+    if (nebeneinander) {
+      expect(listenEnde).not.toBeNull();
+      expect(listenEnde!).toBeLessThanOrEqual(viewport.height);
+      expect(listenEnde!).toBeGreaterThan(viewport.height - 40);
+    } else {
+      expect(listenEnde).toBeNull();
+    }
     await mail.click();
     await expect(page.getByRole('article', { name: 'Frage zum Nikolausdienst' })).toBeVisible();
-    if (viewport.width < 1280) {
+    if (!nebeneinander) {
       await expect(inbox).toBeHidden();
       await page.getByRole('button', { name: /Zur Liste/ }).click();
       await expect(inbox).toBeVisible();
     } else {
-      await expect(inbox).toBeVisible();
+      // At the end of the list the filters and the open mail are still in view
+      await inbox.getByRole('link').last().scrollIntoViewIfNeeded();
+      await expect(inbox.getByRole('link').last()).toBeInViewport();
+      await expect(inbox.getByRole('group', { name: 'Stand' })).toBeInViewport();
+      await expect(
+        page.getByRole('heading', { name: 'Frage zum Nikolausdienst' })
+      ).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
     }
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const gap = await page
