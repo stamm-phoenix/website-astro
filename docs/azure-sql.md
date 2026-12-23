@@ -397,10 +397,10 @@ Bots wie dem Claude Remote Manager; Dependabot-PRs und PRs aus Forks bekommen ke
   vorgeschlagene Einteilung und eine Dispo je Tag aus `seedPreviewPlans` in
   `api/lib/db-preview.ts`; in der Steuerung sind Online-Anmeldung und Verwaltung an; dazu
   erfundene Fragen & Antworten und Blogbeiträge mit Testbildern im Container). Spätere Pushes
-  behalten, was in der Preview geändert wurde, und wenden nur neue Migrationen an. Danach
-  schreibt er die Namen in `api/lib/deployment.ts`; nur so weiß die Preview, welche Datenbank
-  und welchen Container sie nutzt (und damit, dass sie den Preview-Server nutzt). Im Repository
-  steht dort immer `null`, also die Produktion.
+  behalten, was in der Preview geändert wurde, und wenden nur neue Migrationen an. Die
+  Container App der Preview bekommt die Namen als `PREVIEW_DATABASE` und `PREVIEW_CONTAINER`
+  (`.github/scripts/isolated-preview.sh`). Fehlen sie oder passen sie nicht zum PR, startet die
+  Preview nicht (`api/lib/runtime-deployment.ts`).
 - **Neue Tabellen** (z. B. wenn eine SharePoint-Liste nach Azure SQL umzieht) bekommen in
   derselben PR Testdaten für die Previews: das Befüllen in `scripts/db-preview.ts` ergänzen
   und die Zahl in `SEEDED_KEY` (`api/lib/db-preview.ts`) erhöhen, damit bestehende Previews
