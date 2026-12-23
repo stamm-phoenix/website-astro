@@ -62,11 +62,16 @@ jobs:
       - name: Preserve the serving image and all preview labels
         env:
           SETTINGS: ${{ vars.ACA_PARAMETERS_JSON }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ -z $PR ]]; then
-            [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
+            # The approval can take hours. Later commits only matter when they change the infrastructure,
+            # and those start a run of their own.
+            git fetch -q --depth 1 origin main
+            if ! git diff-tree --quiet HEAD FETCH_HEAD -- infrastructure .github/workflows/infrastructure.yml; then
+              echo '::error::The infrastructure on main has changed since this run started. Approve the newer run instead.'
+              exit 1
+            fi
           fi
           app=stamm-phoenix-web
           az containerapp list -g "$RG" --query "[?name=='$app' || name=='stamm-phoenix-dev']" -o json > "$RUNNER_TEMP/apps.json"
