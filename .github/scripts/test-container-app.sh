@@ -5,7 +5,7 @@ export RESOURCE_GROUP=test GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1
 export IMAGE="websiteastroacr.azurecr.io/stamm-phoenix-web@sha256:$(printf '%064d' 1)"
 export state; state=$(mktemp -d); trap 'rm -rf "$state"' EXIT
 export prefix=stamm-phoenix-web--
-export existing_jobs='newsletter task-reminders leitendenrunde-reminders essensplan-aufbewahrung'
+export missing=none job_error=
 cat > "$state/traffic" <<JSON
 [{"revisionName":"${prefix}old","weight":100},{"revisionName":"${prefix}keep","label":"fallback"}]
 JSON
@@ -19,7 +19,7 @@ az() {
     'containerapp ingress traffic show '*) cat "$state/traffic";;
     'containerapp ingress traffic set '*)
       jq '.[0].revisionName="stamm-phoenix-web--r123-1"' "$state/traffic" > "$state/next"; mv "$state/next" "$state/traffic";;
-    'containerapp job list '*) printf 'web-%s\n' $existing_jobs;;
+    'containerapp job show '*"-n $missing "*) echo "($job_error) web-newsletter" >&2; return 1;;
     'containerapp job show '*) echo '{"properties":{"template":{"containers":[{"env":[]}]}}}';;
     'containerapp revision show '*)
       local env='[{"name":"SESSION_SECRET","secretRef":"session-secret"},{"name":"PORT","value":"3000"},{"name":"RELEASE_BASE","value":"2026.12.12.1"}]'
@@ -41,9 +41,13 @@ grep -q 'deactivate .*--old ' "$state/log"
 [[ $(grep -c 'job update' "$state/log") == 4 ]]
 grep -q 'job update .*web-newsletter .*NEWSLETTER_CUTOFF=2026-12-20:2026.12.12.1' "$state/log"
 # A timer whose infrastructure is not applied yet must not keep the others on the old image.
-: > "$state/log"
-existing_jobs='task-reminders leitendenrunde-reminders essensplan-aufbewahrung' "$script" main > "$state/out"
-[[ $(grep -c 'job update' "$state/log") == 3 ]]
-if grep -q 'job \(update\|show\) .*web-newsletter' "$state/log"; then exit 1; fi
-grep -q '^::warning::.*web-newsletter' "$state/out"
+for job_error in ResourceNotFound AuthorizationFailed; do
+  : > "$state/log"
+  missing=web-newsletter "$script" main > "$state/out"
+  [[ $(grep -c 'job update' "$state/log") == 3 ]]
+  if grep -q 'job update .*web-newsletter' "$state/log"; then exit 1; fi
+  grep -q '^::warning::.*web-newsletter' "$state/out"
+done
+# Any other error must still fail the release.
+if missing=web-newsletter job_error=TooManyRequests "$script" main 2>/dev/null; then exit 1; fi
 printf 'Revision checks passed\n'
