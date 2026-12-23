@@ -331,6 +331,8 @@
       position: relative;
       min-height: 14rem;
       overflow-y: auto;
+      /* On purpose: at the end of a column the page stays, so filters and actions never scroll
+         away. The footer below is reached from outside the columns. */
       overscroll-behavior: contain;
     }
     /* The columns reach below the window: at its end a column hands the scrolling on to the page */
