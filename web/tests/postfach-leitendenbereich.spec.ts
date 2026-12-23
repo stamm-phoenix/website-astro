@@ -282,6 +282,7 @@ test('mailbox scrolling and list navigation across screen sizes', async ({ page 
     { width: 390, height: 844 },
     { width: 1024, height: 768 },
     { width: 1180, height: 820 },
+    { width: 1280, height: 600 },
     { width: 1536, height: 960 },
   ]) {
     await page.setViewportSize(viewport);
@@ -310,13 +311,23 @@ test('mailbox scrolling and list navigation across screen sizes', async ({ page 
     await page.screenshot({ path: testInfo.outputPath(`posteingang-${viewport.width}.png`) });
     // Side by side the list scrolls on its own; one after the other it scrolls with the page
     const nebeneinander = viewport.width >= 1280;
+    const niedrig = viewport.height < 688;
     const listenEnde = await page.getByTestId('postfach-liste').evaluate((element) => {
       const rahmen = element.parentElement!;
       const rollt =
         getComputedStyle(rahmen).overflowY === 'auto' && rahmen.scrollHeight > rahmen.clientHeight;
       return rollt ? rahmen.getBoundingClientRect().bottom : null;
     });
-    if (nebeneinander) {
+    if (niedrig) {
+      // Too low for the columns: the list keeps a usable height, its end hands on to the page
+      const rahmen = page.getByTestId('postfach-liste').locator('..');
+      expect((await rahmen.boundingBox())!.height).toBeGreaterThan(200);
+      await rahmen.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      await rahmen.hover({ position: { x: 100, y: 20 } });
+      await page.mouse.wheel(0, 2000);
+      await expect(page.locator('footer')).toBeInViewport();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    } else if (nebeneinander) {
       expect(listenEnde).not.toBeNull();
       expect(listenEnde!).toBeLessThanOrEqual(viewport.height);
       expect(listenEnde!).toBeGreaterThan(viewport.height - 40);
@@ -337,7 +348,7 @@ test('mailbox scrolling and list navigation across screen sizes', async ({ page 
       await expect(
         page.getByRole('heading', { name: 'Frage zum Nikolausdienst' })
       ).toBeInViewport();
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      if (!niedrig) expect(await page.evaluate(() => window.scrollY)).toBe(0);
     }
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const gap = await page

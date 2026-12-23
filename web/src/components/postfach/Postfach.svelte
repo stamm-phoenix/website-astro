@@ -201,7 +201,7 @@
     loadingText="E-Mails werden geladen …"
     onretry={() => void ladePostfach(postfach)}
   >
-    <div class="spalten" {@attach platzNachUnten}>
+    <div class="spalten" class:mit-auswahl={gewaehlteZeilen.length > 0} {@attach platzNachUnten}>
       <section
         aria-label="Posteingang"
         class="posteingang surface min-w-0"
@@ -332,6 +332,18 @@
       min-height: 14rem;
       overflow-y: auto;
       overscroll-behavior: contain;
+    }
+    /* Too low for the columns, or for the actions on the chosen mails above the list: at its end
+       a column hands the scrolling on to the page */
+    @media (max-height: 43rem) {
+      .rollt {
+        overscroll-behavior: auto;
+      }
+    }
+    @media (max-height: 56rem) {
+      .spalten.mit-auswahl .rollt {
+        overscroll-behavior: auto;
+      }
     }
     /* Room for the focus ring of the buttons, which the scrolling would cut off */
     .vorschau {

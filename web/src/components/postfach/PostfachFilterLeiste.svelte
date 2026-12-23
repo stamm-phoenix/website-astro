@@ -85,18 +85,19 @@
     }
   }
   /* Search and both groups side by side, each as wide as its labels need */
-  @container leiste (min-width: 56rem) {
+  @container leiste (min-width: 58rem) {
     .gruppen {
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(11rem, 1fr) auto auto;
       gap: 1rem;
     }
     .stand {
       container-type: normal;
     }
-    .stand :global(.segments-fill) {
+    .leiste .stand :global(.segments-fill) {
       display: flex;
     }
-    .gruppen :global(.segments-fill .filter-tab) {
+    /* `.leiste` as well, so this wins over the styles of FilterTabs in every build */
+    .leiste .gruppen :global(.segments-fill .filter-tab) {
       flex: 1 1 auto;
       padding-inline: 0.625rem;
     }
