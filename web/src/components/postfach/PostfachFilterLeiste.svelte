@@ -15,7 +15,7 @@
   interface Props {
     filter: PostfachFilter;
     anzahl: FilterAnzahl;
-    /** Below the filters, e.g. choosing all shown conversations. */
+    /** Before the filters, e.g. the search. */
     vorne?: Snippet;
   }
   let { filter = $bindable(), anzahl, vorne }: Props = $props();
@@ -24,8 +24,9 @@
   const TON = { neu: undefined, handlungsbedarf: 'warning', erledigt: 'success' } as const;
 </script>
 
-<div class="space-y-2 border-b border-neutral-200 p-2">
-  <div class="space-y-2">
+<div class="leiste border-b border-neutral-200 p-2 xl:p-0 xl:border-0">
+  <div class="gruppen">
+    {#if vorne}<div class="vorne">{@render vorne()}</div>{/if}
     <div class="stand">
       <span class="gruppe" aria-hidden="true">Stand</span>
       <FilterTabs
@@ -60,12 +61,16 @@
       />
     </div>
   </div>
-  {#if vorne}
-    <div class="flex min-h-11 items-center">{@render vorne()}</div>
-  {/if}
 </div>
 
 <style>
+  .leiste {
+    container: leiste / inline-size;
+  }
+  .gruppen {
+    display: grid;
+    gap: 0.5rem;
+  }
   /* Four statuses do not fit one row of a phone or of the list column: two rows of two */
   .stand {
     container-type: inline-size;
@@ -77,6 +82,23 @@
   @container (min-width: 34rem) {
     .stand :global(.segments-fill) {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  /* Search and both groups side by side, each as wide as its labels need */
+  @container leiste (min-width: 56rem) {
+    .gruppen {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 1rem;
+    }
+    .stand {
+      container-type: normal;
+    }
+    .stand :global(.segments-fill) {
+      display: flex;
+    }
+    .gruppen :global(.segments-fill .filter-tab) {
+      flex: 1 1 auto;
+      padding-inline: 0.625rem;
     }
   }
   /* Above its group, so the segments get the whole width of the list */

@@ -189,7 +189,7 @@
 {#if anzahl > 0 || busy || meldung || fehler.length}
   <section
     aria-label="Aktionen für die Auswahl"
-    class="sticky top-[var(--kopf-hoehe)] z-10 space-y-2 border-b border-neutral-200 bg-neutral-100 p-2"
+    class="sticky top-[var(--kopf-hoehe)] z-10 xl:relative xl:top-0 space-y-2 border-b border-neutral-200 bg-neutral-100 p-2"
     style:--kopf-hoehe="{kopfHoehe}px"
   >
     {#if anzahl > 0}

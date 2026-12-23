@@ -12,6 +12,7 @@
   import KonversationAnsicht from './KonversationAnsicht.svelte';
   import MehrfachAktionen from './MehrfachAktionen.svelte';
   import { errorMessage } from '../../lib/api';
+  import { platzNachUnten } from '../../lib/platzNachUnten';
   import {
     ladeNachKonflikt,
     ladePostfach,
@@ -33,7 +34,8 @@
 
   /**
    * The page of a shared mailbox: the conversations of the inbox on the left, the open one on
-   * the right; on a phone one after the other. The open conversation sits in the address
+   * the right, each scrolling on its own so filters, actions and mail stay in view; on a phone
+   * and a tablet one after the other, scrolling with the page. The open conversation sits in the address
    * (`#konversation=`), so links from the note mails and the start page open it directly.
    */
   interface Props {
@@ -170,23 +172,26 @@
 </script>
 
 <div class="space-y-3">
-  {#if auswahl}<div class:max-xl:hidden={aktiv}>{@render auswahl()}</div>{/if}
-  <div class="flex flex-wrap items-center gap-2" class:max-xl:hidden={aktiv}>
-    <a
-      class="text-link inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-      href={outlook}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Postfach in Outlook öffnen<span aria-hidden="true">↗</span><span class="sr-only">
-        (öffnet neues Fenster)
-      </span>
-    </a>
-    <ReloadAction disabled={busy} aria-busy={busy} onclick={aktualisieren} />
-    {#if meldung}<span role="status" class="text-sm text-success">{meldung}</span>{/if}
-    {#if fehler}<span role="alert" class="text-sm text-danger">
-        <MessageText text={fehler} />
-      </span>{/if}
+  <!-- One row on a wide screen, so more of the list fits below -->
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-3" class:max-xl:hidden={aktiv}>
+    {#if auswahl}<div class="empty:hidden max-xl:w-full">{@render auswahl()}</div>{/if}
+    <div class="flex flex-wrap items-center gap-2">
+      <a
+        class="text-link inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
+        href={outlook}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Postfach in Outlook öffnen<span aria-hidden="true">↗</span><span class="sr-only">
+          (öffnet neues Fenster)
+        </span>
+      </a>
+      <ReloadAction disabled={busy} aria-busy={busy} onclick={aktualisieren} />
+      {#if meldung}<span role="status" class="text-sm text-success">{meldung}</span>{/if}
+      {#if fehler}<span role="alert" class="text-sm text-danger">
+          <MessageText text={fehler} />
+        </span>{/if}
+    </div>
   </div>
 
   <LoadState
@@ -196,75 +201,85 @@
     loadingText="E-Mails werden geladen …"
     onretry={() => void ladePostfach(postfach)}
   >
-    <div class="grid gap-4 xl:grid-cols-[minmax(18rem,26rem)_1fr]">
-      <section aria-label="Posteingang" class="surface min-w-0" class:max-xl:hidden={aktiv}>
-        <div class="px-2 pt-2">
-          <Listensuche
-            label="Posteingang durchsuchen"
-            placeholder="Betreff, Name oder E-Mail-Adresse"
-            bind:suche
-            count={zeilen.length}
-          />
-        </div>
+    <div class="spalten" {@attach platzNachUnten}>
+      <section
+        aria-label="Posteingang"
+        class="posteingang surface min-w-0"
+        class:max-xl:hidden={aktiv}
+      >
         <PostfachFilterLeiste bind:filter {anzahl}>
           {#snippet vorne()}
-            {#if zeilen.length}
-              <label
-                class="flex min-h-11 cursor-pointer items-center gap-3 pl-1 text-sm text-brand-900"
-              >
-                <input
-                  type="checkbox"
-                  class="size-5 cursor-pointer accent-brand-900"
-                  checked={alleSichtbarenGewaehlt}
-                  disabled={mehrfachBusy}
-                  indeterminate={!alleSichtbarenGewaehlt &&
-                    zeilen.some((zeile) => ausgewaehlt.has(zeile.id))}
-                  onchange={(event) => alleSichtbaren(event.currentTarget.checked)}
-                />
-                {zeilen.length === 1 ? 'Diese E-Mail auswählen' : `Alle ${zeilen.length} auswählen`}
-              </label>
-            {/if}
+            <Listensuche
+              label="Posteingang durchsuchen"
+              placeholder="Betreff, Name oder Adresse"
+              bind:suche
+              count={zeilen.length}
+            />
           {/snippet}
         </PostfachFilterLeiste>
-        {#if hiddenCount > 0}
-          <p role="status" class="px-3 py-2 text-sm font-semibold text-warning">
-            {hiddenCount}
-            {hiddenCount === 1 ? 'ausgewählte E-Mail ist' : 'ausgewählte E-Mails sind'} ausgeblendet.
-          </p>
-        {/if}
-        <MehrfachAktionen
-          bind:busy={mehrfachBusy}
-          {postfach}
-          zeilen={gewaehlteZeilen}
-          {ich}
-          onfertig={mehrfachFertig}
-          onaufheben={() => ausgewaehlt.clear()}
-        />
-        <div class="min-w-0">
-          <KonversationListe
-            {ausgewaehlt}
-            auswahlGesperrt={mehrfachBusy}
-            onwaehle={waehle}
-            {zeilen}
-            {ich}
-            {aktiv}
-            {leer}
-            onzuruecksetzen={filterAktiv(filter) ? () => (filter = { ...FILTER_START }) : undefined}
-            onoeffnen={oeffnen}
-          />
-          {#if daten?.begrenzt}
-            <!-- The list reads the newest messages only; nothing older is hidden silently -->
-            <p class="border-t border-neutral-200 p-3 text-sm text-neutral-700">
-              Hier stehen die neuesten 100 E-Mails.
-              <a class="text-link" href={outlook} target="_blank" rel="noopener noreferrer">
-                Ältere in Outlook ansehen<span aria-hidden="true">↗</span>
-              </a>
+        <div class="liste min-w-0">
+          {#if zeilen.length}
+            <label
+              class="flex min-h-11 cursor-pointer items-center gap-3 border-b border-neutral-200 px-3 text-sm text-brand-900"
+            >
+              <input
+                type="checkbox"
+                class="size-5 cursor-pointer accent-brand-900"
+                checked={alleSichtbarenGewaehlt}
+                disabled={mehrfachBusy}
+                indeterminate={!alleSichtbarenGewaehlt &&
+                  zeilen.some((zeile) => ausgewaehlt.has(zeile.id))}
+                onchange={(event) => alleSichtbaren(event.currentTarget.checked)}
+              />
+              {zeilen.length === 1 ? 'Diese E-Mail auswählen' : `Alle ${zeilen.length} auswählen`}
+            </label>
+          {/if}
+          {#if hiddenCount > 0}
+            <p role="status" class="px-3 py-2 text-sm font-semibold text-warning">
+              {hiddenCount}
+              {hiddenCount === 1 ? 'ausgewählte E-Mail ist' : 'ausgewählte E-Mails sind'} ausgeblendet.
             </p>
           {/if}
+          <MehrfachAktionen
+            bind:busy={mehrfachBusy}
+            {postfach}
+            zeilen={gewaehlteZeilen}
+            {ich}
+            onfertig={mehrfachFertig}
+            onaufheben={() => ausgewaehlt.clear()}
+          />
+          <div class="rollt min-w-0">
+            <KonversationListe
+              {ausgewaehlt}
+              auswahlGesperrt={mehrfachBusy}
+              onwaehle={waehle}
+              {zeilen}
+              {ich}
+              {aktiv}
+              {leer}
+              onzuruecksetzen={filterAktiv(filter)
+                ? () => (filter = { ...FILTER_START })
+                : undefined}
+              onoeffnen={oeffnen}
+            />
+            {#if daten?.begrenzt}
+              <!-- The list reads the newest messages only; nothing older is hidden silently -->
+              <p class="border-t border-neutral-200 p-3 text-sm text-neutral-700">
+                Hier stehen die neuesten 100 E-Mails.
+                <a class="text-link" href={outlook} target="_blank" rel="noopener noreferrer">
+                  Ältere in Outlook ansehen<span aria-hidden="true">↗</span>
+                </a>
+              </p>
+            {/if}
+          </div>
         </div>
       </section>
 
-      <section aria-label="Gewählte E-Mail" class="min-w-0" class:max-xl:hidden={!aktiv}>
+      <section
+        aria-label="Gewählte E-Mail"
+        class="vorschau rollt min-w-0"
+        class:max-xl:hidden={!aktiv}
+      >
         {#if aktiv}
           <KonversationAnsicht
             {postfach}
@@ -282,3 +297,46 @@
     </div>
   </LoadState>
 </div>
+
+<style>
+  /* Side by side the columns end at the lower edge of the window and scroll on their own */
+  @media screen and (min-width: 80rem) {
+    .spalten {
+      display: grid;
+      grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      gap: 0.75rem 1rem;
+      min-height: calc(100dvh - var(--oben, 20rem) - 1rem);
+    }
+    /* The filters span both columns, so the list below gets the height */
+    .posteingang {
+      display: contents;
+    }
+    .posteingang > :global(:first-child) {
+      grid-column: 1 / -1;
+    }
+    .liste {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--color-neutral-200);
+      border-radius: 0.375rem;
+      background: var(--color-surface);
+    }
+    /* Its content does not count for the height of the columns. On a low window the least height
+       holds and the page scrolls the little that is missing. */
+    .rollt {
+      flex: 1;
+      contain: size;
+      /* Holds the hidden labels of the list, which would otherwise lengthen the page */
+      position: relative;
+      min-height: 14rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* Room for the focus ring of the buttons, which the scrolling would cut off */
+    .vorschau {
+      margin: -0.25rem;
+      padding: 0.25rem;
+    }
+  }
+</style>
