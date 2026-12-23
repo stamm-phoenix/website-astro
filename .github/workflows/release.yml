@@ -166,9 +166,8 @@ jobs:
   # release is. main-ci-alert.yml never sees those; a run that it does see is reported once.
   report:
     needs: [verify, migrate, deploy]
-    if: >-
-      always() && needs.verify.result != 'skipped' &&
-      (needs.deploy.result == 'success' || contains(needs.*.result, 'failure'))
+    # A job that hits its timeout counts as cancelled, so everything but success is a failure.
+    if: "!cancelled() && needs.verify.result != 'skipped'"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {contents: read, actions: read, issues: write}
@@ -183,7 +182,7 @@ jobs:
           sparse-checkout: web/scripts/ci
       - uses: actions/github-script@v9
         env:
-          CONCLUSION: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+          CONCLUSION: ${{ needs.deploy.result == 'success' && 'success' || 'failure' }}
         with:
           script: |
             const { pathToFileURL } = require('node:url');
