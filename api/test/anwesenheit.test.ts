@@ -493,7 +493,7 @@ async function namedRows(date: string): Promise<number> {
   return rows.filter((row) => row.person_id !== null || row.guest_name !== null).length;
 }
 
-dbTest('the overview removes expired names while it reads the counts', async (t) => {
+dbTest('the overview shows only counts; the nightly job removes expired names', async (t) => {
   const today = berlinToday();
   await seedTermin('2000-01-07', 'Alt', ['per_Old'], ['per_Other'], ['Gast Alt']);
   await seedTermin(today, 'Heute', ['per_Current'], [], ['Gast Neu']);
@@ -504,7 +504,6 @@ dbTest('the overview removes expired names while it reads the counts', async (t)
   );
 
   assert.equal(response.status, 200, JSON.stringify(response.jsonBody));
-  // The counts hold no names, so the anonymization runs together with the reads
   assert.equal(queries.roundTrips, 1);
   assert.deepEqual((response.jsonBody as { meetings: unknown }).meetings, [
     {
@@ -526,6 +525,8 @@ dbTest('the overview removes expired names while it reads the counts', async (t)
       cancelled: false,
     },
   ]);
+  assert.equal(await namedRows('2000-01-07'), 3);
+  assert.equal(await anwesenheit.anonymizeExpired(), 3);
   assert.equal(await namedRows('2000-01-07'), 0);
   assert.equal(await namedRows(today), 2);
 });
@@ -561,18 +562,16 @@ dbTest(
       anonymizedGuests: 1,
     };
 
-    // As if the removal had not finished yet when the Termin is read
-    const anonymize = t.mock.method(anwesenheit, 'anonymizeExpired', async () => 0);
     assert.deepEqual(await read(), expected);
     assert.equal(await namedRows('2000-01-07'), 3);
-    anonymize.mock.restore();
+    await anwesenheit.anonymizeExpired();
     assert.deepEqual(await read(), expected);
     assert.equal(await namedRows('2000-01-07'), 0);
     assert.equal(persons.mock.callCount(), 0);
   }
 );
 
-dbTest('a current Termin is read while expired names are removed', async (t) => {
+dbTest('a current Termin is read with its names', async (t) => {
   t.mock.method(campflow, 'getCampflowMembers', async () => structuredClone(PERSONS));
   await seedTermin('2000-01-07', 'Alt', ['per_Old'], [], []);
   await seedTermin(berlinToday(), 'Heute', ['per_Current', 'per_Gone'], [], ['Gast Neu']);
