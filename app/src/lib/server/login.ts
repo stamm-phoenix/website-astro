@@ -105,6 +105,7 @@ export async function startLogin(url: URL, cookies: Cookies): Promise<never> {
       { state, nonce, verifier, returnTo },
       env.sessionSecret,
       LOGIN_PURPOSE,
+      url.host,
       APP_CONFIG.session.loginMaxAgeSeconds
     ),
     {
@@ -160,7 +161,7 @@ function failed(returnTo: string): never {
 
 export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
   const pending = loginStateSchema.safeParse(
-    unseal(cookies.get(APP_CONFIG.session.loginCookie), env.sessionSecret, LOGIN_PURPOSE)
+    unseal(cookies.get(APP_CONFIG.session.loginCookie), env.sessionSecret, LOGIN_PURPOSE, url.host)
   );
   cookies.delete(APP_CONFIG.session.loginCookie, { path: '/.auth/' });
   // A browser blocking cookies must never be sent back to Microsoft in a loop.
@@ -216,7 +217,7 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
       name: claim(claims, 'name'),
       givenName: claim(claims, 'given_name'),
     },
-    secure(url)
+    url
   );
   redirect(302, returnTo);
 }

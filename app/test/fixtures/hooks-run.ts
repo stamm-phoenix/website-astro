@@ -44,7 +44,7 @@ async function ask(path: string, withLogin = true): Promise<[number, string | nu
 }
 
 await init();
-writeSession(cookies, session, true);
+writeSession(cookies, session, new URL(HOST));
 await teamRoles(session, async () => [CONFIG.staff.teams.leitende.groupId]);
 
 const waits: number[] = [];

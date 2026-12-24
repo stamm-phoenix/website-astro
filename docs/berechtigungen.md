@@ -24,8 +24,8 @@ Buchstaben, Ziffern und `_`, deshalb `team_leitende` statt `team-leitende`.
    `app/src/lib/server/login.ts`; `/.auth/me` zeigt die Rollen.
 2. Dafür fragt der Server mit der App-Registrierung der API bei Microsoft Graph
    (`POST /users/{id}/checkMemberGroups`), in welchen der Teams die Person ist, auch über
-   verschachtelte Gruppen. Dafür braucht die App `GroupMember.Read.All` (Anwendungsberechtigung,
-   vorhanden). Die passenden Rollen gehen als `x-ms-client-principal` an die API.
+   verschachtelte Gruppen, und ob das Konto aktiv ist (`accountEnabled`). Dafür braucht die App
+   `GroupMember.Read.All` und `User.Read.All` (Anwendungsberechtigungen, vorhanden). Die passenden Rollen gehen als `x-ms-client-principal` an die API.
 3. Seiten unter `/leitendenbereich/*` und `/api/intern/*` verlangen `team_leitende`
    (`app/src/lib/server/access.ts`, `app/src/hooks.server.ts`). Wer nicht angemeldet ist, kommt zur Anmeldung;
    wer angemeldet ist, aber die Rolle nicht hat, sieht `/kein-zugang` mit einem Knopf zum Ab- und Neuanmelden.
@@ -43,6 +43,10 @@ Buchstaben, Ziffern und `_`, deshalb `team_leitende` statt `team-leitende`.
 
 - **Teamänderungen gelten nach höchstens 5 Minuten, ohne neue Anmeldung.** Wer neu in ein Team
   kommt oder eins verlässt, bekommt die neuen Rollen, sobald der Zwischenspeicher des Servers abläuft.
+- **Ein gesperrtes Konto** verliert seine Rollen ebenso nach höchstens 5 Minuten, auch wenn es noch
+  in den Teams steht und die Anmeldung im Browser noch gilt.
+- **Die Anmeldung gilt nur für die Adresse, auf der sie entstanden ist**: Ein kopierter Cookie von Dev
+  oder einer Vorschau öffnet die Produktion nicht.
 - **Antwortet Graph nicht**, bekommt die Person keine Rollen und sieht „Kein Zugang“. Die nächste
   Anfrage versucht es noch einmal. Der Fehler steht im Log der Website.
 - **Das Preview-Testkonto** (`CONFIG.staff.previewOnlyLogins`) bekommt auf PR-Previews alle

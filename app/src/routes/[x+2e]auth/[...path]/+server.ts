@@ -20,7 +20,7 @@ export const GET: RequestHandler = async (event) => {
     );
   }
   if (pathname === '/.auth/me') {
-    const session = readSession(cookies);
+    const session = readSession(cookies, url.host);
     const clientPrincipal = session ? await principalOf(session) : null;
     return Response.json({ clientPrincipal }, { headers: { 'cache-control': 'no-store' } });
   }

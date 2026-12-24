@@ -28,20 +28,20 @@ function cookieOptions(secure: boolean, maxAge: number) {
   return { path: '/', httpOnly: true, secure, sameSite: 'lax' as const, maxAge };
 }
 
-export function readSession(cookies: Cookies): Session | undefined {
-  const value = unseal(cookies.get(APP_CONFIG.session.cookie), env.sessionSecret, PURPOSE);
+export function readSession(cookies: Cookies, host: string): Session | undefined {
+  const value = unseal(cookies.get(APP_CONFIG.session.cookie), env.sessionSecret, PURPOSE, host);
   const parsed = sessionSchema.safeParse(value);
   if (!parsed.success) return undefined;
   // Refuse the test account outside previews even if the wrong signing key was configured.
   return mayLogInHere(parsed.data.login) ? parsed.data : undefined;
 }
 
-export function writeSession(cookies: Cookies, session: Session, secure: boolean): void {
+export function writeSession(cookies: Cookies, session: Session, url: URL): void {
   const { maxAgeSeconds } = APP_CONFIG.session;
   cookies.set(
     APP_CONFIG.session.cookie,
-    seal(session, env.sessionSecret, PURPOSE, maxAgeSeconds),
-    cookieOptions(secure, maxAgeSeconds)
+    seal(session, env.sessionSecret, PURPOSE, url.host, maxAgeSeconds),
+    cookieOptions(url.protocol === 'https:', maxAgeSeconds)
   );
 }
 
