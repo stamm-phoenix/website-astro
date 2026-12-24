@@ -1,5 +1,5 @@
 const MARKER = '<!-- ci-report:';
-const CI = 'Azure Static Web Apps CI/CD';
+const CI = 'Website CI/CD';
 
 function seconds(job) {
   if (job.conclusion === 'skipped' || !job.started_at || !job.completed_at) return null;

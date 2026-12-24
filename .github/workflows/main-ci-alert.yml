@@ -1,7 +1,7 @@
 name: Report main CI failures
 on:
   workflow_run:
-    workflows: ['Azure Static Web Apps CI/CD', 'Container checks', 'Container infrastructure', 'Release erstellen', 'Release veröffentlichen', 'Deploy website release']
+    workflows: ['Website CI/CD', 'Container checks', 'Container infrastructure', 'Release erstellen', 'Release veröffentlichen', 'Deploy website release']
     types: [completed]
     branches: [main]
 

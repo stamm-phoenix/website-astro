@@ -1,7 +1,7 @@
 name: Publish isolated container preview
 on:
   workflow_run:
-    workflows: ['Azure Static Web Apps CI/CD']
+    workflows: ['Website CI/CD']
     types: [requested, completed]
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
       github.event.action == 'requested' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
+      github.event.workflow_run.path == '.github/workflows/website.yml' &&
       (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
@@ -94,7 +94,7 @@ jobs:
       (needs.stage.result == 'success' || (github.event.action == 'completed' &&
       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))) &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.path == '.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml' &&
+      github.event.workflow_run.path == '.github/workflows/website.yml' &&
       (vars.ACA_PARALLEL == 'true' || vars.ACA_RELEASES == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 8

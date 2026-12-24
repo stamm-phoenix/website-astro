@@ -78,10 +78,7 @@ test('the lookup asks for queue runs of this commit and fails safe', async () =>
     state: 'tested',
     runId: RUN_ID,
   });
-  assert.match(
-    url,
-    /\/repos\/org\/repo\/actions\/workflows\/azure-static-web-apps-[^/]+\.yml\/runs\?/
-  );
+  assert.match(url, /\/repos\/org\/repo\/actions\/workflows\/website\.yml\/runs\?/);
   assert.match(url, new RegExp(`event=merge_group&head_sha=${SHA}`));
 
   assert.deepEqual(await lookupQueueRun(ENV, { ...quiet, fetch: answer(200, body()) }), {

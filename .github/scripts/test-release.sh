@@ -16,10 +16,12 @@ git() {
 gh() {
   case "$2" in
     */releases/tags/*) echo '{"tag_name":"2026.12.12.1","id":123,"draft":false,"prerelease":false,"published_at":"2026-12-12"}';;
-    */workflows/*)
-      local event=push
+    */actions/runs\?*)
+      local event=push path=.github/workflows/website.yml
       if [[ $scenario == pr ]]; then event=pull_request; fi
-      jq -n --arg event "$event" --arg sha "$sha" '{workflow_runs:[{id:7,head_branch:"main",head_sha:$sha,event:$event,conclusion:"success"}]}' ;;
+      if [[ $scenario == former-name ]]; then path=.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml; fi
+      if [[ $scenario == other-workflow ]]; then path=.github/workflows/containers.yml; fi
+      jq -n --arg event "$event" --arg path "$path" --arg sha "$sha" '{workflow_runs:[{id:7,path:$path,head_branch:"main",head_sha:$sha,event:$event,conclusion:"success"}]}' ;;
     */runs/7/artifacts*) jq -n --arg sha "$sha" --arg scenario "$scenario" '{artifacts:[{id:8,name:("candidate-"+$sha+"-1"),expired:($scenario=="expired")}]}' ;;
     */artifacts/8/zip) echo fixture;;
     *) exit 2;;
@@ -37,7 +39,8 @@ script=.github/scripts/release-candidate.sh
 "$script" 2026.12.12.1
 grep -Fxq "commit=$sha" "$GITHUB_OUTPUT"
 grep -Fxq "image=$image" "$GITHUB_OUTPUT"
-for scenario in off-branch pr expired mismatch mutable; do
+scenario=former-name "$script" 2026.12.12.1
+for scenario in off-branch pr other-workflow expired mismatch mutable; do
   if "$script" 2026.12.12.1; then echo "Unexpected promotion: $scenario"; exit 1; fi
 done
 if "$script" main; then exit 1; fi
