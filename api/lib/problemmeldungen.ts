@@ -409,7 +409,7 @@ let lastPurge = 0;
 /**
  * Deletes the reports that are past their retention: discarded ones after 30 days, those sent
  * to GitHub after 90 (the issue stays), open ones after 180. Runs at most once an hour per
- * Function instance, whenever a report comes in or a leader opens the module.
+ * Function instance, every night, whenever a report comes in and when a leader opens the module.
  * @returns the number of deleted reports, or `null` if it ran recently.
  */
 export async function purgeExpiredProblemMeldungen(now = Date.now()): Promise<number | null> {

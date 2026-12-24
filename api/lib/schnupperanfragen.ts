@@ -239,10 +239,12 @@ export async function deleteSchnupperAnfrage(id: number, etag: string): Promise<
 /**
  * Deletes requests past their retention: open ones some time after they arrived, confirmed
  * ones after the date and cancelled ones after the answer (`CONFIG.schnupper.retention`).
+ * Runs every night and when a leader opens the module.
+ * @returns the number of deleted requests.
  */
-export async function purgeExpiredSchnupperAnfragen(): Promise<void> {
+export async function purgeExpiredSchnupperAnfragen(): Promise<number> {
   const { openDays, confirmedDays, cancelledDays } = CONFIG.schnupper.retention;
-  await getDb()
+  const result = await getDb()
     .deleteFrom(TABLE)
     .where((eb) =>
       eb.or([
@@ -264,5 +266,6 @@ export async function purgeExpiredSchnupperAnfragen(): Promise<void> {
         ]),
       ])
     )
-    .execute();
+    .executeTakeFirst();
+  return Number(result.numDeletedRows);
 }

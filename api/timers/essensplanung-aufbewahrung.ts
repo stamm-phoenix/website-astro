@@ -2,8 +2,10 @@ import { app, type Timer, type InvocationContext } from '@azure/functions';
 import { anonymizeExpired } from '../lib/anwesenheit';
 import { raeumeAuf } from '../lib/essen-aufbewahrung';
 import { EnvironmentVariable, findEnvironment } from '../lib/environment';
+import { purgeExpiredProblemMeldungen } from '../lib/problemmeldungen';
+import { purgeExpiredSchnupperAnfragen } from '../lib/schnupperanfragen';
 
-/** Runs one step; a failure is logged and must not keep the other step from its data. */
+/** Runs one step; a failure is logged and must not keep the other steps from their data. */
 async function step(
   context: InvocationContext,
   name: string,
@@ -20,9 +22,10 @@ async function step(
 }
 
 /**
- * Daily retention: deletes expired Planungen of the Essensplanung (`docs/essensplanung.md`) and
- * removes the names from old attendance (`docs/anwesenheit.md`). A Container Apps Job
- * (`docs/aufgaben-timer.md`); the web app never registers it.
+ * Daily retention: deletes expired Planungen of the Essensplanung (`docs/essensplanung.md`),
+ * removes the names from old attendance (`docs/anwesenheit.md`) and deletes the Schnupperanfragen
+ * and Problemmeldungen past the periods promised on `/datenschutz`, also when no leader opens these
+ * modules. A Container Apps Job (`docs/aufgaben-timer.md`); the web app never registers it.
  */
 export async function essensplanungAufbewahrungTimer(
   _timer: Timer,
@@ -36,6 +39,12 @@ export async function essensplanungAufbewahrungTimer(
     await step(context, 'essensplanung-aufbewahrung', () => raeumeAuf()),
     await step(context, 'anwesenheit-aufbewahrung', async () => ({
       anonymisiert: await anonymizeExpired(),
+    })),
+    await step(context, 'schnupperanfragen-aufbewahrung', async () => ({
+      geloescht: await purgeExpiredSchnupperAnfragen(),
+    })),
+    await step(context, 'problemmeldungen-aufbewahrung', async () => ({
+      geloescht: await purgeExpiredProblemMeldungen(),
     })),
   ];
   if (done.includes(false)) throw new Error('Retention failed');

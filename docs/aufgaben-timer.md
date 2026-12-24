@@ -101,14 +101,15 @@ Zähler. `failed` und `uncertain` im Postfach prüfen, `missingAddress` in CampF
 `uncertain` entscheiden Menschen, ob nachgesendet wird. Einen Termin korrigiert man im Protokoll
 (Editor-Feld bzw. Termin bestätigen), nicht in der Datenbank.
 
-## Aufbewahrung: Essensplanung und Anwesenheit
+## Aufbewahrung abgelaufener Daten
 
 Der dritte Timer, `essensplanungAufbewahrung` (`api/timers/essensplanung-aufbewahrung.ts`), läuft
 täglich um 03:23 UTC und räumt die [Essensplanung](essensplanung.md) auf: Er löscht alte
 Anlage-Anfragen, schickt den Besitzer:innen 14 Tage vor dem Löschdatum einer Planung eine Warnmail
 von `kontakt@stamm-phoenix.de` und löscht abgelaufene Planungen mit allen Daten. Danach entfernt er
-die Namen aus alten Terminen der [Anwesenheit](anwesenheit.md); scheitert ein Schritt, läuft der andere
-trotzdem. Not-Aus für beide ist
+die Namen aus alten Terminen der [Anwesenheit](anwesenheit.md) und löscht Schnupperanfragen und
+Problemmeldungen nach den Fristen in `CONFIG`. Scheitert ein Schritt, laufen die anderen trotzdem.
+Not-Aus für alle ist
 `ESSENSPLANUNG_AUFBEWAHRUNG_ENABLED` (folgt `enabledTimers`); ausgeschaltet protokolliert er nur „disabled“.
 
 Einschalten erst, wenn die Migrationen 0049, 0050, 0053 und 0054 in Produktion sind
