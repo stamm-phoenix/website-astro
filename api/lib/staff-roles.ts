@@ -9,12 +9,26 @@ const TENANT_CLAIM_TYPES = ['tid', 'http://schemas.microsoft.com/identity/claims
 /** Reads which of the groups the user belongs to, nested memberships included. */
 export type ReadMemberGroups = (user: string, groupIds: string[]) => Promise<string[]>;
 
-/** Microsoft Graph `checkMemberGroups` with the API's app registration (`GroupMember.Read.All`). */
+/**
+ * Microsoft Graph `checkMemberGroups` with the API's app registration (`GroupMember.Read.All`,
+ * `User.Read.All`). A blocked account stays in its teams, so it is asked for as well and gets none;
+ * its login cookie would otherwise stay valid for two weeks.
+ */
 export const readMemberGroups: ReadMemberGroups = async (user, groupIds) => {
-  const response: unknown = await getClient()
-    .api(`/users/${encodeURIComponent(user)}/checkMemberGroups`)
-    .option('signal', AbortSignal.timeout(5000))
-    .post({ groupIds });
+  const path = `/users/${encodeURIComponent(user)}`;
+  const signal = AbortSignal.timeout(5000);
+  const [account, response]: unknown[] = await Promise.all([
+    getClient().api(path).select('accountEnabled').option('signal', signal).get(),
+    getClient().api(`${path}/checkMemberGroups`).option('signal', signal).post({ groupIds }),
+  ]);
+  if (
+    !account ||
+    typeof account !== 'object' ||
+    !('accountEnabled' in account) ||
+    typeof account.accountEnabled !== 'boolean'
+  )
+    throw new Error('Invalid user response');
+  if (!account.accountEnabled) return [];
   if (
     !response ||
     typeof response !== 'object' ||

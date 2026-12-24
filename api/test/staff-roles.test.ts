@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CONFIG } from '../lib/config';
 import type { ReadMemberGroups } from '../lib/staff-roles';
-import { getTeamRoles } from '../lib/staff-roles';
+import { getTeamRoles, readMemberGroups } from '../lib/staff-roles';
+import * as token from '../lib/token';
 import { overrideConfig } from './fixtures/config';
 
 const LEITENDE = CONFIG.staff.teams.leitende.groupId;
@@ -66,4 +67,26 @@ test('gives preview test accounts every role on previews only, without asking Gr
     'team_verein',
   ]);
   assert.deepEqual(calls, []);
+});
+
+test('a blocked account gets no team, and an answer without its state is an error', async (t) => {
+  let account: unknown = { accountEnabled: true };
+  const request = (path: string): object => {
+    const self = {
+      select: () => self,
+      option: () => self,
+      get: async () => account,
+      post: async (body: { groupIds: string[] }) => {
+        assert.equal(path, '/users/object-1/checkMemberGroups');
+        return { value: body.groupIds };
+      },
+    };
+    return self;
+  };
+  t.mock.method(token, 'getClient', () => ({ api: request }));
+  assert.deepEqual(await readMemberGroups('object-1', [LEITENDE]), [LEITENDE]);
+  account = { accountEnabled: false };
+  assert.deepEqual(await readMemberGroups('object-1', [LEITENDE]), []);
+  account = {};
+  await assert.rejects(readMemberGroups('object-1', [LEITENDE]));
 });
