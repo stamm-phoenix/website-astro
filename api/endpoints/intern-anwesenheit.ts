@@ -3,7 +3,6 @@ import type { MeetingRecord, Termin } from '../lib/anwesenheit';
 import {
   PERSON_ID_PATTERN,
   addGuest,
-  anonymizeExpired,
   deleteMeeting,
   getMeetingRecord,
   getMeetingSummaries,
@@ -77,13 +76,10 @@ function terminHandler(
 /**
  * GET: the Gruppenstunden with their times, the Stufen the logged-in person leads (a
  * suggestion from the list „Leitende & Teams“) and all recorded Termine with their counts.
- * Removes the names of Termine past the retention period along the way.
  */
 const getAnwesenheit: StaffRequestHandler = async (request, _context, principal) => {
   const now = new Date();
-  // The counts hold no names, so the removal of expired ones runs along with the reads
-  const [, gruppenstunden, leitende, meetings] = await Promise.all([
-    anonymizeExpired(now),
+  const [gruppenstunden, leitende, meetings] = await Promise.all([
     // The SharePoint lists only add convenience; recording works without them
     getGruppenstunden().catch(() => []),
     getLeitende().catch(() => []),
@@ -182,12 +178,11 @@ const getAnwesenheitTermin: StaffRequestHandler = async (request) => {
   try {
     // Older Termine keep only their counts, so they need no names from CampFlow
     const editable = isEditable(termin, now);
-    const [, record, children] = await Promise.all([
-      anonymizeExpired(now),
+    const [record, children] = await Promise.all([
       getMeetingRecord(termin),
       editable ? getChildren(now) : [],
     ]);
-    // The removal runs along with the read, so an older Termin drops its names here as well
+    // The nightly job removes the names, so until then an older Termin drops them here
     return {
       status: 200,
       headers: NO_STORE_HEADERS,

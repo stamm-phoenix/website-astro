@@ -1,10 +1,28 @@
 import { app, type Timer, type InvocationContext } from '@azure/functions';
+import { anonymizeExpired } from '../lib/anwesenheit';
 import { raeumeAuf } from '../lib/essen-aufbewahrung';
 import { EnvironmentVariable, findEnvironment } from '../lib/environment';
 
+/** Runs one step; a failure is logged and must not keep the other step from its data. */
+async function step(
+  context: InvocationContext,
+  name: string,
+  run: () => Promise<unknown>
+): Promise<boolean> {
+  try {
+    context.log(`[${name}]`, JSON.stringify(await run()));
+    return true;
+  } catch (error) {
+    // Avoid storing SQL details, addresses or names in host exception logs.
+    context.error(`[${name}] failed`, error instanceof Error ? error.name : 'UnknownError');
+    return false;
+  }
+}
+
 /**
- * Daily retention of the Essensplanung (`docs/essensplanung.md`), in the separate Function App
- * of the timers (`docs/aufgaben-timer.md`); the web app never registers it.
+ * Daily retention: deletes expired Planungen of the Essensplanung (`docs/essensplanung.md`) and
+ * removes the names from old attendance (`docs/anwesenheit.md`). A Container Apps Job
+ * (`docs/aufgaben-timer.md`); the web app never registers it.
  */
 export async function essensplanungAufbewahrungTimer(
   _timer: Timer,
@@ -14,17 +32,13 @@ export async function essensplanungAufbewahrungTimer(
     context.log('[essensplanung-aufbewahrung] disabled');
     return;
   }
-  try {
-    context.log('[essensplanung-aufbewahrung]', JSON.stringify(await raeumeAuf()));
-  } catch (error) {
-    // Avoid storing SQL details, addresses or names in host exception logs.
-    context.error(
-      '[essensplanung-aufbewahrung] failed',
-      error instanceof Error ? error.name : 'UnknownError'
-    );
-    // eslint-disable-next-line preserve-caught-error -- Raw causes can expose SQL or personal data in host logs.
-    throw new Error('Essensplanung retention failed');
-  }
+  const done = [
+    await step(context, 'essensplanung-aufbewahrung', () => raeumeAuf()),
+    await step(context, 'anwesenheit-aufbewahrung', async () => ({
+      anonymisiert: await anonymizeExpired(),
+    })),
+  ];
+  if (done.includes(false)) throw new Error('Retention failed');
 }
 
 app.timer('essensplanungAufbewahrung', {
