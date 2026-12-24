@@ -32,8 +32,8 @@ export interface TravelOptions {
 
 const TIMEOUT_MS = 8000;
 /**
- * All matrix requests of one Dispo load, well below the 45 seconds after which the Static Web
- * App ends an API request; what is missing then is estimated.
+ * All matrix requests of one Dispo load, below the 30 seconds the browser waits for a
+ * read; what is missing then is estimated.
  */
 const MATRIX_BUDGET_MS = 25_000;
 const CACHE_TTL_MS = 6 * 60 * 60_000;

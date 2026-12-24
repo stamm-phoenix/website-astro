@@ -224,7 +224,7 @@ test('a hanging service on a long day still answers in time with the estimate', 
   }
   const result = await pending;
   assert.equal(result.source, 'estimate');
-  // Well below the 45 seconds after which the Static Web App ends the request
+  // Below the 30 seconds the browser waits for a read
   assert.ok(Date.now() - 1_000_000 <= 26_000, `took ${Date.now() - 1_000_000} ms`);
   assert.ok(fetch.mock.callCount() < 22);
 });

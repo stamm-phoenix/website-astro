@@ -1,4 +1,7 @@
-/** Time limits and abort handling of browser requests to the API (`api.ts`). */
+/**
+ * Time limits and abort handling of browser requests to the API (`api.ts`). The server's budgets in
+ * `api/` stay below them; Azure Container Apps itself allows 240 seconds.
+ */
 
 /** How long a request may take before it is given up, by what it does. */
 export const TIMEOUT_MS = {
@@ -8,7 +11,7 @@ export const TIMEOUT_MS = {
   write: 60_000,
   /** Reading afresh from CampFlow (`?refresh=true`), which pages through its data. */
   reload: 120_000,
-  /** Evaluations by the language model, which the server allows about a minute plus preparation. */
+  /** Evaluations by the language model, which the server allows up to 90 seconds plus preparation. */
   evaluation: 150_000,
   /** Files and uploads, which are larger. */
   file: 120_000,

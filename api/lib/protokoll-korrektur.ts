@@ -154,8 +154,8 @@ const SCHEMA = {
  * by side.
  */
 const MAX_TEIL_ZEICHEN = 6000;
-/** Time for one part; the Static Web App ends a request after 45 s. */
-const TEIL_TIMEOUT_MS = 35_000;
+/** Time for one part; the browser waits 150 s for all of them (`web/src/lib/apiTimeout.ts`). */
+const TEIL_TIMEOUT_MS = 90_000;
 
 /** Consecutive items in parts of at most `max` characters; a longer item is a part of its own. */
 export function teile(punkte: readonly ModellPunkt[], max = MAX_TEIL_ZEICHEN): ModellPunkt[][] {

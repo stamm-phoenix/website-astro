@@ -11,8 +11,9 @@ import { containsIssueMarker } from './problemmeldung-model';
  * repository.
  */
 
-// A request of the browser ends after 45 s (Static Web App): a search and the issue that may
-// follow it, with the database in between, have to fit into that.
+// The browser waits 60 s for a write: a search and the issue that may
+// follow it, with the database in between, have to fit into
+// that.
 const TIMEOUT_MS = 10_000;
 const PAGE_SIZE = 100;
 /**

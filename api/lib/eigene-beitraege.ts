@@ -73,7 +73,7 @@ export function resetEigeneBeitraege(): void {
  * check (no payer ID, the Aktion did not answer in time, no address of the linked person) is left
  * out, so the page decides it by the payer's ID and name. `null`, like `eigeneAnmeldungen`, when
  * there is no link to compare with. Nothing waits past `deadline` (ms since the epoch), so the
- * page stays within the time limit of Static Web Apps (45 seconds); a later answer of CampFlow is
+ * answer comes before the browser gives up (30 seconds for a read); a later answer of CampFlow is
  * kept for the next request.
  */
 export async function eigeneBeitraege(

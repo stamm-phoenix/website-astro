@@ -21,7 +21,8 @@ import {
 export const SammelStaffPayment = sammelStaffHandler(
   'sammelbestellungen-zahlung',
   async (request, context, principal) => {
-    // SWA ends the entire API request at 45 seconds; leave five seconds of gateway margin.
+    // The browser gives up after 60 seconds and the result of a payment must reach it, so the
+    // request keeps a wide margin.
     const deadline = Date.now() + 40_000;
     try {
       const [order, campaign] = await Promise.all([

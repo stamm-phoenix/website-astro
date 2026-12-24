@@ -11,15 +11,15 @@ import { MAX_EINLEITUNG, MAX_ZEITBLOCK_TEXT, MAX_ZEITBLOECKE_PRO_TAG } from './a
  */
 
 /**
- * Static Web Apps end a request after 45 seconds. Copying a Zeitplan needs little thinking, so
- * the model thinks `low` and answers well within that, also for a long camp.
+ * The browser waits 60 seconds for this request (`web/src/lib/apiTimeout.ts`). Copying a Zeitplan needs
+ * little thinking, so the model thinks `low`; a long camp may take most of that time.
  */
-const REQUEST_TIMEOUT_MS = 38_000;
+const REQUEST_TIMEOUT_MS = 53_000;
 /**
- * The whole request, CampFlow's events included, ends within this, a few seconds below the 45 of
- * Static Web Apps; the model gets what is left of it.
+ * The whole request, CampFlow's events included, ends within this, a few seconds before the
+ * browser gives up; the model gets what is left of it.
  */
-export const ZEITPLAN_BUDGET_MS = 40_000;
+export const ZEITPLAN_BUDGET_MS = 55_000;
 /** Less than this left is too little for the model to answer. */
 export const MIN_MODEL_MS = 10_000;
 /** A long camp has a hundred blocks; the model's thinking counts against this as well. */

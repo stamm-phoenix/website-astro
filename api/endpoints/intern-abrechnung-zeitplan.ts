@@ -42,7 +42,7 @@ export const AbrechnungZeitplanEndpoint = staffHandler('abrechnung-zeitplan', as
     return Number.isNaN(date.getTime()) ? null : berlinDay(date);
   };
 
-  // Loading the events from CampFlow counts against the time limit of Static Web Apps too
+  // Loading the events from CampFlow counts against the time limit too
   const remaining = ZEITPLAN_BUDGET_MS - (Date.now() - started);
   if (remaining < MIN_MODEL_MS) {
     return errorResponse(

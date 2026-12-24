@@ -328,11 +328,11 @@ test('a description is structured once, with its own instructions', async (t) =>
 
 test('a slow CampFlow leaves the model only the rest of the time limit', async (t) => {
   const { bodies } = setup(t, { einleitung: null, tage: [] });
-  // CampFlow took 35 of the 40 seconds: too little left for the model
+  // CampFlow took 50 of the 55 seconds: too little left for the model
   let now = 1_000_000;
   t.mock.method(Date, 'now', () => {
     const value = now;
-    now += 35_000;
+    now += 50_000;
     return value;
   });
   const response = await AbrechnungZeitplanEndpoint(request({ bilder: [JPEG] }), context(t));
