@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          WORKFLOW: azure-static-web-apps-zealous-water-04f606303.yml
+          WORKFLOW: website.yml
         run: |
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"

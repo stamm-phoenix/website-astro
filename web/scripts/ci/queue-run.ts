@@ -16,7 +16,7 @@ interface QueueLookup {
   runId?: number;
 }
 
-const WORKFLOW = 'azure-static-web-apps-zealous-water-04f606303.yml';
+const WORKFLOW = 'website.yml';
 /** Branches of the merge queue for main (`gh-readonly-queue/main/pr-<n>-<sha>`) */
 const QUEUE_BRANCH = 'gh-readonly-queue/main/';
 

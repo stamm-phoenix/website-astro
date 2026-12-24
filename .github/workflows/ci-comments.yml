@@ -5,7 +5,7 @@ on:
       - .github/scripts/ci-comments*
       - .github/workflows/ci-comments.yml
   workflow_run:
-    workflows: [Azure Static Web Apps CI/CD, E2E budget, Codex Review]
+    workflows: [Website CI/CD, E2E budget, Codex Review]
     types: [completed]
 permissions:
   contents: read

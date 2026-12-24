@@ -30,7 +30,7 @@ test('does not write comments for stale PR heads or non-PR runs', async () => {
 });
 test('publishes timing and unavailable logs; updates the existing failure comment', async () => {
   const writes = [];
-  const run = { id: 10, workflow_id: 42, name: 'Azure Static Web Apps CI/CD', event: 'pull_request', head_sha: 'abc1234', head_repository: { full_name: 'o/r' }, pull_requests: [{ number: 7 }], conclusion: 'failure', run_attempt: 2, created_at: '2026-11-12T00:00:00Z', html_url: 'https://github.com/o/r/actions/runs/10' };
+  const run = { id: 10, workflow_id: 42, name: 'Website CI/CD', event: 'pull_request', head_sha: 'abc1234', head_repository: { full_name: 'o/r' }, pull_requests: [{ number: 7 }], conclusion: 'failure', run_attempt: 2, created_at: '2026-11-12T00:00:00Z', html_url: 'https://github.com/o/r/actions/runs/10' };
   const actions = {
     listWorkflowRuns: async () => ({ data: { workflow_runs: [{ id: 9, head_sha: 'base123', html_url: 'https://github.com/o/r/actions/runs/9' }] } }),
     listJobsForWorkflowRun: 'jobs', listJobsForWorkflowRunAttempt: 'attemptJobs',

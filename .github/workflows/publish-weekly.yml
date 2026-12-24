@@ -1,7 +1,7 @@
 name: Release veröffentlichen
 on:
   workflow_run:
-    workflows: ['Azure Static Web Apps CI/CD']
+    workflows: ['Website CI/CD']
     types: [completed]
     branches: [main]
 permissions:

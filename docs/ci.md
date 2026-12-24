@@ -1,6 +1,6 @@
 # CI and merging
 
-How to work with the pipeline as an agent. Main workflow: `.github/workflows/azure-static-web-apps-zealous-water-04f606303.yml` (called "Azure Static Web Apps CI/CD"); it calls `check-api.yml`, `check-api-static.yml`, `browser-tests.yml` and `prepare-preview.yml`. The label `preview` is handled by `preview-request.yml`.
+How to work with the pipeline as an agent. Main workflow: `.github/workflows/website.yml` (called "Website CI/CD"); it calls `check-api.yml`, `check-api-static.yml`, `browser-tests.yml` and `prepare-preview.yml`. The label `preview` is handled by `preview-request.yml`.
 
 ## Triggers
 
@@ -79,7 +79,7 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 
 ## After the merge
 
-- Failed pushes to `main` in `Azure Static Web Apps CI/CD`, `Container checks` or `Container infrastructure` open or update the GitHub issue „CI auf main fehlgeschlagen“. It closes when every workflow with a reported failure has a subsequent successful run on `main`.
+- Failed pushes to `main` in `Website CI/CD`, `Container checks` or `Container infrastructure` open or update the GitHub issue „CI auf main fehlgeschlagen“. It closes when every workflow with a reported failure has a subsequent successful run on `main`.
 - With `ACA_RELEASES=true`, pushes update dev and record the tested image digest. `Deploy website release` promotes that digest when a GitHub Release is published. `release-deployed` compares the serving commit with the site and checks the latest published release, allowing an explicit rollback. Content refreshes rebuild the serving release's commit.
 - To release, run `Release erstellen` (`gh workflow run prepare-release.yml`); it also runs on Sundays at 16:00. It writes the highlights and merges the release PR through the queue. `Release veröffentlichen` then creates the GitHub Release at the first tested `main` commit with a deployable image and starts the deploy. With `review` enabled the PR waits for you: edit the highlights in `releases.json`, then merge it. Merging the release PR always publishes. Entries merged after the preparation go into the next release.
 - The highlights come from `gpt-6.3-astra` (low) on the OpenAI API, paid from the monthly API credits of ChatGPT Business. The key is the repository secret `OPENAI_API_KEY`. Without credits the API answers 429 and the run fails. The Sunday newsletter stays on Azure OpenAI.
@@ -92,7 +92,7 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 
 ## Changing the pipeline
 
-- The main workflow keeps its file name for now. Release selection, the merge queue lookup and the previews find runs by it, so rename it in a PR of its own.
+- Release selection, the merge queue lookup and the previews find runs by the file name `website.yml` or its name `Website CI/CD`. Release selection also accepts the former file name, so older releases can still be rolled back to.
 - Every job has `timeout-minutes`.
 - Validate: `nix shell nixpkgs#actionlint -c actionlint` (repo root).
 - Logic goes into scripts under `web/scripts/ci/` with tests in `web/test/` (`node:test` and `node:assert/strict`, run by `bun test test/`), not into inline shell.
