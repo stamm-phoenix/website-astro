@@ -33,6 +33,7 @@ const { readSession } = await import('../../src/lib/server/session');
 const { principalOf } = await import('../../src/lib/server/principal');
 const { APP_CONFIG } = await import('../../src/lib/server/config');
 
+const HOST = APP_CONFIG.hosts.production;
 const jar = new Map<string, string>();
 jar.set(
   APP_CONFIG.session.loginCookie,
@@ -45,6 +46,7 @@ jar.set(
     },
     process.env.SESSION_SECRET ?? '',
     'login',
+    HOST,
     60
   )
 );
@@ -57,7 +59,7 @@ const cookies = {
 let location: string | undefined;
 try {
   await finishLogin(
-    new URL(`https://${APP_CONFIG.hosts.production}/.auth/login/aad/callback?code=c&state=state`),
+    new URL(`https://${HOST}/.auth/login/aad/callback?code=c&state=state`),
     cookies
   );
 } catch (thrown: unknown) {
@@ -65,7 +67,7 @@ try {
 }
 
 const sessionWritten = jar.has(APP_CONFIG.session.cookie);
-const session = readSession(cookies);
+const session = readSession(cookies, HOST);
 // Graph is never asked here: a normal account gets the team Graph reports, the test account
 // its roles without Graph
 const roles = session
@@ -76,7 +78,8 @@ const copied = seal(
   { oid: claims.oid, tid: claims.tid, login: claims.preferred_username },
   process.env.SESSION_SECRET ?? '',
   'session',
+  HOST,
   60
 );
-const copiedSessionValid = Boolean(readSession({ get: () => copied } as unknown as Cookies));
+const copiedSessionValid = Boolean(readSession({ get: () => copied } as unknown as Cookies, HOST));
 console.log(JSON.stringify({ location, sessionWritten, roles, copiedSessionValid }));

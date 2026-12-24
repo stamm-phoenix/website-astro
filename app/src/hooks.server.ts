@@ -75,7 +75,7 @@ const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
 
   const access = requestAccess(event.request.method, pathname);
   if (access === 'public' && !pathname.startsWith('/api/')) return resolve(event);
-  const session = readSession(event.cookies);
+  const session = readSession(event.cookies, event.url.host);
   event.locals.principal = session ? await principalOf(session) : undefined;
   const roles = event.locals.principal?.userRoles ?? [];
 
