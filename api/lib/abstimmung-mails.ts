@@ -65,7 +65,7 @@ export const ABSTIMMUNG_MAIL_TIMEOUT_MS = 10_000;
 
 /**
  * Sends one invitation or reminder; replies go to the organizer. Without retries and with a
- * time limit, so a step of several mails stays within the time limit of Static Web Apps.
+ * time limit, so a step of several mails ends before the browser gives up.
  */
 async function sendAbstimmungMail(to: string, data: AbstimmungMailDaten): Promise<void> {
   const { subject, html } = abstimmungMailContent(data);

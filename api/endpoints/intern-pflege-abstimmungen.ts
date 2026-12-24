@@ -52,10 +52,9 @@ import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
 const AREA = 'abstimmungen';
 /** Mails one request sends; the page asks again until none are left. */
-/**
- * No mail is started later than this into a request, so even a mail that takes its whole time
- * limit ends well before the 45 seconds of Static Web Apps.
- */
+const MAILS_PER_STEP = 5;
+/** A step ends within this time, well before the browser gives up, so the page shows progress. */
+const STEP_MS = 30_000;
 
 const FORBIDDEN = errorResponse(
   403,
@@ -323,8 +322,8 @@ export const AbstimmungMailsEndpoint = staffHandler(
     if (kopf.geschlossen_am) return CLOSED;
     const siteUrl = getSiteUrl(request);
     const started = Date.now();
-    for (let sent = 0; sent < 5; sent++) {
-      if (Date.now() - started + ABSTIMMUNG_MAIL_TIMEOUT_MS > 30_000) break;
+    for (let sent = 0; sent < MAILS_PER_STEP; sent++) {
+      if (Date.now() - started + ABSTIMMUNG_MAIL_TIMEOUT_MS > STEP_MS) break;
       let failed: AbstimmungMail | undefined;
       try {
         const ergebnis = await sendNextAbstimmungMail(id, async (mail) => {

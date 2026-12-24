@@ -179,7 +179,7 @@ export async function getCampflowMitglieder(now: Date = new Date()): Promise<Cam
 
 /**
  * How long the overview waits for Entra and CampFlow at most, all pages together; then the source
- * is `null` and the list still loads within the time limit of Static Web Apps (45 seconds).
+ * is `null` and the list still loads within the 30 seconds the browser waits for a read.
  */
 export const UEBERSICHT_TIMEOUT_MS = 25_000;
 
@@ -388,7 +388,7 @@ export function mitEigenerAnmeldung(
 
 /**
  * How long pages wait for the linked person at most. Marking own entries is an extra, so it never
- * holds up an Aktion or an Abrechnung near the time limit of Static Web Apps (45 seconds).
+ * holds up an Aktion or an Abrechnung for long.
  */
 export const ICH_TIMEOUT_MS = 5000;
 

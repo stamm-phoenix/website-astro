@@ -7,8 +7,9 @@ import { errorResponse, NO_STORE_HEADERS } from '../lib/response-utils';
 import { staffHandler, type StaffRequestHandler } from '../lib/handler';
 
 /**
- * The whole request stays this far below the time limit of Static Web Apps (45 seconds): after a
- * slow Playwright API, the own Beiträge are found by the names rather than waiting any longer.
+ * The whole request ends before the 30 seconds the browser waits for a read
+ * (`web/src/lib/apiTimeout.ts`): after a slow Playwright API, the own Beiträge are found by the
+ * names rather than waiting any longer.
  */
 
 /**
@@ -29,7 +30,7 @@ const getInternBeitraegeMeine: StaffRequestHandler = async (request, _context, p
         eventId: (fee.batchId && sammlungen.get(fee.batchId)?.eventId) || null,
         mitgliedsbeitrag: !!fee.batchId && sammlungen.get(fee.batchId)?.type === 'annuity',
       })),
-      Math.min(started + 40_000, Date.now() + EIGENE_BEITRAEGE_TIMEOUT_MS)
+      Math.min(started + 28_000, Date.now() + EIGENE_BEITRAEGE_TIMEOUT_MS)
     );
     return { status: 200, headers: NO_STORE_HEADERS, jsonBody: { loadedAt, batches, fees, ich } };
   } catch (error: unknown) {
