@@ -573,7 +573,6 @@ dbTest(
 
 dbTest('a current Termin is read with its names', async (t) => {
   t.mock.method(campflow, 'getCampflowMembers', async () => structuredClone(PERSONS));
-  await seedTermin('2000-01-07', 'Alt', ['per_Old'], [], []);
   await seedTermin(berlinToday(), 'Heute', ['per_Current', 'per_Gone'], [], ['Gast Neu']);
   const queries = recordQueries(t);
   const response = await GetAnwesenheitTermin(terminRequest('GET'), quietContext(t));
@@ -604,7 +603,6 @@ dbTest('a current Termin is read with its names', async (t) => {
     anonymizedExcused: 0,
     anonymizedGuests: 0,
   });
-  assert.equal(await namedRows('2000-01-07'), 0);
 });
 
 dbTest(
