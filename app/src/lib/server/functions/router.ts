@@ -10,7 +10,7 @@ import type { Cookie, HttpRequest, HttpResponseInit } from './types';
 
 let loading: Promise<void> | undefined;
 
-/** Imports `api/main.ts` of the submodule once; its imports register every endpoint. */
+/** Imports `api/main.ts` once; its imports register every endpoint. */
 export function loadLegacyApi(): Promise<void> {
   useLegacyApiDir();
   loading ??= import('../../../../../api/main').then(() => undefined);

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of BrandMark.astro (kind „phoenix“) of website-astro
   import lily from '../../../../web/src/assets/stammeslilie.svg?raw';
 
   interface Props {

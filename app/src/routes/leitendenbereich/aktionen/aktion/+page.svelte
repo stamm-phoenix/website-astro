@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of pages/leitendenbereich/aktionen/aktion.astro of website-astro
   import { page } from '$app/state';
   import CampflowEventDetail from '../../../../../../web/src/components/CampflowEventDetail.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';

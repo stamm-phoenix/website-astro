@@ -1,8 +1,4 @@
 <script lang="ts">
-  /**
-   * Port of pages/leitendenbereich/abrechnung/detail.astro of website-astro, which a rewrite in
-   * staticwebapp.config.json served for /leitendenbereich/abrechnung/<evt_id>.
-   */
   import { page } from '$app/state';
   import AbrechnungDetail from '../../../../../../web/src/components/abrechnung/AbrechnungDetail.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';

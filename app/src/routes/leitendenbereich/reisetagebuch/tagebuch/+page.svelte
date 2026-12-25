@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of pages/leitendenbereich/reisetagebuch/tagebuch.astro of website-astro
   import { page } from '$app/state';
   import ReisetagebuchSeite from '../../../../../../web/src/components/reisetagebuch/ReisetagebuchSeite.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';

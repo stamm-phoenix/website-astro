@@ -57,7 +57,7 @@ export default defineConfig({
       // The API of website-astro registers its endpoints here instead of in a Functions host
       '@azure/functions': FUNCTIONS_SHIM,
     },
-    // One Svelte runtime for the app and the components of the submodule
+    // One Svelte runtime for the app and the components of web/
     dedupe: ['svelte'],
   },
   server: {

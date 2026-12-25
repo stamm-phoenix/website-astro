@@ -18,7 +18,6 @@
     <BrandMark decorative class="h-10 select-none sm:h-12" />
     <span class="ui-wordmark font-serif text-lg font-bold text-brand-900">Leitendenbereich</span>
   </div>
-  <div class="ui-topbar-line h-1 w-full bg-danger"></div>
 </header>
 <main id="main" class="container py-8 md:py-12">
   <PageHeader {title} />

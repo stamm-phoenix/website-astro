@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of StaffHeader.astro of website-astro
   import { page } from '$app/state';
   import { isMealPlanningPage } from '../../../../web/src/lib/staffSections';
   import BrandMark from './BrandMark.svelte';

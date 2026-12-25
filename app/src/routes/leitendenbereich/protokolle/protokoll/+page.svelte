@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of pages/leitendenbereich/protokolle/protokoll.astro of website-astro
   import { page } from '$app/state';
   import ProtokollEditor from '../../../../../../web/src/components/protokolle/ProtokollEditor.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';

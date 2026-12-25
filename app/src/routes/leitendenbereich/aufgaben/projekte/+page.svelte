@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of AufgabenBereich.astro of website-astro
   import AufgabenProjekte from '../../../../../../web/src/components/aufgaben/AufgabenProjekte.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
 </script>

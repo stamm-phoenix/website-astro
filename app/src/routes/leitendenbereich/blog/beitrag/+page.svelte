@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of pages/leitendenbereich/blog/beitrag.astro of website-astro
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import BlogEditor from '../../../../../../web/src/components/pflege/BlogEditor.svelte';

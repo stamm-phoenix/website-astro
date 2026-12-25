@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of pages/leitendenbereich/aktionen/fahrten.astro of website-astro
   import { page } from '$app/state';
   import FahrtenPlaner from '../../../../../../web/src/components/FahrtenPlaner.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';

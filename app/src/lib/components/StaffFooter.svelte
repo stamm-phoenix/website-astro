@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of StaffFooter.astro of website-astro
   import { page } from '$app/state';
   import { RELEASES } from '../../../../web/src/lib/releaseIndex';
 
