@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "install:all": "bun install --cwd web --frozen-lockfile && bun install --cwd api --frozen-lockfile && bun install --cwd app --frozen-lockfile",
-    "check": "bun run --cwd web check && bun run --cwd api lint && bun run --cwd api test",
+    "check": "bun run --cwd web check && bun run --cwd api lint && bun run --cwd api test && bun run --cwd app check && bun run --cwd app test",
     "build": "bun run --cwd web build && bun run --cwd api build",
     "dev": "bun run --cwd web dev",
     "dev:mock": "bun run --cwd web dev:mock",

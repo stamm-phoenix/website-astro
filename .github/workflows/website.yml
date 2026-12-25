@@ -67,7 +67,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - name: Plan the jobs
         id: plan
         working-directory: web
@@ -99,7 +99,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -145,7 +145,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -183,6 +183,34 @@ jobs:
         with:
           path: web/.eslintcache
           key: eslint-${{ runner.os }}-${{ hashFiles('web/bun.lock', 'web/eslint.config.mjs') }}-${{ github.sha }}
+  # The SvelteKit server (login, access rules, staff pages). It imports web/ and api/, so it runs
+  # with the website checks; the container itself is tested in containers.yml.
+  check-app:
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    name: Check app
+    concurrency:
+      group: ci-check-app-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install dependencies
+        run: bun run install:all
+      - name: Check the server (types, tests and formatting)
+        working-directory: app
+        run: bun run check && bun run test && bun run format:check
   # Two calls, both named "api" to keep the check names "api / Check API tests" and
   # "api / Check API static"; the gate job Build requires both.
   api:
@@ -196,11 +224,11 @@ jobs:
     name: api
     uses: ./.github/workflows/check-api-static.yml
   build:
-    # One stable check name for branch protection over the website and API jobs. Always runs
+    # One stable check name for branch protection over the website, app and API jobs. Always runs
     # and fails on anything but success. Cancelled jobs pass only when the run was replaced by a
     # newer state; a timeout-minutes hit cancels a job too and must not pass as skipped.
     if: always() && ((github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]')) || (github.event_name == 'pull_request' && github.event.action != 'closed') || github.event_name == 'merge_group')
-    needs: [plan, build-web, check-web, api, api-static]
+    needs: [plan, build-web, check-web, check-app, api, api-static]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     name: Build
@@ -211,7 +239,7 @@ jobs:
       pull-requests: read
       actions: read
     steps:
-      - name: Website and API passed
+      - name: Website, app and API passed
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -220,6 +248,7 @@ jobs:
             plan:${{ needs.plan.result }}:true
             build-web:${{ needs.build-web.result }}:${{ needs.plan.outputs.web }}
             check-web:${{ needs.check-web.result }}:${{ needs.plan.outputs.web }}
+            check-app:${{ needs.check-app.result }}:${{ needs.plan.outputs.web }}
             api:${{ needs.api.result }}:${{ needs.plan.outputs.api_tests }}
             api-static:${{ needs.api-static.result }}:${{ needs.plan.outputs.api_tests }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -406,7 +435,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - name: Install API dependencies
         working-directory: api
         run: bun install --frozen-lockfile --ignore-scripts
@@ -445,7 +474,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.ref }}
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - name: Install API dependencies (database)
         working-directory: api
         run: bun install --frozen-lockfile --ignore-scripts
@@ -500,7 +529,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - name: Compare live content with the deployed version
         id: check
         working-directory: web
@@ -551,7 +580,7 @@ jobs:
           echo "BUILD_COMMIT_SHA=$commit" >> "$GITHUB_ENV"
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -622,7 +651,7 @@ jobs:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
-        with: {bun-version: 1.4.4}
+        with: {bun-version: 1.4.5}
       - run: bun install --cwd api --frozen-lockfile --ignore-scripts
       - uses: azure/login@v3
         with:
