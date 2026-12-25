@@ -145,7 +145,7 @@ pull requests and `main`. Both the build and browser jobs must pass before a mer
 - Public content is baked into the HTML at build time (`web/src/lib/content/content.ts`) and refreshed in the browser; Nikolaus data always stays live. Details in `docs/eingebackene-inhalte.md`. Local builds use the mock data from `web/dev/mockApi.ts` (`CONTENT_SOURCE=mock`, the default).
 - Content is edited in the Leitendenbereich (`/leitendenbereich/*`, write endpoints under `/api/intern/pflege/*`), see below.
 - Homepage copy (hero, quick info cards, CTA) is in `web/src/pages/index.astro`.
-- Event helpers and formatting live in `web/src/lib/events.ts` (filtering, group labels and colours)
+- Group labels, colours and filter keys live in `web/src/lib/events.ts`
 - Static assets and logos live in `web/public/`
 
 ## Pages
