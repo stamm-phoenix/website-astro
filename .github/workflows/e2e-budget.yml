@@ -38,7 +38,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       # The checking code comes from the base commit, never from the PR: a PR that changes
       # web/scripts/ci/e2e-* must not decide its own result. The script runs from the base worktree
       # but with the working directory in the real checkout, so it counts the PR's files.

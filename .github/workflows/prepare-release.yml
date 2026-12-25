@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         if: steps.slot.outputs.skip != 'true'
-        with: {bun-version: 1.4.4}
+        with: {bun-version: 1.4.5}
       - name: Prepare release metadata
         if: steps.slot.outputs.skip != 'true'
         id: prepare
