@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc && node scripts/bundle.mjs",
     "test": "bun run build && node --test dist/test/*.test.js",
+    "test:db": "bun run build && node scripts/test-db.mjs",
     "watch": "node scripts/bundle.mjs --watch",
     "prestart": "bun run build",
     "start": "node ../scripts/dev-full.mjs",

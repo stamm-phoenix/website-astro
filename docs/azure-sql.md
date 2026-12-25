@@ -374,11 +374,14 @@ Sperren und Transaktionen geht. Jede Testdatei legt eine eigene Datenbank an, we
 Migrationen an und löscht sie am Ende (`api/test/fixtures/database.ts`).
 
 ```bash
-docker run -d --name sql -p 1433:1433 -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Test_Passw0rd!' \
-  mcr.microsoft.com/mssql/server:2022-latest
 cd api
-TEST_SQL_PASSWORD='Test_Passw0rd!' bun run test
+bun run test:db                                # alle API-Tests
+bun run test:db dist/test/anwesenheit.test.js  # nur einzelne Dateien
 ```
+
+Der Befehl startet mit Docker oder Podman einen SQL Server auf einem freien Port und löscht ihn
+danach wieder (`api/scripts/test-db.mjs`). Mit einem eigenen Server geht auch
+`TEST_SQL_PASSWORD=… bun run test` (Adresse und Port über `TEST_SQL_SERVER` und `TEST_SQL_PORT`).
 
 Ohne `TEST_SQL_PASSWORD` werden diese Tests lokal übersprungen; in CI (`CI=true`) ist die
 Variable Pflicht, der Job „Check API tests“ startet dafür einen SQL-Server-Container.
