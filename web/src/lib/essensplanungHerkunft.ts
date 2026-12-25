@@ -1,5 +1,4 @@
 import { mahlzeitenReihenfolge } from '../../../api/lib/essen-teilnehmende-model';
-import { ortText } from './essensplanungOrt';
 import { mengeText } from '../../../api/lib/essen-gerichte-model';
 import { nurOffene } from './essensplanungLager';
 import type { LagerEinplanung } from './essensplanungLager';
@@ -147,17 +146,4 @@ export function herkunft(
     });
   }
   return ergebnis;
-}
-
-/** „Chili (1_2_1) 2,5 kg“, then „Zusatzbedarf 2 Packung (für die Küche)“; for text and paper. */
-export function herkunftTexte(posten: PostenHerkunft | undefined): string[] {
-  if (!posten) return [];
-  return [
-    ...posten.gerichte.map((g) =>
-      [`${g.name} (${ortText(g.kennung)})`, g.menge ?? 'nach Gefühl'].join(' ')
-    ),
-    ...posten.zusatz.map((z) =>
-      ['Zusatzbedarf', z.menge, z.hinweis ? `(${z.hinweis})` : ''].filter(Boolean).join(' ')
-    ),
-  ];
 }

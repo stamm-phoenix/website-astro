@@ -9,7 +9,6 @@
   interface Props {
     form: BelegForm;
     errors: Record<string, string>;
-    /** The name of the logged-in person, for the own Auslage. */
     /** Name an Auslage starts with: the person submitting a new receipt. */
     vorschlag: string;
     onpayment: () => void;

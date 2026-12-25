@@ -242,10 +242,6 @@
     color: var(--color-brand-900);
   }
 
-  .close-button:hover {
-    background: var(--color-surface);
-  }
-
   .close-button:active {
     background: var(--color-neutral-200);
   }
@@ -287,7 +283,6 @@
   }
 
   .blog-header {
-    position: relative;
     display: flex;
     align-items: flex-end;
     padding: 1.5rem;
@@ -309,11 +304,6 @@
 
   .blog-header-cover .blog-header-text {
     padding: 1.5rem 1.5rem 0;
-  }
-
-  .blog-header-text {
-    position: relative;
-    z-index: 1;
   }
 
   .blog-body {

@@ -282,7 +282,6 @@
               optionen={abstimmung.optionen}
               maxAuswahl={abstimmung.maxAuswahl}
               vielleichtErlaubt={abstimmung.vielleichtErlaubt}
-              zahlenVerborgen={abstimmung.zahlenVerborgen}
               ohneZahlen
               bind:gewaehlt={wahl.gewaehlt}
               bind:vielleicht={wahl.vielleicht}

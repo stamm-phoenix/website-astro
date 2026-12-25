@@ -13,8 +13,6 @@
     keineAktion?: boolean;
     /** Links to the Aktion where the mark „Keine Aktion“ is set; off on that page itself. */
     aktionLink?: boolean;
-    /** Says that the switch saves on its own; off when the page says it once for several. */
-    savesNote?: boolean;
     class?: string;
   }
 
@@ -24,7 +22,6 @@
     zuschussfaehig,
     keineAktion = false,
     aktionLink = true,
-    savesNote = true,
     class: className = '',
   }: Props = $props();
 
@@ -107,7 +104,6 @@
         </InfoHint>
         <span id={hintId} class="block text-neutral-700">
           {hint}
-          {#if savesNote && !busy}Wird sofort gespeichert.{/if}
         </span>
       </div>
     </div>

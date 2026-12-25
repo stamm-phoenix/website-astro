@@ -263,7 +263,6 @@
               zuschussfaehig={event.zuschussfaehig}
               keineAktion={event.keineAktion}
               aktionLink={false}
-              savesNote={false}
             />
             <p class="mt-2 text-sm text-neutral-700">Häkchen werden sofort gespeichert.</p>
           </div>

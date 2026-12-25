@@ -8,10 +8,10 @@
   import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
   import MitgliedDetails from './MitgliedDetails.svelte';
   import { ageAt, formatDate, formatName } from '../../lib/campflowFields';
+  import { groupDisplayName } from '../../lib/campflowGroups';
   import { todayIso } from '../../lib/format';
   import { isIch, ladeIch } from '../../lib/ichStore.svelte';
   import {
-    gruppeAnzeige,
     gruppen,
     inAnsicht,
     matchesSearch,
@@ -93,7 +93,7 @@
       { value: 'alle', label: 'Alle', count: count('alle') },
       ...gruppen(data.persons).map((gruppe) => ({
         value: `gruppe:${gruppe}` as const,
-        label: gruppeAnzeige(gruppe),
+        label: groupDisplayName(gruppe),
         count: count(`gruppe:${gruppe}`),
       })),
       { value: 'ohne-gruppe', label: 'Ohne Gruppe', count: count('ohne-gruppe') },
@@ -103,7 +103,7 @@
     if (!options.some((option) => option.value === ansicht)) {
       options.splice(1, 0, {
         value: ansicht,
-        label: gruppeAnzeige(ansicht.slice('gruppe:'.length)),
+        label: groupDisplayName(ansicht.slice('gruppe:'.length)),
         count: 0,
       });
     }
@@ -242,7 +242,7 @@
                     </span>
                     <span class="block text-sm text-neutral-700">
                       {[
-                        groups.map(gruppeAnzeige).join(', ') || 'Ohne Gruppe',
+                        groups.map(groupDisplayName).join(', ') || 'Ohne Gruppe',
                         age !== null && `${age} Jahre`,
                       ]
                         .filter(Boolean)

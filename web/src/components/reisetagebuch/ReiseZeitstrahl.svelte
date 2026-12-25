@@ -94,10 +94,6 @@
     clearTimeout(timer);
     melde();
   });
-
-  function autorText(beitrag: ReiseBeitrag): string {
-    return beitragAutorenText(beitrag, tagebuch.login);
-  }
 </script>
 
 <ol class="space-y-10">
@@ -174,7 +170,7 @@
                       {beitrag.ort}
                     </span>
                   {/if}
-                  <span>{autorText(beitrag)}</span>
+                  <span>{beitragAutorenText(beitrag, tagebuch.login)}</span>
                 </p>
               </header>
               {#if beitrag.text}

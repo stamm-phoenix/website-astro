@@ -8,9 +8,8 @@
     pending?: string[];
     /** Larger, with a folder symbol: the path as the navigation of the photo view. */
     large?: boolean;
-    class?: string;
   }
-  let { path, onselect, pending = [], large = false, class: className = '' }: Props = $props();
+  let { path, onselect, pending = [], large = false }: Props = $props();
 
   const segments = $derived(path ? path.split('/') : []);
   const crumbs = $derived([
@@ -19,9 +18,7 @@
   ]);
 </script>
 
-<ol
-  class={`flex flex-wrap items-center gap-x-1 gap-y-0.5 ${large ? 'text-base' : 'text-sm'} ${className}`}
->
+<ol class={`flex flex-wrap items-center gap-x-1 gap-y-0.5 ${large ? 'text-base' : 'text-sm'}`}>
   {#if large}
     <li aria-hidden="true" class="flex items-center">
       <svg

@@ -8,11 +8,6 @@ import type {
   EssenZutat,
 } from '../../../../api/lib/essen-validation';
 
-export interface EssenVorlageGruppe {
-  name: string;
-  faktor: number;
-}
-
 export interface EssenZutatInput {
   name: string;
   kategorieId: number;

@@ -459,9 +459,3 @@ export function findReceipt(photo: Pixels): Quad | null {
     y: Math.min(photo.height, y / scale),
   })) as Quad;
 }
-
-/** Straightens and enhances the receipt inside `quad`. */
-export function scanReceipt(photo: Pixels, quad: Quad, mode: ScanMode, maxEdge: number): Pixels {
-  const size = outputSize(quad, maxEdge);
-  return enhance(warpPerspective(photo, quad, size.width, size.height), mode);
-}

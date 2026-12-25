@@ -6,7 +6,7 @@
     id: string;
     name: string;
     hasImage: boolean;
-    size?: 'sm' | 'md' | 'ml' | 'lg' | 'xl';
+    size?: 'sm' | 'md' | 'lg' | 'xl';
     version?: number;
     decorative?: boolean;
   }
@@ -16,7 +16,6 @@
   const sizeConfig = {
     sm: { container: 'w-9 h-9', text: 'text-xs' },
     md: { container: 'w-12 h-12', text: 'text-sm' },
-    ml: { container: 'w-14 h-14', text: 'text-base' },
     lg: { container: 'w-20 h-20', text: 'text-lg' },
     xl: { container: 'w-24 h-24', text: 'text-2xl' },
   };

@@ -13,7 +13,6 @@
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { formatDateTime } from '../../lib/format';
   import {
-    canonicalEinstellungen,
     fromEinstellungenForm,
     newRowKey,
     toEinstellungenForm,
@@ -38,9 +37,7 @@
   let errors = $state<Record<string, string>>({});
   let saving = $state(false);
 
-  const dirty = $derived(
-    form !== null && canonicalEinstellungen(fromEinstellungenForm(form)) !== baseline
-  );
+  const dirty = $derived(form !== null && JSON.stringify(fromEinstellungenForm(form)) !== baseline);
   const stale = $derived(conflict || (form !== null && etag !== data.etag));
 
   // Fill the form from the loaded settings, unless the user is editing
@@ -122,7 +119,7 @@
 
   function fill(current: StaffEssenSteuerung): void {
     etag = current.etag;
-    baseline = canonicalEinstellungen(current.einstellungen);
+    baseline = JSON.stringify(current.einstellungen);
     conflict = false;
     errors = {};
     form = toEinstellungenForm(current.einstellungen);

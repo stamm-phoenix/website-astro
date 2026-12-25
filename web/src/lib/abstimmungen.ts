@@ -8,17 +8,14 @@ import type {
 export type {
   AbstimmungAnsicht,
   AbstimmungDetail,
-  AbstimmungEinsicht,
   AbstimmungErgebnis,
   AbstimmungOption,
   AbstimmungSichtbarkeit,
   AbstimmungTeilnahme,
-  AbstimmungUebersicht,
 } from '../../../api/lib/abstimmung-model';
 export {
   MAX_ABSTIMMUNG_OPTIONEN,
   MIN_ANTWORTEN_FUER_ZAHLEN,
-  maxAuswahlText,
 } from '../../../api/lib/abstimmung-model';
 
 /** An answer on a page: the options chosen with „Ja“ (`gewaehlt`) and with „Vielleicht“. */

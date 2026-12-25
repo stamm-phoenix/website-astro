@@ -1,7 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { herkunft, herkunftTexte, type HerkunftStand } from '../src/lib/essensplanungHerkunft.ts';
+import {
+  herkunft,
+  type HerkunftStand,
+  type PostenHerkunft,
+} from '../src/lib/essensplanungHerkunft.ts';
+import { ortText } from '../src/lib/essensplanungOrt.ts';
 import { ohneMenge, ohneMengeZeilen } from '../src/lib/essensplanungRechnung.ts';
+
+/** „Chili (1_2_1) 2,5 kg“, then „Zusatzbedarf 2 Packung (für die Küche)“. */
+function herkunftTexte(posten: PostenHerkunft | undefined): string[] {
+  if (!posten) return [];
+  return [
+    ...posten.gerichte.map((g) =>
+      [`${g.name} (${ortText(g.kennung)})`, g.menge ?? 'nach Gefühl'].join(' ')
+    ),
+    ...posten.zusatz.map((z) =>
+      ['Zusatzbedarf', z.menge, z.hinweis ? `(${z.hinweis})` : ''].filter(Boolean).join(' ')
+    ),
+  ];
+}
 
 const zeile = (
   id: number,

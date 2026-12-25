@@ -125,11 +125,6 @@ export function personenText(gericht: { personen: number | null }): string {
   return gericht.personen === null ? 'Feste Mengen' : `Für ${gericht.personen} Personen`;
 }
 
-/** The meal as titled on paper: ID and name. */
-function mahlzeitTitel(mahlzeit: PlanungMahlzeit): string {
-  return mahlzeitOrt(mahlzeit);
-}
-
 /** The plan for the kitchen: every day and meal with the planned dishes and their amounts. */
 export function kochplan(ansicht: PlanungAnsicht, namen: Map<number, string>): DruckTag[] {
   const esser = esserRechner(ansicht);
@@ -137,7 +132,7 @@ export function kochplan(ansicht: PlanungAnsicht, namen: Map<number, string>): D
   return ansicht.tage.map((tag) => ({
     titel: `Tag ${tag.nummer} · ${datumKurz(tag.datum)}`,
     mahlzeiten: tag.mahlzeiten.map((mahlzeit) => ({
-      titel: mahlzeitTitel(mahlzeit),
+      titel: mahlzeitOrt(mahlzeit),
       ohne: mahlzeit.ohneGruppen.length
         ? `ohne ${mahlzeit.ohneGruppen.map((id) => gruppen.get(id) ?? 'Gruppe').join(', ')}`
         : '',

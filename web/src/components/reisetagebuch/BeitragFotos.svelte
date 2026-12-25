@@ -167,11 +167,10 @@
 
   /**
    * Ends the dialog: after saving only the previews are released; without saving the photos
-   * uploaded now are deleted again, except those in `behalten`.
+   * uploaded now are deleted again.
    */
-  export function schliessen(gespeichert: boolean, behalten: Bild[] = []): void {
+  export function schliessen(gespeichert: boolean): void {
     for (const bild of bilder) {
-      if (behalten.includes(bild)) continue;
       if (gespeichert) {
         if (bild.file) URL.revokeObjectURL(bild.vorschau);
       } else {

@@ -211,12 +211,10 @@
       : null
   );
 
-  /** Months from the end of the Aktion until the entries are deleted from this device. */
-
-  /** The Aktion is past its last day: new entries are no longer kept on this device. */
   const datumFehlt = $derived(
     !!abrechnung && !abrechnung.event.start_date && !abrechnung.event.end_date
   );
+  /** The retention period is over: new entries are no longer kept on this device. */
   const aufbewahrungVorbei = $derived(
     (ablage.deleteAfter ?? loeschdatum) !== null &&
       (ablage.deleteAfter ?? loeschdatum)! < localDate()
@@ -419,7 +417,6 @@
             title={abrechnung.event.title}
             zuschussfaehig={abrechnung.event.zuschussfaehig}
             keineAktion={abrechnung.event.keineAktion}
-            savesNote={false}
           />
           {#if session}
             <AbrechnungEingabenSpeichern

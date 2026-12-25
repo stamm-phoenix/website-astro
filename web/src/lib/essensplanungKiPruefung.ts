@@ -9,13 +9,7 @@ import type {
 } from '../../../api/lib/essen-ki-pruefen-model';
 import { zeileBody } from './essensplanungGerichte';
 
-export type {
-  KiAenderung,
-  KiHinweis,
-  KiNeueZeile,
-  KiPruefung,
-  KiWerkzeugAenderung,
-} from '../../../api/lib/essen-ki-pruefen-model';
+export type { KiHinweis, KiNeueZeile, KiPruefung } from '../../../api/lib/essen-ki-pruefen-model';
 
 /**
  * Helpers of „Gericht prüfen (KI)“ on the page (`docs/essensplanung.md`, „KI“): what taking over

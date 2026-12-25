@@ -24,7 +24,6 @@
     disabled?: boolean;
     invalid?: boolean;
     class?: string;
-    wrapperClass?: string;
     /** The id of the text describing the field, e.g. its error. */
     describedby?: string;
     /** A unit was typed or picked (not set from outside). */
@@ -40,7 +39,6 @@
     disabled = false,
     invalid = false,
     class: className = 'form-input',
-    wrapperClass = '',
     describedby,
     onedit,
     onkeydown,
@@ -78,7 +76,6 @@
 <VorschlagFeld
   {id}
   class={className}
-  {wrapperClass}
   options={vorschlaege}
   bind:value={text}
   filter={getippt ? text : ''}

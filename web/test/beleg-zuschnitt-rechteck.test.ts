@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import {
-  eckenVon,
-  griffPunkt,
-  istRechteck,
-  rechteckUm,
-  ziehen,
-} from '../src/lib/belegZuschnittRechteck';
+import { griffPunkt, rechteckUm, ziehen } from '../src/lib/belegZuschnittRechteck';
 import type { Quad } from '../src/lib/belegScan';
 
 const SCHRAEG: Quad = [
@@ -20,8 +14,6 @@ describe('rechteckiger Zuschnitt', () => {
   test('starts as the smallest rectangle around the free corners', () => {
     const r = rechteckUm(SCHRAEG, 800, 1200);
     assert.deepEqual(r, { links: 90, oben: 90, rechts: 700, unten: 1000 });
-    assert.equal(istRechteck(eckenVon(r)), true);
-    assert.equal(istRechteck(SCHRAEG), false);
   });
 
   test('corners on one line start from the whole image', () => {

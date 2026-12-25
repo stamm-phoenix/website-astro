@@ -99,7 +99,6 @@
   const busy = $derived(dialog.state.busy);
   let dialogNotice = $state<string | null>(null);
   const actions = createActionRunner();
-  /** Photo being scanned; raw because the pixel arrays are large. */
   const login = $derived(authStore.principal?.userDetails ?? '');
   /** The own name for an Auslage: from the login, else from the linked CampFlow person. */
   const myName = $derived.by(() => {
@@ -357,7 +356,6 @@
 
   function close(): void {
     if (busy || photo.photoBusy) return;
-    vorschauWeg();
     form = null;
     photo.clearDraft();
   }

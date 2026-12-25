@@ -6,7 +6,7 @@
 import { erwaehnbar } from '../../../api/lib/protokoll-markdown';
 import type { PersonOption } from '../../../api/lib/protokoll-editor-model';
 
-export { erwaehnbar, erwaehnungMarkdown } from '../../../api/lib/protokoll-markdown';
+export { erwaehnungMarkdown } from '../../../api/lib/protokoll-markdown';
 
 /** People offered at most; typing more letters narrows the list. */
 export const MAX_TREFFER = 8;

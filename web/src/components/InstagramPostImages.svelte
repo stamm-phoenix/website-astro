@@ -559,10 +559,6 @@
     color: var(--color-brand-900);
   }
 
-  .nav-button:hover {
-    background: var(--color-surface);
-  }
-
   .nav-button:active {
     background: var(--color-neutral-200);
   }
@@ -606,10 +602,6 @@
     background: var(--color-surface);
     color: var(--color-brand-900);
     transition: background-color 0.2s ease;
-  }
-
-  .play-button:hover .play-circle {
-    background: var(--color-surface);
   }
 
   .play-button:active .play-circle {

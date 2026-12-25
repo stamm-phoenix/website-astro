@@ -9,26 +9,18 @@ import type {
 // The rules of „Problem melden“ are shared with the API, which validates reports against
 // them and cleans their technical context. Edit them in api/lib/problemmeldung-model.ts.
 export {
-  EMPTY_PROBLEM_CONTEXT,
   PROBLEM_LABELS,
   PROBLEM_MAX_LENGTH,
-  PROBLEM_MIN_DESCRIPTION_LENGTH,
   buildIssueBody,
-  cleanApiRoute,
-  cleanPath,
   cleanProblemContext,
   describeBrowser,
   isProblemOpen,
   validateProblemReport,
 } from '../../../api/lib/problemmeldung-model';
 export type {
-  ProblemAiStatus,
   ProblemContext,
-  ProblemEntry,
   ProblemField,
   ProblemLabel,
-  ProblemStatus,
-  ProblemVerdict,
   StaffProblemMeldung,
 } from '../../../api/lib/problemmeldung-model';
 

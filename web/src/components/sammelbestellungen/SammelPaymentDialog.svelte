@@ -117,19 +117,6 @@
   async function load(id: string): Promise<void> {
     const version = ++revision;
     busy = true;
-    view = null;
-    preview = null;
-    persons = [];
-    error = null;
-    fields = {};
-    notice = null;
-    search = '';
-    personId = '';
-    reason = '';
-    feeId = '';
-    reference = '';
-    confirmed = false;
-    executionEnded = false;
     try {
       const result = await fetchApi<SammelPaymentView>(base(id));
       if (version !== revision) return;

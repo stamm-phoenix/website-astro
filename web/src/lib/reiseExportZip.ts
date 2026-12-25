@@ -43,10 +43,9 @@ export async function planeReiseExport(tagebuchId: number): Promise<ExportPlan> 
 /** Downloads one original of our own API (with the login) and computes its CRC-32. */
 async function lade(
   url: string,
-  signal: AbortSignal,
   onBytes: (bytes: number) => void
 ): Promise<{ data: Blob; crc: number }> {
-  const response = await fetch(url, { signal, credentials: 'same-origin', cache: 'no-store' });
+  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
   if (!response.ok || !response.body) throw new Error(`Download failed: ${response.status}`);
   const reader = response.body.getReader();
   const teile: Uint8Array<ArrayBuffer>[] = [];
@@ -74,8 +73,7 @@ export async function exportiereReisetagebuch(
   tagebuch: ReiseTagebuch,
   plan: ExportPlan,
   mitVideos: boolean,
-  onFortschritt: (anteil: number) => void,
-  signal: AbortSignal
+  onFortschritt: (anteil: number) => void
 ): Promise<void> {
   const dateien = mitVideos ? plan.dateien : plan.dateien.filter((d) => !VIDEOS.has(d.typ));
   const gesamt = mitVideos ? plan.bytes : plan.bytesOhneVideos;
@@ -87,7 +85,6 @@ export async function exportiereReisetagebuch(
   for (const datei of dateien) {
     const { data, crc } = await lade(
       reiseFotoUrl(tagebuch.id, datei.fotoId, 'original'),
-      signal,
       (bytes) => {
         geladen += bytes;
         onFortschritt(gesamt > 0 ? Math.min(1, geladen / gesamt) : 1);

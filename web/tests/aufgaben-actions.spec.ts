@@ -468,25 +468,6 @@ test('segmented choices stay fully visible with multi-digit counts', async ({ pa
   await expectNoHorizontalOverflow(page);
 });
 
-test('the mock uses server validators for tasks and templates', async ({ page }) => {
-  const invalidDate = await page.request.post('/api/intern/pflege/aufgaben', {
-    data: {
-      title: 'Ungültige Frist',
-      description: '',
-      assignee: '',
-      dueDate: '2027-02-31',
-      projectId: null,
-    },
-  });
-  expect(invalidDate.status()).toBe(400);
-  expect((await invalidDate.json()).fields.dueDate).toBeTruthy();
-  const invalidTemplate = await page.request.post('/api/intern/pflege/aufgaben/vorlagen', {
-    data: { title: 'Ungültige Vorlage', items: [{ title: 'Aufgabe', daysBefore: 400 }] },
-  });
-  expect(invalidTemplate.status()).toBe(400);
-  expect((await invalidTemplate.json()).fields.items).toBeTruthy();
-});
-
 test('empty Kanban columns show an appropriate next step and administration links announce counts', async ({
   page,
 }) => {

@@ -215,13 +215,6 @@
         </button>
       {/each}
     </div>
-
-    <div class="filter-footer">
-      <p class="text-xs text-[var(--color-neutral-600)]">
-        <strong>{filteredAktionen.length}</strong>
-        {filteredAktionen.length === 1 ? 'Termin' : 'Termine'}
-      </p>
-    </div>
   </aside>
 
   <div id="events-list" class="events-main min-w-0">
@@ -429,9 +422,6 @@
     font-size: 0.875rem;
     color: var(--color-neutral-700);
   }
-  .filter-footer {
-    display: none;
-  }
   /* On phones the five filters stand in a grid of equal columns, so no filter wraps alone. */
   .filter-group {
     display: grid;
@@ -476,42 +466,5 @@
       flex-direction: column;
       margin-top: 0.75rem;
     }
-  }
-
-  .event-card {
-    border-left: 3px solid var(--color-neutral-200);
-  }
-
-  .event-card:hover {
-    border-left-color: var(--color-accent-500);
-  }
-
-  .event-card.expanded {
-    border-left-color: var(--color-accent-500);
-  }
-
-  .event-card button:disabled {
-    cursor: default;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton-element {
-      animation: none;
-      background: var(--color-neutral-200);
-      background-size: 100% 100%;
-    }
-  }
-
-  .description :global(p) {
-    margin-bottom: 0.5rem;
-  }
-
-  .description :global(p:last-child) {
-    margin-bottom: 0;
-  }
-
-  .description :global(b),
-  .description :global(strong) {
-    font-weight: 600;
   }
 </style>

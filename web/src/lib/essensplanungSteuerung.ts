@@ -83,11 +83,6 @@ export function fromEinstellungenForm(form: EinstellungenForm): EssenEinstellung
   };
 }
 
-/** Compares settings regardless of the row keys of the form. */
-export function canonicalEinstellungen(einstellungen: EssenEinstellungen): string {
-  return JSON.stringify(einstellungen);
-}
-
 /** Form of an ingredient; numbers and the diet stay text while typing. */
 export interface ZutatForm {
   id: number | null;

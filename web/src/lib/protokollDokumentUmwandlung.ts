@@ -14,8 +14,6 @@ import type {
   PunktTermin,
 } from '../../../api/lib/protokoll-editor-model';
 
-// --- Conversion ---
-
 /** An item or sub-item without content, built without reading Markdown. */
 export function leererPunktNode(schema: Schema, id: string, sub: boolean): PMNode {
   const children = [

@@ -5,16 +5,13 @@
     controls: string;
     id?: string;
     onclick: () => void;
-    /** The button element, for focus and outside-click checks. */
-    ref?: HTMLButtonElement;
   }
 
-  let { open, controls, id, onclick, ref = $bindable() }: Props = $props();
+  let { open, controls, id, onclick }: Props = $props();
 </script>
 
 <!-- The hamburger of the site header; its three lines turn into a cross while the menu is open -->
 <button
-  bind:this={ref}
   {id}
   type="button"
   aria-controls={controls}

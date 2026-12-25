@@ -6,11 +6,10 @@
     ownOnly = $bindable(false),
     onchange = () => {},
   }: { projectFilter?: string; ownOnly?: boolean; onchange?: () => void } = $props();
-  let filtersOpen = $state(false);
   const activeFilters = $derived(Number(projectFilter !== 'alle') + Number(ownOnly));
 </script>
 
-<details bind:open={filtersOpen} class="my-3">
+<details class="my-3">
   <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-900">
     Filter ({activeFilters} aktiv)
   </summary>

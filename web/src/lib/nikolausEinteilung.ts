@@ -10,7 +10,6 @@ export {
   completeEinteilung,
   conflictingTags,
   normalizeTag,
-  positiveMatches,
   readyTeams,
   solveEinteilung,
   teamCapacity,
@@ -22,8 +21,6 @@ export type {
   EinteilungProblem,
   EinteilungResult,
   HelperRole,
-  OpenPost,
-  TagConflict,
   TeamCapacity,
   TeamRole,
 } from '../../../api/lib/nikolaus-einteilung';

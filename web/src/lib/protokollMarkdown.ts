@@ -7,8 +7,8 @@ import {
 } from '../../../api/lib/protokoll-markdown';
 import type { MdBlock } from '../../../api/lib/protokoll-markdown';
 
-export type { MdAlign, MdBlock, MdInline, MdListItem } from '../../../api/lib/protokoll-markdown';
-export { continueList, normalizeBullets, safeHref } from '../../../api/lib/protokoll-markdown';
+export type { MdAlign, MdBlock, MdInline } from '../../../api/lib/protokoll-markdown';
+export { continueList } from '../../../api/lib/protokoll-markdown';
 
 /**
  * The text of an agenda item as a tree of blocks, ready for `ProtokollText.svelte`. The same

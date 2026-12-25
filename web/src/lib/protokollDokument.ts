@@ -21,8 +21,6 @@ import type { Schema } from '@tiptap/pm/model';
 import { PROTOKOLL_TEXT_FEATURES } from './protokollEditor';
 import { editorExtensions } from './textEditor';
 
-// --- Extensions ---
-
 /** How the editor shows the agenda nodes; without them the plain elements are rendered. */
 export interface DokumentNodeViews {
   punkt: NodeViewRenderer;

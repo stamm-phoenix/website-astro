@@ -84,12 +84,6 @@ export interface StaffQuestionsData {
   allowCustomCategories: boolean;
 }
 
-/**
- * Determines whether a value contains a valid question-and-answer entry.
- *
- * @param item - The value to inspect
- * @returns `true` if the value has string `id`, `question`, `answer`, and `category` fields, `false` otherwise.
- */
 function isQuestionAndAnswer(item: unknown): item is QuestionAndAnswer {
   if (typeof item !== 'object' || item === null) return false;
   const candidate = item as Record<string, unknown>;
@@ -101,13 +95,6 @@ function isQuestionAndAnswer(item: unknown): item is QuestionAndAnswer {
   );
 }
 
-/**
- * Validates a public Q&A API response.
- *
- * @param value - The untrusted API response to validate
- * @returns The validated list of Q&A entries
- * @throws A `TypeError` if the response does not contain valid Q&A entries
- */
 export function parseQuestionsAndAnswers(value: unknown): QuestionAndAnswer[] {
   if (!Array.isArray(value)) {
     throw new TypeError('Invalid Q&A response');

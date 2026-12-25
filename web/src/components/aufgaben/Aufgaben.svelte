@@ -84,9 +84,7 @@
   }
   onMount(() => {
     try {
-      const saved =
-        localStorage.getItem(TASK_PRESENTATION_KEY) ??
-        localStorage.getItem('phoenix-task-presentation');
+      const saved = localStorage.getItem(TASK_PRESENTATION_KEY);
       if (saved === 'liste' || saved === 'kanban') presentation = saved;
     } catch {
       /* Keep default. */

@@ -26,9 +26,6 @@
   --color-dpsg-red: #810a1a;
   --color-dpsg-beige-1: #ecdfcb;
   --color-dpsg-beige-2: #c7bdad;
-  --color-dpsg-magenta: #e6007e;
-  --color-dpsg-yellow: #ffed00;
-  --color-dpsg-cyan: #009fe3;
   --color-dpsg-woelflinge: #ff6400;
   --color-dpsg-jupfis: #2f53a7;
   --color-dpsg-pfadfinder: #00823c;
@@ -69,7 +66,6 @@
   --radius-sm: 2px;
   --radius-md: 2px;
   --radius-lg: 2px;
-  --shadow-soft: none;
   --shadow-lift: 0 8px 24px rgb(0 48 86 / 0.12);
 }
 
@@ -245,9 +241,6 @@ p {
 .ui-footer {
   background: var(--color-surface);
 }
-.ui-topbar-line {
-  display: none;
-}
 .ui-hero {
   background: transparent;
   color: var(--color-brand-900);
@@ -272,25 +265,7 @@ p {
   border: 1px solid var(--color-neutral-200);
   border-top: 3px solid var(--color-dpsg-blue);
 }
-.staff-section > summary::after {
-  content: '+';
-  margin-left: auto;
-  font: 1.5rem var(--font-sans);
-}
-.staff-section[open] > summary::after {
-  content: '−';
-}
-.staff-section > summary {
-  list-style: none;
-}
-.staff-section > summary::-webkit-details-marker {
-  display: none;
-}
-
 @layer components {
-  .bg-surface {
-    background: var(--color-surface);
-  }
   .card {
     @apply rounded-md border border-neutral-200 bg-surface p-5;
   }
@@ -300,15 +275,11 @@ p {
   .surface-muted {
     @apply rounded-md border border-neutral-200 bg-neutral-100;
   }
-  .badge,
-  .pill {
+  .badge {
     @apply inline-flex items-center gap-2 text-sm font-semibold text-brand-900;
   }
   .tag {
     @apply inline-flex items-center gap-2 rounded-sm border border-neutral-200 px-2 py-0.5 text-xs font-semibold text-brand-800;
-  }
-  .grid-overlay {
-    display: none;
   }
   .underline-accent {
     position: relative;

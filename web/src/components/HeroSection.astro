@@ -2,7 +2,6 @@
 import Button from './Button.astro';
 
 interface Props {
-  badge?: string;
   title: string;
   subtitle?: string;
   description?: string;
@@ -13,7 +12,6 @@ interface Props {
 }
 
 const {
-  badge,
   title,
   subtitle,
   description,
@@ -47,7 +45,6 @@ const {
       </div>
     </div>
     <div class="z-10 max-w-3xl space-y-4 md:order-2 order-1">
-      {badge && <p class="badge text-neutral-800">{badge}</p>}
       <h1 id="page-title" class="mt-1 text-3xl md:text-5xl font-serif font-extrabold leading-tight">
         {title}
       </h1>

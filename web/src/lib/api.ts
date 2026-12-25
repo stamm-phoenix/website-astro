@@ -211,13 +211,7 @@ export function getLeaderImageUrl(id: string): string {
  */
 export type DescriptionLinks = 'none' | 'stored' | 'public';
 
-/**
- * Sanitizes HTML content from SharePoint by:
- * 1. Removing the outer ExternalClass wrapper div
- * 2. Stripping inline styles
- * 3. Removing empty elements
- * 4. Allowing only safe HTML tags; links only with `links` (FAQ answers)
- */
+/** Keeps only plain formatting tags without attributes (links only with `links`); also unwraps the old SharePoint ExternalClass div. */
 export function sanitizeDescription(html: string, links: DescriptionLinks = 'none'): string {
   if (!html || typeof html !== 'string') return '';
 
@@ -243,7 +237,6 @@ export function sanitizeDescription(html: string, links: DescriptionLinks = 'non
     content = externalWrapper as HTMLElement;
   }
 
-  // Recursive function to clean nodes
   function cleanNode(node: Node): Node | null {
     if (node.nodeType === TEXT_NODE) {
       // Keep text nodes, trim zero-width spaces
@@ -258,7 +251,6 @@ export function sanitizeDescription(html: string, links: DescriptionLinks = 'non
     const el = node as HTMLElement;
     const tagName = el.tagName.toLowerCase();
 
-    // Allowed tags
     const allowedTags = ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'div', 'span', 'ul', 'ol', 'li'];
 
     const allowedLink =
@@ -277,7 +269,6 @@ export function sanitizeDescription(html: string, links: DescriptionLinks = 'non
       if (links === 'public') cleanEl.setAttribute('rel', 'noopener noreferrer');
     }
 
-    // Process children
     for (const child of Array.from(el.childNodes)) {
       const cleanChild = cleanNode(child);
       if (cleanChild) {
@@ -293,7 +284,6 @@ export function sanitizeDescription(html: string, links: DescriptionLinks = 'non
     return cleanEl;
   }
 
-  // Clean and collect content
   const result = doc.createElement('div');
   for (const child of Array.from(content.childNodes)) {
     const cleanChild = cleanNode(child);

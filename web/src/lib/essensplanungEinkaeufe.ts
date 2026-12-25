@@ -9,7 +9,7 @@ import {
   einkaufsMenge,
   inBasis,
   kochMenge,
-  mengenSchluessel,
+  mengenSchluessel as schluessel,
   ohneMenge,
   summiere,
 } from './essensplanungRechnung';
@@ -83,8 +83,6 @@ export function einkaufsReihenfolge<E extends Pick<Einkauf, 'id' | 'datum' | 'po
       a.id - b.id
   );
 }
-
-const schluessel = mengenSchluessel;
 
 /** An amount as bought, in its base unit: pieces, packs and bunches rounded up. */
 function gekauft(menge: number, einheit: BasisEinheit): number {
