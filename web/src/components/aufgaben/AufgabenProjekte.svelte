@@ -18,7 +18,6 @@
     editing = false;
     message = result;
   }
-  import { tick } from 'svelte';
   import { sendApi } from '../../lib/api';
   import type { TaskProject } from '../../../../api/lib/aufgaben-model';
   import { fetchCampflowEvents } from '../../lib/campflowStore.svelte';
@@ -52,8 +51,6 @@
       message = refreshed
         ? 'Projekt gelöscht.'
         : 'Projekt gelöscht. Die Ansicht konnte nicht aktualisiert werden. Bitte neu laden.';
-      busy = false;
-      await tick();
     } catch (e) {
       deleteError = taskProblem(e);
     } finally {

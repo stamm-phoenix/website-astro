@@ -3,8 +3,6 @@ import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model';
 import type { EditorState } from '@tiptap/pm/state';
 import { punktNummer } from './protokollEditor';
 
-// --- Positions ---
-
 /** The item or sub-item around `$pos`, with the depth of its node, or `null` outside. */
 export function punktAt($pos: ResolvedPos): { node: PMNode; depth: number; pos: number } | null {
   for (let depth = $pos.depth; depth > 0; depth--) {

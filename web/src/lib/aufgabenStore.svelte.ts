@@ -107,10 +107,6 @@ function tasksCurrent(): boolean {
 
 /** Whether the last load of the people failed; until one succeeds, no earlier list is offered. */
 let usersFailed = $state(false);
-export async function loadTaskUsers(): Promise<void> {
-  await people.load({ force: true });
-  usersFailed = people.state.error !== null;
-}
 /** Loads the people for a page that opens, like `visitTasks`. */
 export async function visitTaskUsers(): Promise<void> {
   await people.load({ visit: true });

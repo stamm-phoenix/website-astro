@@ -2,7 +2,7 @@
 interface Props {
   level?: 1 | 2 | 3;
   id?: string;
-  variant?: 'page' | 'section' | 'card' | 'footer';
+  variant?: 'section' | 'card' | 'footer';
   class?: string;
 }
 
@@ -11,8 +11,6 @@ const { level = 2, id, variant = 'section', class: className = '' } = Astro.prop
 const Tag = `h${level}` as 'h1' | 'h2' | 'h3';
 
 const variantClasses = {
-  // Page title with accent underline
-  page: 'underline-accent mb-8',
   // Section heading with accent underline
   section: 'text-2xl md:text-3xl font-serif font-semibold text-brand-900 underline-accent mb-8',
   // Card/article title

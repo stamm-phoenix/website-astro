@@ -19,7 +19,7 @@ import { startKeepAwake, stopKeepAwake } from './fotoUploadKeepAwake';
 import { isActive } from './fotoUploadState.svelte';
 import { forgetFotoFolder } from './fotoOrdnerStore.svelte';
 
-export { selectFotoFiles, type FotoSelection } from './fotoAuswahl';
+export { selectFotoFiles } from './fotoAuswahl';
 import { uploadName } from './fotoAuswahl';
 import { fotoNameCandidates, numberedName } from './fotoPfade';
 import type { FotoUploadSession } from '../../../api/lib/fotos-model';

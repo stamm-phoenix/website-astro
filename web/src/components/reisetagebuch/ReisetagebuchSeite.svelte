@@ -99,7 +99,6 @@
   let exportAnteil = $state<number | null>(null);
 
   async function exportieren(tagebuch: ReiseTagebuch): Promise<void> {
-    const abbruch = new AbortController();
     exportAnteil = 0;
     message = null;
     try {
@@ -116,13 +115,7 @@
           return false;
         });
       }
-      await exportiereReisetagebuch(
-        tagebuch,
-        plan,
-        mitVideos,
-        (a) => (exportAnteil = a),
-        abbruch.signal
-      );
+      await exportiereReisetagebuch(tagebuch, plan, mitVideos, (a) => (exportAnteil = a));
       messageKind = 'success';
       message = 'ZIP heruntergeladen.';
     } catch (error) {

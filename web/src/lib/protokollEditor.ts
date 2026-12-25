@@ -23,7 +23,6 @@ export {
   MAX_TEXT,
   MAX_UNTERPUNKTE,
   MAX_ZUSTAENDIG,
-  OFFENE_AUFGABEN_TITEL,
   SPERRE_RENEW_SECONDS,
   aufgabenAnzahl,
   freigabeAufgaben,
@@ -33,7 +32,6 @@ export {
   offeneAufgabenFuer,
   personNames,
   punktNummer,
-  upgradeInhalt,
 } from '../../../api/lib/protokoll-editor-inhalt';
 export { aktionZeitraum } from '../../../api/lib/protokoll-zeitraum';
 

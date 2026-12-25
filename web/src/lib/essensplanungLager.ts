@@ -1,9 +1,7 @@
-import { einheitSchluessel } from '../../../api/lib/essen-gerichte-model';
 import {
-  inBasis,
   istFest,
   kochMenge,
-  mengenSchluessel,
+  mengenSchluessel as schluessel,
   summiere,
   zeilenMenge,
 } from './essensplanungRechnung';
@@ -54,8 +52,6 @@ export interface LagerPosten {
   verbraucht: number;
   jetzt: number;
 }
-
-const schluessel = mengenSchluessel;
 
 /** Whether a planned dish still counts towards what is needed. */
 export function offen(einplanung: LagerEinplanung): boolean {
@@ -200,17 +196,4 @@ export function geplanterVerbrauch(
     planungZutatId: summe.planungZutatId,
     ...anzeige(summe.menge, summe.einheit),
   }));
-}
-
-/** Whether two amounts are the same, compared in their base unit. */
-export function gleicheMenge(
-  a: { menge: number; einheit: GerichtEinheit },
-  b: { menge: number; einheit: GerichtEinheit }
-): boolean {
-  const x = inBasis(a.menge, a.einheit);
-  const y = inBasis(b.menge, b.einheit);
-  return (
-    einheitSchluessel(x.einheit) === einheitSchluessel(y.einheit) &&
-    Math.abs(x.menge - y.menge) < 1e-6
-  );
 }

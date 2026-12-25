@@ -1,30 +1,14 @@
 /** Commands on the agenda document (add, remove, move, select). See `protokollDokument.ts`. */
 import { PUNKTE_META } from './protokollDokumentNodes';
-import { activePunktId, countPunkte, findPunkt, punktNummern } from './protokollDokumentPositionen';
+import { activePunktId, findPunkt, punktNummern } from './protokollDokumentPositionen';
 import type { DokumentUmwandlung } from './protokollDokumentUmwandlung';
 import { leererPunktNode, rebuildDoc } from './protokollDokumentUmwandlung';
 import { selectText, selectTitel } from './protokollDokumentGuard';
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
-import { MAX_PUNKTE, MAX_UNTERPUNKTE } from '../../../api/lib/protokoll-editor-inhalt';
+import { MAX_UNTERPUNKTE } from '../../../api/lib/protokoll-editor-inhalt';
 import { newElementId } from './protokollEditor';
 import type { ProtokollAktion, ProtokollPunkt } from '../../../api/lib/protokoll-editor-model';
-
-// --- Commands ---
-
-/** Appends an item at the end of the agenda. */
-export function appendPunkt(
-  editor: Editor,
-  umwandlung: DokumentUmwandlung,
-  punkt: ProtokollPunkt
-): boolean {
-  const { state } = editor;
-  if (countPunkte(state.doc).punkte >= MAX_PUNKTE) return false;
-  const tr = state.tr.setMeta(PUNKTE_META, true);
-  tr.insert(state.doc.content.size, umwandlung.punktNode(punkt));
-  editor.view.dispatch(tr);
-  return true;
-}
 
 /** Appends a sub-item to the item `parentId`. */
 export function appendUnterpunkt(
@@ -153,27 +137,6 @@ export function setAktion(editor: Editor, id: string, aktion: ProtokollAktion | 
   const tr = state.tr
     .setMeta(PUNKTE_META, true)
     .setNodeMarkup(found.pos + 1, undefined, { ...titel.attrs, aktion });
-  editor.view.dispatch(tr);
-  return true;
-}
-
-/** Writes the tasks, dates, project and open tasks of an item or sub-item into its node. */
-export function setExtras(
-  editor: Editor,
-  id: string,
-  extras: Pick<ProtokollPunkt, 'aufgaben' | 'termine' | 'projekt' | 'offeneAufgaben' | 'zeitraum'>
-): boolean {
-  const { state } = editor;
-  const found = findPunkt(state.doc, id);
-  if (!found) return false;
-  const pos = found.pos + 1 + found.node.child(0).nodeSize + found.node.child(1).nodeSize;
-  const tr = state.tr.setMeta(PUNKTE_META, true).setNodeMarkup(pos, undefined, {
-    aufgaben: structuredClone(extras.aufgaben),
-    termine: structuredClone(extras.termine),
-    projekt: extras.projekt ? structuredClone(extras.projekt) : null,
-    offeneAufgaben: structuredClone(extras.offeneAufgaben),
-    zeitraum: extras.zeitraum ? structuredClone(extras.zeitraum) : null,
-  });
   editor.view.dispatch(tr);
   return true;
 }

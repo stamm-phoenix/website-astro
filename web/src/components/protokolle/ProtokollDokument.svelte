@@ -339,11 +339,6 @@
     void personen;
     if (editor) views.sync(editor.state.doc);
   });
-
-  /** Puts the cursor into the title or the text of an item, e.g. after it was added. */
-  export function focusPunkt(id: string, field: 'titel' | 'text'): boolean {
-    return editor ? selectPunkt(editor, id, field) : false;
-  }
 </script>
 
 <svelte:window

@@ -2,7 +2,7 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import { confirmAction } from '../../lib/confirm';
-  import { formatTime } from '../../lib/nikolausFahrtView';
+  import { formatClock } from '../../lib/format';
   import {
     nikolausFahrtStore,
     saveNikolausRoute,
@@ -45,7 +45,7 @@
   >
     {#if savedHere && snapshot}
       <p>
-        Auf diesem Gerät gespeichert bis {formatTime(new Date(snapshot.expiresAt))} Uhr
+        Auf diesem Gerät gespeichert bis {formatClock(new Date(snapshot.expiresAt))} Uhr
         <InfoHint
           label="Route auf diesem Gerät"
           text="Die Daten bleiben höchstens zwölf Stunden auf diesem Gerät. Lass die Seite während der Fahrt geöffnet; neu laden klappt im selben Fenster auch ohne Verbindung."

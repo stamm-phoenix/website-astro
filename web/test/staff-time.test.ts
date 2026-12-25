@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { isSlotPast, formatTimestamp } from '../src/lib/nikolausAdmin';
-import { formatTime } from '../src/lib/nikolausFahrtView';
+import { formatClock } from '../src/lib/format';
 import { formatTimestamp as belegTimestamp } from '../src/lib/belegForm';
 import { formatDateTime } from '../src/lib/format';
 import { localDate } from '../src/lib/dateUtils';
@@ -24,7 +24,7 @@ test('Fahrt and receipt timestamps use Berlin time in winter and summer', () => 
     ['2026-07-05T16:05:00Z', '18:05'],
   ]) {
     const instant = new Date(iso);
-    assert.equal(formatTime(instant), clock);
+    assert.equal(formatClock(instant), clock);
     assert.equal(belegTimestamp(iso), formatTimestamp(iso));
   }
 });

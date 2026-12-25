@@ -105,7 +105,6 @@
       }
     } catch {
       // The point counts without a name; the person may type one
-      if (nummer === benennung) ortLand = null;
     } finally {
       if (nummer === benennung) benennt = false;
     }

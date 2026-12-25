@@ -55,5 +55,3 @@ export const NIKOLAUS_MODULES: StaffModule[] = [
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21v-1a6 6 0 0 1 12 0v1M16 11l2 2 4-4',
   },
 ];
-
-/** Keep the modules in the order of the category, independent of the favorites catalog. */

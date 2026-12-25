@@ -1,6 +1,6 @@
 ---
 interface Props {
-  variant?: 'meta' | 'body' | 'small';
+  variant?: 'meta' | 'body';
   class?: string;
 }
 
@@ -11,8 +11,6 @@ const variantClasses = {
   meta: 'text-sm text-[var(--color-neutral-700)]',
   // Body text in cards
   body: 'text-sm text-neutral-800 leading-relaxed',
-  // Small helper text
-  small: 'text-sm text-[var(--color-neutral-700)]',
 };
 
 const classes = [variantClasses[variant], className].filter(Boolean).join(' ');

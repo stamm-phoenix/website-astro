@@ -21,9 +21,9 @@ import {
 } from './util';
 
 // ---------------------------------------------------------------------------------------------
-// Aktionen (SharePoint calendar)
+// Aktionen
 
-/** A calendar entry as stored in SharePoint; `campflowId` links it to a CampFlow event. */
+/** A calendar entry as stored; `campflowId` links it to a CampFlow event. */
 export interface MockAktion extends Aktion {
   campflowId?: string;
   downloadIds?: string[];

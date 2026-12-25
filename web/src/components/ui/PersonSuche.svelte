@@ -27,8 +27,6 @@
     options: SuchPerson[];
     query?: string;
     input?: HTMLInputElement | null;
-    /** Most matches shown at once. */
-    maxResults?: number;
     listLabel?: string;
     onpick: (person: SuchPerson) => void;
     /**

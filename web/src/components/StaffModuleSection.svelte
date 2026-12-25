@@ -22,7 +22,7 @@
 {/snippet}
 
 <!-- Always open: every area is one tap away, without opening sections first -->
-<section aria-labelledby={id} class="staff-section mt-5">
+<section aria-labelledby={id} class="mt-5">
   <svelte:element
     this={level === 2 ? 'h2' : 'h3'}
     {id}

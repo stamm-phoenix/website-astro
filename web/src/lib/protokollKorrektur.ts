@@ -13,12 +13,10 @@ import {
 } from '../../../api/lib/protokoll-korrektur-model';
 
 export type {
-  KorrekturArt,
   KorrekturPruefung,
   KorrekturUebernahmeResponse,
   KorrekturVorschlag,
 } from '../../../api/lib/protokoll-korrektur-model';
-export { KORREKTUR_ART_LABELS, passtNoch };
 
 const FELD_LABELS: Record<KorrekturFeld, string> = {
   titel: 'Titel',

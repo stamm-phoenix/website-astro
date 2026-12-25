@@ -3,7 +3,6 @@
  * team got for the day if it has one, e.g. „Team A · Rentiere“.
  */
 export { TEAM_NAME_MAX } from '../../../api/lib/nikolaus-team-names-model';
-export type { TeamNames } from '../../../api/lib/nikolaus-team-names-model';
 
 export function teamTitle(team: string, label?: string | null): string {
   return label ? `Team ${team} · ${label}` : `Team ${team}`;

@@ -1,5 +1,5 @@
 import { formatDate, formatName } from './campflowFields';
-import { groupDisplayName, mapGroupToStufe, plainGroupName } from './campflowGroups';
+import { mapGroupToStufe, plainGroupName } from './campflowGroups';
 import type { CampflowPerson } from '../../../api/lib/campflow';
 
 /** Whether someone is a member today, will join later or has left. */
@@ -40,9 +40,6 @@ export function personGroups(person: CampflowPerson): string[] {
   const groups = Array.isArray(person.group_names) ? person.group_names : [];
   return [...new Set(groups.map(text).filter(Boolean))];
 }
-
-/** The name of a group as the tabs and lines show it („Jungpfadfinder*in“ → „Jungpfadfinder“). */
-export const gruppeAnzeige = groupDisplayName;
 
 function groupRank(group: string): number {
   const stufe = mapGroupToStufe(group);

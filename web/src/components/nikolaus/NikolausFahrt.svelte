@@ -2,7 +2,8 @@
   import { HELP_CONTACTS } from '../../lib/helpContacts';
   import type { Notice } from '../../lib/status';
   import { NIKOLAUS_NOTABLE_DELAY_MINUTES } from '../../lib/nikolausConfig';
-  import { mergeStops, formatTime, readStoredTeam, storeTeam } from '../../lib/nikolausFahrtView';
+  import { mergeStops, readStoredTeam, storeTeam } from '../../lib/nikolausFahrtView';
+  import { formatClock } from '../../lib/format';
   import { navigationLink } from '../../lib/nikolausMaps';
   import FahrtStop from './FahrtStop.svelte';
   import { fahrtWeiter } from '../../lib/nikolausFahrtWeiter';
@@ -188,7 +189,7 @@
   async function createPdf(): Promise<void> {
     if (!data || !team) return;
     const [shown, shownTeam, shownStops, shownDate] = [data, team, stops, date];
-    const stand = offline && lastSync ? ` · Stand ${formatTime(lastSync)} Uhr` : '';
+    const stand = offline && lastSync ? ` · Stand ${formatClock(lastSync)} Uhr` : '';
     const { downloadFahrtPdf, fahrtPdfTeam } = await import('../../lib/nikolausFahrtPdf');
     await downloadFahrtPdf(
       fahrtPdfTeam(shown, shownTeam, shownStops),
@@ -416,7 +417,7 @@
             {/if}
             {#if offline}
               <p class="border-l-4 border-neutral-400 py-1 pl-3 font-semibold text-neutral-800">
-                Gerade keine Verbindung{lastSync ? ` – Stand ${formatTime(lastSync)} Uhr` : ''}.
+                Gerade keine Verbindung{lastSync ? ` – Stand ${formatClock(lastSync)} Uhr` : ''}.
               </p>
             {/if}
 

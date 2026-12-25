@@ -17,10 +17,7 @@ export type {
   NikolausAreaConfig,
   NikolausConfig,
   NikolausCoordinates,
-  NikolausDayConfig,
   NikolausSettings,
-  NikolausSlotDefinition,
-  NikolausTeam,
 } from '../../../api/lib/nikolaus-config';
 export {
   NIKOLAUS_CHILDREN_RANGE,

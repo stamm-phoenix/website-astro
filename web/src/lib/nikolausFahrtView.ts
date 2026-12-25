@@ -13,7 +13,6 @@ export function mergeStops(
     return entry ? { ...stop, visited: entry.visited, visitedAt: '' } : stop;
   });
 }
-export { formatClock as formatTime } from './format';
 
 const TEAM_STORAGE_KEY = 'nikolaus-fahrt-team';
 

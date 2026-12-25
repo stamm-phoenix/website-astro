@@ -15,8 +15,6 @@ export {
 export type {
   SchnupperAntwortErgebnis,
   SchnupperField,
-  SchnupperStatus,
-  SchnupperStufe,
   StaffSchnupperAnfrage,
 } from '../../../api/lib/schnupper-model';
 

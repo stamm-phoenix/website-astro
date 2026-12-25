@@ -53,6 +53,7 @@
     { value: 'stale', label: 'Prüfung fällig' },
   ];
   const now = new SvelteDate();
+  /** Only an item that was never checked, changed since or is due again needs the button. */
   function due(item: ContentReviewItem): boolean {
     return contentReviewDue(item, now);
   }
@@ -67,10 +68,6 @@
           (filter === 'never' ? !item.reviewedAt : due(item)))
     )
   );
-  const date = formatDateTime;
-  /** Only an item that was never checked, changed since or is due again needs the button. */
-  const needsReview = (item: ContentReviewItem): boolean =>
-    !item.reviewedAt || item.changedSinceReview || due(item);
   async function review(item: ContentReviewItem): Promise<void> {
     const id = key(item);
     busy = id;
@@ -188,20 +185,20 @@
           <div>
             <dt class="font-semibold">Zuletzt geändert</dt>
             <dd class="break-words">
-              {date(item.updatedAt)} · {item.updatedBy || 'Person nicht hinterlegt'}
+              {formatDateTime(item.updatedAt)} · {item.updatedBy || 'Person nicht hinterlegt'}
             </dd>
           </div>
           <div>
             <dt class="font-semibold">Zuletzt geprüft</dt>
             <dd class="break-words">
               {item.reviewedAt
-                ? `${date(item.reviewedAt)} · ${item.reviewedBy || 'Person nicht hinterlegt'}`
+                ? `${formatDateTime(item.reviewedAt)} · ${item.reviewedBy || 'Person nicht hinterlegt'}`
                 : 'Noch nicht geprüft'}
             </dd>
           </div>
         </dl>
         <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
-          {#if needsReview(item)}
+          {#if due(item)}
             <ActionButton type="button" disabled={busy !== null} onclick={() => review(item)}>
               {busy === key(item) ? 'Wird markiert …' : 'Als geprüft markieren'}
             </ActionButton>

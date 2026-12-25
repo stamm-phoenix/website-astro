@@ -48,13 +48,6 @@ export function eckenVon(r: Rechteck): Quad {
   ];
 }
 
-/** Whether the corners form an axis-parallel rectangle, e.g. one made in this mode. */
-export function istRechteck(quad: Quad): boolean {
-  const [a, b, c, d] = quad;
-  const gleich = (u: number, v: number) => Math.abs(u - v) < 0.5;
-  return gleich(a.y, b.y) && gleich(c.y, d.y) && gleich(a.x, d.x) && gleich(b.x, c.x);
-}
-
 /** Where a handle sits, for drawing it. */
 export function griffPunkt(r: Rechteck, griff: Exclude<Griff, 'mitte'>): Point {
   const mitteX = (r.links + r.rechts) / 2;

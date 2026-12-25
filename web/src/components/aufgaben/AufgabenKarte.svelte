@@ -78,7 +78,6 @@
               stroke-linejoin="round"
             />{/if}
         </svg>
-        <span class="sr-only">{task.state === 'erledigt' ? 'Wieder öffnen' : 'Erledigen'}</span>
       </button>
     {/if}
     <svelte:element
@@ -239,8 +238,5 @@
     outline: 3px solid var(--color-focus);
     outline-offset: -3px;
     border-radius: 0.5rem;
-  }
-  summary::-webkit-details-marker {
-    display: none;
   }
 </style>

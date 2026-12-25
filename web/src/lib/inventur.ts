@@ -1,20 +1,14 @@
 import type { StatusTone } from './status';
-import { brauchtAufmerksamkeit } from '../../../api/lib/inventur-model';
 import type {
   InventarArtikel,
   InventarKategorie,
   InventarZustand,
 } from '../../../api/lib/inventur-model';
 
-export {
-  INVENTAR_KATEGORIEN,
-  INVENTAR_ZUSTAENDE,
-  brauchtAufmerksamkeit,
-} from '../../../api/lib/inventur-model';
+export { INVENTAR_KATEGORIEN, INVENTAR_ZUSTAENDE } from '../../../api/lib/inventur-model';
 export type {
   InventarArtikel,
   InventarKategorie,
-  InventarVariante,
   InventarZustand,
 } from '../../../api/lib/inventur-model';
 
@@ -123,9 +117,4 @@ export function letzteZaehlung(artikel: InventarArtikel): { am: string; von: str
       neueste = { am: v.gezaehltAm, von: v.gezaehltVon ?? '' };
   }
   return neueste;
-}
-
-/** The number of articles that need repair or have missing parts. */
-export function anzahlMitHandlungsbedarf(artikel: InventarArtikel[]): number {
-  return artikel.filter(brauchtAufmerksamkeit).length;
 }

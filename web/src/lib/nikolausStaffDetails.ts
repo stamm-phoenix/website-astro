@@ -14,7 +14,6 @@ export {
   emailChanged,
   toStaffDetailsErrors,
 } from '../../../api/lib/nikolaus-details-model';
-export type { NikolausDetailChange } from '../../../api/lib/nikolaus-details-model';
 
 type FormField = keyof NikolausDetailsForm;
 
