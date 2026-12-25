@@ -6,19 +6,18 @@ Modern site for the DPSG Stamm Phoenix (Feldkirchen-Westerham) built with Astro 
 
 ## Tech stack
 
-Versions below reflect the pinned dependencies in `web/package.json`,
-`api/package.json` and the Bun lockfiles, plus the runtimes configured in CI.
+Exact versions are in `web/package.json`, `api/package.json` and `app/package.json`, the Bun version in `app/Dockerfile`.
 
-| Layer                      | Version                                               | Usage                                                                                                         |
-| -------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Astro                      | 7.3.8                                                 | Static frontend built to `web/dist`; Rust compiler is the Astro 7 default                                     |
-| Svelte / Astro integration | 5.57.1 / `@astrojs/svelte` 9.0.1                      | Interactive islands and shared reactive state with Svelte 5 runes                                             |
-| Tailwind CSS / Vite plugin | 4.3.3 / `@tailwindcss/vite` 4.3.3                     | CSS-first configuration in `web/src/styles/global.css` with `@import` and `@theme`; no legacy Tailwind config |
-| Vite                       | 8.3.1 (resolved in `web/bun.lock`)                    | Build tooling supplied by Astro and the Svelte integration                                                    |
-| TypeScript                 | Frontend 6.0.3; API 5.9.3                             | Frontend checked with `astro check` and `svelte-check`; API compiled with `tsc`                               |
-| Bun / Node.js              | Bun 1.4.2; Node.js 22 in CI                           | Frozen-lockfile installs; local Node.js minimum is 22.12                                                      |
-| Azure Functions            | `@azure/functions` 4.11.0 (Node programming model v4) | Separate TypeScript API in `api/`; Microsoft Graph and SharePoint access                                      |
-| Playwright / ESLint        | 1.63.0 / 10.11.0                                      | Desktop/mobile Chromium workflows and frontend/API linting                                                    |
+| Layer                 | Usage                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Astro 7               | Static frontend built to `web/dist`                                                                           |
+| Svelte 5              | Interactive islands and shared reactive state with runes                                                      |
+| SvelteKit             | Server in `app/`: Leitendenbereich, login, static files; runs the API                                         |
+| Tailwind CSS 4        | CSS-first configuration in `web/src/styles/global.css` with `@import` and `@theme`; no legacy Tailwind config |
+| TypeScript 6          | Frontend checked with `astro check` and `svelte-check`; API compiled with `tsc`                               |
+| Bun / Node.js         | Bun installs and runs scripts; Node.js 22.12 or newer locally                                                 |
+| Azure Functions       | Programming model v4 for the API in `api/`, run in-process by `app/`                                          |
+| Playwright and ESLint | Desktop and mobile browser tests, frontend and API linting                                                    |
 
 One Azure Container App (`stamm-phoenix-web` in the resource group `website-astro`, Germany West Central, behind Cloudflare) runs the whole site. The SvelteKit server in `app/` serves the Leitendenbereich pages, the static Astro build (`web/dist`) for all other pages, and runs the functions of `api/` in-process (`app/src/lib/server/functions/`). The image is built from `app/Dockerfile`. Dev is `stamm-phoenix-dev`; each PR preview is its own app `stamm-phoenix-pr-<n>` in `website-astro-previews`. Infrastructure is Bicep in `infrastructure/`, applied by `.github/workflows/infrastructure.yml` after approval; timers run as Container Apps Jobs (`docs/aufgaben-timer.md`).
 
@@ -48,13 +47,15 @@ Astro build caches, and verification of the existing staged-image/version pipeli
 
 ## Repository layout
 
+Rules for changes are in `AGENTS.md` and in the `AGENTS.md` of `web/`, `api/` and `app/`; it also lists the files in `docs/`.
+
 - `app/` – SvelteKit server of the Container App (Leitendenbereich pages, login, static files, in-process functions)
 - `web/` – Astro frontend (built to `web/dist`, served by the server in `app/`)
 - `api/` – Azure Functions backend code (run in-process by `app/`; `dev:full` starts it in the Functions host)
 
 ## Getting started
 
-Use Bun 1.4.2 and Node.js 22.12 or newer. `nix develop` provides Bun and Node
+Use Bun and Node.js 22.12 or newer. `nix develop` provides Bun and Node
 on NixOS. The commands below run from the repository root.
 
 ```sh
@@ -72,8 +73,8 @@ The mock middleware runs only in the dev server with `MOCK_API=1`; it is absent
 from production builds. The membership form uses a local demo embed and sends no
 applications. Other external widgets and map tiles may still use the network.
 
-The mock clock is fixed to October 1, 2026 so booking deadlines and order windows
-remain repeatable. Mock mode starts with a simulated staff login; `/logout`
+The demo uses today's date. The browser tests set `MOCK_CLOCK=fixed`, which is
+October 1, 2026, so booking deadlines and order windows remain repeatable. Mock mode starts with a simulated staff login; `/logout`
 switches to the anonymous view and `/login` restores it. Example links:
 
 - http://localhost:4321/nikolaus/termin#token=mock for a confirmed booking.
@@ -113,8 +114,9 @@ bun run --cwd web test:e2e:install
 bun run test:e2e
 ```
 
-`bun run check` runs frontend ESLint, `astro check`, `svelte-check`, API ESLint
-and the compiled Node API tests. The separate Svelte check is required because
+`bun run check` runs the checks and unit tests of `web/`, ESLint and the tests of
+`api/`, and the type check and tests of `app/`. API tests that need a database are
+skipped; `bun run --cwd api test:db` runs them with a SQL Server in a container. The separate Svelte check is required because
 Astro's check does not find all component errors. To run only frontend checks,
 use `bun run --cwd web check`. API tests use simulated storage and mail responses.
 The compilers stay on their existing versions; the TypeScript 7 migration is
@@ -129,16 +131,13 @@ UI. Reports are written to `web/test-results/report/`; failure screenshots and
 traces are in `web/test-results/artifacts/`. Demo writes live in the dev server,
 so every Playwright worker gets its own server on port 4323 + n (2 workers
 locally, 4 in CI; override with `E2E_WORKERS`). `web/scripts/e2e-servers.ts`
-starts them all at once, and a running server is never reused. Test files run in
-parallel, tests within a file stay in order. CI splits the Chromium tests into
-four shards (`--shard=1/4` etc.) and runs the WebKit tests in a job of their own,
-so only that job installs WebKit's system packages. On NixOS, set
+starts them all at once, and a running server is never reused. How CI selects and
+splits the browser tests is in `docs/ci.md`. On NixOS, set
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an installed Chromium executable when
 the downloaded browser cannot run.
 
 CI runs the same frontend checks, both linters, API tests and browser tests on
-pull requests and `main`. Both the build and browser jobs must pass before Azure
-deployment. Failed browser runs upload their reports as artifacts.
+pull requests and `main`. Both the build and browser jobs must pass before a merge. Failed browser runs upload their reports as artifacts.
 
 ## Content & data
 
