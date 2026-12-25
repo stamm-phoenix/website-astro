@@ -31,6 +31,9 @@ jobs:
       - name: Lint API
         working-directory: api
         run: bun run lint
+      - name: Check API formatting
+        working-directory: api
+        run: bun run format:check
       - name: Check operator scripts
         working-directory: api
         run: bunx tsc --noEmit --ignoreConfig --module Node16 --target ES2023 --moduleResolution Node16 --esModuleInterop --strict --types node scripts/*.ts
