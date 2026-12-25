@@ -32,7 +32,6 @@
   "web/dev/mock-data/essensplanung-planung.ts": 750,
   "web/dev/mock-data/nikolaus.ts": 1250,
   "web/dev/mock-data/protokollEditor.ts": 650,
-  "web/src/components/AktionenList.svelte": 550,
   "web/src/components/CampflowEventDetail.svelte": 600,
   "web/src/components/InstagramPostImages.svelte": 650,
   "web/src/components/StaffDashboard.svelte": 550,
