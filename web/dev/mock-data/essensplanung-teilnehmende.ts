@@ -26,13 +26,12 @@ const ERNAEHRUNG_REIHE: Record<Ernaehrung, number> = { alles: 0, vegetarisch: 1,
 /** Like `ladeTeilnehmende`: by the position of the group, then the diet. */
 export function sortiereTeilnehmende(planung: MockPlanung): Teilnehmende[] {
   const position = new Map(planung.gruppen.map((g) => [g.id, g.position]));
-  return planung.teilnehmende
-    .toSorted(
-      (a, b) =>
-        (position.get(a.gruppeId) ?? 0) - (position.get(b.gruppeId) ?? 0) ||
-        ERNAEHRUNG_REIHE[a.ernaehrung] - ERNAEHRUNG_REIHE[b.ernaehrung] ||
-        a.id - b.id
-    );
+  return planung.teilnehmende.toSorted(
+    (a, b) =>
+      (position.get(a.gruppeId) ?? 0) - (position.get(b.gruppeId) ?? 0) ||
+      ERNAEHRUNG_REIHE[a.ernaehrung] - ERNAEHRUNG_REIHE[b.ernaehrung] ||
+      a.id - b.id
+  );
 }
 
 /** The groups of a new Planung, from the template of the Steuerung. */

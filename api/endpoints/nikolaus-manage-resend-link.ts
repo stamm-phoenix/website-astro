@@ -9,7 +9,13 @@ import { getErrorStatus, NO_STORE_HEADERS, readJsonBody } from '../lib/response-
 import { bookedSlot, findNikolausSlot } from '../lib/nikolaus-config';
 import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { isValidNikolausEmail } from '../lib/nikolaus-validation';
-import { LINK_RESEND_COOLDOWN_MINUTES, canResendLink, findActiveBookingByEmail, restorePreviousToken, rotateToken } from '../lib/nikolaus-bookings';
+import {
+  LINK_RESEND_COOLDOWN_MINUTES,
+  canResendLink,
+  findActiveBookingByEmail,
+  restorePreviousToken,
+  rotateToken,
+} from '../lib/nikolaus-bookings';
 import { sendManageLinkMail } from '../lib/nikolaus-mails';
 import { getPublicStatus, withNikolausWriteHandling } from '../lib/nikolaus-api';
 import { errorResponse } from '../lib/response-utils';

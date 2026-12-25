@@ -310,4 +310,3 @@ export async function editorProtokollPdf(
   });
   return { fileName: protokollPdfFileName(date, row.title), content };
 }
-

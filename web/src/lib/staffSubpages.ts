@@ -38,7 +38,8 @@ export const STAFF_SUBPAGES: StaffPage[] = [
   {
     href: '/leitendenbereich/reisetagebuch/tagebuch',
     title: 'Reisetagebuch',
-    description: 'Ein Reisetagebuch mit Zeitstrahl, Karte und Fotos ansehen und Beiträge schreiben.',
+    description:
+      'Ein Reisetagebuch mit Zeitstrahl, Karte und Fotos ansehen und Beiträge schreiben.',
     parent: '/leitendenbereich/reisetagebuch',
   },
   {

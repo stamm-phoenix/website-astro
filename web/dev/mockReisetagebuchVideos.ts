@@ -5,7 +5,11 @@ import { ICH, fotos, neueId } from './mock-data/reisetagebuch';
 import { REISE_VIDEO_TEIL_BYTES } from '../../api/lib/reisetagebuch-model';
 import { validateReiseVideoStart } from '../../api/lib/validation/reisetagebuch-videos';
 
-const TYPEN: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+const TYPEN: Record<string, string> = {
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+};
 const uploads = new Map<string, Map<number, Buffer>>();
 
 route('POST', '/api/intern/reisetagebuch/:id/videos', (req) => {
@@ -29,11 +33,16 @@ route('POST', '/api/intern/reisetagebuch/:id/videos/:upload/fertig', (req) => {
   if (!t || !teile) return notFound();
   const video = Buffer.concat([...teile.keys()].sort((a, b) => a - b).map((i) => teile.get(i)!));
   if (video.length !== Number(req.json?.bytes)) {
-    return error(409, 'INCOMPLETE', 'Das Video kam nicht vollständig an. Entferne es und lade es noch einmal hoch.');
+    return error(
+      409,
+      'INCOMPLETE',
+      'Das Video kam nicht vollständig an. Entferne es und lade es noch einmal hoch.'
+    );
   }
   uploads.delete(req.params.upload);
   const typ = req.params.upload.split('.').pop() ?? 'mp4';
-  const standbild = typeof req.json?.standbild === 'string' ? Buffer.from(req.json.standbild, 'base64') : undefined;
+  const standbild =
+    typeof req.json?.standbild === 'string' ? Buffer.from(req.json.standbild, 'base64') : undefined;
   const dauerMs = typeof req.json?.dauerMs === 'number' ? req.json.dauerMs : null;
   const foto = {
     id: neueId(),

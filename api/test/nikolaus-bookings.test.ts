@@ -7,7 +7,17 @@ import * as mails from '../lib/nikolaus-mails';
 import * as mailQuota from '../lib/nikolaus-mail-quota';
 import * as db from '../lib/db';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
-import { canResendLink, createBooking, deleteBooking, findBookingByToken, getBooking, getSlotAvailability, rescheduleBooking, restorePreviousToken, rotateToken } from '../lib/nikolaus-bookings';
+import {
+  canResendLink,
+  createBooking,
+  deleteBooking,
+  findBookingByToken,
+  getBooking,
+  getSlotAvailability,
+  rescheduleBooking,
+  restorePreviousToken,
+  rotateToken,
+} from '../lib/nikolaus-bookings';
 import { isBlocking } from '../lib/nikolaus-booking-rows';
 import { cancelBooking, confirmBooking, setBookingTags } from '../lib/nikolaus-booking-changes';
 import type { NikolausBooking } from '../lib/nikolaus-booking-rows';

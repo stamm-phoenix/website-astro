@@ -22,7 +22,8 @@ export function staffResonanz(
 ): ResonanzAktionen {
   const basis = `/intern/reisetagebuch/${tagebuchId}`;
   return {
-    reagiere: async (input) => zeige(await sendApi<ReiseTagebuch>('POST', `${basis}/reaktionen`, input)),
+    reagiere: async (input) =>
+      zeige(await sendApi<ReiseTagebuch>('POST', `${basis}/reaktionen`, input)),
     kommentiere: async (input) =>
       zeige(await sendApi<ReiseTagebuch>('POST', `${basis}/kommentare`, input)),
     loescheKommentar: async (id) =>

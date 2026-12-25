@@ -1,6 +1,11 @@
 // Easter egg of the start page: the phoenix leaves its lily, flies once across the page
 // with beating wings and lands on the lily again.
-import { buildPhoenixLayers, LEFT_SHOULDER, RIGHT_SHOULDER, type PhoenixLayers } from './phoenixLayers';
+import {
+  buildPhoenixLayers,
+  LEFT_SHOULDER,
+  RIGHT_SHOULDER,
+  type PhoenixLayers,
+} from './phoenixLayers';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LOGO_WIDTH = 1000;
@@ -38,13 +43,20 @@ function pose(time: number, home: DOMRect): Pose {
   const inX = -home.left - home.width * 1.2;
   if (time < TAKE_OFF) {
     const t = ease(time / TAKE_OFF);
-    return { x: 20 * t, y: -home.height * 0.35 * t, scale: 1 - 0.15 * t, tilt: 6 * t, flap: clamp01(time / 200) };
+    return {
+      x: 20 * t,
+      y: -home.height * 0.35 * t,
+      scale: 1 - 0.15 * t,
+      tilt: 6 * t,
+      flap: clamp01(time / 200),
+    };
   }
   if (time < TAKE_OFF + FLY_OUT) {
     const t = (time - TAKE_OFF) / FLY_OUT;
     return {
       x: 20 + (outX - 20) * t * t,
-      y: -home.height * (0.35 + 0.35 * Math.sin(t * Math.PI * 0.8)) + Math.sin(t * Math.PI * 3) * 12,
+      y:
+        -home.height * (0.35 + 0.35 * Math.sin(t * Math.PI * 0.8)) + Math.sin(t * Math.PI * 3) * 12,
       scale: 0.85 - 0.25 * t,
       tilt: 6 + 8 * t,
       flap: 1,
@@ -55,7 +67,10 @@ function pose(time: number, home: DOMRect): Pose {
     const glide = 1 - t * (2 - t);
     return {
       x: inX * glide,
-      y: -home.height * 0.5 * glide - home.height * 0.15 * (1 - glide) + Math.sin(t * Math.PI * 2) * 10,
+      y:
+        -home.height * 0.5 * glide -
+        home.height * 0.15 * (1 - glide) +
+        Math.sin(t * Math.PI * 2) * 10,
       scale: 0.7 + 0.2 * t,
       tilt: 10 - 6 * t,
       flap: 1,
@@ -90,7 +105,7 @@ export async function flyPhoenix(image: HTMLImageElement): Promise<void> {
   const { svg, lily, underbody, gapBits, phoenix } = layers;
 
   // The overlay covers the window and uses its pixels; the layers are placed in it.
-  svg.removeAttribute("viewBox");
+  svg.removeAttribute('viewBox');
   Object.assign(svg.style, {
     position: 'fixed',
     inset: '0',
@@ -127,7 +142,7 @@ function animate(
   { gapBits, leftWing, rightWing }: PhoenixLayers,
   ground: SVGGElement,
   flights: SVGGElement[],
-  bodies: SVGGElement[],
+  bodies: SVGGElement[]
 ): Promise<void> {
   const centerX = LOGO_WIDTH / 2;
   const centerY = LOGO_HEIGHT * 0.4;
@@ -146,21 +161,27 @@ function animate(
       const box = logoBox(image);
       const place = `translate(${box.x} ${box.y}) scale(${box.scale})`;
       ground.setAttribute('transform', place);
-      gapBits.style.opacity = String(time < TOTAL / 2 ? 1 - clamp01(time / FADE) : clamp01((time - TOTAL + FADE) / FADE));
+      gapBits.style.opacity = String(
+        time < TOTAL / 2 ? 1 - clamp01(time / FADE) : clamp01((time - TOTAL + FADE) / FADE)
+      );
 
       const p = pose(time, box.rect);
       const beat = Math.sin((time / 1000) * BEATS * 2 * Math.PI);
       const angle = WING_ANGLE * beat * p.flap;
       const bob = -beat * 10 * p.flap;
-      for (const flight of flights) flight.setAttribute('transform', `translate(${p.x} ${p.y}) ${place}`);
+      for (const flight of flights)
+        flight.setAttribute('transform', `translate(${p.x} ${p.y}) ${place}`);
       for (const body of bodies) {
         body.setAttribute(
           'transform',
-          `translate(0 ${bob}) rotate(${p.tilt} ${centerX} ${centerY}) translate(${centerX} ${centerY}) scale(${p.scale}) translate(${-centerX} ${-centerY})`,
+          `translate(0 ${bob}) rotate(${p.tilt} ${centerX} ${centerY}) translate(${centerX} ${centerY}) scale(${p.scale}) translate(${-centerX} ${-centerY})`
         );
       }
       leftWing.setAttribute('transform', `rotate(${-angle} ${LEFT_SHOULDER.x} ${LEFT_SHOULDER.y})`);
-      rightWing.setAttribute('transform', `rotate(${angle} ${RIGHT_SHOULDER.x} ${RIGHT_SHOULDER.y})`);
+      rightWing.setAttribute(
+        'transform',
+        `rotate(${angle} ${RIGHT_SHOULDER.x} ${RIGHT_SHOULDER.y})`
+      );
 
       if (time < TOTAL) requestAnimationFrame(frame);
       else resolve();

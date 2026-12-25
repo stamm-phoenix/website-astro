@@ -83,7 +83,9 @@ export async function getMeetingSummaries(range?: {
       'm.date',
       'm.notes',
       'm.cancelled',
-      sql<number>`SUM(CASE WHEN a.guest = 0 AND a.excused = 0 AND a.absent = 0 THEN 1 ELSE 0 END)`.as('members'),
+      sql<number>`SUM(CASE WHEN a.guest = 0 AND a.excused = 0 AND a.absent = 0 THEN 1 ELSE 0 END)`.as(
+        'members'
+      ),
       sql<number>`SUM(CASE WHEN a.excused = 1 THEN 1 ELSE 0 END)`.as('excused'),
       sql<number>`SUM(CASE WHEN a.guest = 1 THEN 1 ELSE 0 END)`.as('guests'),
     ])

@@ -2,7 +2,10 @@ import { getClient } from './token';
 import { ResponseType } from '@microsoft/microsoft-graph-client';
 import { CONFIG } from './config';
 import { getErrorStatus } from './response-utils';
-import { assertExternalWritesAllowed, assertProductionIntegrationReadsAllowed } from './external-write-policy';
+import {
+  assertExternalWritesAllowed,
+  assertProductionIntegrationReadsAllowed,
+} from './external-write-policy';
 
 interface GraphCollectionPage {
   value?: unknown;

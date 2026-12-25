@@ -67,7 +67,9 @@ export async function getBlob(name: string): Promise<Buffer | undefined> {
     const response = await getContainer()
       .getBlockBlobClient(name)
       .download(0, undefined, { maxRetryRequests: 3 });
-    return response.readableStreamBody ? await buffer(response.readableStreamBody) : Buffer.alloc(0);
+    return response.readableStreamBody
+      ? await buffer(response.readableStreamBody)
+      : Buffer.alloc(0);
   } catch (error: unknown) {
     if (isNotFound(error)) return undefined;
     throw error;

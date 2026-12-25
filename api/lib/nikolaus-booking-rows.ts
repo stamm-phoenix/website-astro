@@ -164,4 +164,3 @@ export function blockingAt(now: Date) {
       eb.and([eb('status', '=', 'Ausstehend'), eb('reserved_until', '>', cutoff)]),
     ]);
 }
-

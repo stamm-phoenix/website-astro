@@ -55,7 +55,6 @@ export interface ProtokollPdfInput {
 
 const FONT = 'SourceSans3';
 
-
 const ASSETS = join(__dirname, '..', '..', 'assets');
 const FONTS = join(ASSETS, 'fonts');
 

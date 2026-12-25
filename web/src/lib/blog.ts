@@ -202,9 +202,7 @@ const ATTRIBUTE_ORDER = [
 function orderAttributes(html: string): string {
   return html.replace(/<(img|a)\s([^>]*)>/g, (_tag, name: string, attributes: string) => {
     const found = Array.from(attributes.matchAll(/([\w-]+)="([^"]*)"/g), (m) => [m[1]!, m[2]!]);
-    found.sort(
-      ([a], [b]) => ATTRIBUTE_ORDER.indexOf(a!) - ATTRIBUTE_ORDER.indexOf(b!)
-    );
+    found.sort(([a], [b]) => ATTRIBUTE_ORDER.indexOf(a!) - ATTRIBUTE_ORDER.indexOf(b!));
     return `<${name} ${found.map(([key, value]) => `${key}="${value}"`).join(' ')}>`;
   });
 }

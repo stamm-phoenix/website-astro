@@ -27,7 +27,14 @@ import { assertBeforeChangeDeadline } from './nikolaus-change-deadline';
 import type { FamilyChange } from './nikolaus-change-deadline';
 import { CAPACITY_LOCK, loadNikolausDays } from './nikolaus-settings';
 import { getDayLock, getLockedDays } from './nikolaus-day-lock';
-import { blockingAt, ceilToMinute, detailColumns, locate, mapBooking, slotColumns } from './nikolaus-booking-rows';
+import {
+  blockingAt,
+  ceilToMinute,
+  detailColumns,
+  locate,
+  mapBooking,
+  slotColumns,
+} from './nikolaus-booking-rows';
 import type { NikolausBooking, NikolausBookingStatus } from './nikolaus-booking-rows';
 import { hashToken } from './nikolaus-token';
 import type { NikolausBookingDetails } from './nikolaus-validation';

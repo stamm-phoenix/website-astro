@@ -28,17 +28,22 @@ self.addEventListener('fetch', (event) => {
   if (navigation && url.pathname.replace(/\/$/, '') !== PAGE) return;
   // No API requests, auth responses, other pages, images or documents are intercepted.
   if (!navigation && !/^\/(?:_astro|src|node_modules|@vite|@id|@fs)\//.test(url.pathname)) return;
-  event.respondWith((async () => {
-    try {
-      const response = await fetch(request);
-      if (navigation && (response.status === 401 || response.status === 403 || response.redirected)) {
-        await caches.delete(CACHE);
+  event.respondWith(
+    (async () => {
+      try {
+        const response = await fetch(request);
+        if (
+          navigation &&
+          (response.status === 401 || response.status === 403 || response.redirected)
+        ) {
+          await caches.delete(CACHE);
+        }
+        return response;
+      } catch (error) {
+        const saved = await savedResponse(request, navigation);
+        if (saved) return saved;
+        throw error;
       }
-      return response;
-    } catch (error) {
-      const saved = await savedResponse(request, navigation);
-      if (saved) return saved;
-      throw error;
-    }
-  })());
+    })()
+  );
 });

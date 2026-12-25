@@ -9,7 +9,10 @@ import {
 } from './sharepoint-data-access';
 import { getClient } from './token';
 import { getErrorStatus } from './response-utils';
-import { assertExternalWritesAllowed, assertProductionIntegrationReadsAllowed } from './external-write-policy';
+import {
+  assertExternalWritesAllowed,
+  assertProductionIntegrationReadsAllowed,
+} from './external-write-policy';
 import type {
   FotoFolder,
   FotoFile,

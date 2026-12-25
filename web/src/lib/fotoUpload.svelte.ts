@@ -4,7 +4,13 @@ import {
   fotoUpload,
   fotoUploadDraft,
 } from './fotoUploadState.svelte';
-import { PARALLEL_FILES, MAX_RESTARTS, NO_CONNECTION, SessionLostError, NameTakenError } from './fotoUploadTransport';
+import {
+  PARALLEL_FILES,
+  MAX_RESTARTS,
+  NO_CONNECTION,
+  SessionLostError,
+  NameTakenError,
+} from './fotoUploadTransport';
 import { callApi, sendFile } from './fotoUploadVerbindung.svelte';
 import type { Run } from './fotoUploadVerbindung.svelte';
 import type { FotoTarget } from './types/staff';
@@ -25,7 +31,6 @@ import type { FotoUploadSession } from '../../../api/lib/fotos-model';
  * so a train tunnel or a switch between mobile data and Wi-Fi loses nothing. Closing the tab
  * ends the upload; files that arrived completely stay in SharePoint.
  */
-
 
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the files themselves, never rendered
 const files = new Map<number, File>();
@@ -228,4 +233,3 @@ async function uploadItem(current: Run, item: FotoUploadItem): Promise<void> {
     }
   }
 }
-

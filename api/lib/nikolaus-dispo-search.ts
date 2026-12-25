@@ -190,28 +190,28 @@ function totalCost(routes: number[][], problem: DispoProblem): number {
  * possible, spreading the work evenly over the teams where that costs little.
  */
 export function searchRoutes(problem: DispoProblem): number[][] {
-    const random = createRandom(RANDOM_SEED);
-    let best: number[][] = problem.teams.map(() => []);
-    let bestCost = Infinity;
+  const random = createRandom(RANDOM_SEED);
+  let best: number[][] = problem.teams.map(() => []);
+  let bestCost = Infinity;
 
-    for (let run = 0; run < RESTARTS; run++) {
-      // The first run is purely greedy; later runs start from more and more randomised solutions
-      const noise = run === 0 ? 0 : 5 + run * 2;
-      let current = improve(construct(problem, random, noise), problem);
-      let currentCost = totalCost(current, problem);
-      // Iterated local search: shake the solution a little and keep it if it got cheaper
-      for (let step = 0; step < PERTURBATIONS; step++) {
-        const candidate = improve(perturb(current, problem, random), problem);
-        const candidateCost = totalCost(candidate, problem);
-        if (candidateCost < currentCost) {
-          current = candidate;
-          currentCost = candidateCost;
-        }
-      }
-      if (currentCost < bestCost) {
-        best = current;
-        bestCost = currentCost;
+  for (let run = 0; run < RESTARTS; run++) {
+    // The first run is purely greedy; later runs start from more and more randomised solutions
+    const noise = run === 0 ? 0 : 5 + run * 2;
+    let current = improve(construct(problem, random, noise), problem);
+    let currentCost = totalCost(current, problem);
+    // Iterated local search: shake the solution a little and keep it if it got cheaper
+    for (let step = 0; step < PERTURBATIONS; step++) {
+      const candidate = improve(perturb(current, problem, random), problem);
+      const candidateCost = totalCost(candidate, problem);
+      if (candidateCost < currentCost) {
+        current = candidate;
+        currentCost = candidateCost;
       }
     }
+    if (currentCost < bestCost) {
+      best = current;
+      bestCost = currentCost;
+    }
+  }
   return best;
 }

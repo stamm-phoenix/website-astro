@@ -29,7 +29,9 @@ interface Absender {
 
 function zielGibtEs(t: MockTagebuch, ziel: { beitragId: number; fotoId: number | null }): boolean {
   const b = beitraege.find((x) => x.id === ziel.beitragId && x.tagebuchId === t.id);
-  return !!b && (ziel.fotoId === null || fotos.some((f) => f.id === ziel.fotoId && f.beitragId === b.id));
+  return (
+    !!b && (ziel.fotoId === null || fotos.some((f) => f.id === ziel.fotoId && f.beitragId === b.id))
+  );
 }
 
 function reagiere(input: ReiseReaktionInput, von: Absender): void {

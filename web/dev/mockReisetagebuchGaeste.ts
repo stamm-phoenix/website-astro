@@ -24,7 +24,11 @@ import {
 } from '../../api/lib/validation/reisetagebuch-gaeste';
 
 const UNGUELTIG = () =>
-  error(404, 'NOT_FOUND', 'Dieser Link gilt nicht mehr. Frag die Person, die ihn dir geschickt hat, nach einem neuen.');
+  error(
+    404,
+    'NOT_FOUND',
+    'Dieser Link gilt nicht mehr. Frag die Person, die ihn dir geschickt hat, nach einem neuen.'
+  );
 
 function gastZu(token: string | undefined): MockGast | undefined {
   return gaeste.find((g) => g.token === token && g.status === 'freigegeben');
@@ -117,9 +121,12 @@ function bildGast(query: URLSearchParams): MockGast | undefined {
 
 route('GET', '/api/reisetagebuch/fotos/:fotoId', (req) => {
   const gast = bildGast(req.query);
-  const f = fotos.find((x) => x.id === Number(req.params.fotoId) && x.tagebuchId === gast?.tagebuchId);
+  const f = fotos.find(
+    (x) => x.id === Number(req.params.fotoId) && x.tagebuchId === gast?.tagebuchId
+  );
   if (!gast || !f || f.beitragId === null) return UNGUELTIG();
-  if (f.bytes) return { kind: 'raw', status: 200, contentType: f.typ ?? 'image/jpeg', body: f.bytes };
+  if (f.bytes)
+    return { kind: 'raw', status: 200, contentType: f.typ ?? 'image/jpeg', body: f.bytes };
   return svg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${f.breite}" height="${f.hoehe}" viewBox="0 0 ${f.breite} ${f.hoehe}">` +
       `<rect width="100%" height="100%" fill="${f.farbe}"/>` +

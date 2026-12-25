@@ -33,7 +33,6 @@ export const DISPO_MINUTES_PER_CHILD = 2;
 /** Longest duration of a visit: a family with many children does not get a longer visit. */
 export const DISPO_MAX_VISIT_MINUTES = 35;
 
-
 export interface DispoStop {
   /** Booking ID. */
   id: string;

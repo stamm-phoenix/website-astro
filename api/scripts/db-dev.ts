@@ -7,7 +7,12 @@ import type { BlobTarget } from '../lib/blob-storage';
 import { closeDatabase, createDatabase, getDb, getSqlErrorNumber, useDatabase } from '../lib/db';
 import type { DatabaseTarget } from '../lib/db';
 import { migrate, readMigrations } from '../lib/db-migrations';
-import { enablePreviewSettings, grantWebsiteAccess, isPreviewSeeded, markPreviewSeeded } from '../lib/db-preview';
+import {
+  enablePreviewSettings,
+  grantWebsiteAccess,
+  isPreviewSeeded,
+  markPreviewSeeded,
+} from '../lib/db-preview';
 import { seedPreviewData } from './preview-seeds';
 import { createDevDatabase, DEV_DATABASE_NAME } from '../lib/dev-database';
 
@@ -41,7 +46,16 @@ async function provision(): Promise<void> {
     await grantWebsiteAccess(db, CONFIG.azure.clientId);
     const result = await migrate(db, readMigrations(resolve(__dirname, '../migrations')));
     seeded = await isPreviewSeeded(db);
-    console.log(JSON.stringify({ database: DEV_DATABASE_NAME, created, container: DEV_CONTAINER, containerCreated: container.succeeded, seeded, applied: result.applied }));
+    console.log(
+      JSON.stringify({
+        database: DEV_DATABASE_NAME,
+        created,
+        container: DEV_CONTAINER,
+        containerCreated: container.succeeded,
+        seeded,
+        applied: result.applied,
+      })
+    );
   } finally {
     await db.destroy();
   }
@@ -65,7 +79,14 @@ if (process.argv.length !== 3 || process.argv[2] !== 'provision') {
   process.exitCode = 2;
 } else {
   provision().catch((error: unknown) => {
-    console.error(JSON.stringify({ scope: 'db_dev', status: 'failed', errorNumber: getSqlErrorNumber(error) ?? null, message: error instanceof Error ? error.message : String(error) }));
+    console.error(
+      JSON.stringify({
+        scope: 'db_dev',
+        status: 'failed',
+        errorNumber: getSqlErrorNumber(error) ?? null,
+        message: error instanceof Error ? error.message : String(error),
+      })
+    );
     process.exitCode = 1;
   });
 }

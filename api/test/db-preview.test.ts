@@ -29,7 +29,14 @@ test('preview databases are named after the PR number only', () => {
 test('preview inventory includes only exact PR names across both resource types', () => {
   assert.deepEqual(
     previewPrNumbers(
-      ['website', 'website-dev', 'website-pr-12', 'website-pr-15', 'website-pr-0', 'website-pr-016'],
+      [
+        'website',
+        'website-dev',
+        'website-pr-12',
+        'website-pr-15',
+        'website-pr-0',
+        'website-pr-016',
+      ],
       ['pr-7', 'pr-12', 'pr-80-backup', 'website-pr-92', 'pr-dev', 'pr-1234567']
     ),
     ['7', '12', '15']

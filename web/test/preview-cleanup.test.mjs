@@ -4,11 +4,15 @@ import { closedPreviews } from '../scripts/ci/preview-cleanup.mjs';
 
 const repo = { owner: 'example', repo: 'site' };
 const github = {
-  rest: { pulls: { get: async ({ pull_number }) => {
-    if (pull_number === 3) throw Object.assign(new Error('Missing PR'), { status: 404 });
-    if (pull_number === 4) throw Object.assign(new Error('Forbidden'), { status: 403 });
-    return { data: { state: pull_number === 1 ? 'closed' : 'open' } };
-  } } },
+  rest: {
+    pulls: {
+      get: async ({ pull_number }) => {
+        if (pull_number === 3) throw Object.assign(new Error('Missing PR'), { status: 404 });
+        if (pull_number === 4) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return { data: { state: pull_number === 1 ? 'closed' : 'open' } };
+      },
+    },
+  },
 };
 
 test('only resources of confirmed closed PRs enter the cleanup matrix', async () => {

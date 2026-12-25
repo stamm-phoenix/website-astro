@@ -13,11 +13,15 @@ export async function createDevDatabase(
 ): Promise<boolean> {
   const created = !(await databaseExists(master, DEV_DATABASE_NAME));
   if (created) {
-    await sql.raw(
-      `CREATE DATABASE [${DEV_DATABASE_NAME}] (EDITION = 'Basic', SERVICE_OBJECTIVE = 'Basic', MAXSIZE = 2 GB) WITH BACKUP_STORAGE_REDUNDANCY = 'LOCAL'`
-    ).execute(master);
+    await sql
+      .raw(
+        `CREATE DATABASE [${DEV_DATABASE_NAME}] (EDITION = 'Basic', SERVICE_OBJECTIVE = 'Basic', MAXSIZE = 2 GB) WITH BACKUP_STORAGE_REDUNDANCY = 'LOCAL'`
+      )
+      .execute(master);
   }
-  const sleep = options.sleep ?? ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
+  const sleep =
+    options.sleep ??
+    ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
   const deadline = Date.now() + 10 * 60_000;
   for (;;) {
     const result = await sql<{ state: string }>`
