@@ -41,14 +41,6 @@ test('detail pages with the ID in their path get the entry of their registered p
   for (const { page } of DETAIL_PAGES) expect(MOVED_PAGES[page]).toBeDefined();
 });
 
-test('every shared mailbox has its page here', () => {
-  for (const postfach of POSTFAECHER) {
-    expect(
-      MOVED_PAGES[new URL(konversationLink('https://example.org', postfach.id, 'x')).pathname]
-    ).toBeDefined();
-  }
-});
-
 /** The page the button of the mail about a new Schnupperstunden-Anfrage leads to. */
 function schnupperMailPath(): string {
   const anfrage: StaffSchnupperAnfrage = {

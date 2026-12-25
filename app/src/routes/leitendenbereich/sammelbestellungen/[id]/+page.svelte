@@ -1,8 +1,4 @@
 <script lang="ts">
-  /**
-   * Port of pages/leitendenbereich/sammelbestellungen/detail.astro of website-astro, which a
-   * rewrite in staticwebapp.config.json served for /leitendenbereich/sammelbestellungen/<id>.
-   */
   import { page } from '$app/state';
   import SammelStaff from '../../../../../../web/src/components/sammelbestellungen/SammelStaff.svelte';
   import ClientOnly from '#lib/components/ClientOnly.svelte';

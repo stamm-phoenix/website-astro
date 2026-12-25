@@ -14,7 +14,7 @@ export const LEGACY_API_BUNDLE = `${LEGACY_API}dist/bundle`;
 /** Stand-in for `@azure/functions` (resolve.alias in vite.config.ts). */
 export const FUNCTIONS_SHIM = path('../src/lib/server/functions/shim.ts');
 
-/** Lets the code of the submodule run in SvelteKit, see AGENTS.md „Shared code“. */
+/** Lets the code of api/ run in SvelteKit. */
 export function legacyCode(): Plugin {
   return {
     name: 'legacy-code',

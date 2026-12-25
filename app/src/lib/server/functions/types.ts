@@ -1,6 +1,6 @@
 /**
  * The part of the `@azure/functions` v4 types that the API of website-astro uses. Kept
- * compatible with the real package, so the submodule type-checks against either.
+ * compatible with the real package, so api/ type-checks against either.
  */
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';

@@ -1,4 +1,3 @@
-<!-- Port of ThemeToggle.astro of website-astro; lib/theme.ts of website-astro drives it -->
 <button
   type="button"
   hidden

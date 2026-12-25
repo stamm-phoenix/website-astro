@@ -7,19 +7,6 @@ import type { HttpFunctionOptions, TimerFunctionOptions } from './types';
 import { registerRoute } from './registry';
 import { registerTimer } from './timers';
 
-export type {
-  Cookie,
-  HttpFunctionOptions,
-  HttpHandler,
-  HttpMethod,
-  HttpRequest,
-  HttpResponseInit,
-  InvocationContext,
-  Timer,
-  TimerFunctionOptions,
-  TimerHandler,
-} from './types';
-
 export const app = {
   http(name: string, options: HttpFunctionOptions): void {
     registerRoute(name, options);

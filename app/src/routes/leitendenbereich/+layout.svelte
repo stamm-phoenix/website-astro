@@ -1,8 +1,7 @@
 <script lang="ts">
   /**
-   * Port of StaffLayout.astro (with BaseLayout.astro) of website-astro. It stays mounted while
-   * leaders move between pages, so header, sidebar and the bar on the phone keep their state and
-   * only the content is exchanged.
+   * Stays mounted while leaders move between pages, so header, sidebar and the bar on the phone
+   * keep their state and only the content is exchanged.
    */
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
@@ -107,7 +106,6 @@
 {#if !bare}
   <header class="ui-topbar sticky top-0 z-50 border-b border-[var(--color-neutral-200)] bg-surface">
     <StaffHeader />
-    <div class="ui-topbar-line h-1 w-full bg-danger"></div>
   </header>
 {/if}
 

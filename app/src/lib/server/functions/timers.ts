@@ -43,7 +43,7 @@ export function toJobCron(schedule: string): string {
   return fields.slice(1).join(' ');
 }
 
-/** Imports `api/timers/index.ts` of the submodule; its imports register every timer. */
+/** Imports `api/timers/index.ts`; its imports register every timer. */
 export async function loadLegacyTimers(): Promise<void> {
   useLegacyApiDir();
   await import('../../../../../api/timers/index');

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of PageHeader.astro with Heading.astro (variant „section“) of website-astro
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -8,11 +7,10 @@
     tight?: boolean;
     /** Next to the heading, e.g. the „(i)“ with the intro of a page. */
     besideTitle?: Snippet;
-    actions?: Snippet;
     children?: Snippet;
   }
 
-  let { title, tight = false, besideTitle, actions, children }: Props = $props();
+  let { title, tight = false, besideTitle, children }: Props = $props();
   const heading =
     'ui-h ui-h--section text-2xl md:text-3xl font-serif font-semibold text-brand-900 underline-accent';
 </script>
@@ -29,9 +27,4 @@
     {/if}
     {@render children?.()}
   </div>
-  {#if actions}
-    <div class="page-head-actions flex w-full flex-wrap items-center gap-2 lg:w-auto">
-      {@render actions()}
-    </div>
-  {/if}
 </header>

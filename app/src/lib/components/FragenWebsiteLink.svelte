@@ -1,7 +1,6 @@
 <script lang="ts">
   /**
-   * Port of the slot „header“ of pages/leitendenbereich/fragen-und-antworten.astro of
-   * website-astro: the link to the public FAQ, which stays on the website.
+   * Link to the public FAQ, which stays on the website.
    */
 </script>
 

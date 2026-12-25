@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Port of pages/leitendenbereich/index.astro of website-astro
   import StaffOverviewLinks from '../../../../web/src/components/StaffOverviewLinks.svelte';
   import StaffDashboard from '../../../../web/src/components/StaffDashboard.svelte';
   import StaffGreeting from '../../../../web/src/components/StaffGreeting.svelte';
