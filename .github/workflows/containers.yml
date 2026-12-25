@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -32,9 +32,6 @@ jobs:
       - run: bash .github/scripts/test-weekly-release.sh
       - run: bash .github/scripts/test-release-state.sh
       - run: bash .github/scripts/test-dev-deploy.sh
-      - run: bun run install:all
-      - run: bun run check && bun test && bun run format:check
-        working-directory: app
       - run: docker build --target mock --build-arg INCLUDE_DEV=true -f app/Dockerfile -t website-mock .
       - name: Check the demo login and both frontends
         run: |

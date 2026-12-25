@@ -10,7 +10,7 @@
 import type { QueueState } from './queue-run';
 
 export interface JobPlan {
-  /** Build website, Check website */
+  /** Build website, Check website, Check app */
   web: boolean;
   /** Check API tests and Check API static (jobs `api` and `api-static`) */
   api_tests: boolean;
