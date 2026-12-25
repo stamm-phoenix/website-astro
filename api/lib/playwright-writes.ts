@@ -9,7 +9,8 @@ import {
   kostenstelleSchema,
   kostenstellenListSchema,
 } from './playwright-api-schema';
-import type { CampflowSphere, KostenstelleWithCategories } from './playwright-api-schema';
+import type { KostenstelleWithCategories } from './playwright-api-schema';
+import type { KostenstellenSphaere } from './kostenstellen-model';
 
 /** Validate upstream mappings before relying on them for a financial write. */
 function readKostenstelle(value: unknown): KostenstelleWithCategories {
@@ -31,7 +32,7 @@ export function sameCampflowName(a: string, b: string): boolean {
 export async function ensureCampflowExpenseAssignment(
   costunitName: string,
   categoryName: string,
-  sphere: CampflowSphere,
+  sphere: KostenstellenSphaere,
   options: { signal?: AbortSignal } = {}
 ): Promise<void> {
   // Bound the entire prerequisite workflow, not just each separate browser request.

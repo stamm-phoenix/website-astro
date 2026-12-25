@@ -11,7 +11,6 @@ import {
 } from './db';
 import type { QuestionAndAnswerInput } from './validation/content';
 import type { QuestionAndAnswer, StaffQuestionAndAnswer } from './qa-model';
-export type { QuestionAndAnswer, StaffQuestionAndAnswer } from './qa-model';
 
 function toStaffItem(row: Selectable<FaqTable>): StaffQuestionAndAnswer {
   return {

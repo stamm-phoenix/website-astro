@@ -18,10 +18,7 @@ import { protokollContentVersion } from './protokoll-content-version';
 import { parseDelivery } from './protokoll-delivery';
 import type { ProtokollStatus, StaffProtokoll } from './protokolle-model';
 import { PROTOKOLL_STATUSES } from './protokolle-model';
-export type { ProtokollDelivery, ProtokollStatus, StaffProtokoll } from './protokolle-model';
-export { PROTOKOLL_STATUSES };
-
-export { parseDelivery };
+export type { ProtokollDelivery, StaffProtokoll } from './protokolle-model';
 
 /** Graph allows 500 recipients per mail; the sender itself is one of them. */
 const MAX_PROTOKOLL_RECIPIENTS = 450;

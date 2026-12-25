@@ -4,7 +4,6 @@ import {
   BLOG_IMAGE_FILE,
   escapeAttribute,
   sanitizeBlogHtml,
-  sanitizeRichText,
   sanitizeRichTextWithLength,
 } from '../lib/validation/rich-text';
 import { ValidationError } from '../lib/validation/errors';
@@ -19,6 +18,10 @@ function fields(run: () => unknown): Record<string, string> {
     throw error;
   }
   return assert.fail('Expected a ValidationError.');
+}
+
+function sanitizeRichText(html: string): string {
+  return sanitizeRichTextWithLength(html).html;
 }
 
 // --- Rich text ---

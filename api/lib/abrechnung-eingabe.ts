@@ -3,8 +3,6 @@ import { inTransaction, lockResource, toDateString, toVersion, VersionConflictEr
 import { parseSession, emptySession } from './abrechnung-session';
 import type { AbrechnungEingabe, AbrechnungSession } from './abrechnung-session';
 
-export type { AbrechnungEingabe } from './abrechnung-session';
-
 /** Same retention as existing drafts: one month after the three-month KJR deadline. */
 export function abrechnungDeleteAfter(end: string): string {
   function addMonths(value: string, months: number): string {

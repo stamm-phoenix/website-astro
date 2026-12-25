@@ -30,7 +30,7 @@ export {
   PostfachZugriffError,
   postfachGraph,
 } from './postfach-graph-basis';
-export { ANHANG_MAX, readAnhang } from './postfach-anhaenge';
+export { readAnhang } from './postfach-anhaenge';
 
 /**
  * Reading the conversations of the shared mailboxes (the list: `postfach-posteingang.ts`) through Microsoft Graph with the API's app registration

@@ -26,8 +26,6 @@ import {
   reducedHeader,
 } from './protokoll-editor-pdf-rahmen';
 
-export { formatPdfDate } from './protokoll-editor-pdf-punkte';
-
 /**
  * The PDF of minutes written in the editor (#277, `docs/protokoll-editor.md`), on the Stamm's
  * letter paper: letterhead with the Stammesvorsitzende on the first page, a small header on the
@@ -96,10 +94,6 @@ function formatLongDate(iso: string): string {
   const date = new Date(`${iso}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return iso;
   return `${WEEKDAYS[date.getUTCDay()]}, ${formatPdfDate(iso)}`;
-}
-
-function formatDateTime(at: Date): string {
-  return formatDateTimeMedium(at);
 }
 
 /** File name in the folder of the minutes: `JJJJ-MM-TT Titel.pdf`, without forbidden characters. */
@@ -229,7 +223,7 @@ export async function protokollPdfDefinition(
     },
     input.freigabe
       ? {
-          text: `Freigegeben von ${input.freigabe.by} am ${formatDateTime(input.freigabe.at)}`,
+          text: `Freigegeben von ${input.freigabe.by} am ${formatDateTimeMedium(input.freigabe.at)}`,
           fontSize: 9,
           color: GREY,
           margin: [0, 0, 0, 14],

@@ -4,7 +4,7 @@ import type { StaffTeam } from './config-types';
 import { CONFIG } from './config';
 import { errorResponse } from './response-utils';
 import type { ClientPrincipal } from './staff-principal-model';
-export type { ClientPrincipal, ClientPrincipalClaim } from './staff-principal-model';
+export type { ClientPrincipal } from './staff-principal-model';
 
 const TENANT_CLAIM_TYPES = ['tid', 'http://schemas.microsoft.com/identity/claims/tenantid'];
 

@@ -6,7 +6,7 @@ import type { PacklisteEintrag } from './essen-packliste-model';
 import type { PlanungBeleg } from './essen-belege-model';
 import type { EinplanungStatus, Verbrauch } from './essen-kochen-model';
 import type { PlanungGruppe, Teilnehmende } from './essen-teilnehmende-model';
-import { FAKTOR_FEHLER, MAX_FAKTOR, faktorGueltig, leseFaktor } from './essen-planung-faktor';
+import { FAKTOR_FEHLER, faktorGueltig, leseFaktor } from './essen-planung-faktor';
 import { MAX_TAGE, daysBetween, loeschDatum, readDatum } from './essen-planung-datum';
 import type {
   anlegenSchema,
@@ -18,7 +18,7 @@ import type {
 } from './essen-planung-schema';
 
 export { MAX_TAGE, daysBetween, loeschDatum, readDatum };
-export { FAKTOR_FEHLER, MAX_FAKTOR, faktorGueltig, leseFaktor };
+export { FAKTOR_FEHLER, faktorGueltig, leseFaktor };
 
 /**
  * Types, rules and checks of a Planung of the Essensplanung without database access, so the

@@ -1,7 +1,7 @@
 import type { LeihgebuehrenConfig } from './config-types';
 import type { CampflowEvent, CampflowPerson } from './campflow';
-import { countKjrPersons, toKjrPerson } from './kjr-zuschuss';
-import type { KjrPerson, KjrPersonenZahlen } from './kjr-zuschuss';
+import { toKjrPerson } from './kjr-zuschuss';
+import type { KjrPerson } from './kjr-zuschuss';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const WITHOUT_CATEGORY = 'Ohne Kategorie';
@@ -211,14 +211,6 @@ export function kjrPersons(
       (a, b) =>
         a.lastName.localeCompare(b.lastName, 'de') || a.firstName.localeCompare(b.firstName, 'de')
     );
-}
-
-/** Counts the confirmed registrations, split at the KJR's age limit on the first day. */
-export function countPersons(
-  persons: CampflowPerson[],
-  startDate: string | null
-): KjrPersonenZahlen {
-  return countKjrPersons(kjrPersons(persons, startDate));
 }
 
 // CampFlow's public API does not document a Kostenstelle on events; should it ever send one,

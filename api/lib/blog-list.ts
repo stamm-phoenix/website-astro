@@ -1,6 +1,6 @@
 import { loadEntry } from './blog-read';
 export { getBlogEntry, getBlogEntries, getBlogList } from './blog-read';
-export type { BlogEntry, BlogListEntry } from './blog-read';
+export type { BlogEntry } from './blog-read';
 import { sql } from 'kysely';
 import {
   RecordNotFoundError,
@@ -203,7 +203,6 @@ export {
   findImage,
   getPublicImageUrl,
   renderBlogContent,
-  getPlainText,
   getExcerpt,
   getReadingMinutes,
 } from './blog-presentation';

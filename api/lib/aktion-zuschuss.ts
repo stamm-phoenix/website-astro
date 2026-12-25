@@ -20,19 +20,6 @@ export async function getAktionenOhneZuschuss(): Promise<Set<string>> {
   return new Set(rows.map((row) => row.campflow_id));
 }
 
-/**
- * Whether the KJR grant is switched on for the CampFlow Aktion `campflowId`. An event marked as
- * no real Aktion does not get it all the same; endpoints read both with `getAktionArt`.
- */
-export async function isZuschussfaehig(campflowId: string): Promise<boolean> {
-  const row = await getDb()
-    .selectFrom('organisation.aktion_ohne_zuschuss')
-    .select('campflow_id')
-    .where('campflow_id', '=', campflowId)
-    .executeTakeFirst();
-  return row === undefined;
-}
-
 /** Turns the KJR grant of an Aktion on or off; setting the current value changes nothing. */
 export async function setZuschussfaehig(
   campflowId: string,

@@ -7,13 +7,6 @@ import type {
   KategorieStatistik,
   KostenstelleStatistik,
 } from './kostenstellen-model';
-export type {
-  KostenstellenSphaere,
-  KostenstellenSummen,
-  JahresSummen,
-  KategorieStatistik,
-  KostenstelleStatistik,
-} from './kostenstellen-model';
 
 /** Leitendenbereich → Kostenstellen: the sums per Kostenstelle and Kategorie, read-only. */
 export interface KostenstellenUebersicht {

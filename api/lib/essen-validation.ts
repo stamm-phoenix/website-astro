@@ -1,10 +1,4 @@
-import {
-  COLLATOR,
-  EINHEITENARTEN,
-  einstellungenSchema,
-  listNameSchema,
-  zutatSchema,
-} from './essen-schema';
+import { COLLATOR, einstellungenSchema, listNameSchema, zutatSchema } from './essen-schema';
 import type {
   EssenEinheitenart,
   EssenEinstellungen,
@@ -14,8 +8,8 @@ import type {
 import { parseWith } from './validation/zod';
 import { istStammAdresse } from './essen-leitung-model';
 
-export { COLLATOR, EINHEITENARTEN };
-export type { EssenEinheitenart, EssenEinstellungen, VorlageGruppe, ZutatInput };
+export { COLLATOR };
+export type { EssenEinheitenart, EssenEinstellungen, ZutatInput };
 
 /**
  * Types and checks of the Steuerung of the Essensplanung, without database access, so the mock

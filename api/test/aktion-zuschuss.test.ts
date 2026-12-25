@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
 import * as campflow from '../lib/campflow';
-import {
-  getAktionenOhneZuschuss,
-  isZuschussfaehig,
-  setZuschussfaehig,
-} from '../lib/aktion-zuschuss';
+import { getAktionenOhneZuschuss, setZuschussfaehig } from '../lib/aktion-zuschuss';
 import { seedPreviewAktionenOhneZuschuss } from '../lib/db-preview-aktion-art';
 import { GetInternAktionenEndpoint } from '../endpoints/intern-aktionen';
 import { GetInternAktionEndpoint } from '../endpoints/intern-aktion';
@@ -14,6 +10,10 @@ import { AktionZuschussEndpoint } from '../endpoints/intern-pflege-aktion-zuschu
 import { dbTest } from './fixtures/database';
 
 const context = new InvocationContext({ functionName: 'aktion-zuschuss-test' });
+
+async function hatZuschuss(id: string): Promise<boolean> {
+  return !(await getAktionenOhneZuschuss()).has(id);
+}
 
 const PRINCIPAL = {
   identityProvider: 'aad',
@@ -75,17 +75,17 @@ function toggle(t: TestContext, id: string, body: unknown, principal: object | n
 }
 
 dbTest('every Aktion gets the KJR grant until it is switched off', async () => {
-  assert.equal(await isZuschussfaehig('evt_Neu'), true);
+  assert.equal(await hatZuschuss('evt_Neu'), true);
 
   await setZuschussfaehig('evt_Neu', false, 'a@example.test');
   // Switching off twice keeps one row
   await setZuschussfaehig('evt_Neu', false, 'b@example.test');
-  assert.equal(await isZuschussfaehig('evt_Neu'), false);
+  assert.equal(await hatZuschuss('evt_Neu'), false);
   assert.deepEqual([...(await getAktionenOhneZuschuss())], ['evt_Neu']);
 
   await setZuschussfaehig('evt_Neu', true, 'a@example.test');
   await setZuschussfaehig('evt_Neu', true, 'a@example.test');
-  assert.equal(await isZuschussfaehig('evt_Neu'), true);
+  assert.equal(await hatZuschuss('evt_Neu'), true);
   assert.equal((await getAktionenOhneZuschuss()).size, 0);
 });
 
@@ -95,19 +95,19 @@ dbTest('the switch is saved for Aktionen that exist in CampFlow only', async (t)
   const off = await toggle(t, 'evt_Dioezese', { zuschussfaehig: false });
   assert.equal(off.status, 200);
   assert.deepEqual(off.jsonBody, { zuschussfaehig: false });
-  assert.equal(await isZuschussfaehig('evt_Dioezese'), false);
+  assert.equal(await hatZuschuss('evt_Dioezese'), false);
 
   assert.equal((await toggle(t, 'evt_Dioezese', { zuschussfaehig: 'nein' })).status, 400);
   assert.equal((await toggle(t, 'evt_Dioezese', {})).status, 400);
   assert.equal((await toggle(t, 'evt_Unbekannt', { zuschussfaehig: false })).status, 404);
-  assert.equal(await isZuschussfaehig('evt_Unbekannt'), true);
+  assert.equal(await hatZuschuss('evt_Unbekannt'), true);
   assert.equal((await toggle(t, '../x', { zuschussfaehig: false })).status, 404);
   assert.equal((await toggle(t, 'evt_Lager', { zuschussfaehig: false }, null)).status, 401);
-  assert.equal(await isZuschussfaehig('evt_Lager'), true);
+  assert.equal(await hatZuschuss('evt_Lager'), true);
 
   const on = await toggle(t, 'evt_Dioezese', { zuschussfaehig: true });
   assert.equal(on.status, 200);
-  assert.equal(await isZuschussfaehig('evt_Dioezese'), true);
+  assert.equal(await hatZuschuss('evt_Dioezese'), true);
 });
 
 dbTest('the Aktionen of the Leitendenbereich say whether they get the KJR grant', async (t) => {

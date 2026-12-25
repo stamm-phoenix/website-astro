@@ -12,8 +12,6 @@ import { normalizeTag } from './nikolaus-einteilung';
 import { STUFEN } from './validation/constants';
 import { mapGroupToStufe } from './campflow-groups';
 
-export { mapGroupToStufe };
-
 /** A member of the CampFlow member list, reduced to what the matching needs. */
 export interface StufenMember {
   firstName: string;

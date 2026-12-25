@@ -156,11 +156,6 @@ export function sanitizeRichTextWithLength(html: string): SanitizedRichText {
   return sanitize(html);
 }
 
-/** The sanitized HTML; see `sanitize`. */
-export function sanitizeRichText(html: string): string {
-  return sanitize(html).html;
-}
-
 /** Sanitized HTML of a blog post; images not in `images` are dropped. See `sanitize`. */
 export function sanitizeBlogHtml(html: string, images: Iterable<string>): SanitizedRichText {
   return sanitize(html, { links: true, blog: { images: new Set(images) } });

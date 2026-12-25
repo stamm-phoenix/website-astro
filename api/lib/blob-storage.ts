@@ -1,7 +1,6 @@
 import { BlobServiceClient } from '@azure/storage-blob';
 import type { ContainerClient } from '@azure/storage-blob';
 import type { TokenCredential } from '@azure/identity';
-import type { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { CONFIG } from './config';
 import { getCredential } from './token';
@@ -114,19 +113,6 @@ export async function deleteBlob(name: string): Promise<void> {
   } catch (error: unknown) {
     if (!isNotFound(error)) throw error;
   }
-}
-
-/** Stores a stream as a blob, without holding it in memory. */
-export async function putBlobStream(
-  name: string,
-  stream: NodeJS.ReadableStream,
-  contentType: string
-): Promise<void> {
-  await getContainer()
-    .getBlockBlobClient(name)
-    .uploadStream(stream as Readable, 4 * 1024 * 1024, 4, {
-      blobHTTPHeaders: { blobContentType: contentType },
-    });
 }
 
 /**

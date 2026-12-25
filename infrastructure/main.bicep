@@ -12,7 +12,7 @@ param additionalAllowedCidrs array = []
 param trafficTargets array = []
 param bootstrapTraffic bool = false
 param deployWorkload bool = true
-@description('Per-timer schedule switches. Keep false until the equivalent Function App timer is confirmed disabled.')
+@description('Per-timer schedule switches.')
 param enabledTimers object = {
   taskReminders: false
   newsletter: false

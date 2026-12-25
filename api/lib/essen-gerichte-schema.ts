@@ -180,7 +180,6 @@ const menge = z.preprocess(
 );
 
 /** The unit, known or typed; a missing one is `null` and reported with the amount. */
-const einheit = einheitFeld;
 
 /** Whether the flag is not `false`: the line applies unless it says otherwise. */
 const unlessFalse = z.preprocess((value) => value !== false, z.boolean());
@@ -191,7 +190,7 @@ export const gerichtZutatSchema = lenientObject({
   /** A name not in the lists: it becomes an ingredient of the Planung's own with open details. */
   neueZutat: line(150),
   menge,
-  einheit,
+  einheit: einheitFeld,
   fest: z.preprocess((value) => value === true, z.boolean()),
   fuerAlles: unlessFalse,
   fuerVegetarisch: unlessFalse,

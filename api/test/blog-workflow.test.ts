@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nextBlogWorkflow, transitionBlog } from '../lib/blog-workflow';
+import { transitionBlog } from '../lib/blog-workflow';
+import { nextBlogWorkflow } from '../lib/blog-workflow-policy';
 import { readBlogWorkflow } from '../lib/blog-workflow-read';
 import type { ClientPrincipal } from '../lib/staff-auth';
 const author: ClientPrincipal = {

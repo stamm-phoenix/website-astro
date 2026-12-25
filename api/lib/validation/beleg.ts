@@ -4,7 +4,6 @@ import { choice, isRecord, labeledText, parseWith } from './zod';
 import type { BelegArt, BelegStatus } from '../beleg-model';
 import { BELEG_ARTEN, BELEG_STATUSES } from '../beleg-model';
 
-export { BELEG_ARTEN, BELEG_STATUSES };
 export type { BelegArt, BelegStatus };
 
 /** Photos are scaled down in the browser; this only guards against oversized requests. */
