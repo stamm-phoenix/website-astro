@@ -28,7 +28,7 @@ The job `Plan` (`web/scripts/ci/job-plan.ts`, run by `plan-jobs.ts`) decides fro
 
 Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E budget`**.
 
-- `Build` gates `Build website`, `Check website`, both `api` jobs; `Browser tests` gates the shard jobs. Both always report, also when the plan deselected their jobs (deselected counts as passed). A failed job, a skipped job the plan wanted, or a cancelled job (timeout, manual cancel) fails them. Cancelled jobs pass only when a newer state replaced the run.
+- `Build` gates `Build website`, `Check website`, `Check app`, both `api` jobs; `Browser tests` gates the shard jobs. Both always report, also when the plan deselected their jobs (deselected counts as passed). A failed job, a skipped job the plan wanted, or a cancelled job (timeout, manual cancel) fails them. Cancelled jobs pass only when a newer state replaced the run.
 - Never make a single shard or job name (`Browser tests (3/10)`, `api / Check API tests (1/3)`) required: shards change with the diff.
 - `E2E budget` fails a PR that adds Playwright tests or spec files without the label `e2e-ok`. Never set that label yourself (`AGENTS.md`, "Welche Testebene?"). In a merge group it passes without counting.
 
@@ -95,7 +95,7 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 - Release selection, the merge queue lookup and the previews find runs by the file name `website.yml` or its name `Website CI/CD`. Release selection also accepts the former file name, so older releases can still be rolled back to.
 - Every job has `timeout-minutes`.
 - Validate: `nix shell nixpkgs#actionlint -c actionlint` (repo root).
-- Logic goes into scripts under `web/scripts/ci/` with tests in `web/test/` (`node:test` and `node:assert/strict`, run by `bun test test/`), not into inline shell.
+- Logic goes into scripts under `web/scripts/ci/` with tests in `web/test/` (`node:test` and `node:assert/strict`, run by `bun run test:unit`), not into inline shell.
 - Changing `.github/**` makes the plan run everything, so that PR shows real timings.
 - Never change rulesets or repository settings, never set the label `e2e-ok`, never make a shard required.
 
@@ -107,8 +107,9 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 | ------------------------ | ----------------------------------------------------------------------- |
 | `Build website`          | `bun run build` in `web/`                                               |
 | `Check website`          | `bun run check` in `web/` (lint, astro check, svelte-check, unit tests) |
+| `Check app`              | `bun run check`, `bun run test` and `bun run format:check` in `app/`    |
 | `api / Check API static` | `bun run build` and `bun run lint` in `api/`                            |
-| `api / Check API tests`  | `TEST_SQL_PASSWORD=… bun run test` in `api/` (needs a SQL Server)       |
+| `api / Check API tests`  | `bun run test:db` in `api/` (starts a SQL Server with Docker or Podman) |
 | `Browser tests`          | `bun run test:e2e …` in `web/`, only the affected specs                 |
 | `E2E budget`             | `bun scripts/ci/e2e-budget.ts <base> HEAD` in `web/`                    |
 | CI script tests          | `bun test test/job-plan.test.ts …` in `web/`                            |
