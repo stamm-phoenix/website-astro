@@ -56,7 +56,7 @@ Three checks are the ones to require: **`Build`**, **`Browser tests`**, **`E2E b
 
 - `api / Check API tests (1/3)` to `(3/3)` in `check-api.yml`: three jobs, each with its own SQL Server 2022 service (`TEST_SQL_PASSWORD` set in the job).
 - `api/scripts/ci/test-shard.mjs` picks the compiled `dist/test/*.test.js` files: sorted `api/test/*.test.ts`, round-robin separately for files that match `fixtures/database` and for the rest. A new test file needs no list; keep it directly in `api/test/`, named `*.test.ts`. Test the script with `node --test scripts/ci/test-shard.test.mjs`.
-- `api / Check API static` (`check-api-static.yml`) builds and lints the API and type-checks its operator scripts. `Container checks` builds the image with the API in it.
+- `api / Check API static` (`check-api-static.yml`) builds and lints the API, checks its formatting and type-checks its operator scripts. `Container checks` builds the image with the API in it.
 
 ## PR preview
 

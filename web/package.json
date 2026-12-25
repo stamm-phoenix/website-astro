@@ -15,7 +15,7 @@
     "dev:mock": "MOCK_CLOCK=${MOCK_CLOCK:-today} MOCK_API=1 astro dev",
     "check:astro": "astro check",
     "check:svelte": "svelte-check --tsconfig ./tsconfig.json",
-    "check": "astro sync && bun run --parallel --no-exit-on-error lint check:astro check:svelte test:unit",
+    "check": "astro sync && bun run --parallel --no-exit-on-error lint format:check check:astro check:svelte test:unit",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:install": "playwright install chromium",
