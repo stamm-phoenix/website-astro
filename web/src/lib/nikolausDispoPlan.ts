@@ -1,12 +1,7 @@
 import { blockedTeams, blocksEveryTeam } from '../../../api/lib/nikolaus-dispo-teams';
 import { NIKOLAUS_SLOT_MINUTES } from './nikolausConfig';
 import { conflictingTags } from './nikolausEinteilung';
-import {
-  timeToMinutes,
-  visitMinutes,
-  moveStop,
-  evaluateDispo,
-} from './nikolausDispo';
+import { timeToMinutes, visitMinutes, moveStop, evaluateDispo } from './nikolausDispo';
 import type { DispoProblem, DispoAssignment, DispoDone } from './nikolausDispo';
 import type { StaffNikolausBooking } from './types/nikolaus';
 import type { StaffNikolausDispoData } from './types/nikolausStaff';

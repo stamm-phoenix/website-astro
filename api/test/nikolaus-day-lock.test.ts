@@ -23,7 +23,12 @@ import {
   getLockedDays,
   setDayLock,
 } from '../lib/nikolaus-day-lock';
-import { createBooking, getBooking, getSlotAvailability, rescheduleBooking } from '../lib/nikolaus-bookings';
+import {
+  createBooking,
+  getBooking,
+  getSlotAvailability,
+  rescheduleBooking,
+} from '../lib/nikolaus-bookings';
 import { cancelBooking, setBookingTags } from '../lib/nikolaus-booking-changes';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import {

@@ -1,4 +1,8 @@
-import { ClientAssertionCredential, ClientCertificateCredential, ManagedIdentityCredential } from '@azure/identity';
+import {
+  ClientAssertionCredential,
+  ClientCertificateCredential,
+  ManagedIdentityCredential,
+} from '@azure/identity';
 import type { TokenCredential } from '@azure/identity';
 import { CONFIG } from './config';
 import { EnvironmentVariable, getEnvironment, hasManagedIdentityEndpoint } from './environment';

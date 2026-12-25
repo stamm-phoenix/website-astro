@@ -28,11 +28,11 @@ for (const prefix of ['/api/karte', '/api/intern/karte']) {
 
 /** Map tiles: a plain grid with the tile's coordinates instead of Azure Maps. */
 function kachel(req: { params: Record<string, string> }): MockResult {
-    const dark = req.params.style === 'dunkel';
-    const label = `${req.params.z}/${req.params.x}/${req.params.y.replace(/\.png$/, '')}`;
-    return svg(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${dark ? '#1c2630' : '#eef1ea'}" stroke="${dark ? '#33414f' : '#cfd6cc'}"/><text x="8" y="20" font-family="sans-serif" font-size="11" fill="${dark ? '#8796a5' : '#7b8577'}">${label}</text></svg>`
-    );
+  const dark = req.params.style === 'dunkel';
+  const label = `${req.params.z}/${req.params.x}/${req.params.y.replace(/\.png$/, '')}`;
+  return svg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${dark ? '#1c2630' : '#eef1ea'}" stroke="${dark ? '#33414f' : '#cfd6cc'}"/><text x="8" y="20" font-family="sans-serif" font-size="11" fill="${dark ? '#8796a5' : '#7b8577'}">${label}</text></svg>`
+  );
 }
 route('GET', '/api/karte/:style/:z/:x/:y', kachel, true);
 route('GET', '/api/intern/karte/:style/:z/:x/:y', kachel, true);

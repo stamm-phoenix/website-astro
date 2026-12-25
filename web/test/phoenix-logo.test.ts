@@ -6,7 +6,10 @@ import { PHOENIX_LOGO } from '../src/lib/phoenixLayers';
 
 // The easter egg of the start page splits the logo as it is served, i.e. after SVGO.
 test('served phoenix logo still has the shapes the easter egg splits', () => {
-  const source = readFileSync(new URL('../public/Logo_Phoenix_Neu_Vector.svg', import.meta.url), 'utf8');
+  const source = readFileSync(
+    new URL('../public/Logo_Phoenix_Neu_Vector.svg', import.meta.url),
+    'utf8'
+  );
   const optimized = optimizeSvg(source);
   const served = Buffer.byteLength(optimized) < Buffer.byteLength(source) ? optimized : source;
 

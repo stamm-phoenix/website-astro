@@ -100,7 +100,7 @@ function splitSubpaths(d: string, measure: SVGPathElement): string[] {
 
 function createElement<K extends keyof SVGElementTagNameMap>(
   name: K,
-  attributes: Record<string, string> = {},
+  attributes: Record<string, string> = {}
 ): SVGElementTagNameMap[K] {
   const element = document.createElementNS(SVG_NS, name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -155,13 +155,21 @@ function inside(box: DOMRect, area: Area): boolean {
 function outlineFilter(id: string, radius: number): SVGFilterElement {
   const filter = createElement('filter', { id, x: '-5%', y: '-5%', width: '110%', height: '110%' });
   filter.append(
-    createElement('feMorphology', { in: 'SourceAlpha', operator: 'dilate', radius: String(radius), result: 'thick' }),
+    createElement('feMorphology', {
+      in: 'SourceAlpha',
+      operator: 'dilate',
+      radius: String(radius),
+      result: 'thick',
+    }),
     createElement('feFlood', { 'flood-color': '#000' }),
     createElement('feComposite', { in2: 'thick', operator: 'in', result: 'outline' }),
-    createElement('feMerge'),
+    createElement('feMerge')
   );
   const merge = filter.lastElementChild as SVGFEMergeElement;
-  merge.append(createElement('feMergeNode', { in: 'outline' }), createElement('feMergeNode', { in: 'SourceGraphic' }));
+  merge.append(
+    createElement('feMergeNode', { in: 'outline' }),
+    createElement('feMergeNode', { in: 'SourceGraphic' })
+  );
   return filter;
 }
 
@@ -169,9 +177,14 @@ function outlineFilter(id: string, radius: number): SVGFilterElement {
 export async function buildPhoenixLayers(src: string): Promise<PhoenixLayers | null> {
   const response = await fetch(src);
   if (!response.ok) return null;
-  const source = new DOMParser().parseFromString(await response.text(), 'image/svg+xml').documentElement;
+  const source = new DOMParser().parseFromString(
+    await response.text(),
+    'image/svg+xml'
+  ).documentElement;
   if (source.getAttribute('viewBox') !== VIEW_BOX) return null;
-  const elements = [...source.querySelectorAll('path, circle')].filter((e) => !e.closest('clipPath'));
+  const elements = [...source.querySelectorAll('path, circle')].filter(
+    (e) => !e.closest('clipPath')
+  );
   if (elements.length !== PHOENIX_LOGO.shapes) return null;
 
   const prefix = `phoenix-egg-${Math.random().toString(36).slice(2)}`;
@@ -186,13 +199,18 @@ export async function buildPhoenixLayers(src: string): Promise<PhoenixLayers | n
   }
 }
 
-function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): PhoenixLayers | null {
+function buildLayers(
+  svg: SVGSVGElement,
+  elements: Element[],
+  prefix: string
+): PhoenixLayers | null {
   const measure = createElement('path');
   svg.append(measure);
 
   const shapes: Shape[] = elements.map((element) => ({
     element,
-    subpaths: element.tagName === 'path' ? splitSubpaths(element.getAttribute('d') ?? '', measure) : [],
+    subpaths:
+      element.tagName === 'path' ? splitSubpaths(element.getAttribute('d') ?? '', measure) : [],
   }));
 
   // Which subpaths of the yellow shapes belong to the lily.
@@ -236,7 +254,7 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
     createElement('path', {
       'clip-rule': 'evenodd',
       d: `M-50-50H1050V1100H-50Z ${[LEFT_WING, RIGHT_WING, BODY_TRIM].map((points) => `M${points.replaceAll(' ', 'L')}Z`).join(' ')}`,
-    }),
+    })
   );
   defs.append(bodyClipPath);
 
@@ -272,7 +290,10 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   // Phoenix without the lily: its own outline behind the original drawing.
   const phoenixArt = createElement('g', { id: `${prefix}-art` });
   // Its outline is drawn anew, except where the body was cut off at the lily.
-  const silhouette = createElement('g', { filter: `url(#${prefix}-edge)`, mask: `url(#${prefix}-nocut)` });
+  const silhouette = createElement('g', {
+    filter: `url(#${prefix}-edge)`,
+    mask: `url(#${prefix}-nocut)`,
+  });
   for (const shape of shapes) {
     const left = [...(lilyParts.get(shape) ?? []), ...(tailBits.get(shape) ?? [])];
     const rest = left.length > 0 ? shape.subpaths.filter((d) => !left.includes(d)) : undefined;
@@ -282,20 +303,42 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
     if (isOutline(shape.element)) copy.setAttribute('mask', `url(#${prefix}-nolily)`);
     else if (shape.element.closest('g')) copy.setAttribute('mask', `url(#${prefix}-nocut)`);
     phoenixArt.append(copy);
-    if (!isOutline(shape.element) && !shape.element.closest('g')) silhouette.append(copyShape(shape, rest));
+    if (!isOutline(shape.element) && !shape.element.closest('g'))
+      silhouette.append(copyShape(shape, rest));
   }
   const hole = (parts: Map<Shape, string[]>, width: number): SVGGElement => {
-    const group = createElement('g', { fill: '#000', stroke: '#000', 'stroke-width': String(width) });
+    const group = createElement('g', {
+      fill: '#000',
+      stroke: '#000',
+      'stroke-width': String(width),
+    });
     for (const [shape, subpaths] of parts) {
-      if (!shape.element.closest('g')) group.append(createElement('path', { d: subpaths.join('') }));
+      if (!shape.element.closest('g'))
+        group.append(createElement('path', { d: subpaths.join('') }));
     }
     return group;
   };
   const mask = (name: string, bottom: number): SVGMaskElement => {
-    const element = createElement('mask', { id: `${prefix}-${name}`, maskUnits: 'userSpaceOnUse', x: '-50', y: '-50', width: '1100', height: '1150' });
-    const holes = createElement('svg', { x: '-50', y: '-50', width: '1100', height: String(bottom + 50), viewBox: `-50 -50 1100 ${bottom + 50}` });
+    const element = createElement('mask', {
+      id: `${prefix}-${name}`,
+      maskUnits: 'userSpaceOnUse',
+      x: '-50',
+      y: '-50',
+      width: '1100',
+      height: '1150',
+    });
+    const holes = createElement('svg', {
+      x: '-50',
+      y: '-50',
+      width: '1100',
+      height: String(bottom + 50),
+      viewBox: `-50 -50 1100 ${bottom + 50}`,
+    });
     holes.append(hole(lilyParts, 18), hole(tailBits, 26));
-    element.append(createElement('rect', { x: '-50', y: '-50', width: '1100', height: '1150', fill: '#fff' }), holes);
+    element.append(
+      createElement('rect', { x: '-50', y: '-50', width: '1100', height: '1150', fill: '#fff' }),
+      holes
+    );
     return element;
   };
   defs.append(mask('nolily', 1100), mask('nocut', BODY_CUT_BOTTOM));
@@ -319,7 +362,10 @@ function buildLayers(svg: SVGSVGElement, elements: Element[], prefix: string): P
   const phoenix = createElement('g');
   phoenix.append(leftWing, rightWing, body);
   const underbody = createElement('g', { filter: `url(#${prefix}-edge)` });
-  underbody.append(createElement('polygon', { points: UNDERBODY, fill: TAIL_COLOR }), redLine(TAIL_STRAND, 23));
+  underbody.append(
+    createElement('polygon', { points: UNDERBODY, fill: TAIL_COLOR }),
+    redLine(TAIL_STRAND, 23)
+  );
   const gapBits = createElement('g', { filter: `url(#${prefix}-edge)` });
   for (const [shape, subpaths] of tailBits) {
     // Only the shapes: their fine edge lines would cross the strand.

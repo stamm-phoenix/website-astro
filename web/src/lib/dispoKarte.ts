@@ -177,11 +177,7 @@ export class DispoKarte {
   }
 
   /** Fades, highlights and enlarges what the page has chosen or is pointing at. */
-  applyStyles(
-    highlight: string | null,
-    selectedId: string | null,
-    leg: PointedLeg | null
-  ): void {
+  applyStyles(highlight: string | null, selectedId: string | null, leg: PointedLeg | null): void {
     const focusTeam = leg?.team ?? highlight;
     for (const { team, line, leg: drawn } of this.lines) {
       const pointed =
@@ -222,11 +218,7 @@ export class DispoKarte {
   }
 
   /** Flies to the routes of the teams. */
-  fit(
-    L: typeof Leaflet,
-    teams: DispoMapTeam[],
-    base: NikolausAreaConfig['base']
-  ): void {
+  fit(L: typeof Leaflet, teams: DispoMapTeam[], base: NikolausAreaConfig['base']): void {
     if (!this.map) return;
     this.moved = true;
     const points = teams.flatMap((team) => routePoints(team));

@@ -465,7 +465,8 @@ function mitgliedVon(z: MockZugang, id: number): MockMitglied {
 
 export function neuerLink(z: MockZugang, id: number): { token: string; email: string } {
   const mitglied = mitgliedVon(z, id);
-  if (!mitglied.email) throw feld('email', 'Für dieses Mitglied ist keine E-Mail-Adresse hinterlegt.');
+  if (!mitglied.email)
+    throw feld('email', 'Für dieses Mitglied ist keine E-Mail-Adresse hinterlegt.');
   const token = neuesMockToken();
   aendere(
     z,

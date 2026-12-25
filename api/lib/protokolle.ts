@@ -250,10 +250,7 @@ function withoutEmoji(name: string): string {
  * „📄 Protokollempfang“ matches and „Protokollempfang 2025“ does not.
  */
 function normalizeLabel(name: string): string {
-  return withoutEmoji(name)
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLocaleLowerCase('de');
+  return withoutEmoji(name).trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
 }
 
 /** Up to how many addresses can be added by hand for one delivery. */

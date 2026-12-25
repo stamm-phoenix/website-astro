@@ -8,7 +8,12 @@ import * as geocoding from '../lib/geocoding';
 import * as graphMail from '../lib/mail';
 import * as mailQuota from '../lib/nikolaus-mail-quota';
 import type { NikolausMailPermit } from '../lib/nikolaus-mail-quota';
-import { canResendLink, findBookingByToken, getBooking, setBookingRejectedStufen } from '../lib/nikolaus-bookings';
+import {
+  canResendLink,
+  findBookingByToken,
+  getBooking,
+  setBookingRejectedStufen,
+} from '../lib/nikolaus-bookings';
 import { setBookingTags } from '../lib/nikolaus-booking-changes';
 import { getDispoRows } from '../lib/nikolaus-dispo-list';
 import { getNikolausSlots } from '../lib/nikolaus-config';

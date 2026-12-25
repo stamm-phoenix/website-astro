@@ -1,4 +1,9 @@
-import { SPERRE_SECONDS, neuerInhalt, offeneAufgabenPunkt, protokollEintraege } from '../../../api/lib/protokoll-editor-inhalt';
+import {
+  SPERRE_SECONDS,
+  neuerInhalt,
+  offeneAufgabenPunkt,
+  protokollEintraege,
+} from '../../../api/lib/protokoll-editor-inhalt';
 import type { ProtokollEintrag } from '../../../api/lib/protokoll-editor-inhalt';
 import type {
   OffeneAufgabeQuelle,
@@ -530,8 +535,7 @@ export const MOCK_VERSAND_LIST = [
     return {
       email: `${first}.${last}${i}@example.test`.toLowerCase(),
       name: `${first} ${last}`,
-      reasons:
-        i === 0 ? ['Gruppe Leiter*in', 'Protokollempfang'] : ['Gruppe Leiter*in'],
+      reasons: i === 0 ? ['Gruppe Leiter*in', 'Protokollempfang'] : ['Gruppe Leiter*in'],
     };
   }),
   {

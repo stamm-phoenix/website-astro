@@ -38,7 +38,7 @@ test('main CI failures notify Hugo once per attempt in the same issue', async ()
       },
       addAssignees: async ({ issue_number, assignees }) => {
         assert.equal(issue_number, 42);
-        reports[0].assignees.push(...assignees.map(login => ({ login })));
+        reports[0].assignees.push(...assignees.map((login) => ({ login })));
       },
       createComment: async ({ issue_number, body }) => {
         assert.equal(issue_number, 42);
@@ -53,11 +53,14 @@ test('main CI failures notify Hugo once per attempt in the same issue', async ()
     { head_branch: 'other' },
     { head_repository: { full_name: 'fork/site' } },
     { conclusion: 'success' },
-  ]) await reportMainResult(github, repo, { ...failure, ...ignored });
+  ])
+    await reportMainResult(github, repo, { ...failure, ...ignored });
   assert.equal(reports.length, 0);
 
   await reportMainResult(github, repo, {
-    ...failure, name: 'Release veröffentlichen', event: 'workflow_run',
+    ...failure,
+    name: 'Release veröffentlichen',
+    event: 'workflow_run',
   });
   assert.match(reports.pop().body, /Release veröffentlichen/);
 
@@ -88,7 +91,11 @@ test('main CI failures notify Hugo once per attempt in the same issue', async ()
   assert.equal(comments.length, 2);
   await reportMainResult(github, repo, recovered);
   assert.equal(reports[0].state, 'open');
-  await reportMainResult(github, repo, { ...infrastructure, run_number: 101, conclusion: 'success' });
+  await reportMainResult(github, repo, {
+    ...infrastructure,
+    run_number: 101,
+    conclusion: 'success',
+  });
   assert.equal(reports[0].state, 'closed');
   assert.equal(comments.length, 4);
 

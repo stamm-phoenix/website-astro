@@ -18,11 +18,27 @@ test('dev deployment requires the isolated app, database, and storage container'
     true
   );
   for (const invalid of [
-    { appName: 'stamm-phoenix-web', appEnvironment: 'dev', database: DEV_DATABASE, container: DEV_CONTAINER },
-    { appName: DEV_APP_NAME, appEnvironment: 'production', database: DEV_DATABASE, container: DEV_CONTAINER },
+    {
+      appName: 'stamm-phoenix-web',
+      appEnvironment: 'dev',
+      database: DEV_DATABASE,
+      container: DEV_CONTAINER,
+    },
+    {
+      appName: DEV_APP_NAME,
+      appEnvironment: 'production',
+      database: DEV_DATABASE,
+      container: DEV_CONTAINER,
+    },
     { appName: DEV_APP_NAME, appEnvironment: 'dev', database: 'website', container: DEV_CONTAINER },
     { appName: DEV_APP_NAME, appEnvironment: 'dev', database: DEV_DATABASE, container: 'blog' },
-    { appName: DEV_APP_NAME, appEnvironment: 'dev', database: DEV_DATABASE, container: DEV_CONTAINER, playwrightApi: 'https://production.test' },
+    {
+      appName: DEV_APP_NAME,
+      appEnvironment: 'dev',
+      database: DEV_DATABASE,
+      container: DEV_CONTAINER,
+      playwrightApi: 'https://production.test',
+    },
   ]) {
     assert.equal(validDevDeployment(invalid), false);
   }

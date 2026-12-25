@@ -65,9 +65,7 @@ test('a complete answer of the receipts is converted to cents', async (t) => {
     { campflow_expense_id: 'exp_1', submitted_by: 'KIM@example.test' },
     { campflow_expense_id: null, submitted_by: 'x' },
   ]);
-  const read = await readCampflowBelege({ ...ANSWER, more: 1 }, 'kim@example.test', [
-    'exp_1',
-  ]);
+  const read = await readCampflowBelege({ ...ANSWER, more: 1 }, 'kim@example.test', ['exp_1']);
   assert.deepEqual(read, {
     loadedAt: '2026-10-19T12:00:00.000Z',
     costUnits: [

@@ -1,5 +1,15 @@
 /** Limits and helpers for the content of the Protokoll-Editor (types: `protokoll-editor-model.ts`). Free of imports besides the types. */
-import type { ProtokollPerson, ProtokollAufgabe, ProtokollProjekt, OffeneAufgabe, ProtokollPunkt, ProtokollKopf, ProtokollNaechsteSitzung, ProtokollInhalt, OffeneAufgabeQuelle } from './protokoll-editor-model';
+import type {
+  ProtokollPerson,
+  ProtokollAufgabe,
+  ProtokollProjekt,
+  OffeneAufgabe,
+  ProtokollPunkt,
+  ProtokollKopf,
+  ProtokollNaechsteSitzung,
+  ProtokollInhalt,
+  OffeneAufgabeQuelle,
+} from './protokoll-editor-model';
 
 /** Seconds a lock lasts without being renewed. */
 export const SPERRE_SECONDS = 60;

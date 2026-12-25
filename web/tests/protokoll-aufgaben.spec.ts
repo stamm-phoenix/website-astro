@@ -69,7 +69,9 @@ test('tasks of approved minutes become tasks and come back as open tasks', async
   await expect(page.getByText(/^Gespeichert um/)).toBeVisible();
 
   await approveOwn(page, 'Leitendenrunde Aufgaben');
-  await expect(page.getByText(/Es wurde eine Aufgabe im Modul Aufgaben angelegt\./).first()).toBeVisible();
+  await expect(
+    page.getByText(/Es wurde eine Aufgabe im Modul Aufgaben angelegt\./).first()
+  ).toBeVisible();
   const review = page.getByRole('region', { name: 'Aktionen zum Protokoll' });
   await expect(review).toContainText('Aus diesem Protokoll stammt eine Aufgabe im Modul Aufgaben.');
   // The read view and the PDF show the project of the item

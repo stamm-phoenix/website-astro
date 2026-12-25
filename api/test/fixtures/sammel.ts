@@ -4,7 +4,12 @@ import { getDb, inTransaction } from '../../lib/db';
 import type { Database } from '../../lib/db-schema';
 import type { SammelCampaignTable, SammelOrderTable } from '../../lib/db-schema-sammel';
 import { getSammelOrder } from '../../lib/sammelbestellung-list';
-import { insertSammelCatalog, insertSammelEvent, replaceSammelItems, replaceSammelPayment } from '../../lib/sammelbestellung-list-zeilen';
+import {
+  insertSammelCatalog,
+  insertSammelEvent,
+  replaceSammelItems,
+  replaceSammelPayment,
+} from '../../lib/sammelbestellung-list-zeilen';
 import type { OrderRow } from '../../lib/sammelbestellung-list-basis';
 import type { SammelAktion } from '../../lib/sammelbestellung-model';
 

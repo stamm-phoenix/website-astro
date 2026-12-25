@@ -45,9 +45,7 @@ export async function createCampflowFee(
           },
         ],
       }),
-      signal: options.signal
-        ? AbortSignal.any([timeout, options.signal])
-        : timeout,
+      signal: options.signal ? AbortSignal.any([timeout, options.signal]) : timeout,
     });
     if (response.status !== 201) throw new CampflowFeeUncertainError(`http_${response.status}`);
     const body: unknown = await response.json();
