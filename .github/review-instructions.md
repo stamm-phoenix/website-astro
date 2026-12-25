@@ -4,7 +4,7 @@ Anweisungen für das Codex-Review (`.github/workflows/codex-review.yml`, Einrich
 
 ## Projekt
 
-Die Website von DPSG Stamm Phoenix: Astro 7, Svelte 5 Runes, Tailwind CSS 4, Azure Functions in `api/`, Azure SQL mit Migrationen und ein Leitendenbereich für Leitende. Alle Regeln stehen in `AGENTS.md`; die für das Review wichtigsten stehen unten unter „Regeln“. In `AGENTS.md` nur gezielt nachschlagen, nicht die ganze Datei lesen.
+Die Website von DPSG Stamm Phoenix: Astro 7, Svelte 5 Runes, Tailwind CSS 4, Azure Functions in `api/`, Azure SQL mit Migrationen und ein Leitendenbereich für Leitende. Alle Regeln stehen in `AGENTS.md`, `web/AGENTS.md`, `api/AGENTS.md` und `app/AGENTS.md`; die für das Review wichtigsten stehen unten unter „Regeln“. In `AGENTS.md` nur gezielt nachschlagen, nicht die ganze Datei lesen.
 
 ## Besonders prüfen
 
