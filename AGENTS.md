@@ -70,7 +70,7 @@ Keep files small. Split a file by domain before it passes about 400 lines, and n
 
 | Type             | Convention        | Example                                   |
 | ---------------- | ----------------- | ----------------------------------------- |
-| Components       | PascalCase        | `HeroSection.astro`, `EventFilter.svelte` |
+| Components       | PascalCase        | `HeroSection.astro`, `AktionCard.svelte`  |
 | Pages            | kebab-case        | `gruppenstunden.astro`                    |
 | Utilities        | camelCase         | `dateUtils.ts`, `resource.svelte.ts`      |
 | Stores           | camelCase + Store | `aktionenStore.svelte.ts`                 |
@@ -169,5 +169,5 @@ Keep the history as linear as possible. Merge commits are allowed, but rebasing 
 - **People:** `docs/personen.md`, `docs/mitglieder.md`, `docs/anwesenheit.md`, `docs/nami-abgleich.md`, `docs/postfaecher.md`
 - **Camps and photos:** `docs/essensplanung.md` (long, search it), `docs/reisetagebuch.md`, `docs/fotos.md`
 - **Nikolausdienst:** `docs/nikolaus-betrieb.md`, `docs/nikolaus-planungen.md`, `docs/nikolaus-offline.md`
-- **Public site and UI:** `docs/eingebackene-inhalte.md`, `docs/datenverbrauch.md`, `docs/ui/leitfaden.md`, `docs/ui/animationen.md`, `docs/ui/issue-278-nachweise.md` (past review)
+- **Public site and UI:** `docs/eingebackene-inhalte.md`, `docs/datenverbrauch.md`, `docs/ui/leitfaden.md`, `docs/ui/animationen.md`
 - **Operations:** `docs/azure-sql.md`, `docs/ci.md`, `docs/ki-review.md`, `docs/preview-testkonto.md`, `docs/entra-preview-login.md`

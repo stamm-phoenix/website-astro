@@ -84,7 +84,6 @@ bg-[var(--color-dpsg-rover)]         /* Red */
 .surface-muted   /* Theme-aware muted panel */
 .card            /* Theme-aware card without lift effects */
 .badge           /* Plain status text */
-.grid-overlay    /* Legacy class, hidden */
 ```
 
 ### Leitfaden UI
