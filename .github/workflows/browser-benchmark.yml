@@ -77,7 +77,7 @@ jobs:
         env:
           PLAYWRIGHT_IMAGE: ${{ needs.playwright-image.outputs.image }}
         run: |
-          npm install --global bun@1.4.2
+          npm install --global bun@1.4.5
           bun install --frozen-lockfile
           test "$PLAYWRIGHT_IMAGE" = "mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
       - name: Measure representative browser workflows
@@ -142,7 +142,7 @@ jobs:
           node-version: "22"
       - name: Install Bun and frontend dependencies
         run: |
-          npm install --global bun@1.4.2
+          npm install --global bun@1.4.5
           bun install --frozen-lockfile
       - name: Build the site with the test data
         run: bun run build
@@ -240,7 +240,7 @@ jobs:
         env:
           PLAYWRIGHT_IMAGE: ${{ needs.playwright-image.outputs.image }}
         run: |
-          npm install --global bun@1.4.2
+          npm install --global bun@1.4.5
           bun install --frozen-lockfile
           test "$PLAYWRIGHT_IMAGE" = "mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
       - name: Run desktop and mobile

@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-        with: {bun-version: 1.4.4}
+        with: {bun-version: 1.4.5}
       - id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,7 +99,7 @@ jobs:
           ref: ${{ needs.verify.outputs.commit }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-        with: {bun-version: 1.4.4}
+        with: {bun-version: 1.4.5}
       - uses: azure/login@v3
         with:
           client-id: ${{ vars.SQL_MIGRATION_CLIENT_ID }}
