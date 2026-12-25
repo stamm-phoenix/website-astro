@@ -78,10 +78,6 @@ export function editorResource(id: number): string {
   return `protokoll-editor:${id}`;
 }
 
-export function sameLogin(a: string, b: string): boolean {
-  return a !== '' && a.toLowerCase() === b.toLowerCase();
-}
-
 export function toSperre(
   row: Selectable<EditorSperreTable>,
   token: string | null,

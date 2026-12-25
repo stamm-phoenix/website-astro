@@ -39,8 +39,6 @@ export interface BelegTable {
 
 export type BelegArt = 'Ausgabe' | 'Einnahme';
 
-export type { BelegCampflowState };
-
 /** Transfer of a receipt to CampFlow; outlives the receipt, so it has no foreign key. */
 export interface BelegCampflowTable {
   beleg_id: number;

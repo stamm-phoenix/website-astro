@@ -3,12 +3,12 @@ import test from 'node:test';
 import { editorSitzung } from '../lib/leitendenrunde-termin';
 import { ValidationError } from '../lib/validation/errors';
 import {
-  MAX_PLACE_LENGTH,
   TerminExtractionError,
   parseProtokollTermin,
   readConfirmedTermin,
   toTerminSuggestion,
 } from '../lib/protokoll-termin';
+import { MAX_PLACE_LENGTH } from '../lib/protokoll-termin-schema';
 
 const SESSION = '2026-10-07';
 const DATE_ERROR = 'Bitte ein gültiges Datum angeben.';

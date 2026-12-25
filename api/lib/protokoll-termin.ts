@@ -10,9 +10,6 @@ import { dailyLimit, isDeploymentConfigured, requestStructuredOutput } from './a
 import { CONFIG } from './config';
 import { protokollToText } from './protokoll-text';
 import {
-  MAX_PLACE_LENGTH,
-  TERMIN_DECISIONS,
-  TERMIN_EXTRACTIONS,
   confirmedTerminSchema,
   modelAnswerSchema,
   storedTerminSchema,
@@ -21,15 +18,7 @@ import { ValidationError } from './validation/errors';
 import { isValidDate } from './calendar-date';
 import { parseWith } from './validation/zod';
 import type { ConfirmedTermin, ProtokollTermin, TerminSuggestion } from './protokoll-termin-model';
-export type {
-  ConfirmedTermin,
-  ProtokollTermin,
-  TerminDecision,
-  TerminExtraction,
-  TerminSuggestion,
-} from './protokoll-termin-model';
-
-export { MAX_PLACE_LENGTH, TERMIN_DECISIONS, TERMIN_EXTRACTIONS };
+export type { ProtokollTermin } from './protokoll-termin-model';
 
 export const TERMIN_ACTIONS = ['erkennen', 'bestaetigen', 'ablehnen'] as const;
 export type TerminAction = (typeof TERMIN_ACTIONS)[number];

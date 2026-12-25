@@ -1,5 +1,4 @@
 import type { Gruppenstunde, StaffGruppenstunde } from './gruppenstunden-model';
-export type { Gruppenstunde, StaffGruppenstunde } from './gruppenstunden-model';
 import type { GruppenstundenException } from './gruppenstunden-exception-model';
 import { readGruppenstundenException } from './validation/gruppenstunden-exception';
 import type { Selectable } from 'kysely';

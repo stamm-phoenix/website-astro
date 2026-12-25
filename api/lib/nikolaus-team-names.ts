@@ -12,8 +12,6 @@ import { deleteNikolausState, mutateNikolausState, readNikolausState } from './n
 
 import type { TeamNames } from './nikolaus-team-names-model';
 
-export type { TeamNames };
-
 const KEY = 'team-names';
 
 function parse(value: unknown): TeamNames {

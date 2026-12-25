@@ -9,7 +9,6 @@ import {
 } from './campflow-schema';
 import { getDb } from './db';
 import type { CampflowBelegStatus, CampflowBeleg } from './campflow-belege-model';
-export type { CampflowBelegStatus, CampflowBeleg } from './campflow-belege-model';
 
 const STATUSES = ['unbooked', 'open', 'settled'] as const satisfies readonly CampflowBelegStatus[];
 

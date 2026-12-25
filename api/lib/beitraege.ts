@@ -15,14 +15,6 @@ import type {
   AktionBeitrag,
   AktionBeitraege,
 } from './beitraege-model';
-export type {
-  BeitragStatus,
-  BeitragSammlung,
-  Beitrag,
-  Beitraege,
-  AktionBeitrag,
-  AktionBeitraege,
-} from './beitraege-model';
 
 const STATUSES = [
   'paid',

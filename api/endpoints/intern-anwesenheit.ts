@@ -80,7 +80,7 @@ function terminHandler(
 const getAnwesenheit: StaffRequestHandler = async (request, _context, principal) => {
   const now = new Date();
   const [gruppenstunden, leitende, meetings] = await Promise.all([
-    // The SharePoint lists only add convenience; recording works without them
+    // Gruppenstunden and Leitende only add convenience; recording works without them
     getGruppenstunden().catch(() => []),
     getLeitende().catch(() => []),
     getMeetingSummaries(),

@@ -4,7 +4,7 @@ import type { TestContext } from 'node:test';
 import { HttpRequest, InvocationContext } from '@azure/functions';
 import * as aktionArt from '../lib/aktion-art';
 import * as campflow from '../lib/campflow';
-import { city, countPersons, kjrPersons, postalCode } from '../lib/abrechnung';
+import { city, kjrPersons, postalCode } from '../lib/abrechnung';
 import { countKjrPersons, kjrHerkunft, toKjrPerson } from '../lib/kjr-zuschuss';
 import { buildKjrTeilnahmeliste, KJR_MAX_NIGHTS, KjrListeError } from '../lib/kjr-teilnahmeliste';
 import type { KjrListeInput } from '../lib/kjr-teilnahmeliste';
@@ -162,7 +162,7 @@ test("reads the Ort from CampFlow's address", () => {
 });
 
 test('subsidises Betreuer*innen and Teilnehmende from the Landkreis only', () => {
-  assert.deepEqual(countPersons(PERSONS, '2026-05-24'), {
+  assert.deepEqual(countKjrPersons(kjrPersons(PERSONS, '2026-05-24')), {
     total: 6,
     teilnehmende: 5,
     betreuende: 1,

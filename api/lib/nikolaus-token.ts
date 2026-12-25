@@ -15,9 +15,3 @@ export function sameTokenHash(stored: string, expected: string): boolean {
   const b = Buffer.from(expected, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
 }
-
-/** Constant-time comparison of a plain token against the stored hash. */
-export function verifyToken(booking: { tokenHash: string }, token: string): boolean {
-  if (!booking.tokenHash || !token) return false;
-  return sameTokenHash(booking.tokenHash, hashToken(token));
-}

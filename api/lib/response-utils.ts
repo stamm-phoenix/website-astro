@@ -1,11 +1,7 @@
-import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
+import type { HttpRequest, HttpResponseInit } from '@azure/functions';
 
-import { assertProductionIntegrationReadsAllowed } from './external-write-policy';
 /** For answers that must never be stored by a browser or proxy (personal data, tokens). */
 export const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
-
-/** Largest file `proxyFile` reads into memory unless the caller sets `maxBytes`. */
-const PROXY_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
 /** Thrown by `readLimited` when a response body exceeds its limit. */
 class ResponseTooLargeError extends Error {
@@ -54,94 +50,6 @@ export async function readLimited(
     offset += chunk.byteLength;
   }
   return bytes;
-}
-
-/**
- * Fetches a file from an upstream URL and returns it as an HTTP response.
- *
- * The timeout covers the whole download, not only the response headers.
- *
- * @param url - The upstream file URL
- * @param context - The invocation context used to report upstream failures
- * @param options - Optional authentication, response header, timeout and size settings
- * @returns An HTTP response containing the file, or an error response for upstream failures,
- *   timeouts and files larger than `maxBytes`
- * @throws Rethrows errors that are not caused by a request timeout or an oversized file
- */
-export async function proxyFile(
-  url: string,
-  context: InvocationContext,
-  options?: {
-    contentType?: string;
-    contentDisposition?: string;
-    token?: string; // For authenticated requests, e.g., SharePoint
-    timeout?: number; // Timeout in milliseconds for the whole download
-    maxBytes?: number; // Largest file read into memory, default PROXY_FILE_MAX_BYTES
-  }
-): Promise<HttpResponseInit> {
-  const headers: Record<string, string> = {};
-
-  if (options?.token) {
-    headers['Authorization'] = `Bearer ${options.token}`;
-  }
-
-  const timeout = options?.timeout ?? 30000; // Default 30s
-  const maxBytes = options?.maxBytes ?? PROXY_FILE_MAX_BYTES;
-
-  try {
-    assertProductionIntegrationReadsAllowed('External file proxy');
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: headers,
-      signal: AbortSignal.timeout(timeout),
-    });
-
-    if (!response.ok) {
-      await response.body?.cancel();
-      context.error(
-        `Failed to fetch file from upstream: ${response.status} ${response.statusText} from ${url}`
-      );
-      return {
-        status: response.status === 404 ? 404 : 502,
-        body: 'Failed to fetch file from upstream source',
-      };
-    }
-
-    // Still under the timeout: a server may send the headers at once and then stall the body.
-    const body = await readLimited(response, maxBytes);
-    const responseContentType =
-      options?.contentType || response.headers.get('Content-Type') || 'application/octet-stream';
-
-    const responseHeaders: Record<string, string> = {
-      'Content-Type': responseContentType,
-    };
-
-    if (options?.contentDisposition) {
-      responseHeaders['Content-Disposition'] = options.contentDisposition;
-    }
-
-    return {
-      status: 200,
-      body,
-      headers: responseHeaders,
-    };
-  } catch (error: unknown) {
-    if (error instanceof ResponseTooLargeError) {
-      context.error(`File from ${url} is larger than ${maxBytes} bytes`);
-      return {
-        status: 502,
-        body: 'Upstream file is too large',
-      };
-    }
-    if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
-      context.error(`Request to ${url} timed out after ${timeout}ms`);
-      return {
-        status: 504,
-        body: 'Upstream request timed out',
-      };
-    }
-    throw error;
-  }
 }
 
 /**

@@ -25,8 +25,6 @@ const DETAIL_CONCURRENCY = 6;
 /** How long a load is reused; the page offers „Neu laden“ for a newer state. */
 const SHARED_TTL_MS = 5 * 60_000;
 
-export type { NamiMitglied } from './nami-schema';
-
 export class NamiError extends Error {
   constructor(
     /** 401 for a missing or refused login, 502/504 for NaMi not answering as expected. */

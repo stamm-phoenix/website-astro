@@ -2,7 +2,7 @@
 
 Ausgangsdaten für das Modul [Essensplanung](../../../../docs/essensplanung.md) ([#452](https://github.com/stamm-phoenix/website-astro/issues/452)). Sie stammen aus dem Google Sheet „2026 – Küche Bezirkslager“, Stand Oktober 2026. Die Datei selbst liegt nicht im Repo.
 
-Die Dateien sind selbst keine Migration. `bun scripts/essensplanung-startdaten.ts` (in `api/`) erzeugt daraus `api/migrations/0050_essensplanung_startdaten.sql`; ein Test prüft, dass beide zusammenpassen. Seit diese Migration angewendet ist, gilt die Datenbank: Änderungen laufen über die Steuerung, nicht über die Dateien (eine angewendete Migration darf sich nie mehr ändern).
+Die Dateien sind selbst keine Migration. Aus ihnen wurde `api/migrations/0050_essensplanung_startdaten.sql` erzeugt. Seit diese Migration angewendet ist, gilt die Datenbank: Änderungen laufen über die Steuerung, nicht über die Dateien (eine angewendete Migration darf sich nie mehr ändern).
 
 `db-migrations.ts` liest nur Dateien `NNNN_name.sql` direkt in `api/migrations`, dieser Ordner wird also nicht als Migration ausgeführt.
 
@@ -36,4 +36,4 @@ Die Merkmale vegan, vegetarisch und Allergene stehen nicht im Sheet; die Vorschl
 
 Das Geschäft aus dem Sheet (fast immer Metro) wird **nicht** übernommen, weil es Geschäfte nur pro Planung gibt.
 
-Die Namen in `umrechnung_loeffel.csv` und `stueckgewichte.csv` (`zutat_text`) passen nicht immer zu `zutaten.csv` (z. B. „Apfel“ und „Äpfel“). Die Zuordnung steht in `umrechnung_zuordnung.csv` (Spalten `zutat` = Name aus `zutaten.csv`, `gramm_pro_tl`, `gramm_pro_el`, `gramm_pro_stueck`; leer = kein Wert). Sie ist von Hand geprüft: nur Lebensmittel in g/kg, dieselbe Zutat in derselben Form, nur gestrichene Löffel (aus der Tabelle „TL / EL“ und den Löffelzeilen von `stueckgewichte.csv`; die Tabelle „TL gehäuft / EL“ zählt nicht); widersprüchliche Werte der beiden Tabellen bleiben leer. Die Spalte `quelle` nennt die Herkunft; der Generator lehnt einen Löffelwert aus einer gehäuften Quelle ab. `bun scripts/essensplanung-umrechnung.ts` (in `api/`) erzeugt daraus `0057_essensplanung_umrechnung.sql`, die nur leere Felder füllt; Korrekturen danach laufen über die Steuerung.
+Die Namen in `umrechnung_loeffel.csv` und `stueckgewichte.csv` (`zutat_text`) passen nicht immer zu `zutaten.csv` (z. B. „Apfel“ und „Äpfel“). Die Zuordnung steht in `umrechnung_zuordnung.csv` (Spalten `zutat` = Name aus `zutaten.csv`, `gramm_pro_tl`, `gramm_pro_el`, `gramm_pro_stueck`; leer = kein Wert). Sie ist von Hand geprüft: nur Lebensmittel in g/kg, dieselbe Zutat in derselben Form, nur gestrichene Löffel (aus der Tabelle „TL / EL“ und den Löffelzeilen von `stueckgewichte.csv`; die Tabelle „TL gehäuft / EL“ zählt nicht); widersprüchliche Werte der beiden Tabellen bleiben leer. Die Spalte `quelle` nennt die Herkunft. Daraus wurde `0057_essensplanung_umrechnung.sql` erzeugt, die nur leere Felder füllt; Korrekturen danach laufen über die Steuerung.

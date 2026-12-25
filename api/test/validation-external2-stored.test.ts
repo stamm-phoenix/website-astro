@@ -10,7 +10,7 @@ import { readDateParam } from '../lib/nikolaus-day';
 import * as nikolausState from '../lib/nikolaus-state';
 import { InvalidNikolausStateError } from '../lib/nikolaus-state';
 import { CONFIG } from '../lib/config';
-import { parseDelivery } from '../lib/protokolle';
+import { parseDelivery } from '../lib/protokoll-delivery';
 
 const HOUR = 3_600_000;
 const NOW = 20 * 86_400_000 + 5 * HOUR + 10;

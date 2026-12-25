@@ -8,7 +8,8 @@ import { resetPlaywrightCopies } from '../lib/campflow-copies';
 import * as env from '../lib/environment';
 import * as personen from '../lib/personen';
 import { CONFIG } from '../lib/config';
-import { costUnitForEvent, countPersons, summarizeEntries } from '../lib/abrechnung';
+import { costUnitForEvent, kjrPersons, summarizeEntries } from '../lib/abrechnung';
+import { countKjrPersons } from '../lib/kjr-zuschuss';
 import { betreuungsschluessel, countNights, kjrZuschuss } from '../lib/kjr-zuschuss';
 import type { Einzelnachweis } from '../lib/playwright-api';
 import { GetInternAbrechnungEndpoint } from '../endpoints/intern-abrechnung';
@@ -141,17 +142,19 @@ test('collects entries without category and ignores zero amounts', () => {
 });
 
 test('counts only confirmed persons and splits them at 27 on the first day', () => {
-  const counts = countPersons(
-    [
-      confirmed('1999-05-24'), // 27 on the first day
-      confirmed('1999-05-25'), // 26 on the first day
-      confirmed('2015-01-01'),
-      confirmed(null, { age: 30 }),
-      confirmed(null),
-      confirmed('2010-01-01', { cancellation_date: '2026-03-01' }),
-      { id: 'registered', birthdate: '2010-01-01' },
-    ],
-    '2026-05-24'
+  const counts = countKjrPersons(
+    kjrPersons(
+      [
+        confirmed('1999-05-24'), // 27 on the first day
+        confirmed('1999-05-25'), // 26 on the first day
+        confirmed('2015-01-01'),
+        confirmed(null, { age: 30 }),
+        confirmed(null),
+        confirmed('2010-01-01', { cancellation_date: '2026-03-01' }),
+        { id: 'registered', birthdate: '2010-01-01' },
+      ],
+      '2026-05-24'
+    )
   );
   assert.deepEqual(counts, {
     total: 5,

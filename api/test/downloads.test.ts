@@ -46,11 +46,6 @@ async function setup(t: TestContext): Promise<Storage> {
   t.mock.method(blobStorage, 'putBlob', async (name: string, bytes: Uint8Array) =>
     store(name, bytes)
   );
-  t.mock.method(blobStorage, 'putBlobStream', async (name: string, stream: Readable) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of stream) chunks.push(Buffer.from(chunk as Uint8Array));
-    store(name, Buffer.concat(chunks));
-  });
   t.mock.method(
     blobStorage,
     'stageBlobPart',

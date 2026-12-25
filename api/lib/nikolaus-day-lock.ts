@@ -11,7 +11,6 @@ import { listNikolausStates, mutateNikolausState, readNikolausState } from './ni
  * is (bookings, helpers and their ticks, Einteilung, Dispo, the day in the Steuerung) until
  * someone unlocks it. Only checking visits off keeps working. Stored in `nikolaus.state`.
  */
-export type { DayLock };
 
 export const DAY_LOCK_PREFIX = 'day-lock:';
 

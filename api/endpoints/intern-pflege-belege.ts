@@ -35,8 +35,8 @@ import {
   notifyKasse,
   ownNames,
   startCheck,
-  todayInBerlin,
 } from '../lib/belege-http';
+import { berlinDay } from '../lib/dates';
 
 /**
  * GET: all receipts, newest first; POST: submit a receipt with its photo and tell the Kasse
@@ -73,7 +73,7 @@ export const BelegeCollection = staffHandler(
     }
 
     const body = await readJsonBody(request);
-    const input = validateBeleg(body, todayInBerlin());
+    const input = validateBeleg(body, berlinDay());
     // New receipts always start unchecked
     input.status = 'Eingereicht';
     input.reviewNote = '';
@@ -121,7 +121,7 @@ export const BelegItem = staffHandler(
       return previous.status === 'Angenommen' && isOwner(previous, principal)
         ? ACCEPTED
         : FORBIDDEN;
-    const input = validateBeleg(body, todayInBerlin(), previous.aktion);
+    const input = validateBeleg(body, berlinDay(), previous.aktion);
     // An accepted receipt keeps its details; the Kasse may still change its decision
     if (!editor && changesDetails(previous, input)) return ACCEPTED;
     if (!reviewer) {

@@ -22,7 +22,7 @@ import type { Database } from './db-schema';
 import type { AktionInput } from './validation/aktion';
 import { LEITENDE_STUFE, STUFEN } from './validation/constants';
 import type { Aktion, StaffAktion } from './aktionen-model';
-export type { Aktion, StaffAktion } from './aktionen-model';
+export type { Aktion } from './aktionen-model';
 
 /**
  * The calendar entries in Azure SQL (`content.aktion` with their Stufen in

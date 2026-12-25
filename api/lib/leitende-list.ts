@@ -23,7 +23,7 @@ import {
   toStoredPhoto,
 } from './leitende-photos';
 import type { Leitende, StaffLeitende } from './leitende-model';
-export type { Leitende, StaffLeitende } from './leitende-model';
+export type { Leitende } from './leitende-model';
 
 /**
  * The Leitende in Azure SQL (`content.leitende` with their teams in `content.leitende_team`,

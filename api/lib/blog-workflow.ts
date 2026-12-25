@@ -13,7 +13,6 @@ import type { BlogWorkflow } from './blog-workflow-model';
 import type { ClientPrincipal } from './staff-auth';
 import { parseWith, lenientObject } from './validation/zod';
 import { nextBlogWorkflow } from './blog-workflow-policy';
-export { nextBlogWorkflow } from './blog-workflow-policy';
 
 const schema = lenientObject({
   action: z.enum(['submit', 'return', 'approve', 'publish', 'unpublish'], {

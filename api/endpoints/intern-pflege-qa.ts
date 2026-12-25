@@ -47,7 +47,6 @@ export const QuestionItem = staffHandler(
   }
 );
 
-// Edit modules of the Leitendenbereich (write to SharePoint)
 app.http('internPflegeQuestions', {
   methods: ['GET', 'POST'],
   authLevel: 'anonymous',

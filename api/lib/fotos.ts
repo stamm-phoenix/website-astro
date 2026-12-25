@@ -20,13 +20,7 @@ import type {
   FotoFileDetail,
   FotoUploadSession,
 } from './fotos-model';
-export type {
-  FotoFolder,
-  FotoFile,
-  FotoFolderContent,
-  FotoFileDetail,
-  FotoUploadSession,
-} from './fotos-model';
+export type { FotoFile } from './fotos-model';
 
 // The photo library in SharePoint is the only store of the module „Fotos“: the API lists its
 // folders, hands out short-lived links and upload sessions, and keeps nothing itself.

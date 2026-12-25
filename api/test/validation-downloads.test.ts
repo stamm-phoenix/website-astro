@@ -10,7 +10,7 @@ import { newDownloadKey } from '../lib/downloads';
 import { MAX_UPLOAD_BYTES } from '../lib/validation/constants';
 import {
   UPLOAD_PART_BYTES,
-  checkFileName,
+  fileNameSchema,
   validateDownloadRename,
 } from '../lib/validation/downloads';
 
@@ -57,6 +57,11 @@ async function rejected(
   assert.equal(body.error, 'INVALID');
   assert.equal(body.code, 'INVALID');
   return { status, fields: body.fields, message: body.message };
+}
+
+/** The error message for an unsuitable file name, or undefined if it is fine. */
+function checkFileName(name: unknown): string | undefined {
+  return fileNameSchema.safeParse(name).error?.issues[0]?.message;
 }
 
 const NAME_ERROR = 'Bitte einen Dateinamen angeben.';

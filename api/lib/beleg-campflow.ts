@@ -24,7 +24,7 @@ import type { Kostenstelle } from './playwright-api';
 import { PlaywrightApiError, getKostenstellen } from './playwright-api';
 import {
   ensureCampflowExpenseAssignment,
-  sameCampflowName,
+  sameCampflowName as sameName,
   uploadCampflowBeleg,
 } from './playwright-writes';
 import { errorResponse } from './response-utils';
@@ -149,8 +149,6 @@ const STANDARD_KATEGORIEN = [
   'Honorare',
   'Arbeits- und Hilfsmittel',
 ];
-
-const sameName = sameCampflowName;
 
 /** The Kostenstelle and Kategorie of that name, an archived Kostenstelle only if no other has it. */
 function findTarget(

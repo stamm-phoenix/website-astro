@@ -1,5 +1,4 @@
 /** Helpers of the receipt endpoints (`intern-pflege-belege*.ts`): own names, deadlines, the check and the mails. */
-import { berlinDay } from './dates';
 import { type HttpRequest, type InvocationContext } from '@azure/functions';
 import type { ClientPrincipal } from './staff-auth';
 import { isPreviewDeployment } from './staff-auth';
@@ -58,10 +57,7 @@ export function cleanName(name: string): string {
   return name.trim().replace(/\s+/g, ' ');
 }
 
-/**
- * The names the user goes by: in the Entra directory and as the linked CampFlow person. Static
- * Web Apps does not pass the name claim on, so these are what an Auslage names.
- */
+/** The names the user goes by: in the Entra directory and as the linked CampFlow person. */
 export async function ownNames(
   principal: ClientPrincipal,
   users?: TaskDirectoryUser[]
@@ -83,11 +79,6 @@ export async function ownNames(
 /** An Auslage of the user: they may see the receipt, whoever submitted it. */
 export function isAuslageOf(beleg: { payout: boolean; paidBy: string }, names: string[]): boolean {
   return beleg.payout && names.some((name) => sameName(name, beleg.paidBy));
-}
-
-/** Today in Germany as `YYYY-MM-DD`; receipts are dated in local time. */
-export function todayInBerlin(now = new Date()): string {
-  return berlinDay(now);
 }
 
 /** Runs the preliminary check; a failing check never blocks storing the receipt. */

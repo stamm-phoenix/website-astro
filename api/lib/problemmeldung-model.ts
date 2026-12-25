@@ -9,9 +9,9 @@
  * fragment, short codes and numbers instead of error messages, and free text with the usual
  * secrets removed. The same functions decide what goes to the language model and to GitHub.
  */
-import { cleanText, oneLine, redactForForwarding, redactSensitive } from './problemmeldung-redact';
+import { cleanText, oneLine, redactForForwarding } from './problemmeldung-redact';
 
-export { redactForForwarding, redactSensitive };
+export { redactForForwarding };
 
 export const PROBLEM_ENTRIES = ['footer', 'fehler'] as const;
 export type ProblemEntry = (typeof PROBLEM_ENTRIES)[number];

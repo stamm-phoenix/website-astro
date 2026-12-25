@@ -10,9 +10,9 @@ import {
   containsIssueMarker,
   describeBrowser,
   redactForForwarding,
-  redactSensitive,
   validateProblemReport,
 } from '../lib/problemmeldung-model';
+import { redactSensitive } from '../lib/problemmeldung-redact';
 import { validateProblemDraft } from '../lib/problemmeldung-senden';
 import { ValidationError } from '../lib/validation/errors';
 import type { StaffProblemMeldung } from '../lib/problemmeldung-model';

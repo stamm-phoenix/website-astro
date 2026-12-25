@@ -15,7 +15,7 @@ export const UPLOAD_PART_BYTES = 4 * 1024 * 1024;
 
 const NAME_MISSING = 'Bitte einen Dateinamen angeben.';
 
-const fileNameSchema = z
+export const fileNameSchema = z
   .string({ error: NAME_MISSING })
   .refine((name) => name.trim().length > 0, { error: NAME_MISSING })
   .refine((name) => name.length <= 200, {
@@ -27,12 +27,6 @@ const fileNameSchema = z
   .refine((name) => /\.[a-z0-9]{1,8}$/i.test(name), {
     error: 'Der Dateiname braucht eine Dateiendung.',
   });
-
-/** Returns an error message for an unsuitable file name, or undefined if it is fine. */
-export function checkFileName(name: unknown): string | undefined {
-  const result = fileNameSchema.safeParse(name);
-  return result.success ? undefined : result.error.issues[0]?.message;
-}
 
 /** The name as typed in the form: surrounding blanks do not count. */
 const uploadFileName = z.preprocess(

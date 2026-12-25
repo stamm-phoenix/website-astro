@@ -15,7 +15,7 @@ import * as taskDirectory from '../lib/task-directory';
 import { BelegeCollection, BelegItem } from '../endpoints/intern-pflege-belege';
 import { BelegRolle } from '../endpoints/intern-pflege-belege-campflow';
 import { BelegPhoto } from '../endpoints/intern-pflege-belege-foto';
-import { beforeDeadline, todayInBerlin } from '../lib/belege-http';
+import { beforeDeadline } from '../lib/belege-http';
 import { downloadFileName } from '../lib/beleg-list';
 import { validateBeleg } from '../lib/validation/beleg';
 import { ValidationError } from '../lib/validation/errors';
@@ -980,8 +980,7 @@ test('receipt validation rejects missing, future and implausible values', () => 
   }
 });
 
-test('receipt helpers use German local dates and safe file names', () => {
-  assert.equal(todayInBerlin(new Date('2026-09-30T22:30:00Z')), '2026-10-01');
+test('receipt helpers build safe file names', () => {
   assert.equal(
     downloadFileName({ shop: 'A:B*C', date: '', amountCent: 5, isPdf: false }),
     'Beleg A B C 0,05 EUR.jpg'
