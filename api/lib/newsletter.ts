@@ -7,7 +7,7 @@ import { escapeHtml, sendMail } from './mail';
 import { dispatchNewsletter } from './newsletter-dispatch';
 import { summarize } from './newsletter-highlights';
 import { validHighlights, type Highlight } from './newsletter-model';
-import { PRODUCTION_SITE_URL } from './site-url';
+import { PRODUCTION_SITE_URL } from './public-site';
 
 interface Entry {
   id: string;

@@ -34,7 +34,6 @@ dbTest('saves each proposal on its own and names the ones that failed', async (t
   const [erste, zweite] = await listZutaten();
   const eintrag = (zutat: typeof erste, patch: object) => ({
     ...zutat,
-    hinweis: zutat.hinweis,
     ...patch,
   });
   const antwort = await sammel(t, [

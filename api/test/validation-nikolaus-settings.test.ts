@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateNikolausSettings } from '../lib/nikolaus-settings';
+import { validateNikolausSettings } from '../lib/nikolaus-settings-schema';
 import { ValidationError } from '../lib/validation/errors';
 import { TEST_SETTINGS } from './fixtures/nikolaus-settings';
 

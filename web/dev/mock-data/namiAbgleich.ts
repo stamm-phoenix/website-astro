@@ -30,7 +30,6 @@ function asNami(person: CampflowPerson, index: number): NamiMitglied {
     mitgliedsnummer: index % 4 === 0 ? '' : String(person.membership_number ?? ''),
     vorname: name.first_name ?? '',
     nachname: name.last_name ?? '',
-    spitzname: '',
     geburtsdatum: typeof person.birthdate === 'string' ? person.birthdate : null,
     geschlecht: person.gender === 'f' ? 'weiblich' : 'männlich',
     email: String(person.primary_email ?? ''),

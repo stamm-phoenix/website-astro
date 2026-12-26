@@ -37,14 +37,13 @@ export async function ensureCampflowExpenseAssignment(
 ): Promise<void> {
   // Bound the entire prerequisite workflow, not just each separate browser request.
   const signal = options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const sameName = sameCampflowName;
   const find = async (): Promise<KostenstelleWithCategories | undefined> => {
     const response = await playwrightRequest<unknown>('/campflow/kostenstellen', {}, { signal });
     const list = kostenstellenListSchema.safeParse(response);
     if (!list.success) throw new PlaywrightApiError(502, 'Invalid cost centre list');
     const matches = list.data.data
       .map(readKostenstelle)
-      .filter((unit) => sameName(unit.name, costunitName));
+      .filter((unit) => sameCampflowName(unit.name, costunitName));
     // An archived one of the same name only counts if there is no other
     return matches.find((unit) => !unit.archived) ?? matches[0];
   };
@@ -71,10 +70,10 @@ export async function ensureCampflowExpenseAssignment(
       name: costunitName,
       categories: [{ name: categoryName, sphere }],
     });
-  if (!unit || !sameName(unit.name, costunitName))
+  if (!unit || !sameCampflowName(unit.name, costunitName))
     throw new PlaywrightApiError(502, 'Cost centre creation could not be confirmed');
   if (unit.archived) throw new PlaywrightApiError(409, 'The cost centre is archived');
-  if (!unit.categories.some((category) => sameName(category.name, categoryName))) {
+  if (!unit.categories.some((category) => sameCampflowName(category.name, categoryName))) {
     unit = await put(`/campflow/kostenstellen/${encodeURIComponent(unit.id)}/kategorien`, {
       name: categoryName,
       sphere,
@@ -83,8 +82,8 @@ export async function ensureCampflowExpenseAssignment(
   if (
     !unit ||
     unit.archived ||
-    !sameName(unit.name, costunitName) ||
-    !unit.categories.some((category) => sameName(category.name, categoryName))
+    !sameCampflowName(unit.name, costunitName) ||
+    !unit.categories.some((category) => sameCampflowName(category.name, categoryName))
   )
     throw new PlaywrightApiError(502, 'Category creation could not be confirmed');
 }

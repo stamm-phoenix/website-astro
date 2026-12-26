@@ -6,8 +6,8 @@ import {
   listAuditLog,
   loadNikolausSettings,
   saveNikolausSettings,
-  validateNikolausSettings,
 } from '../lib/nikolaus-settings';
+import { validateNikolausSettings } from '../lib/nikolaus-settings-schema';
 import type { ClearUp } from '../lib/nikolaus-config';
 import type { CleanupScope } from '../lib/nikolaus-cleanup';
 import {

@@ -22,7 +22,8 @@ import {
   VersionConflictError,
 } from './db';
 import { MAX_UPLOAD_BYTES } from './validation/constants';
-import { UPLOAD_PART_BYTES, downloadMimeType } from './validation/downloads';
+import { UPLOAD_PART_BYTES } from './validation/downloads';
+import { downloadMimeType } from './download-file-name';
 import { encodeContentDisposition } from './response-utils';
 
 /**

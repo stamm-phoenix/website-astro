@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renamedDownloadFileName } from '../lib/download-file-name';
-import { downloadMimeType, fileNameSchema } from '../lib/validation/downloads';
+import { downloadMimeType, renamedDownloadFileName } from '../lib/download-file-name';
+import { fileNameSchema } from '../lib/validation/downloads';
 
 /** The error message for an unsuitable file name, or undefined if it is fine. */
 function checkFileName(name: unknown): string | undefined {
