@@ -261,7 +261,7 @@ export function readyTeams(
   return staffedTeams(days, assignments, REQUIRED_ROLES);
 }
 
-type PostLevel = (post: Post & { rank: number }) => number;
+type PostLevel = (post: Post) => number;
 
 /**
  * Prepares one min-cost flow over all days. `run(level)` ranks each post (higher is more
@@ -271,10 +271,8 @@ type PostLevel = (post: Post & { rank: number }) => number;
 function createSolver(problem: EinteilungProblem): (level: PostLevel) => EinteilungAssignment[] {
   const { persons, days } = problem;
   const personById = new Map(persons.map((p) => [p.id, p]));
-  const posts: (Post & { rank: number })[] = days.flatMap((day) =>
-    day.teams.flatMap((team, rank) =>
-      TEAM_ROLES.map((role) => ({ date: day.date, team, role, rank }))
-    )
+  const posts: Post[] = days.flatMap((day) =>
+    day.teams.flatMap((team) => TEAM_ROLES.map((role) => ({ date: day.date, team, role })))
   );
   const postKeys = new Set(posts.map(postKey));
 

@@ -12,11 +12,8 @@ import type { NikolausSettings } from '../lib/nikolaus-config';
 import { getNikolausSlots } from '../lib/nikolaus-config';
 import { addCalendarMonth, getCleanupStatus } from '../lib/nikolaus-cleanup';
 import { createBooking } from '../lib/nikolaus-bookings';
-import {
-  loadNikolausSettings,
-  saveNikolausSettings,
-  validateNikolausSettings,
-} from '../lib/nikolaus-settings';
+import { loadNikolausSettings, saveNikolausSettings } from '../lib/nikolaus-settings';
+import { validateNikolausSettings } from '../lib/nikolaus-settings-schema';
 import { ValidationError } from '../lib/validation/errors';
 import {
   NikolausStateConflictError,

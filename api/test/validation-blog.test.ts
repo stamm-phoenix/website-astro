@@ -4,7 +4,7 @@ import {
   BLOG_IMAGE_FILE,
   escapeAttribute,
   sanitizeBlogHtml,
-  sanitizeRichTextWithLength,
+  sanitize,
 } from '../lib/validation/rich-text';
 import { ValidationError } from '../lib/validation/errors';
 import { validateBlogImages, validateBlogPost } from '../lib/validation/blog';
@@ -21,7 +21,7 @@ function fields(run: () => unknown): Record<string, string> {
 }
 
 function sanitizeRichText(html: string): string {
-  return sanitizeRichTextWithLength(html).html;
+  return sanitize(html).html;
 }
 
 // --- Rich text ---
@@ -48,7 +48,7 @@ test('rich text keeps formatting tags without attributes and escapes everything 
 });
 
 test('rich text counts visible characters and recognises empty editor markup', () => {
-  assert.deepEqual(sanitizeRichTextWithLength('<p>Hallo Welt</p>'), {
+  assert.deepEqual(sanitize('<p>Hallo Welt</p>'), {
     html: '<p>Hallo Welt</p>',
     textLength: 10,
     hasVisibleText: true,
@@ -60,9 +60,9 @@ test('rich text counts visible characters and recognises empty editor markup', (
     '<p>​</p>',
     '<script>x</script>',
   ]) {
-    assert.equal(sanitizeRichTextWithLength(html).hasVisibleText, false, html);
+    assert.equal(sanitize(html).hasVisibleText, false, html);
   }
-  assert.equal(sanitizeRichTextWithLength('<p>a</p> <p>b &amp; c</p>').textLength, 1 + 9);
+  assert.equal(sanitize('<p>a</p> <p>b &amp; c</p>').textLength, 1 + 9);
 });
 
 test('rich text links are only allowed for http(s) and mailto and keep their href only', () => {

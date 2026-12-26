@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HttpRequest } from '@azure/functions';
-import { PRODUCTION_SITE_URL, getSiteUrl } from '../lib/site-url';
+import { getSiteUrl } from '../lib/site-url';
+import { PRODUCTION_SITE_URL } from '../lib/public-site';
 
 function request(url: string, headers: Record<string, string> = {}): HttpRequest {
   return new HttpRequest({ url, method: 'POST', headers });

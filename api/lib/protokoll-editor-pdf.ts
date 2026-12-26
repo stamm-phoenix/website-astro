@@ -4,13 +4,13 @@ import { join } from 'node:path';
 import type pdfmake from 'pdfmake';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { ProtokollInhalt } from './protokoll-editor-model';
+import { personNames } from './protokoll-editor-inhalt';
 import {
   BRAND,
   GREY,
   RED,
   formatPdfDate,
   loadLexer,
-  names,
   punktBlock,
 } from './protokoll-editor-pdf-punkte';
 
@@ -113,12 +113,12 @@ function kopfTable(input: ProtokollPdfInput): Content {
   const zeit = kopf.beginn || kopf.ende ? `${kopf.beginn || '–'} bis ${kopf.ende || '–'} Uhr` : '–';
   const rows: [string, string][] = [
     ['Datum', formatLongDate(input.date)],
-    ['Sitzungsleitung', names(kopf.sitzungsleitung) || '–'],
-    ['Protokoll', names(kopf.protokollant) || '–'],
+    ['Sitzungsleitung', personNames(kopf.sitzungsleitung) || '–'],
+    ['Protokoll', personNames(kopf.protokollant) || '–'],
     ['Beginn und Ende', zeit],
-    ['Anwesend', names(anwesend) || '–'],
+    ['Anwesend', personNames(anwesend) || '–'],
   ];
-  if (entschuldigt.length > 0) rows.push(['Entschuldigt', names(entschuldigt)]);
+  if (entschuldigt.length > 0) rows.push(['Entschuldigt', personNames(entschuldigt)]);
   if (kopf.externe.trim()) rows.push(['Externe', kopf.externe.trim()]);
   return {
     table: {

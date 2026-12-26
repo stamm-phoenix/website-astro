@@ -3,7 +3,6 @@ import type { HttpRequest } from '@azure/functions';
 import { PRODUCTION_SITE_URL } from './public-site';
 import { previewNumber } from './preview-config';
 import { DEV_HOST } from './dev-deployment';
-export { PRODUCTION_SITE_URL } from './public-site';
 
 /**
  * Hosts that may appear in links sent by mail: the custom domain, the hosts of the Container

@@ -2,7 +2,6 @@ import type { Content } from 'pdfmake/interfaces';
 import type {
   OffeneAufgabe,
   ProtokollAufgabe,
-  ProtokollPerson,
   ProtokollPunkt,
   PunktTermin,
 } from './protokoll-editor-model';
@@ -24,10 +23,6 @@ export const GREY = '#5a5a5a';
 export function formatPdfDate(iso: string): string {
   const [year, month, day] = iso.split('-');
   return year && month && day ? `${day}.${month}.${year}` : iso;
-}
-
-export function names(list: ProtokollPerson[]): string {
-  return personNames(list);
 }
 
 const CODE_BACKGROUND = '#eef0f3';
@@ -189,7 +184,7 @@ function aufgabenBlock(aufgaben: ProtokollAufgabe[]): Content[] {
         widths: ['*'],
         body: list.map((aufgabe) => {
           const details = [
-            names(aufgabe.zustaendig),
+            personNames(aufgabe.zustaendig),
             aufgabe.faellig ? `bis ${formatPdfDate(aufgabe.faellig)}` : '',
           ].filter(Boolean);
           return [
@@ -225,7 +220,7 @@ function offeneAufgabenBlock(offene: OffeneAufgabe[]): Content[] {
         widths: ['*'],
         body: offene.map((aufgabe) => {
           const details = [
-            names(aufgabe.zustaendig),
+            personNames(aufgabe.zustaendig),
             aufgabe.faellig ? `bis ${formatPdfDate(aufgabe.faellig)}` : '',
           ].filter(Boolean);
           return [
@@ -272,9 +267,11 @@ function termineBlock(termine: PunktTermin[]): Content[] {
       table: {
         widths: ['*'],
         body: list.map((termin) => {
-          const details = [terminZeit(termin), termin.ort.trim(), names(termin.zustaendig)].filter(
-            Boolean
-          );
+          const details = [
+            terminZeit(termin),
+            termin.ort.trim(),
+            personNames(termin.zustaendig),
+          ].filter(Boolean);
           return [
             {
               text: [

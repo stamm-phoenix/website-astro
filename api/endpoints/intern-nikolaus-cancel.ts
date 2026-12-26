@@ -7,7 +7,7 @@ import { findNikolausSlot } from '../lib/nikolaus-config';
 import { getPublicStatus } from '../lib/nikolaus-api';
 import { sendStaffCancellationMail } from '../lib/nikolaus-mails';
 import { ValidationError } from '../lib/validation/errors';
-import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
+import { sanitize } from '../lib/validation/rich-text';
 import { CONFLICT, NOT_FOUND, ok } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
 import { getSiteUrl } from '../lib/site-url';
@@ -27,9 +27,7 @@ export const NikolausCancelEndpoint = staffHandler(
     if (!/^\d+$/.test(id)) return NOT_FOUND;
 
     const body = await readJsonBody(request);
-    const message = sanitizeRichTextWithLength(
-      typeof body?.message === 'string' ? body.message : ''
-    );
+    const message = sanitize(typeof body?.message === 'string' ? body.message : '');
     if (message.textLength > MAX_MESSAGE_LENGTH) {
       throw new ValidationError({
         message: `Die Erklärung darf höchstens ${MAX_MESSAGE_LENGTH} Zeichen lang sein.`,

@@ -21,7 +21,6 @@ function nami(
     mitgliedsnummer: String(id),
     vorname,
     nachname,
-    spitzname: '',
     geburtsdatum: '2015-03-01',
     geschlecht: 'weiblich',
     email: '',

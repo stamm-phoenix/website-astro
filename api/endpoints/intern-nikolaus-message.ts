@@ -5,7 +5,7 @@ import { getPrincipalFirstName } from '../lib/staff-auth';
 import { getBooking } from '../lib/nikolaus-bookings';
 import { findNikolausSlot } from '../lib/nikolaus-config';
 import { sendStaffMessageMail } from '../lib/nikolaus-mails';
-import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
+import { sanitize } from '../lib/validation/rich-text';
 import { lenientObject, parseWith } from '../lib/validation/zod';
 import { NOT_FOUND, NO_CONTENT } from '../lib/pflege-api';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
@@ -34,7 +34,7 @@ const subjectSchema = z.preprocess(
 const messageSchema = z.preprocess(
   (value) => (typeof value === 'string' ? value : ''),
   z.string().transform((html, ctx): string => {
-    const { html: clean, textLength } = sanitizeRichTextWithLength(html);
+    const { html: clean, textLength } = sanitize(html);
     if (textLength === 0) {
       ctx.addIssue({ code: 'custom', message: 'Bitte eine Nachricht schreiben.' });
     } else if (textLength > MAX_MESSAGE_LENGTH) {

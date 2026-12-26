@@ -124,8 +124,6 @@ export async function loadNikolausDays(db: Db): Promise<NikolausDayConfig[]> {
   return days.map(toDay).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export { validateNikolausSettings } from './nikolaus-settings-schema';
-
 // ---------------------------------------------------------------------------------------------
 // Saving
 // ---------------------------------------------------------------------------------------------

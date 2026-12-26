@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { getSammelStammProdukt, SAMMEL_MAX_KATALOG_ARTIKEL } from './sammelbestellung-stamm';
 import { getSammelShop, sammelShopUrl } from './sammelbestellung-shops';
 import type { SammelShop } from './sammelbestellung-shops';
-import { sanitizeRichTextWithLength } from './validation/rich-text';
+import { sanitize } from './validation/rich-text';
 import { SAMMEL_STATUS } from './sammelbestellung-model';
 import type {
   SammelAktion,
@@ -243,7 +243,7 @@ const messageSchema = z.object({
     .string({ error: 'Bitte schreibe eine Nachricht mit höchstens 5000 Zeichen.' })
     .max(30_000, { error: 'Bitte schreibe eine Nachricht mit höchstens 5000 Zeichen.' })
     .transform((message, context) => {
-      const sanitized = sanitizeRichTextWithLength(message);
+      const sanitized = sanitize(message);
       if (!sanitized.textLength || sanitized.textLength > 5000)
         return invalid(context, 'Bitte schreibe eine Nachricht mit 1 bis 5000 Zeichen.');
       return sanitized.html;

@@ -26,7 +26,6 @@ export interface NamiMitglied {
   mitgliedsnummer: string;
   vorname: string;
   nachname: string;
-  spitzname: string;
   geburtsdatum: string | null;
   /** `männlich`, `weiblich`, `divers` or `''`. */
   geschlecht: string;
@@ -52,7 +51,6 @@ export const namiMemberListEntry: z.ZodType<NamiMitglied, unknown> = z
     entries_mitgliedsNummer: text,
     entries_vorname: text,
     entries_nachname: text,
-    entries_spitzname: text,
     entries_geburtsDatum: day,
     entries_geschlecht: text,
     entries_email: text,
@@ -71,7 +69,6 @@ export const namiMemberListEntry: z.ZodType<NamiMitglied, unknown> = z
     mitgliedsnummer: e.entries_mitgliedsNummer,
     vorname: e.entries_vorname,
     nachname: e.entries_nachname,
-    spitzname: e.entries_spitzname,
     geburtsdatum: e.entries_geburtsDatum,
     geschlecht: e.entries_geschlecht,
     email: e.entries_email,

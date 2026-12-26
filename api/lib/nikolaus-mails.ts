@@ -42,8 +42,6 @@ export async function sendNikolausMail(
   await sendGraphMail(to, subject, html);
 }
 
-const sendMail = sendNikolausMail;
-
 export const CONTACT_MAIL = 'kontakt@stamm-phoenix.de';
 
 /** Builds the Nikolaus management link from the site origin and booking token. */
@@ -143,7 +141,7 @@ export async function sendConfirmationRequestMail(
     <p>Bitte bestätigen Sie innerhalb von <strong>${holdHours}</strong>, sonst verfällt die Reservierung und der Termin wird wieder freigegeben.</p>
     ${deadlineHint(data.slot, data.config)}
   `);
-  await sendMail(
+  await sendNikolausMail(
     data.email,
     'Bitte bestätigen: Ihr Termin mit dem Nikolaus',
     html,
@@ -164,7 +162,7 @@ export async function sendBookingConfirmedMail(data: BookingMailData): Promise<v
     ${slotHint(data)}
     ${button(url, 'Termin verwalten')}
   `);
-  await sendMail(data.email, 'Bestätigt: Ihr Termin mit dem Nikolaus', html);
+  await sendNikolausMail(data.email, 'Bestätigt: Ihr Termin mit dem Nikolaus', html);
 }
 
 /**
@@ -188,7 +186,7 @@ export async function sendBookingChangedMail(
     ${deadlineHint(data.slot, data.config)}
     ${button(url, 'Termin verwalten')}
   `);
-  await sendMail(data.email, 'Geändert: Ihr Termin mit dem Nikolaus', html);
+  await sendNikolausMail(data.email, 'Geändert: Ihr Termin mit dem Nikolaus', html);
 }
 
 /**
@@ -223,7 +221,11 @@ export async function sendEmailChangedNotice(
     <p>${check}, melden Sie sich bitte unter
       <a href="mailto:${CONTACT_MAIL}" style="color:#003056;">${CONTACT_MAIL}</a>.</p>
   `);
-  await sendMail(previousEmail, 'Hinweis: E-Mail-Adresse Ihres Nikolaus-Termins geändert', html);
+  await sendNikolausMail(
+    previousEmail,
+    'Hinweis: E-Mail-Adresse Ihres Nikolaus-Termins geändert',
+    html
+  );
 }
 
 /**
@@ -251,7 +253,7 @@ export async function sendManageLinkMail(
     <p style="font-size:12px;color:#6b7280;">Sie haben keinen neuen Link angefordert? Dann können Sie diese E-Mail ignorieren –
       Ihr Termin bleibt unverändert, nutzen Sie einfach den Link aus dieser E-Mail.</p>
   `);
-  await sendMail(data.email, 'Ihr Link zum Nikolaus-Termin', html, data.mailPermit);
+  await sendNikolausMail(data.email, 'Ihr Link zum Nikolaus-Termin', html, data.mailPermit);
 }
 
 export interface StaffMessageMailData {
@@ -288,7 +290,7 @@ export async function sendStaffMessageMail(data: StaffMessageMailData): Promise<
   const subject = /^nikolausdienst\s*:/i.test(data.subject)
     ? data.subject
     : `Nikolausdienst: ${data.subject}`;
-  await sendMail(data.to, subject, html);
+  await sendNikolausMail(data.to, subject, html);
 }
 
 export interface StaffRescheduleMailData {
@@ -327,7 +329,7 @@ export async function sendStaffRescheduleMail(data: StaffRescheduleMailData): Pr
       Über den Link aus Ihrer bisherigen E-Mail können Sie Ihren Termin weiterhin verwalten.</p>
     ${staffSignature(data.senderName)}
   `);
-  await sendMail(data.to, 'Nikolausdienst: Ihr neuer Termin', html);
+  await sendNikolausMail(data.to, 'Nikolausdienst: Ihr neuer Termin', html);
 }
 
 export interface StaffCancellationMailData {
@@ -367,5 +369,5 @@ export async function sendStaffCancellationMail(data: StaffCancellationMailData)
     <p>Bei Fragen melden Sie sich gern bei uns.</p>
     ${staffSignature(data.senderName)}
   `);
-  await sendMail(data.to, 'Nikolausdienst: Ihr Termin wurde abgesagt', html);
+  await sendNikolausMail(data.to, 'Nikolausdienst: Ihr Termin wurde abgesagt', html);
 }

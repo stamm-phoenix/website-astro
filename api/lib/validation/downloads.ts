@@ -4,12 +4,6 @@ import { isJpeg } from '../jpeg';
 import { MAX_PHOTO_BYTES, MAX_UPLOAD_BYTES } from './constants';
 import { parseWith } from './zod';
 
-/**
- * Media types by file extension. The type is never taken from the browser: the website serves
- * the files from its own origin, so an uploaded file must not become a web page or a script.
- */
-export { downloadMimeType } from '../download-file-name';
-
 /** Size of the parts a download is uploaded in; the last part may be smaller. */
 export const UPLOAD_PART_BYTES = 4 * 1024 * 1024;
 

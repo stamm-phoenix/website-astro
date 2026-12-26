@@ -1,13 +1,11 @@
 import type { TestContext } from 'node:test';
 import { getDb } from '../../lib/db';
 import { CONFIG } from '../../lib/config';
-import { readNikolausState } from '../../lib/nikolaus-state';
 import { overrideConfig } from './config';
 
 export interface SharedStateFixture {
   /** Stores a state document as it is, without validation. */
   seed: (key: string, data: unknown) => Promise<void>;
-  read: (key: string) => Promise<unknown>;
 }
 
 /**
@@ -23,6 +21,5 @@ export function setupSharedState(t: TestContext): SharedStateFixture {
         .values({ state_key: key, value: JSON.stringify(data) })
         .execute();
     },
-    read: async (key) => (await readNikolausState(key))?.data,
   };
 }

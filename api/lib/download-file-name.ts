@@ -25,7 +25,11 @@ const DOWNLOAD_MIME_TYPES: Record<string, string> = {
   mov: 'video/quicktime',
 };
 
-/** The media type a download is served with, from the extension of its name. */
+/**
+ * The media type a download is served with, from the extension of its name. It is never taken
+ * from the browser: the website serves the files from its own origin, so an uploaded file must
+ * not become a web page or a script.
+ */
 export function downloadMimeType(fileName: string): string {
   const extension = /\.([a-z0-9]{1,8})$/i.exec(fileName)?.[1]?.toLowerCase() ?? '';
   return DOWNLOAD_MIME_TYPES[extension] ?? 'application/octet-stream';

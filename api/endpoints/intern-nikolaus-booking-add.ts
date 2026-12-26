@@ -10,7 +10,7 @@ import { validateNikolausDetails } from '../lib/nikolaus-validation';
 import { STAFF_DETAILS_ERRORS, toStaffDetailsErrors } from '../lib/nikolaus-details-model';
 import { getManageUrl } from '../lib/nikolaus-mails';
 import { sendStaffBookingMail } from '../lib/nikolaus-staff-booking-mail';
-import { sanitizeRichTextWithLength } from '../lib/validation/rich-text';
+import { sanitize } from '../lib/validation/rich-text';
 import { getSiteUrl } from '../lib/site-url';
 import { ValidationError } from '../lib/validation/errors';
 import { ok } from '../lib/pflege-api';
@@ -32,9 +32,7 @@ export const NikolausBookingAddEndpoint = staffHandler(
   'nikolaus-eintragen',
   async (request: HttpRequest, context: InvocationContext, principal: ClientPrincipal) => {
     const body = await readJsonBody(request);
-    const message = sanitizeRichTextWithLength(
-      typeof body?.message === 'string' ? body.message : ''
-    );
+    const message = sanitize(typeof body?.message === 'string' ? body.message : '');
     const input =
       body?.details && typeof body.details === 'object' && !Array.isArray(body.details)
         ? (body.details as Record<string, unknown>)
