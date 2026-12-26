@@ -34,8 +34,6 @@ export const AktionArtEndpoint = staffHandler(
   }
 );
 
-export default AktionArtEndpoint;
-
 app.http('internPflegeAktionArt', {
   methods: ['PUT'],
   authLevel: 'anonymous',

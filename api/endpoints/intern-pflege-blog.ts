@@ -1,7 +1,6 @@
 import { transitionBlog } from '../lib/blog-workflow';
 import { randomInt } from 'node:crypto';
 import { app, type HttpRequest } from '@azure/functions';
-import type { BlogEntry } from '../lib/blog-list';
 import {
   TooManyImagesError,
   addBlogImage,
@@ -39,20 +38,6 @@ const TOO_MANY_IMAGES = errorResponse(
   `Ein Beitrag kann höchstens ${MAX_BLOG_IMAGES} Bilder haben.`
 );
 
-/** A post as the editor needs it. */
-function toStaffPost(entry: BlogEntry): unknown {
-  return {
-    workflow: entry.workflow,
-    id: entry.id,
-    etag: entry.etag,
-    title: entry.title,
-    date: entry.date,
-    published: entry.published,
-    content: entry.content,
-    images: entry.images,
-  };
-}
-
 /** GET: all posts including drafts; POST: create a post (images are added afterwards). */
 export const BlogCollection = staffHandler(
   'blog',
@@ -73,7 +58,7 @@ export const BlogItem = staffHandler('blog', async (request: HttpRequest, _conte
 
   if (request.method === 'GET') {
     const entry = await getBlogEntry(id);
-    return entry ? ok(toStaffPost(entry)) : NOT_FOUND;
+    return entry ? ok(entry) : NOT_FOUND;
   }
   if (request.method === 'DELETE') {
     await deleteBlogPost(id, readIfMatch(request));

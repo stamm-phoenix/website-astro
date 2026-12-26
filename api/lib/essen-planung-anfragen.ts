@@ -14,14 +14,6 @@ import {
 import { darfPlanungAnlegen } from './essen-validation';
 import { legePlanungAn } from './essen-planung-anlegen';
 
-// ---------------------------------------------------------------------------------------------
-// Creating a Planung
-// ---------------------------------------------------------------------------------------------
-
-/**
- * Stores a request to create a Planung and returns the token for the confirmation link.
- * Refuses addresses the Steuerung does not allow and too many requests.
- */
 function ANLEGEN_NICHT_ERLAUBT(): PlanungError {
   return new PlanungError(
     403,
@@ -30,6 +22,10 @@ function ANLEGEN_NICHT_ERLAUBT(): PlanungError {
   );
 }
 
+/**
+ * Stores a request to create a Planung and returns the token for the confirmation link.
+ * Refuses addresses the Steuerung does not allow and too many requests.
+ */
 export async function anfrageAnlegen(input: AnlegenInput, db: Db = getDb()): Promise<string> {
   const { einstellungen } = await loadEssenEinstellungen(db);
   if (einstellungen.wartung) throw WARTUNG();

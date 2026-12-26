@@ -5,7 +5,6 @@ import * as campflow from '../lib/campflow';
 import * as mail from '../lib/mail';
 import {
   sammelInvitationRecipients,
-  sammelAudienceVersion,
   sammelInvitationStep,
 } from '../lib/sammelbestellung-invitations';
 import { getDb } from '../lib/db';
@@ -78,10 +77,6 @@ dbTest(
       { address: 'one@example.test', status: 'sent' },
       { address: 'two@example.test', status: 'attempted' },
     ]);
-    assert.equal(
-      sammelAudienceVersion(['one@example.test']),
-      sammelAudienceVersion(['one@example.test'])
-    );
   }
 );
 

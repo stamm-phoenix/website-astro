@@ -124,15 +124,13 @@ export async function GetInstagramVideoInternal(
   };
 }
 
-const defaultHandler = publicHandler(GetInstagramEndpoint);
-export default defaultHandler;
 export const GetInstagramImage = publicHandler(GetInstagramImageInternal);
 export const GetInstagramVideo = publicHandler(GetInstagramVideoInternal);
 
 app.http('instagram', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetInstagramEndpoint),
 });
 
 app.http('instagramImage', {

@@ -46,8 +46,6 @@ export const GetInternKostenstellenSummenEndpoint = staffHandler(
   getInternKostenstellenSummen
 );
 
-export default GetInternKostenstellenSummenEndpoint;
-
 app.http('internKostenstellenSummen', {
   methods: ['GET'],
   authLevel: 'anonymous',

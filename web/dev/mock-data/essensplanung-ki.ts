@@ -4,10 +4,8 @@
  * the batch of recipe lines. „KI-Fehler“ in the name of a dish or in a recipe makes the AI
  * answer 429 with `Retry-After`, as a busy deployment does.
  */
-import type {
-  GerichtKopfInput,
-  GerichtZutatInput,
-} from '../../../api/lib/essen-gerichte-validation';
+import type { GerichtZutatInput } from '../../../api/lib/essen-gerichte-model';
+import type { GerichtKopfInput } from '../../../api/lib/essen-gerichte-validation';
 import { MAX_ZEILEN_PRO_GERICHT } from '../../../api/lib/essen-gerichte-model';
 import type { KiMass, KiRezept, KiUmrechnung, KiZutatWahl } from '../../../api/lib/essen-ki-model';
 import { leseKiUmrechnung } from '../../../api/lib/essen-ki-model';

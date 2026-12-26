@@ -249,7 +249,6 @@ export async function updateTask(
 }
 /** Delete manual tasks conditionally; source decisions must remain to prevent re-extraction. */
 export async function deleteTask(id: number, etag: string | undefined): Promise<void> {
-  // Source rows remain as decision records to prevent repeated extraction recreating tasks.
   const task = await getTask(id);
   if (task && task.etag === etag && task.sourceId)
     throw new ValidationError({

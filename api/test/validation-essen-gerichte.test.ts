@@ -5,7 +5,7 @@ import {
   validateGericht,
   validateNeuesGericht,
 } from '../lib/essen-gerichte-validation';
-import type { GerichtInput } from '../lib/essen-gerichte-validation';
+import type { GerichtInput } from '../lib/essen-gerichte-model';
 import { fields } from './fixtures/essen-fields';
 
 const NAME_FEHLT = 'Bitte einen Namen eintragen, z. B. „Chili sin Carne“.';

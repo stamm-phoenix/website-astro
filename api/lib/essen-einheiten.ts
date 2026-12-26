@@ -8,7 +8,6 @@ import type { EinplanungStatus } from './essen-kochen-model';
 import type { Zugang } from './essen-zugang';
 import { aendere } from './essen-aendern';
 import { zutatDerPlanung } from './essen-planung-zutat';
-import { ValidationError } from './validation/errors';
 
 /**
  * Saves the amounts of one ingredient converted into one unit (`docs/essensplanung.md`,
@@ -285,8 +284,6 @@ export async function einheitenUebernehmen(
   planungZutatId: number,
   zeilen: EinheitenZeileInput[]
 ): Promise<void> {
-  if (!zeilen.length)
-    throw new ValidationError({ zeilen: 'Bitte mindestens eine Menge umrechnen.' });
   await aendere(zugang, 'einheiten-vereinheitlicht', async (trx) => {
     const zutat = await zutatDerPlanung(trx, zugang, planungZutatId);
     const je = gruppiere(zeilen, (zeile) => zeile.stelle);

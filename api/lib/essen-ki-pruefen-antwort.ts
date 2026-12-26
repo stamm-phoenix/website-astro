@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import type { Gericht, GerichtEinheit, GerichtZutat, PlanungZutat } from './essen-gerichte-model';
-import {
-  EINHEITEN_JE_ART,
-  MAX_WERKZEUGE,
-  einheitSchluessel,
-  istBekannteEinheit,
-} from './essen-gerichte-model';
+import { MAX_WERKZEUGE, einheitSchluessel, istBekannteEinheit } from './essen-gerichte-model';
 import { MAX_HINWEISE, MAX_TEXT, kiText, kiZahl } from './essen-ki-model';
 import type {
   KiAenderung,
@@ -39,9 +34,6 @@ export const KI_AKTIONEN = [
   'werkzeug_aendern',
   'werkzeug_entfernen',
 ] as const;
-
-/** The units a line of a dish may get from the AI. */
-export const KI_ZEILEN_EINHEITEN = [...new Set(Object.values(EINHEITEN_JE_ART).flat())];
 
 /** As long as the assessment may be; the model is asked for a few sentences. */
 const MAX_EINSCHAETZUNG = 2000;

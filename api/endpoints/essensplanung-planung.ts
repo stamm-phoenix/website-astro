@@ -42,10 +42,6 @@ import { ValidationError } from '../lib/validation/errors';
 import { NO_STORE_HEADERS, readJsonBody } from '../lib/response-utils';
 import { planungLink, verschicke } from '../lib/essen-planung-versand';
 
-// ---------------------------------------------------------------------------------------------
-// The Planung
-// ---------------------------------------------------------------------------------------------
-
 /**
  * GET: the view of the Planung. PATCH `{ name, mitgliederVerwalten }` (owners). DELETE deletes
  * it with everything in it (owners).

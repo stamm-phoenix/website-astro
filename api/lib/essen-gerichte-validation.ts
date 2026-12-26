@@ -18,8 +18,6 @@ import { validateGerichtEinplanung } from './essen-planung-validation';
 import { ValidationError } from './validation/errors';
 import { parseWith } from './validation/zod';
 
-export type { GerichtInput, GerichtZutatInput, PlanungZutatInput };
-
 /** A new dish needs a name and the number of people; a change sends only the changed fields. */
 export function validateGericht(input: unknown, { neu }: { neu: boolean }): GerichtInput {
   return parseWith(neu ? gerichtNeuSchema : gerichtAenderungSchema, input, gerichtFieldOf);

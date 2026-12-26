@@ -12,11 +12,8 @@ export async function GetDownloadFilesEndpoint(): Promise<HttpResponseInit> {
   };
 }
 
-const defaultHandler = publicHandler(GetDownloadFilesEndpoint);
-export default defaultHandler;
-
 app.http('downloads', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetDownloadFilesEndpoint),
 });

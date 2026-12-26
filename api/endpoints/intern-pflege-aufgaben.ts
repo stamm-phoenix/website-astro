@@ -22,15 +22,7 @@ import {
   updateTask,
 } from '../lib/aufgaben';
 import { parseId } from '../lib/db';
-import {
-  CONFLICT,
-  METHOD_NOT_ALLOWED,
-  NOT_FOUND,
-  NO_CONTENT,
-  ok,
-  readEtag,
-  readIfMatch,
-} from '../lib/pflege-api';
+import { CONFLICT, NOT_FOUND, NO_CONTENT, ok, readEtag, readIfMatch } from '../lib/pflege-api';
 import { ValidationError } from '../lib/validation/errors';
 import { validateTaskDecision, validateTaskDone } from '../lib/validation/aufgaben-request';
 import { errorResponse, readJsonBody } from '../lib/response-utils';
@@ -87,15 +79,15 @@ export const AufgabeItemEndpoint = staffHandler(
   async (request, _context, principal) => {
     const id = parseId(request.params.id ?? '');
     if (!id) return NOT_FOUND;
-    if (request.method === 'DELETE') await deleteTask(id, readIfMatch(request));
-    else if (request.method === 'PUT') {
-      const body = await readJsonBody(request);
-      const done = validateTaskDone(body);
-      return ok(
-        await updateTask(id, validateTask(body), done, readEtag(body), principal.userDetails)
-      );
-    } else return METHOD_NOT_ALLOWED;
-    return NO_CONTENT;
+    if (request.method === 'DELETE') {
+      await deleteTask(id, readIfMatch(request));
+      return NO_CONTENT;
+    }
+    const body = await readJsonBody(request);
+    const done = validateTaskDone(body);
+    return ok(
+      await updateTask(id, validateTask(body), done, readEtag(body), principal.userDetails)
+    );
   }
 );
 export const AufgabenProjectEndpoint = staffHandler(
@@ -107,7 +99,6 @@ export const AufgabenProjectEndpoint = staffHandler(
       await deleteTaskProject(id, readIfMatch(request), principal.userDetails);
       return NO_CONTENT;
     }
-    if (!['POST', 'PUT'].includes(request.method)) return METHOD_NOT_ALLOWED;
     const id = request.method === 'PUT' ? parseId(request.params.id ?? '') : undefined;
     if (request.method === 'PUT' && !id) return NOT_FOUND;
     const body = await readJsonBody(request);
@@ -124,7 +115,6 @@ export const AufgabenProjectEndpoint = staffHandler(
 export const AufgabenTemplateEndpoint = staffHandler(
   'aufgaben-vorlagen',
   async (request, _context, principal) => {
-    if (!['POST', 'PUT'].includes(request.method)) return METHOD_NOT_ALLOWED;
     const id = request.method === 'PUT' ? parseId(request.params.id ?? '') : undefined;
     if (request.method === 'PUT' && !id) return NOT_FOUND;
     const body = await readJsonBody(request);

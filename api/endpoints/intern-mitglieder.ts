@@ -73,8 +73,6 @@ const getInternMitglieder: StaffRequestHandler = async (request) => {
 
 export const GetInternMitgliederEndpoint = staffHandler('mitglieder', getInternMitglieder);
 
-export default GetInternMitgliederEndpoint;
-
 app.http('internMitglieder', {
   methods: ['GET'],
   authLevel: 'anonymous',

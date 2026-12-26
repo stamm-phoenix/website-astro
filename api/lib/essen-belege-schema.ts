@@ -10,6 +10,7 @@ import {
   MAX_BELEG_NOTIZ,
 } from './essen-belege-model';
 import { isRecord } from './validation/zod';
+import { isValidDate } from './calendar-date';
 
 /** Runs a check even when fields of the same form are invalid, so every field reports. */
 const ALWAYS = (): boolean => true;
@@ -36,17 +37,11 @@ function gesendeteZeile(max: number) {
     .optional();
 }
 
-function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
-
 /** The day of the receipt: a real day since 2000 and not after `heute`. */
 function datum(heute: string) {
   return z.string({ error: DATUM }).superRefine((value, ctx) => {
     const message =
-      !isIsoDate(value) || value < '2000-01-01'
+      !isValidDate(value) || value < '2000-01-01'
         ? DATUM
         : value > heute
           ? 'Das Datum liegt in der Zukunft.'

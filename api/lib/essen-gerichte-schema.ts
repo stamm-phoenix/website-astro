@@ -168,9 +168,6 @@ const menge = z.preprocess(
   (value) => (value === null || value === undefined || value === '' ? null : value),
   z
     .number({ error: 'Bitte eine Menge größer als 0 eintragen oder leer lassen.' })
-    .refine((value) => Number.isFinite(value), {
-      error: 'Bitte eine Menge größer als 0 eintragen oder leer lassen.',
-    })
     .refine((value) => value > 0, {
       error: 'Bitte eine Menge größer als 0 eintragen oder leer lassen.',
     })

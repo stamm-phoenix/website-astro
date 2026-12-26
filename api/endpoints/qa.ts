@@ -10,13 +10,10 @@ export async function GetQuestionsAndAnswersEndpoint(): Promise<HttpResponseInit
   };
 }
 
-const defaultHandler = publicHandler(GetQuestionsAndAnswersEndpoint, {
-  exposeErrorDetails: false,
-});
-export default defaultHandler;
-
 app.http('qa', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetQuestionsAndAnswersEndpoint, {
+    exposeErrorDetails: false,
+  }),
 });

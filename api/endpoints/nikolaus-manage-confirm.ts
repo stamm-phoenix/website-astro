@@ -4,7 +4,8 @@ import {
   type HttpResponseInit,
   type InvocationContext,
 } from '@azure/functions';
-import { setBookingStatus } from '../lib/nikolaus-bookings';
+import { updateBooking } from '../lib/nikolaus-bookings';
+import { getDb } from '../lib/db';
 import { confirmBooking } from '../lib/nikolaus-booking-changes';
 import { DayLockedError, getDayLock } from '../lib/nikolaus-day-lock';
 
@@ -59,7 +60,7 @@ async function handleConfirmNikolausBooking(
 
   if (status === 'expired') {
     if (booking.status === 'Ausstehend') {
-      await setBookingStatus(booking, 'Abgelaufen');
+      await updateBooking(getDb(), booking.id, booking.etag, { status: 'Abgelaufen' });
     }
     return errorResponse(
       410,

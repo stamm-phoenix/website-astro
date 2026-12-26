@@ -45,8 +45,6 @@ export const GetInternAktionBeitraegeEndpoint = staffHandler(
   getInternAktionBeitraege
 );
 
-export default GetInternAktionBeitraegeEndpoint;
-
 app.http('internAktionBeitraege', {
   methods: ['GET'],
   authLevel: 'anonymous',

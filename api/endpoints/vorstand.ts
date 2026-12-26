@@ -40,11 +40,8 @@ export async function GetVorstandEndpoint(): Promise<HttpResponseInit> {
   };
 }
 
-const defaultHandler = publicHandler(GetVorstandEndpoint);
-export default defaultHandler;
-
 app.http('vorstand', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetVorstandEndpoint),
 });

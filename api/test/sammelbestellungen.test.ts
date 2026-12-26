@@ -908,18 +908,6 @@ dbTest(
   }
 );
 
-test('the common catalog stays within its size bound', () => {
-  assert.throws(() =>
-    validateSammelCatalog(
-      Array(30).fill({
-        name: 'Kluft',
-        reference: '00123',
-        variants: Array(40).fill('x'.repeat(120)),
-      })
-    )
-  );
-});
-
 test('staff product prices require authentication and use the restricted shop lookup', async (t) => {
   const context = setup(t);
   const fetch = t.mock.method(

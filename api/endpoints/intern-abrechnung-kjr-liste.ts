@@ -113,8 +113,6 @@ export const PostInternAbrechnungKjrListeEndpoint = staffHandler(
   { readOnly: true }
 );
 
-export default PostInternAbrechnungKjrListeEndpoint;
-
 app.http('internAbrechnungKjrListe', {
   methods: ['POST'],
   authLevel: 'anonymous',

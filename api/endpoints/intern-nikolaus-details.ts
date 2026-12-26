@@ -175,8 +175,6 @@ export const NikolausDetailsEndpoint = staffHandler(
   { gate: nikolausGate }
 );
 
-export default NikolausDetailsEndpoint;
-
 app.http('internNikolausDetails', {
   methods: ['POST'],
   authLevel: 'anonymous',

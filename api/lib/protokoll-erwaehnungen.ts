@@ -17,7 +17,7 @@ import { sendProtokollErwaehnungMail } from './protokoll-mails';
 import { CONFIG } from './config';
 
 /** Notes sent by one approval at most; more people are not notified. */
-export const MAX_ERWAEHNUNG_MAILS = 40;
+const MAX_ERWAEHNUNG_MAILS = 40;
 
 export interface ProtokollErwaehnung {
   login: string;

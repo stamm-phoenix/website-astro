@@ -9,7 +9,7 @@ import {
   StatusKonfliktError,
 } from '../lib/postfach-stand';
 import { validateStatus } from '../lib/validation/postfach';
-import { postfachAenderung } from './intern-postfach';
+import { postfachRoute } from './intern-postfach';
 
 const KONVERSATION_FEHLT = errorResponse(
   404,
@@ -35,48 +35,46 @@ const JETZT = {
  * „Erledigt“. Anyone who sees the mailbox may do it. Answers `{ status }`; 409 says what applies
  * now.
  */
-export const PostfachStatusRoute = postfachAenderung(
-  async (request, postfach, principal, context) => {
-    const eingabe = validateStatus(await readJsonBody(request));
-    try {
-      const zeile = await setzeStatus(
-        postfach,
-        eingabe.konversation,
-        eingabe.status,
-        eingabe.vorher,
-        new Date(eingabe.bis).toISOString()
-      );
-      if (!zeile) return KONVERSATION_FEHLT;
-      context.log(`[postfach] ${eigenerLogin(principal)} ${postfach.id} Stand: ${eingabe.status}`);
-      return ok({ status: zeile.status });
-    } catch (error: unknown) {
-      if (error instanceof KeinArchivError) return KEIN_ARCHIV;
-      if (error instanceof NeueNachrichtError) {
-        return {
-          status: 409,
-          headers: NO_STORE_HEADERS,
-          jsonBody: {
-            error: 'CONFLICT',
-            code: 'NEUE_NACHRICHT',
-            message:
-              'Seit du die Unterhaltung geöffnet hast, ist eine neue Nachricht gekommen. Nichts wurde gespeichert. Lies sie und markiere dann noch einmal.',
-          },
-        };
-      }
-      if (!(error instanceof StatusKonfliktError)) throw error;
+export const PostfachStatusRoute = postfachRoute(async (request, postfach, principal, context) => {
+  const eingabe = validateStatus(await readJsonBody(request));
+  try {
+    const zeile = await setzeStatus(
+      postfach,
+      eingabe.konversation,
+      eingabe.status,
+      eingabe.vorher,
+      new Date(eingabe.bis).toISOString()
+    );
+    if (!zeile) return KONVERSATION_FEHLT;
+    context.log(`[postfach] ${eigenerLogin(principal)} ${postfach.id} Stand: ${eingabe.status}`);
+    return ok({ status: zeile.status });
+  } catch (error: unknown) {
+    if (error instanceof KeinArchivError) return KEIN_ARCHIV;
+    if (error instanceof NeueNachrichtError) {
       return {
         status: 409,
         headers: NO_STORE_HEADERS,
         jsonBody: {
           error: 'CONFLICT',
-          code: 'CONFLICT',
-          message: `${JETZT[error.aktuell.status]}. Nichts wurde gespeichert.`,
-          status: error.aktuell.status,
+          code: 'NEUE_NACHRICHT',
+          message:
+            'Seit du die Unterhaltung geöffnet hast, ist eine neue Nachricht gekommen. Nichts wurde gespeichert. Lies sie und markiere dann noch einmal.',
         },
       };
     }
+    if (!(error instanceof StatusKonfliktError)) throw error;
+    return {
+      status: 409,
+      headers: NO_STORE_HEADERS,
+      jsonBody: {
+        error: 'CONFLICT',
+        code: 'CONFLICT',
+        message: `${JETZT[error.aktuell.status]}. Nichts wurde gespeichert.`,
+        status: error.aktuell.status,
+      },
+    };
   }
-);
+});
 
 app.http('internPostfachStatus', {
   methods: ['PUT'],

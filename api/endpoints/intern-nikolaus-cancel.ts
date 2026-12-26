@@ -84,8 +84,6 @@ export const NikolausCancelEndpoint = staffHandler(
   { gate: nikolausGate }
 );
 
-export default NikolausCancelEndpoint;
-
 app.http('internNikolausCancel', {
   methods: ['POST'],
   authLevel: 'anonymous',

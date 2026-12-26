@@ -77,8 +77,6 @@ export const GetInternAbrechnungBelegVorschauEndpoint = staffHandler(
   getInternAbrechnungBelegVorschau
 );
 
-export default GetInternAbrechnungBelegBildEndpoint;
-
 app.http('internAbrechnungBelegBild', {
   methods: ['GET'],
   authLevel: 'anonymous',

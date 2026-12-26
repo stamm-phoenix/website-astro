@@ -11,12 +11,7 @@ import { belegAenderungSchema, belegSchema } from './essen-belege-schema';
 import { ValidationError } from './validation/errors';
 import { parseWith } from './validation/zod';
 
-/** Today in Germany as `YYYY-MM-DD`; receipts are dated in local time. */
-export function heuteInBerlin(now = new Date()): string {
-  return berlinDay(now);
-}
-
-export function validateBeleg(input: unknown, heute = heuteInBerlin()): BelegInput {
+export function validateBeleg(input: unknown, heute = berlinDay()): BelegInput {
   const value = parseWith(belegSchema(heute), input);
   return {
     datum: value.datum,
@@ -30,7 +25,7 @@ export function validateBeleg(input: unknown, heute = heuteInBerlin()): BelegInp
 }
 
 /** The fields that were sent; at least one. */
-export function validateBelegAenderung(input: unknown, heute = heuteInBerlin()): BelegAenderung {
+export function validateBelegAenderung(input: unknown, heute = berlinDay()): BelegAenderung {
   const value = parseWith(belegAenderungSchema(heute), input);
   const aenderung: BelegAenderung = {};
   if (value.datum !== undefined) aenderung.datum = value.datum;

@@ -70,7 +70,7 @@ function geoColumns(result: GeocodeResult): GeoColumns {
   };
 }
 
-/** Locates the address of the details; for `nikolaus-booking-details.ts`. */
+/** Locates the address of the details. */
 export async function locate(details: NikolausBookingDetails): Promise<GeoColumns> {
   return geoColumns(await geocodeAddress(details.street, details.postalCode, details.city));
 }

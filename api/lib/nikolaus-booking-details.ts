@@ -9,7 +9,7 @@ import { assertDayUnlocked } from './nikolaus-day-lock';
 import type { NikolausBookingDetails } from './nikolaus-validation';
 
 // Changes of the details of a booking, by the family on its management page or by the team in
-// the Leitendenbereich. Moved out of `nikolaus-bookings.ts`, which is far above the size limit.
+// the Leitendenbereich.
 
 /** Another active booking already uses the new e-mail address. */
 export class BookingEmailExistsError extends Error {

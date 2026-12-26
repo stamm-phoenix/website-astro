@@ -13,7 +13,7 @@ import { postfachBenachrichtigung } from '../lib/postfach-mails';
 import { isPreviewDeployment } from '../lib/staff-auth';
 import { getSiteUrl } from '../lib/site-url';
 import { validateZustaendigMehrere } from '../lib/validation/postfach';
-import { handelnde, postfachAenderung } from './intern-postfach';
+import { handelnde, postfachRoute } from './intern-postfach';
 
 const PERSON_OHNE_ZUGRIFF = errorResponse(
   400,
@@ -45,7 +45,7 @@ export interface ZuweisungErgebnis {
  * benachrichtigt }`; `benachrichtigt` is null when no note was due (nothing new for another
  * person), false when it was due but not sent.
  */
-export const PostfachZustaendigMehrereRoute = postfachAenderung(
+export const PostfachZustaendigMehrereRoute = postfachRoute(
   async (request, postfach, principal, context) => {
     const eingabe = validateZustaendigMehrere(await readJsonBody(request));
     const ich = eigenerLogin(principal);

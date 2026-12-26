@@ -27,10 +27,6 @@ import {
  * view. PR previews send no mail; they return the link in `vorschauLink(s)` instead.
  */
 
-// ---------------------------------------------------------------------------------------------
-// Creating, joining, „Meine Planungen“
-// ---------------------------------------------------------------------------------------------
-
 /** POST `{ altcha, email, name, planungName, ersterTag, letzterTag }`: mails the confirmation link. */
 export const EssensplanungAnlegen = planungHandler(async (request, context) => {
   if (!isAltchaConfigured()) return UNAVAILABLE;

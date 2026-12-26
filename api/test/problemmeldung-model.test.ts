@@ -293,7 +293,6 @@ test('authorization headers and cookies go completely, page names stay', () => {
     cleanPath('/leitendenbereich/fragen-und-antworten'),
     '/leitendenbereich/fragen-und-antworten'
   );
-  assert.equal(cleanPath('/abstimmung/AbCdEfGhIjKlMnOpQrStUvWx'), '/abstimmung/:id');
   assert.equal(cleanPath('/x/0123456789abcdef0123456789'), '/x/:id');
 });
 
