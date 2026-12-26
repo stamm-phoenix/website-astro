@@ -196,10 +196,3 @@ sie **einmalig**:
   (`sichtbarePostfaecher`), nie Vorstand-, Förderverein- oder Admin-Postfach. Previews schicken
   keine Benachrichtigungen. Lokal (`dev:mock`) liefert `web/dev/mockPostfach.ts` Demo-Mails mit
   Fähnchen, Kategorien und Ordnern im Speicher.
-
-## Umstellung von der eigenen Datenbank auf Outlook
-
-Bis November 2026 hat die Website Zuständigkeit und Stand in Azure SQL gespeichert. Diese Daten
-werden nicht übertragen: Das Modul war erst wenige Tage in Betrieb, und kaum etwas war vergeben.
-Nach dem Umstellen ist alles im Posteingang „Neu“; was davon erledigt ist, archiviert man einmal
-in Outlook.

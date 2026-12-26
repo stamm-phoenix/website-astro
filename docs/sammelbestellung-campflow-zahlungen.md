@@ -68,13 +68,13 @@ Bei `attempted` oder `uncertain`:
 3. Den passenden vorhandenen Beitrag über „Vorhandenen Beitrag zuordnen“ übernehmen. Dazu seine tatsächliche `fee_…`-ID und die separate Zahlungsreferenz eintragen. Die Website liest den Beitrag mangels dokumentierten Endpunkts nicht zurück. Die Prüfung wird ausdrücklich als manuell dokumentiert.
 4. Den Nachweis mit Prüfzeitpunkt und Abgleich festhalten. Keine Bankverbindungen, Mandate oder Zugangsdaten eintragen.
 
-Ein fehlender Suchtreffer beweist nicht, dass kein Beitrag existiert. Der PR bietet deshalb keinen Reset und keinen neuen Erstellungsversuch für einen unklaren Vorgang. Wenn CampFlow bestätigt, dass kein Beitrag angelegt wurde, bleibt eine erneute Erstellung bewusst außerhalb dieses ersten Ablaufs und muss mit dem Team und CampFlow geklärt werden. Metadaten nicht einfach löschen, um die Sperre zu umgehen.
+Ein fehlender Suchtreffer beweist nicht, dass kein Beitrag existiert. Die Website bietet deshalb keinen Reset und keinen neuen Erstellungsversuch für einen unklaren Vorgang. Wenn CampFlow bestätigt, dass kein Beitrag angelegt wurde, bleibt eine erneute Erstellung bewusst außerhalb dieses ersten Ablaufs und muss mit dem Team und CampFlow geklärt werden. Metadaten nicht einfach löschen, um die Sperre zu umgehen.
 
 Wenn CampFlow erfolgreich antwortet und nur ein Versionskonflikt bei der lokalen Speicherung entsteht, versucht die API ausschließlich diese Speicherung erneut. Sie wiederholt nicht die Beitragserstellung. Geht auch diese Speicherung verloren, bleibt die Bestellung im Prüfzustand.
 
 ## Korrekturen, Protokoll und Aufbewahrung
 
-Falsche Person, falscher Betrag, Stornierung oder Rückzahlung müssen zuerst in CampFlow geklärt werden. Dieser PR implementiert keine Beitragsänderung oder Rückzahlung und entfernt keine IDs. Für eine nachträgliche Bestelländerung wird ein gesonderter, nachvollziehbarer Korrekturablauf benötigt.
+Falsche Person, falscher Betrag, Stornierung oder Rückzahlung müssen zuerst in CampFlow geklärt werden. Die Website kennt keine Beitragsänderung oder Rückzahlung und entfernt keine IDs. Für eine nachträgliche Bestelländerung wird ein gesonderter, nachvollziehbarer Korrekturablauf benötigt.
 
 Der Zahlungsverlauf dokumentiert Zuordnung, Vorbereitung, Versuch, Ergebnis, manuelle Übernahme, Versandbestätigung und Zahlungsmarkierung mit Zeitpunkt und handelnder Person. Die private Bestellung zeigt nur einen kleinen Zahlungsüberblick, keine Personenliste oder internen Prüfvermerke.
 
@@ -102,29 +102,3 @@ Aktionen, Bestellungen und Zahlungen liegen in Azure SQL im Schema `sammel` (`ap
 **Was die Datenbank erzwingt:** Eine Beitrags-ID gehört zu höchstens einer Bestellung (eindeutiger Index), ebenso ein Vorgangsschlüssel. CHECK-Regeln verlangen einen vollständigen Snapshot, sobald ein Vorgang begonnen hat, Beitrags-ID und Referenz genau im Zustand `created` und Versand oder Zahlungsmarkierung nur bei angelegtem Beitrag. Beim Lesen prüft die Website die Daten zusätzlich wie früher (`sammelbestellung-payment-storage.ts`, `sammelbestellung-validation.ts`); ungültige Zeilen führen zu einer Fehlermeldung statt zu einer scheinbar leeren Bestellung.
 
 Die Mitgliedsansicht bekommt nur den kleinen Zahlungsüberblick (`publicSammelOrder`), nie Person, Prüfvermerke oder Protokoll.
-
-## Ablösung der SharePoint-Listen
-
-Bis #156 lagen die Daten in den SharePoint-Listen „sammelbestellungen“ und „sammelbestellungenOrders“ mit JSON in mehrzeiligem Text. Es gab noch keine produktive Sammelbestellung, deshalb werden keine Daten übernommen: Nach dem Deploy die beiden Listen in SharePoint löschen.
-
-## Prüfung vor einem Merge
-
-In `api/` (mit `TEST_SQL_PASSWORD`, siehe [azure-sql.md](azure-sql.md#tests)):
-
-```sh
-bun run test
-bun run build
-bun run lint
-```
-
-In `web/`:
-
-```sh
-bun run build
-bunx astro check
-bun run lint
-```
-
-Die API-Tests laufen gegen einen echten SQL Server ([Tests](azure-sql.md#tests)) und verwenden fiktive Personen und simulierte CampFlow-Antworten. Sie prüfen Familienzuordnung, konkurrierende Reservierungen, verlorene Antworten, lokale Speicherfehler, manuelle Übernahme, Mutationssperren, getrennten Versand/Bezahlstatus und Datenausgaben. Unerwartete Netzwerkaufrufe brechen den Test ab.
-
-Für Browserprüfungen die Staff-Ansicht mit simulierten API-Antworten auf Desktop und Mobilgerät prüfen. Auswahl ohne und mit Familienzuordnung, Tastaturbedienung, Vorschau, unklarer Zustand, manuelle Übernahme, Versandbestätigung und gesperrte Betragseingabe abdecken. Produktionsdaten, echte Beiträge und echte Nachrichten bleiben dabei unberührt.

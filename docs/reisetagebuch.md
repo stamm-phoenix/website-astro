@@ -158,11 +158,6 @@ auch die Version der anderen Beiträge des Tages; wer einen davon gerade offen h
 Speichern den Konflikt und lädt neu (in Kauf genommen, es braucht etwa zehn Einfügungen in dieselbe
 Lücke).
 
-Im Deploy läuft die Migration kurz vor dem neuen Code: In der Zeit zeichnet der alte Code keine
-Strecken und zeigt die Beiträge „Unterwegs“ als leere Beiträge (in Kauf genommen). Was er in der Zeit schreibt,
-bekommt die Standard-Reihenfolge 1000000000 und steht wie bisher am Ende seines Tages. Ein noch offenes
-altes Formular, das eine Anreise ohne `art` schickt, bekommt `ALTE_ANREISE` als Fehler am Feld.
-
 ## Daten
 
 Schema `reise` (Migrationen 0093 bis 0099): `tagebuch`, `mitglied`, `beitrag` (mit Art des Ortes,
