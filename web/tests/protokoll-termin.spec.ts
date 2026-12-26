@@ -416,7 +416,6 @@ test('a confirmation conflict preserves input until the current version is expli
   await expect(reloaded.getByLabel('Datum', { exact: true })).toHaveValue('2026-11-20');
   await reloaded.getByLabel('Datum', { exact: true }).fill('2026-11-19');
   await reloaded.getByLabel(/Ort/).fill('Korrigierter Ort');
-  await page.screenshot({ path: `/tmp/278-protocol-conflict-${test.info().project.name}.png` });
   await reloaded.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(reloaded).not.toBeVisible();
   await expect.poll(() => loads).toBe(3);
@@ -472,6 +471,5 @@ test('a rejected meeting date explains the correction at the date field @dark', 
   await expect(date).toHaveAccessibleDescription(message);
   await expect(dialog.getByText(message, { exact: true })).toBeVisible();
   await expect(date).toHaveValue('2026-01-01');
-  await page.screenshot({ path: `/tmp/278-protocol-date-error-${test.info().project.name}.png` });
   await expectNoHorizontalOverflow(page);
 });

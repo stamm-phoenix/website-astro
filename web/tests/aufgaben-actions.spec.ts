@@ -161,7 +161,6 @@ test('task deletion and discarding edits use app dialogs without browser prompts
   const deletion = page.getByRole('dialog', { name: `Aufgabe „${title}“ löschen?`, exact: true });
   await expect(deletion).toContainText(title);
   await expectNoHorizontalOverflow(page);
-  await page.screenshot({ path: `/tmp/phoenix-app-delete-${testInfo.project.name}.png` });
   await deletion.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   expect(deletes).toBe(0);
   await expect(row.getByRole('button', { name: /^Weitere Aktionen:/ })).toBeFocused();

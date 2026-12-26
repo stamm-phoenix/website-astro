@@ -156,8 +156,7 @@ test('blog images are shown, inserted at the cursor and removed with the image',
   }
 });
 
-test('the message dialog loads the editor when it opens', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'The booking list opens differently on phones.');
+test('the message dialog loads the editor when it opens', async ({ page }) => {
   await page.goto('/leitendenbereich/nikolaus?ansicht=liste');
   await page.getByRole('button', { name: 'Familie Huber', exact: true }).click();
   await page.getByRole('button', { name: 'Nachricht senden' }).click();

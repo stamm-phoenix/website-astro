@@ -1,12 +1,6 @@
 import { test, expect, expectNoHorizontalOverflow, answerConfirm } from './fixtures';
 import { pdfLaden, aufklappen, liveFeld } from './essensplanung-helpers';
-import {
-  nudelnPlanen,
-  einkaufAnlegen,
-  uebersicht,
-  oeffnen,
-  box,
-} from './essensplanung-einkaeufe-helpers';
+import { einkaufAnlegen, uebersicht, oeffnen, box } from './essensplanung-einkaeufe-helpers';
 import { nudelnVorbereiten, planungVorbereiten } from './essensplanung-vorbereitung';
 
 test('two shop at once in the live mode; a rest goes to the next trip and into the stock', async ({
@@ -14,7 +8,7 @@ test('two shop at once in the live mode; a rest goes to the next trip and into t
   browser,
 }) => {
   test.slow();
-  await nudelnPlanen(page, 'E2E Einkäufe');
+  await nudelnVorbereiten(page, 'E2E Einkäufe');
   await einkaufAnlegen(page, 'Montag', 2);
   await einkaufAnlegen(page, 'Mittwoch', 0);
   const reihe = page.getByRole('list', { name: 'Einkäufe' }).getByRole('listitem');

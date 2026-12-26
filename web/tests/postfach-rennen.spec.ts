@@ -17,9 +17,7 @@ async function waehleVorstand(page: Page) {
 
 test('a late assignment stays with its conversation when another one was opened meanwhile', async ({
   page,
-}, testInfo) => {
-  // Needs the list next to the open mail, to switch while the answer is still on its way
-  test.skip(testInfo.project.name !== 'desktop', 'list and mail side by side only on desktop');
+}) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/api/intern/postfach/kontakt/zustaendig', async (route) => {
@@ -67,11 +65,7 @@ test('a late assignment stays with its conversation when another one was opened 
 
 test('a late reload of another mailbox and an older answer of the same mail are dropped', async ({
   page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== 'desktop',
-    'switches next to the open mail, side by side only on desktop'
-  );
+}) => {
   await page.goto('/leitendenbereich/email');
   const liste = page.getByRole('region', { name: 'Posteingang' });
   await liste.getByRole('link', { name: /Frage zum Nikolausdienst/ }).click();
@@ -140,8 +134,7 @@ test('a late reload of another mailbox and an older answer of the same mail are 
 
 test('a late reload answer does not undo a status just saved in the reading view', async ({
   page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'the reload button sits next to the open mail');
+}) => {
   await page.goto('/leitendenbereich/email');
   const liste = page.getByRole('region', { name: 'Posteingang' });
   await liste.getByRole('group', { name: 'Stand' }).getByRole('button', { name: /^Alle/ }).click();
@@ -184,13 +177,7 @@ test('a late reload answer does not undo a status just saved in the reading view
   await expect(mail.getByText('Wieder als neu markiert.')).toBeVisible();
 });
 
-test('a late conflict of a mailbox that was left does not take the list over', async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== 'desktop',
-    'switches next to the open mail, side by side only on desktop'
-  );
+test('a late conflict of a mailbox that was left does not take the list over', async ({ page }) => {
   await page.goto('/leitendenbereich/email');
   const liste = page.getByRole('region', { name: 'Posteingang' });
   await liste.getByRole('group', { name: 'Stand' }).getByRole('button', { name: /^Alle/ }).click();

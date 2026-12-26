@@ -364,5 +364,4 @@ test('an action conflict reload that fails keeps the description draft @dark', a
     'Mein Beschreibungsentwurf'
   );
   await expect(editor).toContainText('Deine Eingaben sind noch da.');
-  await page.screenshot({ path: `/tmp/278-action-reload-${info.project.name}.png` });
 });

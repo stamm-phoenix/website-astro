@@ -284,14 +284,9 @@ test('past proposals are hidden while today, undated proposals and overdue accep
     .click();
   for (const state of ['offen', 'erledigt']) {
     await expect(page.getByRole('heading', { name: `Heute ${state}`, exact: true })).toBeVisible();
-    if (state === 'vorschlag')
-      await expect(
-        page.getByRole('heading', { name: `Gestern ${state}`, exact: true })
-      ).toHaveCount(0);
-    else
-      await expect(
-        page.getByRole('heading', { name: `Gestern ${state}`, exact: true })
-      ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `Gestern ${state}`, exact: true })
+    ).toBeVisible();
   }
   await expectNoHorizontalOverflow(page);
   await page.goto('/leitendenbereich');
@@ -332,7 +327,6 @@ test('recognition feedback is local, neutral, dismissible and cleared when conti
   await recognize.click();
   await expect(result.getByText('Keine neuen', { exact: false })).toBeVisible();
   await taskFilters(page);
-  await taskFilters(page);
   await page.getByLabel('Nur mir zugewiesen').check();
   await expect(result).toBeEmpty();
   await recognize.click();
@@ -355,7 +349,6 @@ test('recognition feedback is local, neutral, dismissible and cleared when conti
   await expect(
     page.getByRole('button', { name: 'Wird verarbeitet …', exact: true })
   ).toHaveAttribute('aria-busy', 'true');
-  if (!(await page.getByLabel('Projekt', { exact: true }).isVisible())) await taskFilters(page);
   await taskFilters(page);
   await page.getByLabel('Projekt', { exact: true }).selectOption({ label: 'Ohne Projekt' });
   release();

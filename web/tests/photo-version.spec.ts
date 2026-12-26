@@ -70,7 +70,6 @@ for (const operation of ['PUT', 'DELETE'] as const) {
     );
     await expect(editor).toContainText(/wurde inzwischen geändert/);
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({ path: `/tmp/278-photo-${operation}-${info.project.name}.png` });
   });
 }
 
@@ -150,6 +149,5 @@ for (const pathway of ['photo', 'receipt'] as const) {
     await expect(note).toHaveValue('Mein noch nicht gespeicherter Hinweis');
     await expect(editor).toContainText(/wurde inzwischen geändert/);
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({ path: `/tmp/278-receipt-photo-${pathway}-${info.project.name}.png` });
   });
 }

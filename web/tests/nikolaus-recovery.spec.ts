@@ -5,9 +5,8 @@ import type {
 } from '../src/lib/types/nikolausStaff';
 import type { StaffNikolausSteuerung } from '../src/lib/types/nikolaus';
 
-test.beforeEach(async ({ page }, testInfo) => {
+test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: testInfo.project.name === 'mobile' ? 'dark' : 'light' });
 });
 
 test('family characteristics survive a conflict and only reload after explicit discard', async ({

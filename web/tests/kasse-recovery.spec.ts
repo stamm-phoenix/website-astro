@@ -38,7 +38,6 @@ test('participant errors name their fields and clear while correcting them @dark
     'aria-invalid',
     'true'
   );
-  await page.screenshot({ path: `/tmp/278-participant-fields-${test.info().project.name}.png` });
   await form.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await expect(page.getByRole('status').getByText(/Neue Person wurde nachgetragen/)).toBeVisible();
   await expectNoHorizontalOverflow(page);
@@ -117,7 +116,6 @@ for (const mode of ['status', 'item']) {
     await expect(input).not.toHaveValue(draft);
     await expect(editor.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
     expect(saves).toBe(1);
-    await page.screenshot({ path: `/tmp/278-sammel-${mode}-${test.info().project.name}.png` });
     await expectNoHorizontalOverflow(page);
   });
 }
@@ -190,6 +188,5 @@ test('a conflict reload waits for new item prices before prefilling the total @d
   releasePrice();
   await expect(editor.getByLabel('Endgültiger Gesamtbetrag in Euro')).toHaveValue('25.00');
   await expect(editor.getByRole('button', { name: 'Speichern', exact: true })).toBeEnabled();
-  await page.screenshot({ path: `/tmp/278-sammel-current-price-${test.info().project.name}.png` });
   await expectNoHorizontalOverflow(page);
 });

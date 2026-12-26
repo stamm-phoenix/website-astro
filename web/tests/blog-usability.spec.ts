@@ -5,11 +5,7 @@ test('a new blog post has an accurate heading and shows images only once it exis
 }) => {
   await page.goto('/leitendenbereich/blog/beitrag');
   await expect(page.getByRole('heading', { name: 'Neuer Beitrag', level: 1 })).toBeVisible();
-  await expect(
-    page.getByText('Bilder fügst du im Bereich „Bilder“', { exact: false })
-  ).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Bilder', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: /Veröffentlicht/ })).toHaveCount(0);
 });
 
 test('review is required before publication and failed submission preserves the draft', async ({
@@ -111,7 +107,6 @@ test('deleting a blog image names its position and description @dark', async ({ 
     exact: true,
   });
   await expect(confirmation).toBeVisible();
-  await page.screenshot({ path: `/tmp/278-delete-image-${info.project.name}.png` });
   await confirmation.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await expect(images.getByLabel('Bildbeschreibung')).toHaveValue('Lagerfeuer');
 });

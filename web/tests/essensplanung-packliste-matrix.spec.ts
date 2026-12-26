@@ -1,13 +1,12 @@
 import { test, expect, expectNoHorizontalOverflow } from './fixtures';
 import { anlegen } from './essensplanung-helpers';
-import { gerichteMitWerkzeugen, senden, werWaehlen } from './essensplanung-packliste-helpers';
+import { packlisteVorbereiten, senden, werWaehlen } from './essensplanung-packliste-helpers';
 
 test('something new is put on the list with who packs it; the choice stays for the next', async ({
   page,
 }) => {
   test.slow();
-  await anlegen(page, 'E2E Packliste neu mit Person');
-  await gerichteMitWerkzeugen(page);
+  await packlisteVorbereiten(page, 'E2E Packliste neu mit Person');
   const liste = page.getByRole('list', { name: 'Packliste' });
   const zeile = (name: string) => liste.getByRole('listitem').filter({ hasText: name });
   const neu = page.getByLabel('Noch etwas einpacken');
@@ -71,13 +70,14 @@ test('the matrix shows who packs what; cells are boxes and add persons with the 
   browser,
 }) => {
   test.slow();
-  await anlegen(page, 'E2E Packliste Matrix');
+  await packlisteVorbereiten(page, 'E2E Packliste Matrix');
   await senden(page, 'POST', '/mitglieder', {
     name: 'Alex Rover',
     email: 'alex@example.org',
     rolle: 'bearbeiten',
   });
-  await gerichteMitWerkzeugen(page);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Packliste' }).click();
   await page.getByRole('button', { name: 'Matrix', exact: true }).click();
   const matrix = page.getByRole('grid', { name: 'Packliste als Matrix' });
   await expect(matrix).toBeVisible();
