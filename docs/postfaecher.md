@@ -186,9 +186,7 @@ sie **einmalig**:
   `GET /api/intern/postfach`, `GET …/{postfach}`, `GET …/{postfach}/konversation?id=`,
   `GET …/{postfach}/personen`, `PUT …/{postfach}/zustaendig`, `PUT …/{postfach}/zustaendig-mehrere`, `PUT …/{postfach}/status`,
   `GET …/{postfach}/anhang?nachricht=&anhang=`.
-- **Daten:** keine eigenen. Das Schema `postfach` (Migrationen `0080`–`0082`) stammt aus der Zeit,
-  als die Website Gelesen, Zuständigkeit und Stand selbst gespeichert hat. Der Code liest und
-  schreibt es nicht mehr; die Tabellen werden in einem späteren PR entfernt.
+- **Daten:** keine eigenen.
 - **Previews** lesen und ändern dieselben echten Postfächer wie die Produktion, damit sich der
   Ablauf dort ausprobieren lässt: Was man in einer Preview als erledigt markiert, ist auch in
   Outlook archiviert. Das Testkonto der Previews (`CONFIG.staff.previewOnlyLogins`) bekommt dort

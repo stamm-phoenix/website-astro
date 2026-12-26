@@ -120,12 +120,6 @@ import type { StaffUsageTable } from './db-schema-staff-usage';
 import type { InventarArtikelTable, InventarVarianteTable } from './db-schema-inventur';
 import type { SchnupperAnfrageTable } from './db-schema-schnupper';
 import type {
-  PostfachErledigungTable,
-  PostfachGelesenTable,
-  PostfachLeserTable,
-  PostfachZustaendigkeitTable,
-} from './db-schema-postfach';
-import type {
   ReiseBeitragAutorTable,
   ReiseBeitragTable,
   ReiseFotoTable,
@@ -202,10 +196,6 @@ export interface Database {
   'organisation.inventar_artikel': InventarArtikelTable;
   'organisation.inventar_variante': InventarVarianteTable;
   'organisation.schnupper_anfrage': SchnupperAnfrageTable;
-  'postfach.zustaendigkeit': PostfachZustaendigkeitTable;
-  'postfach.erledigung': PostfachErledigungTable;
-  'postfach.gelesen': PostfachGelesenTable;
-  'postfach.leser': PostfachLeserTable;
   'organisation.aktion_ohne_zuschuss': AktionOhneZuschussTable;
   'organisation.aktion_keine_aktion': AktionKeineAktionTable;
   'organisation.staff_changelog_seen': StaffChangelogSeenTable;
