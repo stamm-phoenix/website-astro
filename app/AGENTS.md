@@ -1,16 +1,9 @@
-# app/AGENTS.md - SvelteKit server and hosting
+# SvelteKit server and hosting
 
-Read this before you change anything in `app/`, `infrastructure/` or the hosting. The rules for the whole repository are in the root `AGENTS.md`, those for pages and components in `web/AGENTS.md`.
+Applies to `app/`, `infrastructure/`, login and hosting. For changes to pages or components, also read `web/AGENTS.md`.
 
-## Hosting
-
-One image (`app/Dockerfile`) runs on Azure Container Apps: the SvelteKit server in `app/` serves the Leitendenbereich, the login and the static Astro build, and runs `/api/*` through an adapter (`app/src/lib/server/functions/`). Infrastructure is Bicep in `infrastructure/`: a PR gets a what-if, and the merge applies it after an approval. Reject or approve a waiting run right away, because it blocks deploys. The timers are Container Apps Jobs (`docs/aufgaben-timer.md`).
-
-- Except for the Nikolausdienst, a page of the Leitendenbereich exists twice for now: as `.astro` page in `web/` (demo server, browser tests) and as route in `app/src/routes/leitendenbereich/`, registered in `app/src/lib/staffPages.ts`. Production serves the route in `app/`. Add or change both.
-- API endpoints stay in `api/` with `app.http()`; the adapter serves them unchanged. Read the user only through `api/lib/staff-auth.ts` (`requireStaff`, `hasTeam`) and, in the browser, `/.auth/me`.
-- Links to the site (mails, calendar entries) go through `api/lib/site-url.ts`; never hard-code a host.
-- `web/public/staticwebapp.config.json` holds the headers, redirects and rewrites for the container, the demo server and the SWA CLI of `dev:full` (which gives the file its name). Access rules are in `app/src/lib/server/access.ts`; `app/test/route-table.test.ts` keeps both in line.
-- A request ends after 240 seconds. Run longer work as a Container Apps Job. The browser gives up earlier (`web/src/lib/apiTimeout.ts`), so keep time budgets in `api/` below that.
-- No changes to hosting, DNS or login while a Nikolaus registration is open.
-
-Run `bun run check`, `bun run test` and `bun run format:check` in `app/`. The tests cover login, access rules, routes and the adapter that runs `api/`.
+- `app/Dockerfile` packages the SvelteKit server, the Astro build and the API into one Azure Container Apps image. The SvelteKit routes in `app/src/routes/leitendenbereich/` take precedence over Astro pages. Update both implementations when a page has both. Keep the SvelteKit page options in `app/src/lib/staffPages.ts` aligned with the shared registry in `web/src/lib/staffModules.ts`.
+- Keep API endpoints in `api/` with `app.http()`. The adapter in `app/src/lib/server/functions/` runs them in-process. `app/src/hooks.server.ts` supplies the principal from the session and strips browser-supplied identity and forwarded origin headers. Use `api/lib/staff-auth.ts` for API permission checks and `/.auth/me` for browser identity. Build links in mails and calendar entries with `api/lib/site-url.ts`.
+- `web/public/staticwebapp.config.json` supplies the static headers, redirects and rewrites for the container, demo server and local SWA CLI. Production access checks live in `app/src/lib/server/access.ts`. Keep both aligned with `app/test/route-table.test.ts`.
+- Keep API budgets below the browser deadlines in `web/src/lib/apiTimeout.ts`. Azure Container Apps allows at most 240 seconds per request. Run longer work as Container Apps Jobs (`docs/aufgaben-timer.md`).
+- Bicep changes get a PR what-if and apply after approval on `main`. Waiting infrastructure approvals hold the shared deploy queue (`docs/ci.md`). Defer hosting, DNS and login changes while Nikolaus registration is open.
