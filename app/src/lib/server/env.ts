@@ -1,9 +1,5 @@
 import { previewNumber } from '../../../../api/lib/preview-config';
-import {
-  APP_ENVIRONMENT,
-  IS_DEV_DEPLOYMENT,
-  PREVIEW_DATABASE,
-} from '../../../../api/lib/runtime-deployment';
+import { IS_DEV_DEPLOYMENT, PREVIEW_DATABASE } from '../../../../api/lib/runtime-deployment';
 import { DEV_HOST } from '../../../../api/lib/dev-deployment';
 /**
  * Values read from the environment: secrets and switches only (see AGENTS.md
@@ -14,7 +10,6 @@ function read(name: string): string | undefined {
 }
 
 export const env = {
-  appEnvironment: APP_ENVIRONMENT,
   dev: IS_DEV_DEPLOYMENT,
   /** Set by Azure Container Apps in every container: of the web app, or of a job (timers). */
   get inAzure(): boolean {
