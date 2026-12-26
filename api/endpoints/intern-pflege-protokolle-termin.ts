@@ -15,7 +15,6 @@ import { validateProtokollAction } from '../lib/validation/protokolle';
 import { CONFLICT, NOT_FOUND, ok, readEtag, requireEtag } from '../lib/pflege-api';
 import { readJsonBody } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { protokollGate } from '../lib/protokoll-gate';
 import { NOT_CONFIGURED, isValidId, readTermin } from '../lib/protokolle-http';
 
 /**
@@ -87,8 +86,7 @@ export const ProtokollTermin = staffHandler(
       etag
     );
     return ok({ termin });
-  },
-  { gate: protokollGate }
+  }
 );
 
 app.http('internPflegeProtokollTermin', {

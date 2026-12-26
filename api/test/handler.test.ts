@@ -164,31 +164,6 @@ test('a gate can answer instead of the handler, and its errors are mapped', asyn
   assert.equal(called, 1);
 });
 
-test('a gate runs the handler, e.g. inside a lock, and keeps the log after it', async (t) => {
-  const { context, log } = setup(t);
-  const order: string[] = [];
-  const gate: StaffGate = {
-    run: async (work) => {
-      order.push('lock');
-      const response = await work();
-      order.push('unlock');
-      return response;
-    },
-  };
-  const handler = staffHandler(
-    'test',
-    async () => {
-      order.push('handler');
-      return ok({});
-    },
-    { gate }
-  );
-
-  await handler(request('POST'), context);
-  assert.deepEqual(order, ['lock', 'handler', 'unlock']);
-  assert.equal(log.mock.callCount(), 1);
-});
-
 test('a no-store gate marks every answer after the login, an unexpected error too', async (t) => {
   const { context } = setup(t);
   const gate: StaffGate = { noStore: (request) => request.method !== 'GET' };

@@ -1,9 +1,5 @@
 import { HELP_CONTACTS } from '../lib/help-contacts';
-import {
-  assertProtokollImport,
-  createProtokollMetadata,
-  updateProtokollMetadata,
-} from '../lib/protokoll-metadata';
+import { createProtokollMetadata, updateProtokollMetadata } from '../lib/protokoll-metadata';
 import { findDrive, loadProtokoll } from '../lib/protokoll-source';
 import { app, type HttpRequest, type InvocationContext } from '@azure/functions';
 import type { ClientPrincipal } from '../lib/staff-auth';
@@ -40,7 +36,6 @@ import {
 } from '../lib/pflege-api';
 import { errorResponse, getErrorStatus, readJsonBody } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { protokollGate } from '../lib/protokoll-gate';
 import {
   ACTIONS,
   NOT_CONFIGURED,
@@ -73,7 +68,6 @@ export const ProtokolleCollection = staffHandler(
 
     const { title, date } = validateProtokollCreate(await readJsonBody(request));
 
-    await assertProtokollImport(driveId);
     let template: Uint8Array;
     try {
       template = await getSharePointDriveFileContentByPath(
@@ -113,8 +107,7 @@ export const ProtokolleCollection = staffHandler(
       throw error;
     }
     return ok({ id: created.id, webUrl: created.webUrl ?? '' }, 201);
-  },
-  { gate: protokollGate }
+  }
 );
 
 /**
@@ -213,8 +206,7 @@ export const ProtokollItem = staffHandler(
       }
     }
     return ok({ mailSent });
-  },
-  { gate: protokollGate }
+  }
 );
 
 app.http('internPflegeProtokolle', {

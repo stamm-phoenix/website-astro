@@ -1526,12 +1526,6 @@ export const ROUTES: RegisteredRoute[] = [
     authLevel: 'anonymous',
     route: 'intern/pflege/aufgaben/{id:int}/zuordnung',
   },
-  {
-    name: 'protokollCutoverStatus',
-    methods: ['GET'],
-    authLevel: 'anonymous',
-    route: 'protokoll-cutover-status',
-  },
   ...VERLEIH_ROUTES,
   ...REISETAGEBUCH_ROUTES,
 ];

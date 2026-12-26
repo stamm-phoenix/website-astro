@@ -26,7 +26,7 @@ try {
     ['/healthz', 200],
     ['/', 302],
     ['/kontakt/', 302],
-    ['/api/protokoll-cutover-status', 401],
+    ['/api/leitende/x/image', 401],
     ['/.auth/me', 200],
   ]) {
     const response = await fetch(local + path, { redirect: 'manual' });

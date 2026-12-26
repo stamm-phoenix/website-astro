@@ -113,7 +113,6 @@ jobs:
           trap '"$firewall" close stamm-phoenix-website' EXIT
           "$firewall" open stamm-phoenix-website
           "$firewall" retry bun scripts/db-migrate.ts
-          "$firewall" retry bun scripts/protokoll-migrate.ts --check
   deploy:
     needs: [verify, migrate]
     if: >-

@@ -7,23 +7,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Invented metadata only; never import SharePoint production columns into previews. */
 export async function seedPreviewProtokolle(): Promise<void> {
   await inTransaction(async (trx) => {
-    await trx
-      .updateTable('organisation.protokoll_cutover')
-      .set({ mode: 'sql', sql_started: true })
-      .where('id', '=', 1)
-      .execute();
-    if (
-      !(await trx
-        .selectFrom('organisation.protokoll_import')
-        .select('drive_id')
-        .where('drive_id', '=', '*preview*')
-        .executeTakeFirst())
-    ) {
-      await trx
-        .insertInto('organisation.protokoll_import')
-        .values({ drive_id: '*preview*' })
-        .execute();
-    }
     if (
       !(await trx
         .selectFrom('organisation.protokoll')
@@ -38,8 +21,6 @@ export async function seedPreviewProtokolle(): Promise<void> {
           drive_id: 'preview-documents',
           item_id: 'preview-protokoll',
           fields: JSON.stringify({ Status: 'Review', ErstelltVon: 'alex@example.test' }),
-          legacy_fields: null,
-          legacy_etag: null,
         })
         .execute();
     }

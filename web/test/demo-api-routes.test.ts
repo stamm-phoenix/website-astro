@@ -15,7 +15,6 @@ import { CONTENT_REVIEW_ROUTES } from '../dev/mockContentReview';
 
 /** Real routes the demo API deliberately does not serve. Each entry needs a reason. */
 const NOT_IN_DEMO_API: Record<string, string> = {
-  'GET /api/protokoll-cutover-status': 'Not called by the web app, only by operations.',
   // The real `{id?}` allows every method with and without the id; the handler uses POST without
   // and PUT/DELETE with it, and the demo API registers exactly those pairs.
   'POST /api/intern/pflege/aufgaben/projekte/:p': 'Optional id: POST is the create without id.',

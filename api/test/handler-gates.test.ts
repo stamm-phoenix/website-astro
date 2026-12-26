@@ -5,9 +5,6 @@ import { HttpRequest, InvocationContext } from '@azure/functions';
 import { staffHandler } from '../lib/handler';
 import { NIKOLAUS_STAFF_INACTIVE, nikolausGate } from '../lib/nikolaus-staff';
 import { ok } from '../lib/pflege-api';
-import * as cutover from '../lib/protokoll-cutover';
-import { ProtokollMaintenanceError } from '../lib/protokoll-cutover';
-import { protokollGate } from '../lib/protokoll-gate';
 import { mockNikolausSettings } from './fixtures/nikolaus-settings';
 
 const PRINCIPAL = {
@@ -34,7 +31,7 @@ function context(t: TestContext): InvocationContext {
   return result;
 }
 
-function counted(gate = nikolausGate) {
+function counted() {
   const calls = { count: 0 };
   const handler = staffHandler(
     'nikolaus-test',
@@ -42,7 +39,7 @@ function counted(gate = nikolausGate) {
       calls.count++;
       return ok({});
     },
-    { gate }
+    { gate: nikolausGate }
   );
   return { calls, handler };
 }
@@ -84,32 +81,4 @@ test('Nikolaus writes are never stored, reads keep their own headers', async (t)
   assert.equal(new Headers(write.headers).get('cache-control'), 'no-store');
   const read = await raw(request('GET'), context(t));
   assert.equal(new Headers(read.headers).get('cache-control'), null);
-});
-
-test('the Protokoll gate runs the request inside the cut-over lock', async (t) => {
-  const gate = t.mock.method(cutover, 'withProtokollGate', async (work: () => Promise<unknown>) =>
-    work()
-  );
-  const { calls, handler } = counted(protokollGate);
-
-  assert.equal((await handler(request('POST'), context(t))).status, 200);
-  assert.equal(gate.mock.callCount(), 1);
-  assert.equal(calls.count, 1);
-});
-
-test('during the cut-over the Protokolle answer with a maintenance message', async (t) => {
-  t.mock.method(cutover, 'withProtokollGate', async () => {
-    throw new ProtokollMaintenanceError();
-  });
-  const { calls, handler } = counted(protokollGate);
-
-  const response = await handler(request('POST'), context(t));
-  assert.equal(response.status, 503);
-  assert.deepEqual(response.jsonBody, {
-    error: 'MAINTENANCE',
-    code: 'MAINTENANCE',
-    message: 'Die Protokolle werden gerade umgestellt. Bitte später erneut versuchen.',
-  });
-  assert.equal(new Headers(response.headers).get('cache-control'), 'no-store');
-  assert.equal(calls.count, 0);
 });
