@@ -201,10 +201,6 @@ export async function downloadFotosAsZip(files: FotoFile[], archiveName: string)
       Object.assign(fotoDownload, { phase: 'error', message: zipLimitMessage(Infinity) });
       return;
     }
-    if (!failed && signal.aborted) {
-      Object.assign(fotoDownload, { phase: 'cancelled', message: 'Download abgebrochen.' });
-      return;
-    }
     Object.assign(fotoDownload, {
       phase: 'error',
       // An answer of the API (e.g. an expired login) says itself what to do

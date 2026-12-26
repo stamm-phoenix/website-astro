@@ -57,7 +57,6 @@ export function csvZeile(felder: (string | number | null)[], trenner: string): s
 /** Byte order mark, so Excel reads the umlauts. */
 const BOM = String.fromCharCode(0xfeff);
 
-/** With BOM, so Excel reads the umlauts. */
 function csv(zeilen: (string | number | null)[][], trenner: string): string {
   return `${BOM}${zeilen.map((zeile) => csvZeile(zeile, trenner)).join('\r\n')}\r\n`;
 }

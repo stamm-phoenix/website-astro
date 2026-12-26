@@ -1,6 +1,6 @@
 import { saveFile } from './api';
 export { formatOptionalEuro as money } from './format';
-import { sammelCsv } from './sammelExport';
+import { sammelCsv } from '../../../api/lib/sammelbestellung-export';
 import type { SammelBestellung } from '../../../api/lib/sammelbestellung-model';
 /** Classifies cancelled orders and fully priced, paid and delivered arrivals as completed. */
 export function isFinished(order: SammelBestellung): boolean {

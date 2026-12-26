@@ -3,7 +3,7 @@
   import PdfDownloadButton from '../ui/PdfDownloadButton.svelte';
   import { fahrtenRows } from '../../lib/fahrtenCsv';
   import type { FahrtPlan } from '../../lib/fahrtenPlan';
-  import { sammelCsv } from '../../lib/sammelExport';
+  import { sammelCsv } from '../../../../api/lib/sammelbestellung-export';
 
   interface Props {
     title: string;

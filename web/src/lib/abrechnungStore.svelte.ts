@@ -252,9 +252,6 @@ export function resetAbrechnungSession(eventId: string): void {
 
 /** Clears everything entered for an Aktion, in memory and on this device. */
 export function clearAbrechnungSession(eventId: string): Promise<boolean> {
-  if (abrechnungAblage[eventId]?.saving || abrechnungAblage[eventId]?.conflict) {
-    return Promise.resolve(false);
-  }
   abrechnungSession(eventId);
   return leereEingaben(registry, io, eventId);
 }

@@ -2,14 +2,6 @@ import { errorMessage, fetchApi } from './api';
 import type { FotoAktion } from './fotoAktionen';
 import type { FotoTarget } from './types/staff';
 
-/**
- * Upload of many photos and videos into the photo library. The API creates the folder and an
- * upload session per file; the browser then sends each file in parts directly to SharePoint.
- * Lost connections are waited out and the file continues where SharePoint stopped receiving,
- * so a train tunnel or a switch between mobile data and Wi-Fi loses nothing. Closing the tab
- * ends the upload; files that arrived completely stay in SharePoint.
- */
-
 export type FotoUploadStatus = 'waiting' | 'uploading' | 'done' | 'skipped' | 'failed';
 
 export interface FotoUploadItem {

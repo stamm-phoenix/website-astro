@@ -44,8 +44,6 @@ import './mockSammelPayment';
 import './mockFotos';
 import './mockAbstimmungen';
 
-export { mockRouteTable } from './mockCore';
-
 // ---------------------------------------------------------------------------------------------
 // Plumbing
 

@@ -8,7 +8,8 @@
   import BelegStatusLabel from './BelegStatusLabel.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import BelegPdfSeiten from './BelegPdfSeiten.svelte';
-  import { ladePdf, photoUrl, formatTimestamp, type BelegForm } from '../../lib/belegForm';
+  import { ladePdf, photoUrl, type BelegForm } from '../../lib/belegForm';
+  import { formatDateTime } from '../../lib/format';
   import { ladeGespeichertesFoto } from '../../lib/belegFotoNachbearbeiten';
   import { zuSpeichern } from '../../lib/belegEntwurf';
   import type { createBelegPhotoDraft } from '../../lib/belegPhotoDraft.svelte';
@@ -172,7 +173,7 @@
         <span>
           {form.submittedBy
             ? `von ${form.submittedByName || anzeigeName(form.submittedBy, personenNamen.personen)}`
-            : ''}{form.submittedAt ? ` am ${formatTimestamp(form.submittedAt)}` : ''}
+            : ''}{form.submittedAt ? ` am ${formatDateTime(form.submittedAt)}` : ''}
         </span>
       {/if}
     </p>

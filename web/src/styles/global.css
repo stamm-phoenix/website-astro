@@ -237,10 +237,6 @@ p {
   color: var(--color-link);
   font-weight: 600;
 }
-.ui-topbar,
-.ui-footer {
-  background: var(--color-surface);
-}
 .ui-hero {
   background: transparent;
   color: var(--color-brand-900);
@@ -253,11 +249,6 @@ p {
 .ui-cta {
   background: var(--color-dpsg-blue);
   border-radius: 0;
-}
-.ui-pagehead {
-  background: transparent;
-  border: 0;
-  padding-inline: 0;
 }
 .ui-quickinfo {
   padding: 1.25rem;
@@ -607,10 +598,6 @@ dialog {
   @variant theme-dark {
     border: 0.5rem solid var(--color-surface);
   }
-}
-
-[data-theme-toggle][hidden] {
-  display: none;
 }
 
 /* Staff forms: visible controls and their label rows remain easy to hit on phones. */

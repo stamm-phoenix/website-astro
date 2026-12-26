@@ -561,7 +561,6 @@ export function versandEditorProtokoll(
     action: string;
     etag: string;
     version: string;
-    retry: boolean;
     excluded: string[];
     extra: string[];
   }

@@ -1,6 +1,6 @@
 import { fetchFile } from './api';
 import { parseEuroToCent } from './belege';
-import { todayIso, formatDateTime } from './format';
+import { todayIso } from './format';
 import type { BelegArt, BelegStatus } from '../../../api/lib/validation/beleg';
 import type { BelegCampflow, StaffBeleg } from '../../../api/lib/beleg-model';
 import type { BelegCheck } from '../../../api/lib/beleg-check-model';
@@ -87,10 +87,6 @@ export async function ladePdf(
   return file.blob;
 }
 
-export function formatTimestamp(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : formatDateTime(date);
-}
 export function validateBeleg(
   f: BelegForm,
   hasPhoto: boolean,

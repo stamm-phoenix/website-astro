@@ -2,7 +2,7 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import { SAMMEL_SHOPS, getSammelShop, type SammelShop } from '../../lib/sammelShops';
-  import { aggregateSammelItems, sammelReceipt } from '../../lib/sammelExport';
+  import { aggregateSammelItems, sammelReceipt } from '../../../../api/lib/sammelbestellung-export';
   import { money, download } from '../../lib/sammelStaffView';
   import StatusNotice from '../pflege/StatusNotice.svelte';
   import { errorMessage } from '../../lib/api';

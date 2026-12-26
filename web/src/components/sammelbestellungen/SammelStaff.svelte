@@ -35,7 +35,7 @@
   import SammelPaymentDialog from './SammelPaymentDialog.svelte';
   import { fetchApi, sendApi, errorMessage } from '../../lib/api';
 
-  import { sammelReceipt } from '../../lib/sammelExport';
+  import { sammelReceipt } from '../../../../api/lib/sammelbestellung-export';
   import type {
     SammelBestellung,
     SammelProductInfo,

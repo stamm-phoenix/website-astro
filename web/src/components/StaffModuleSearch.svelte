@@ -121,8 +121,7 @@
   function open(module: StaffModule): void {
     onnavigate?.();
     query = '';
-    if (module.reload) window.location.assign(module.href);
-    else void navigate(module.href);
+    void navigate(module.href);
   }
 
   function onkeydown(event: KeyboardEvent): void {
@@ -266,7 +265,6 @@
                 <a
                   use:longPress={favoriteToggle(module)}
                   href={module.href}
-                  data-astro-reload={module.reload || undefined}
                   aria-current={currentState(module.href)}
                   onkeydown={moveFocus}
                   data-flyout={variant === 'sidebar' ? module.title : undefined}

@@ -7,13 +7,14 @@
   import FotoZipStatus from './FotoZipStatus.svelte';
   import { clearFotoDownloadResult } from '../../lib/fotoDownload.svelte';
   import { fotoAnsichtHash, readFotoAnsicht, type FotoAnsicht } from '../../lib/fotoAnsicht';
-  import { cancelFotoUpload, fotoUploadActive, resetFotoUpload } from '../../lib/fotoUpload.svelte';
+  import { cancelFotoUpload, resetFotoUpload } from '../../lib/fotoUpload.svelte';
   import {
     fotoUpload,
     fotoUploadDraft,
     hasFotoDraft,
     presetFotoFolder,
     uploadTotals,
+    isActive,
   } from '../../lib/fotoUploadState.svelte';
   import { fetchCampflowEvents } from '../../lib/campflowStore.svelte';
   import { loadFotoFolder } from '../../lib/fotoOrdnerStore.svelte';
@@ -63,7 +64,7 @@
     };
     window.addEventListener('popstate', read);
     window.addEventListener('hashchange', read);
-    const unguard = guardUnsavedChanges(fotoUploadActive, {
+    const unguard = guardUnsavedChanges(isActive, {
       title: 'Hochladen abbrechen?',
       message:
         'Es werden noch Fotos hochgeladen. Wenn du die Seite verlässt, bricht das Hochladen ab. Fertige Dateien bleiben in der Ablage.',
@@ -92,7 +93,7 @@
   function prepareTarget(ziel: string): void {
     // A finished, cancelled or failed upload makes room for the new target instead of showing
     // its result again; files that did not arrive stay chosen. A running one goes on.
-    if (fotoUpload.phase !== 'idle' && !fotoUploadActive()) {
+    if (fotoUpload.phase !== 'idle' && !isActive()) {
       resetFotoUpload({ keepSelection: hasFotoDraft() });
     }
     presetFotoFolder(ziel);

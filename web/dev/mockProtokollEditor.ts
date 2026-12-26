@@ -238,7 +238,6 @@ route('POST', '/api/intern/pflege/protokoll-editor/:id/versand', (req) => {
       action: str(body.action),
       etag: str(body.etag),
       version: str(body.version),
-      retry: body.retry === true,
       excluded: strings(body.excluded),
       extra: strings(body.extra),
     })

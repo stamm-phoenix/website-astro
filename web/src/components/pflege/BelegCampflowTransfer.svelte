@@ -3,7 +3,8 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
   import { fetchKostenstellen, kostenstellenStore } from '../../lib/abrechnungStore.svelte';
-  import { formatTimestamp, type BelegForm } from '../../lib/belegForm';
+  import type { BelegForm } from '../../lib/belegForm';
+  import { formatDateTime } from '../../lib/format';
   import { zuordnungStand } from '../../lib/belegZuordnung';
 
   interface Props {
@@ -56,7 +57,7 @@
   {:else}
     {#if transfer?.state === 'Gestartet'}
       <p role="status" class="rounded-md bg-warning-soft p-3 text-sm text-warning">
-        Der letzte Versuch ({formatTimestamp(transfer.startedAt)}, {transfer.startedBy}) ist unklar
+        Der letzte Versuch ({formatDateTime(transfer.startedAt)}, {transfer.startedBy}) ist unklar
         ausgegangen{transfer.error ? `: ${transfer.error}` : ''}. Erneut übertragen ist sicher, ein
         schon angekommener Beleg wird erkannt und nicht doppelt angelegt.
       </p>

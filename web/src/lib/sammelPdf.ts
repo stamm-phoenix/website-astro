@@ -4,7 +4,7 @@ import { formatEuro } from './format';
 import { pdfFileName } from './pdfBasis';
 import { downloadReportPdf } from './pdfTabelle';
 import type { PdfReport, PdfSection } from './pdfTabelle';
-import { sammelReceipt } from './sammelExport';
+import { sammelReceipt } from '../../../api/lib/sammelbestellung-export';
 import { SAMMEL_SHOPS, getSammelShop } from './sammelShops';
 import type { SammelShop } from './sammelShops';
 import { ORDER_FILTERS } from './sammelStaffView';

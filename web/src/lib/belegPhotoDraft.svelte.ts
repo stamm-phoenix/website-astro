@@ -162,7 +162,6 @@ export function createBelegPhotoDraft(options: Options): BelegPhotoDraft {
         quad = eckenErweitern(found, original.width, original.height, RAND);
       }
       draft = entwurf(original, originalBlob, { quad, mode });
-      dialog.clearField('photo');
       await render();
     } catch {
       dialog.state.error =
@@ -535,8 +534,6 @@ export function createBelegPhotoDraft(options: Options): BelegPhotoDraft {
   function reset(): void {
     clearDraft();
     photoWarnings = [];
-    photoGeneration++;
-    aiChecking = false;
     aiNotice = null;
   }
 

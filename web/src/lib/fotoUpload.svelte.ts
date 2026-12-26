@@ -19,7 +19,6 @@ import { startKeepAwake, stopKeepAwake } from './fotoUploadKeepAwake';
 import { isActive } from './fotoUploadState.svelte';
 import { forgetFotoFolder } from './fotoOrdnerStore.svelte';
 
-export { selectFotoFiles } from './fotoAuswahl';
 import { uploadName } from './fotoAuswahl';
 import { fotoNameCandidates, numberedName } from './fotoPfade';
 import type { FotoUploadSession } from '../../../api/lib/fotos-model';
@@ -36,11 +35,6 @@ import type { FotoUploadSession } from '../../../api/lib/fotos-model';
 const files = new Map<number, File>();
 let nextId = 1;
 let run: Run | null = null;
-
-/** Whether an upload is running, e.g. to warn before leaving the page. */
-export function fotoUploadActive(): boolean {
-  return isActive();
-}
 
 /** Starts the upload of the files into the target; the folder is created if missing. */
 export function startFotoUpload(selected: File[], request: FotoTargetRequest, label: string): void {
