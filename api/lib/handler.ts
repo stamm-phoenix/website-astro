@@ -72,7 +72,7 @@ export function publicHandler(
 
 /**
  * A rule of one area that a staff request passes before its handler, passed in by the area's
- * own module (`nikolausGate` in `nikolaus-staff.ts`, `protokollGate` in `protokoll-cutover.ts`).
+ * own module (`nikolausGate` in `nikolaus-staff.ts`).
  */
 export interface StaffGate {
   /**
@@ -80,8 +80,6 @@ export interface StaffGate {
    * Errors it throws are mapped like the handler's.
    */
   check?(request: HttpRequest): Promise<HttpResponseInit | undefined>;
-  /** Runs the handler, e.g. while holding a lock. */
-  run?(work: () => Promise<HttpResponseInit>): Promise<HttpResponseInit>;
   /** Whether every answer after the login check gets `Cache-Control: no-store`, a 500 too. */
   noStore?(request: HttpRequest): boolean;
 }
@@ -145,8 +143,7 @@ export function staffHandler(
     try {
       const refused = await gate?.check?.(request);
       if (refused) return refused;
-      const work = () => handler(request, context, principal);
-      const response = gate?.run ? await gate.run(work) : await work();
+      const response = await handler(request, context, principal);
       if (!readOnly && request.method !== 'GET' && (response.status ?? 200) < 400) {
         // Nobody waits for the two services below: the change is saved, and both catch their errors
         if (!quiet) {

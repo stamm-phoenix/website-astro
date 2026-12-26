@@ -33,7 +33,6 @@ import {
   readJsonBody,
 } from '../lib/response-utils';
 import { staffHandler } from '../lib/handler';
-import { protokollGate } from '../lib/protokoll-gate';
 import {
   NOT_CONFIGURED,
   SENDING_NOT_CONFIGURED,
@@ -45,61 +44,51 @@ import {
 } from '../lib/protokolle-http';
 
 /** GET: the minutes converted to PDF by SharePoint. */
-export const ProtokollPdf = staffHandler(
-  'protokolle',
-  async (request: HttpRequest) => {
-    const id = request.params.id ?? '';
-    if (!isValidId(id)) return NOT_FOUND;
-    const driveId = await findDrive();
-    if (!driveId) return NOT_CONFIGURED;
+export const ProtokollPdf = staffHandler('protokolle', async (request: HttpRequest) => {
+  const id = request.params.id ?? '';
+  if (!isValidId(id)) return NOT_FOUND;
+  const driveId = await findDrive();
+  if (!driveId) return NOT_CONFIGURED;
 
-    const loaded = await loadProtokoll(driveId, id);
-    if (!loaded) return NOT_FOUND;
-    assertProtokollSize(loaded.item.size);
-    const pdf = await getSharePointDriveFileContent(
-      driveId,
-      id,
-      /\.docx$/i.test(loaded.protokoll.fileName) ? 'pdf' : undefined
-    );
-    assertProtokollSize(pdf.byteLength);
-    return {
-      status: 200,
-      headers: {
-        ...NO_STORE_HEADERS,
-        'Content-Type': /\.txt$/i.test(loaded.protokoll.fileName)
-          ? 'text/plain'
-          : 'application/pdf',
-        'Content-Disposition': encodeContentDisposition(
-          loaded.protokoll.fileName.replace(/\.docx$/i, '.pdf')
-        ),
-      },
-      body: pdf,
-    };
-  },
-  { gate: protokollGate }
-);
+  const loaded = await loadProtokoll(driveId, id);
+  if (!loaded) return NOT_FOUND;
+  assertProtokollSize(loaded.item.size);
+  const pdf = await getSharePointDriveFileContent(
+    driveId,
+    id,
+    /\.docx$/i.test(loaded.protokoll.fileName) ? 'pdf' : undefined
+  );
+  assertProtokollSize(pdf.byteLength);
+  return {
+    status: 200,
+    headers: {
+      ...NO_STORE_HEADERS,
+      'Content-Type': /\.txt$/i.test(loaded.protokoll.fileName) ? 'text/plain' : 'application/pdf',
+      'Content-Disposition': encodeContentDisposition(
+        loaded.protokoll.fileName.replace(/\.docx$/i, '.pdf')
+      ),
+    },
+    body: pdf,
+  };
+});
 
 /** GET: a short-lived URL that shows the minutes read-only in an iframe. */
-export const ProtokollVorschau = staffHandler(
-  'protokolle',
-  async (request: HttpRequest) => {
-    const id = request.params.id ?? '';
-    if (!isValidId(id)) return NOT_FOUND;
-    const driveId = await findDrive();
-    if (!driveId) return NOT_CONFIGURED;
+export const ProtokollVorschau = staffHandler('protokolle', async (request: HttpRequest) => {
+  const id = request.params.id ?? '';
+  if (!isValidId(id)) return NOT_FOUND;
+  const driveId = await findDrive();
+  if (!driveId) return NOT_CONFIGURED;
 
-    const loaded = await loadProtokoll(driveId, id);
-    if (!loaded) return NOT_FOUND;
-    if (/\.txt$/i.test(loaded.protokoll.fileName)) {
-      assertProtokollSize(loaded.item.size);
-      const bytes = await getSharePointDriveFileContent(driveId, id);
-      assertProtokollSize(bytes.byteLength);
-      return ok({ text: await protokollToText(bytes, loaded.protokoll.fileName) });
-    }
-    return ok({ url: await getSharePointDriveItemPreviewUrl(driveId, id) });
-  },
-  { gate: protokollGate }
-);
+  const loaded = await loadProtokoll(driveId, id);
+  if (!loaded) return NOT_FOUND;
+  if (/\.txt$/i.test(loaded.protokoll.fileName)) {
+    assertProtokollSize(loaded.item.size);
+    const bytes = await getSharePointDriveFileContent(driveId, id);
+    assertProtokollSize(bytes.byteLength);
+    return ok({ text: await protokollToText(bytes, loaded.protokoll.fileName) });
+  }
+  return ok({ url: await getSharePointDriveItemPreviewUrl(driveId, id) });
+});
 
 /**
  * POST `preview`: the recipients from CampFlow (with reasons) and a version of that list. POST

@@ -286,8 +286,6 @@ dbTest('confirmed Word minutes count, suggestions do not', async (t) => {
       .values({
         drive_id: 'drive',
         item_id: itemId,
-        legacy_fields: null,
-        legacy_etag: null,
         fields: JSON.stringify({
           Status: 'Freigegeben',
           FreigegebenAm: approvedAt,

@@ -53,7 +53,8 @@ try {
       'base64'
     ),
   });
-  await check('/api/protokoll-cutover-status', 200);
+  // An endpoint of the API that answers without a database
+  assert.equal((await (await check('/api/leitende/x/image', 404)).json()).code, 'NOT_FOUND');
   await check('/staticwebapp.config.json', 404);
   console.log('Container HTTP checks passed');
 } finally {

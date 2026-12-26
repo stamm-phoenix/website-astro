@@ -35,13 +35,11 @@ import type {
 } from './db-schema-aufgaben';
 import type {
   ProtokollTable,
-  ProtokollImportTable,
   ProtokollContentVersionTable,
   EditorProtokollTable,
   LeitendenrundeErinnerungTable,
   EditorSperreTable,
   EditorRevisionTable,
-  ProtokollCutoverTable,
 } from './db-schema-protokoll';
 import type {
   PersonTable,
@@ -178,9 +176,7 @@ export interface Database {
   'content.download': DownloadTable;
   'gruppenstunde.meeting': MeetingTable;
   'gruppenstunde.attendance': AttendanceTable;
-  'organisation.protokoll_cutover': ProtokollCutoverTable;
   'organisation.protokoll': ProtokollTable;
-  'organisation.protokoll_import': ProtokollImportTable;
   'organisation.protokoll_content_version': ProtokollContentVersionTable;
   'organisation.project': TaskProjectTable;
   'organisation.template': TaskTemplateTable;

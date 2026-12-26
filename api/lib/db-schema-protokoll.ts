@@ -3,18 +3,9 @@ import type { ReadOnly, SqlDate } from './db-schema-types';
 import type { ProtokollEditorStatus, ProtokollRevisionReason } from './protokoll-editor-model';
 
 export interface ProtokollTable {
-  imported_fields: Generated<string | null>;
-  source_cleared: Generated<boolean>;
   drive_id: string;
   item_id: string;
   fields: string;
-  legacy_fields: string | null;
-  legacy_etag: string | null;
-  version: ReadOnly<Buffer>;
-}
-export interface ProtokollImportTable {
-  drive_id: string;
-  completed_at: Generated<Date>;
   version: ReadOnly<Buffer>;
 }
 
@@ -94,10 +85,4 @@ export interface EditorRevisionTable {
   reason: ProtokollRevisionReason;
   saved_at: Generated<Date>;
   saved_by: string;
-}
-
-export interface ProtokollCutoverTable {
-  id: number;
-  mode: 'frozen' | 'sql';
-  sql_started: Generated<boolean>;
 }
