@@ -15,7 +15,6 @@ import {
 } from '../lib/protokoll-markdown';
 import type { ProtokollInhalt, ProtokollPunkt } from '../lib/protokoll-editor-model';
 import {
-  MAX_ERWAEHNUNG_MAILS,
   benachrichtigeErwaehnte,
   erwaehnungPersonen,
   protokollErwaehnungen,
@@ -202,5 +201,4 @@ test('without a sender or mentions nothing is looked up or sent', async (t) => {
   );
   assert.equal(logins.mock.callCount(), 0);
   assert.equal(send.mock.callCount(), 0);
-  assert.ok(MAX_ERWAEHNUNG_MAILS > 0);
 });

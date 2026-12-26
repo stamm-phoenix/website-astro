@@ -32,7 +32,7 @@ const menge = z.preprocess(
   (value) => (value === undefined || value === null || value === '' ? null : value),
   z
     .number({ error: MENGE_FEHLER })
-    .refine((value) => Number.isFinite(value) && value > 0, { error: MENGE_FEHLER })
+    .refine((value) => value > 0, { error: MENGE_FEHLER })
     .refine((value) => value <= MAX_MENGE, { error: 'Die Menge ist zu groß.' })
     .transform((value) => Math.round(value * 1000) / 1000 || 0.001)
     .nullable()

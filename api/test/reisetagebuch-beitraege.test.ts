@@ -318,11 +318,9 @@ dbTest(
     await neu('Ende');
     assert.deepEqual(await titel(), ['Start', 'A', 'B', 'C', 'Ende']);
     // Filling one gap again and again numbers the day anew, keeping the order
-    let davor = a;
-    for (let i = 0; i < 12; i++) davor = await neu(`A${i}`, a);
+    for (let i = 0; i < 12; i++) await neu(`A${i}`, a);
     assert.deepEqual((await titel()).slice(0, 3), ['Start', 'A', 'A11']);
     assert.equal((await titel()).at(-1), 'Ende');
-    assert.ok(davor > 0);
     const aendern = async (titelNeu: string, body: object) => {
       const eintrag = (await tagebuch(id)).beitraege.find((b) => b.titel === titelNeu);
       assert.ok(eintrag);

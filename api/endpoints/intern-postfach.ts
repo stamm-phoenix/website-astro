@@ -96,11 +96,6 @@ const PERSON_OHNE_ZUGRIFF = errorResponse(
   'Diese Person hat keinen Zugriff auf das Postfach. Wähle jemanden aus der Liste.'
 );
 
-/** The routes that change the mailbox. Previews change the real mailboxes too, to try them. */
-export function postfachAenderung(handler: Handler) {
-  return postfachRoute(handler);
-}
-
 type Handler = (
   request: HttpRequest,
   postfach: PostfachEintrag,
@@ -178,7 +173,7 @@ export async function handelnde(
  * them a note, unless they chose themselves. `vorher` is the name the page showed. Answers
  * `{ zustaendig, status, benachrichtigt }`; 409 names who is responsible now.
  */
-export const PostfachZustaendigRoute = postfachAenderung(
+export const PostfachZustaendigRoute = postfachRoute(
   async (request, postfach, principal, context) => {
     const eingabe = validateZustaendig(await readJsonBody(request));
     const ich = eigenerLogin(principal);

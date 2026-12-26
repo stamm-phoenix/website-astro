@@ -33,8 +33,6 @@ export const AktionZuschussEndpoint = staffHandler(
   }
 );
 
-export default AktionZuschussEndpoint;
-
 app.http('internPflegeAktionZuschuss', {
   methods: ['PUT'],
   authLevel: 'anonymous',

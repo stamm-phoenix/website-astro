@@ -24,8 +24,6 @@ export async function GetDownloadFileImageEndpointInternal(
 }
 
 const GetDownloadFileImageEndpoint = publicHandler(GetDownloadFileImageEndpointInternal);
-export default GetDownloadFileImageEndpoint;
-
 app.http('downloadImage', {
   methods: ['GET'],
   authLevel: 'anonymous',

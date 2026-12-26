@@ -25,8 +25,6 @@ export const GetInternAbrechnungKostenstellenEndpoint = staffHandler(
   getInternAbrechnungKostenstellen
 );
 
-export default GetInternAbrechnungKostenstellenEndpoint;
-
 // Not under `intern/abrechnung/`: the host sends that path to `intern/abrechnung/{id}`, whatever
 // the order of registration
 app.http('internKostenstellen', {

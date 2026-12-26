@@ -19,7 +19,7 @@ const eintrag = lenientObject({
     .positive({ error: ZUTAT_FEHLER }),
   menge: z
     .number({ error: VERBRAUCH_FEHLER })
-    .refine((value) => Number.isFinite(value) && value >= 0, { error: VERBRAUCH_FEHLER })
+    .refine((value) => value >= 0, { error: VERBRAUCH_FEHLER })
     .refine((value) => value <= MAX_MENGE, { error: 'Die Menge ist zu groß.' })
     // As stored (decimal(12, 3)); a tiny amount stays a little, not „not used“
     .transform((value) => (value === 0 ? 0 : Math.round(value * 1000) / 1000 || 0.001)),

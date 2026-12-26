@@ -27,11 +27,8 @@ export async function GetLeitendeEndpoint(): Promise<HttpResponseInit> {
   };
 }
 
-const defaultHandler = publicHandler(GetLeitendeEndpoint);
-export default defaultHandler;
-
 app.http('leitende', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetLeitendeEndpoint),
 });

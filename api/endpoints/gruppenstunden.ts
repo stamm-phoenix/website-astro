@@ -57,11 +57,8 @@ export async function GetGruppenstundenEndpoint(): Promise<HttpResponseInit> {
   };
 }
 
-const defaultHandler = publicHandler(GetGruppenstundenEndpoint);
-export default defaultHandler;
-
 app.http('gruppenstunden', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetGruppenstundenEndpoint),
 });

@@ -19,9 +19,6 @@ import { NO_STORE_HEADERS } from '../lib/response-utils';
  * booking is found through the unique index on its token hash, so nobody else's data is cached
  * under a token.
  */
-
-/** The phone contact of the day is only for emergencies: shown from this long before the slot. */
-
 const cache = new Map<string, { expires: number; value: Promise<unknown> }>();
 
 function cached<T>(key: string, load: () => Promise<T>): Promise<T> {

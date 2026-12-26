@@ -49,11 +49,8 @@ export async function GetAktionenEndpoint(): Promise<HttpResponseInit> {
   };
 }
 
-const defaultHandler = publicHandler(GetAktionenEndpoint);
-export default defaultHandler;
-
 app.http('aktionen', {
   methods: ['GET'],
   authLevel: 'anonymous',
-  handler: defaultHandler,
+  handler: publicHandler(GetAktionenEndpoint),
 });

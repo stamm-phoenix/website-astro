@@ -51,8 +51,6 @@ const getInternAktion: StaffRequestHandler = async (request, _context, principal
 
 export const GetInternAktionEndpoint = staffHandler('aktion', getInternAktion);
 
-export default GetInternAktionEndpoint;
-
 app.http('internAktion', {
   methods: ['GET'],
   authLevel: 'anonymous',

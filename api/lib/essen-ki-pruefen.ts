@@ -2,7 +2,7 @@ import type { Db } from './db';
 import { getDb } from './db';
 import { ladeAnsicht } from './essen-ansicht';
 import type { EssenKatalog, Gericht, PlanungZutat } from './essen-gerichte-model';
-import { einheitText } from './essen-gerichte-model';
+import { BEKANNTE_EINHEITEN, einheitText } from './essen-gerichte-model';
 import {
   BOOL_ODER_NULL,
   DATEN,
@@ -12,7 +12,7 @@ import {
   ladeGericht,
   pruefeKiZugang,
 } from './essen-ki';
-import { KI_AKTIONEN, KI_ZEILEN_EINHEITEN, leseKiPruefung } from './essen-ki-pruefen-antwort';
+import { KI_AKTIONEN, leseKiPruefung } from './essen-ki-pruefen-antwort';
 import type { KiPersonenQuelle, KiPruefung } from './essen-ki-pruefen-model';
 import { KI_HINWEIS_ARTEN, anwesendBeimGericht } from './essen-ki-pruefen-model';
 import type { RezeptKandidat } from './essen-ki-rezept';
@@ -64,7 +64,7 @@ const PRUEFEN_SCHEMA = {
           text: { type: 'string' },
           vorschlag: { type: 'string' },
           menge: ZAHL_ODER_NULL,
-          einheit: enumOderNull(KI_ZEILEN_EINHEITEN),
+          einheit: enumOderNull(BEKANNTE_EINHEITEN),
           fuerAlles: BOOL_ODER_NULL,
           fuerVegetarisch: BOOL_ODER_NULL,
           fuerVegan: BOOL_ODER_NULL,

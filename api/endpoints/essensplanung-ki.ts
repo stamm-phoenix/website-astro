@@ -5,7 +5,7 @@ import {
   readPersonenSetzen,
   validateGerichtZutat,
 } from '../lib/essen-gerichte-validation';
-import type { GerichtZutatInput } from '../lib/essen-gerichte-validation';
+import type { GerichtZutatInput } from '../lib/essen-gerichte-model';
 import { MAX_ZEILEN_PRO_GERICHT } from '../lib/essen-gerichte-model';
 import { KiNichtVerfuegbar, rezeptLesen, umrechnungSchaetzen } from '../lib/essen-ki';
 import { gerichtPruefen } from '../lib/essen-ki-pruefen';

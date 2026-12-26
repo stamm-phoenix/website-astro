@@ -92,8 +92,6 @@ export const NikolausMessageEndpoint = staffHandler(
   { gate: nikolausGate }
 );
 
-export default NikolausMessageEndpoint;
-
 app.http('internNikolausMessage', {
   methods: ['POST'],
   authLevel: 'anonymous',

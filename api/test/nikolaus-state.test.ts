@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { sql } from 'kysely';
 import { getDb, inTransaction } from '../lib/db';
 import {
-  InvalidNikolausStateError,
   NikolausStateConflictError,
   deleteNikolausState,
   listNikolausStates,
@@ -76,5 +75,4 @@ dbTest('the database refuses documents that are not JSON', async () => {
     ),
     /ck_state_value/
   );
-  assert.equal(InvalidNikolausStateError.name, 'InvalidNikolausStateError');
 });

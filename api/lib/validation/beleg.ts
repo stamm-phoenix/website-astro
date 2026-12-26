@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { choice, isRecord, labeledText, parseWith } from './zod';
 import type { BelegArt, BelegStatus } from '../beleg-model';
 import { BELEG_ARTEN, BELEG_STATUSES } from '../beleg-model';
+import { isValidDate } from '../calendar-date';
 
 export type { BelegArt, BelegStatus };
 
@@ -47,12 +48,6 @@ export interface BelegInput {
   reviewNote: string;
 }
 
-function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
-
 const INVALID_DATE = 'Bitte ein gültiges Datum angeben.';
 const INVALID_AMOUNT = 'Bitte einen Betrag größer als 0 € angeben.';
 const REVIEW_NOTE_REQUIRED = 'Bitte begründen, warum der Beleg abgelehnt wird.';
@@ -67,7 +62,7 @@ function withDefault<T extends string>(fallback: T) {
 function dateField(today: string) {
   return labeledText('das Datum', 10, true).superRefine((value, context) => {
     if (!value) return;
-    const message = !isIsoDate(value)
+    const message = !isValidDate(value)
       ? INVALID_DATE
       : value > today
         ? 'Das Datum liegt in der Zukunft.'

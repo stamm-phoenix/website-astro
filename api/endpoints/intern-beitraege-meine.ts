@@ -55,8 +55,6 @@ export const GetInternBeitraegeMeineEndpoint = staffHandler(
   getInternBeitraegeMeine
 );
 
-export default GetInternBeitraegeMeineEndpoint;
-
 app.http('internBeitraegeMeine', {
   methods: ['GET'],
   authLevel: 'anonymous',

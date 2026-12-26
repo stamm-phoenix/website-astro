@@ -22,27 +22,6 @@ export async function seedPreviewTasks(): Promise<void> {
         }
       }
     }
-    for (const [table, names] of [
-      ['organisation.project', ['Herbstaktion']],
-      ['organisation.template', ['Aktionsvorbereitung']],
-      [
-        'organisation.task',
-        [
-          'Material prüfen',
-          'Treffpunkt bestätigt',
-          'Lagerküche planen',
-          'Material für Winteraktion vorbereiten',
-        ],
-      ],
-    ] as const) {
-      for (const title of names)
-        await trx
-          .updateTable(table)
-          .set({ title })
-          .where('title', '=', `Preview: ${title}`)
-          .where('updated_by', '=', PREVIEW_ACTOR)
-          .execute();
-    }
     let project = await trx
       .selectFrom('organisation.project')
       .select('id')

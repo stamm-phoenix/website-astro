@@ -35,7 +35,7 @@ import {
   mapBooking,
   slotColumns,
 } from './nikolaus-booking-rows';
-import type { NikolausBooking, NikolausBookingStatus } from './nikolaus-booking-rows';
+import type { NikolausBooking } from './nikolaus-booking-rows';
 import { hashToken } from './nikolaus-token';
 import type { NikolausBookingDetails } from './nikolaus-validation';
 
@@ -407,12 +407,4 @@ export async function deleteBooking(id: string, etag: string): Promise<void> {
   throw (await loadBooking(getDb(), numericId))
     ? new VersionConflictError()
     : new RecordNotFoundError();
-}
-
-export async function setBookingStatus(
-  booking: NikolausBooking,
-  status: NikolausBookingStatus,
-  extra: { confirmed_at?: Date; changed_at?: Date } = {}
-): Promise<void> {
-  await updateBooking(getDb(), booking.id, booking.etag, { status, ...extra });
 }

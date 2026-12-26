@@ -33,8 +33,6 @@ const getInternBeitraege: StaffRequestHandler = async (request) => {
 
 export const GetInternBeitraegeEndpoint = staffHandler('beitraege', getInternBeitraege);
 
-export default GetInternBeitraegeEndpoint;
-
 app.http('internBeitraege', {
   methods: ['GET'],
   authLevel: 'anonymous',

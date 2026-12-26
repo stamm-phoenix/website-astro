@@ -83,7 +83,6 @@ export async function seedPreviewBlog(): Promise<void> {
         validateBlogPost({ ...input, content: post.content }, []),
         PREVIEW_ACTOR
       );
-      if (post.published) publishIds.push(Number(id));
       entry = await getBlogEntry(id);
       if (!entry) throw new Error(`Preview post ${id} vanished`);
     }
@@ -101,7 +100,6 @@ export async function seedPreviewBlog(): Promise<void> {
         width: 1600,
         height: 1067,
       };
-      if (post.published) publishIds.push(Number(entry.id));
       await storeBlogImageFiles(entry.id, image, await testPicture(1600, 1067, from, to));
       etag = (await addBlogImage(entry.id, image, etag, PREVIEW_ACTOR)).etag;
     }
@@ -110,7 +108,6 @@ export async function seedPreviewBlog(): Promise<void> {
         (text, file, index) => text.replaceAll(`{${index}}`, file),
         post.contentWithImages
       );
-      if (post.published) publishIds.push(Number(entry.id));
       await updateBlogPost(
         entry.id,
         validateBlogPost(

@@ -8,14 +8,8 @@ import { deletePlanung } from './essen-planung-loeschen';
 import { belegOrdnerAufraeumen } from './essen-belege';
 
 /**
- * Planungen of the Essensplanung (`docs/essensplanung.md`): requests, members, links, settings,
- * days and meals. Access by link is in `essen-zugang.ts`, the view in `essen-ansicht.ts` and the
- * change protocol (counter and log) in `essen-aendern.ts`.
+ * Renaming and deleting a Planung of the Essensplanung (`docs/essensplanung.md`).
  */
-
-// ---------------------------------------------------------------------------------------------
-// The Planung, its days and meals
-// ---------------------------------------------------------------------------------------------
 
 /**
  * Renames the Planung and sets whether editors manage members (owners). Without a version

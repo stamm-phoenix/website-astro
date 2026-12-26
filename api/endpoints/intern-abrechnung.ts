@@ -106,8 +106,6 @@ const getInternAbrechnung: StaffRequestHandler = async (request, _context, princ
 
 export const GetInternAbrechnungEndpoint = staffHandler('abrechnung', getInternAbrechnung);
 
-export default GetInternAbrechnungEndpoint;
-
 app.http('internAbrechnung', {
   methods: ['GET'],
   authLevel: 'anonymous',

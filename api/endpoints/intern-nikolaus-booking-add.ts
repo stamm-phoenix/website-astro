@@ -111,8 +111,6 @@ export const NikolausBookingAddEndpoint = staffHandler(
   { gate: nikolausGate }
 );
 
-export default NikolausBookingAddEndpoint;
-
 app.http('internNikolausBookingAdd', {
   methods: ['POST'],
   authLevel: 'anonymous',

@@ -30,8 +30,6 @@ import { staffHandler } from '../lib/handler';
 
 /** Largest file SharePoint accepts in an upload session. */
 const MAX_FILE_BYTES = 250 * 1024 ** 3;
-/** Names held by other files of an upload that one request may skip; at most every name tried. */
-/** Files one note about new photos may name; far more than one upload of a weekend. */
 
 const FOLDER_NOT_FOUND = errorResponse(
   404,

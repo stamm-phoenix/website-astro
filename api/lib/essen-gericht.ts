@@ -7,7 +7,7 @@ import {
   requireRowversion,
 } from './db';
 import { MAX_GERICHTE, gerichtSperre, gerichtStand } from './essen-gerichte-model';
-import type { GerichtInput } from './essen-gerichte-validation';
+import type { GerichtInput } from './essen-gerichte-model';
 import type { Zugang } from './essen-zugang';
 import { aendere } from './essen-aendern';
 import { fuegeEinplanungEin, sortiere as sortiereEinplanungen } from './essen-einplanung';

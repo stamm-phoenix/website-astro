@@ -106,8 +106,6 @@ export const NikolausRescheduleEndpoint = staffHandler(
   { gate: nikolausGate }
 );
 
-export default NikolausRescheduleEndpoint;
-
 app.http('internNikolausReschedule', {
   methods: ['POST'],
   authLevel: 'anonymous',

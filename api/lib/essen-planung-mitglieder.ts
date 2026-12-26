@@ -22,10 +22,6 @@ import {
 import { leitungLinkVergessen } from './essen-leitung';
 import { ValidationError } from './validation/errors';
 
-// ---------------------------------------------------------------------------------------------
-// Links and members
-// ---------------------------------------------------------------------------------------------
-
 export interface LinkFuerMail {
   mitgliedId: number;
   name: string;

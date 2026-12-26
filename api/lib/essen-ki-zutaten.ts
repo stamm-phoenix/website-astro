@@ -2,7 +2,15 @@ import type { Db } from './db';
 import { getDb } from './db';
 import { EINHEITENARTEN } from './essen-schema';
 import { ladeGerichte, ladeKatalog } from './essen-gerichte';
-import { DATEN, KI_AUS, ZAHL_ODER_NULL, frage, isKiConfigured, pruefeKiZugang } from './essen-ki';
+import {
+  BOOL_ODER_NULL,
+  DATEN,
+  KI_AUS,
+  ZAHL_ODER_NULL,
+  frage,
+  isKiConfigured,
+  pruefeKiZugang,
+} from './essen-ki';
 import type { KiZutatEingabe, KiZutatListen } from './essen-ki-zutaten-antwort';
 import {
   kiEingabeDerPlanung,
@@ -21,8 +29,6 @@ import type { Zugang } from './essen-zugang';
  * ingredients per question. Nothing is saved here; the page shows the proposals and saves what
  * the user takes over with the usual endpoints.
  */
-
-const BOOL_ODER_NULL = { type: ['boolean', 'null'] };
 
 function schema(listen: KiZutatListen) {
   return {

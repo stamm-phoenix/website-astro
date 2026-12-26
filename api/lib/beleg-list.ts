@@ -124,10 +124,6 @@ export function toStaffBeleg(beleg: StoredBeleg): StaffBeleg {
 }
 
 /**
- * All receipts, newest first; with `submittedBy` only those of that login (compared without
- * regard to case, like the database collation), so nobody else's are read.
- */
-/**
  * All receipts, or only those of one person: submitted by them, or an Auslage under one of
  * their names (the database compares without case; the caller checks the names exactly).
  */

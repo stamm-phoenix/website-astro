@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  heuteInBerlin,
   readBelegFotoArt,
   validateBeleg,
   validateBelegAenderung,
@@ -118,8 +117,4 @@ test('the picture asked for falls back to the picture itself', () => {
   assert.equal(readBelegFotoArt('datei'), 'datei');
   assert.equal(readBelegFotoArt('../etwas'), 'bild');
   assert.equal(readBelegFotoArt(null), 'bild');
-});
-
-test('today is the day in Berlin', () => {
-  assert.equal(heuteInBerlin(new Date('2026-10-31T23:30:00Z')), '2026-11-01');
 });

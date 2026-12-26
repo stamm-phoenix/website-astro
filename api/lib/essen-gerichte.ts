@@ -9,7 +9,7 @@ import type {
   PlanungZutat,
 } from './essen-gerichte-model';
 import { MAX_PLANUNG_ZUTATEN, einheitenartFuerNeue } from './essen-gerichte-model';
-import type { PlanungZutatInput } from './essen-gerichte-validation';
+import type { PlanungZutatInput } from './essen-gerichte-model';
 import { validatePlanungZutat } from './essen-gerichte-validation';
 import type { Zugang } from './essen-zugang';
 import { aendere } from './essen-aendern';

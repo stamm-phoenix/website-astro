@@ -98,8 +98,6 @@ const getInternNamiAbgleich: StaffRequestHandler = async (request, _context, pri
 
 export const GetInternNamiAbgleichEndpoint = staffHandler('nami-abgleich', getInternNamiAbgleich);
 
-export default GetInternNamiAbgleichEndpoint;
-
 app.http('internNamiAbgleich', {
   methods: ['GET'],
   authLevel: 'anonymous',
