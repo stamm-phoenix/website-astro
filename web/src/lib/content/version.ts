@@ -9,8 +9,7 @@ import { createHash } from 'node:crypto';
 
 /**
  * Public list endpoints baked into the site. Of the Nikolausdienst only the settings are baked
- * (navigation, banner, days); slots and bookings stay live. `/api/leitende` is not shown on any
- * public page (the photos come with Gruppenstunden and Vorstand).
+ * (navigation, banner, days); slots and bookings stay live.
  */
 export const CONTENT_SOURCES = {
   gruppenstunden: '/api/gruppenstunden',

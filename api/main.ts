@@ -7,7 +7,6 @@ import './endpoints/intern-haeufig';
 import './endpoints/schnupper-routes';
 import './endpoints/gruppenstunden';
 import './endpoints/vorstand';
-import './endpoints/leitende';
 import './endpoints/aktionen';
 import './endpoints/image';
 import './endpoints/blog';

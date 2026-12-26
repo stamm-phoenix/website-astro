@@ -2,7 +2,6 @@
 import type {
   Gruppenstunde,
   GruppenstundeLeitende,
-  Leitende,
   Vorstand,
 } from '../../src/lib/types/oeffentlich';
 import type { StaffGruppenstunde } from '../../src/lib/types/staff';
@@ -173,10 +172,6 @@ export const leitende: StaffLeitende[] = LEITENDE_SEED.map((person) => ({
 
 /** Uploaded photos (JPEG bytes) by person id; persons without entry get an SVG avatar. */
 export const leitendePhotos = new Map<string, Uint8Array>();
-
-export function publicLeitende(): Leitende[] {
-  return leitende.map((p) => ({ id: p.id, name: p.name, teams: p.teams, hasImage: p.hasImage }));
-}
 
 export function publicVorstand(): Vorstand[] {
   return leitende

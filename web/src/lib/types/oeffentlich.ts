@@ -1,13 +1,9 @@
-/** Types of the public site: Leitende, Gruppenstunden, Aktionen, downloads, blog, Instagram and Q&A. */
+/** Types of the public site: Vorstand, Gruppenstunden, Aktionen, downloads, blog, Instagram and Q&A. */
 import type { GruppenstundenException } from '../../../../api/lib/gruppenstunden-exception-model';
 import type { Aktion as ApiAktion } from '../../../../api/lib/aktionen-model';
 import type { PublicDownload } from '../../../../api/lib/downloads-model';
 import type { Gruppenstunde as ApiGruppenstunde } from '../../../../api/lib/gruppenstunden-model';
-import type { Leitende as ApiLeitende } from '../../../../api/lib/leitende-model';
 import type { QuestionAndAnswer, StaffQuestionAndAnswer } from '../../../../api/lib/qa-model';
-
-/** The public part of a person: no contact details, no file name of the photo. */
-export type Leitende = Pick<ApiLeitende, 'id' | 'name' | 'teams' | 'hasImage'>;
 
 export interface Vorstand {
   id: string;

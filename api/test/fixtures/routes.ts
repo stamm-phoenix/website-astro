@@ -63,7 +63,6 @@ export const ROUTES: RegisteredRoute[] = [
   },
   { name: 'gruppenstunden', methods: ['GET'], authLevel: 'anonymous', route: null },
   { name: 'vorstand', methods: ['GET'], authLevel: 'anonymous', route: null },
-  { name: 'leitende', methods: ['GET'], authLevel: 'anonymous', route: null },
   { name: 'aktionen', methods: ['GET'], authLevel: 'anonymous', route: null },
   { name: 'image', methods: ['GET'], authLevel: 'anonymous', route: 'leitende/{id}/image' },
   { name: 'blog', methods: ['GET'], authLevel: 'anonymous', route: null },
