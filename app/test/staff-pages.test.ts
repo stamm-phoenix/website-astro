@@ -12,11 +12,11 @@ import { DETAIL_PAGES, MOVED_PAGES, staffRegistryPath } from '../src/lib/staffPa
 
 const ROUTES = join(import.meta.dir, '../src/routes');
 
-/** The route of a page; the mailboxes share email/[postfach], detail pages are `[id]`. */
+/** The route of a page; detail pages are `[id]`. */
 function routeOf(path: string): string {
   const detail = DETAIL_PAGES.find((entry) => entry.page === path);
   if (detail) return `${detail.parent}/[id]`;
-  return path.replace(/^\/leitendenbereich\/email\/[^/]+$/, '/leitendenbereich/email/[postfach]');
+  return path;
 }
 
 test('every moved page has a route and an entry in the registry of website-astro', () => {

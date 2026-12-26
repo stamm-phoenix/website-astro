@@ -147,7 +147,7 @@
       {/if}
 
       {#if options.header === 'page'}
-        <PageHeader title={heading} tight>
+        <PageHeader title={heading}>
           {#snippet besideTitle()}
             {#if intro && !current?.introOpen}<StaffIntro {heading} {intro} />{/if}
           {/snippet}

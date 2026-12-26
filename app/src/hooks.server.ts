@@ -94,8 +94,6 @@ const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
     }
     return redirect(302, '/kein-zugang');
   }
-  if (access === 'none') return new Response(null, { status: 404 });
-
   if (pathname.startsWith('/api/')) return forwardToApi(event);
   if (event.request.method === 'GET' && event.route.id && event.locals.principal)
     warmUpPage(event.url, event.locals.principal);
