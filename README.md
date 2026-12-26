@@ -286,11 +286,7 @@ The public downloads were a SharePoint library; they are rows in `content.downlo
 - Global theme tokens, gradients, and utility classes are defined in `web/src/styles/global.css`
 - Base layout and shell: `web/src/layouts/BaseLayout.astro`; navigation/footer in `web/src/components/`
 
-## Testing
-
-- Build validation: `bun run build` (in `web/` and `api/`)
-
-### Sammelbestellungen (Rüsthaus and Ausrüster Eschwege)
+## Sammelbestellungen (Rüsthaus and Ausrüster Eschwege)
 
 Leaders create campaigns at `/leitendenbereich/sammelbestellungen`, choose the order window and edit the starting selection of common Rüsthaus articles. The default selection follows the historical Stamm article list and contains 23 verified shop products, including shirts/blouses, the rdp neckerchief, knots, badges, a belt, a scout hat, Rover clothing and the DPSG order book. The mapping and unresolved old articles are documented in [standard article mapping](docs/sammelbestellung-standardartikel.md). It contains no cached prices or stock information. Members can also enter articles from Rüsthaus and Ausrüster Eschwege by article number or HTTPS product link, with their name, size/variant and quantity. Links identify the supplier automatically; plain article numbers use the selected supplier. Each catalog and order item stores its supplier (`shop`). Aggregation keeps identical article numbers from different suppliers separate; CSV exports can contain all suppliers or only Rüsthaus or Eschwege. Confirmation mails identify each item’s supplier.
 
@@ -320,7 +316,7 @@ Campaign invitations and new orders are accessible only during the configured pe
 
 The leader overview includes submitted orders, a combined purchasing list grouped by product link or article number and variant, and CSV downloads for both. Different names for the same reference and variant are combined; the first encountered name is displayed. Different variants remain separate. Drafts and cancelled orders are excluded from the combined list. Leaders record the final total in euros and check payment and delivery manually. `Bezahlung verwalten` supports explicit CampFlow person assignment, guarded contribution creation and audited adoption of existing contributions. Payment requests are sent in the CampFlow dashboard and payments are marked manually. Creation is disabled by default through `SAMMELBESTELLUNG_CAMPFLOW_CREATE_ENABLED`; configure `PLAYWRIGHT_API_KEY` before enabling it. Missing cost centres and the “Bestellungen” category are created through the Playwright API before attempting the contribution; new categories use `business`, existing categories are preserved. Amounts, people and articles are locked once a contribution operation starts. Ambiguous results block further creation and require manual investigation. See the [CampFlow payment setup and recovery instructions](docs/sammelbestellung-campflow-zahlungen.md) for schema, limits and the remaining scope of [issue #89](https://github.com/stamm-phoenix/website-astro/issues/89).
 
-#### Setup before deployment
+### Setup before deployment
 
 After a member submits or updates an order, the website sends a confirmation with the saved articles, variants, quantities, notes and personal order link. A failed email does not undo the saved order; the member receives an explicit notice on the website. Confirmation emails are sent only after a successful version-checked write.
 

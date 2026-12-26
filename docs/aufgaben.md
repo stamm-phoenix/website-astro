@@ -247,13 +247,6 @@ Die bereits auf Vorschauen angewendeten Migrationen bleiben unverändert (AGENTS
 Kompatibilitätsfeld bleibt im API-/SQL-Modell, wird in den neuen Formularen jedoch aus der
 Personenliste abgeleitet und nicht separat bearbeitet.
 
-### Abgrenzung der Protokollmigration
-
-PDF/TXT-Unterstützung und die Umstellung der Protokoll-Metadaten werden separat weitergeführt.
-Migration 0012 sowie ihre Typen und erfundenen Preview-Daten bleiben unverändert, da sie bereits
-in der Preview angewendet wurden. Die Tabellen werden von den Protokoll-Endpunkten dieses PRs
-noch nicht verwendet. Es gibt hier keinen Produktions-Import-Gate und keine Bereinigung von SharePoint.
-
 Die Website-App (`5dd5864b-e2c3-4c21-9ef2-8bb3290cd374`) benötigt für beide
 Microsoft-Graph-Anwendungsberechtigungen Admin Consent. `User.ReadBasic.All` deckt die
 Namen und Logins ab, aber nicht `accountEnabled`; es reicht deshalb für unseren Ausschluss
@@ -265,11 +258,3 @@ Personen, wird ein Konfigurationsfehler gemeldet; die Oberfläche erlaubt weiter
 
 Betriebsprüfung: Mit der Website-Identität das Prüfskript `api/scripts/task-directory-check.ts`
 ausführen. Es zeigt nur Anzahl und Erfolg, keine Namen, Logins oder Tokens.
-Die konfigurierte Verwaltungsidentität besitzt aktuell nur SharePoint-Rechte
-(`Sites.Selected`, `Sites.FullControl.All`); die Gruppen- und App-Berechtigungsabfrage
-antworteten am 13.10.2026 mit HTTP 403. Das bestätigt keinen Consent der Website-App.
-
-Live-Prüfung am 13.10.2026: Mit der tatsächlichen Website-Identität wurden beide
-Anwendungsrechte im Token bestätigt. Der produktive Graph-Leseaufruf mit den ausgewählten
-Feldern, Gruppen-Cast und Advanced-Query-Parametern lieferte 22 aktivierte Personenkonten.
-Es wurden nur Berechtigungsstatus und Anzahl ausgegeben, keine Namen oder Tokens.
