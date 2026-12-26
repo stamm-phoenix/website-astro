@@ -102,64 +102,6 @@
         meta.description = azureMcp.meta.description;
       };
 
-      packages.astro = pkgs.stdenv.mkDerivation {
-        pname = "astro-built";
-        version = "0.1.0";
-        src = ./web;
-
-        nativeBuildInputs = [bun];
-
-        buildPhase = ''
-          set -euo pipefail
-
-          export HOME=$(mktemp -d)
-          bun install --frozen-lockfile
-          bun run build
-
-          if [ ! -d dist ]; then
-            echo "ERROR: build didn't produce a 'dist/' directory"
-            exit 1
-          fi
-
-          mkdir -p $out
-          cp -r dist/* $out/
-        '';
-
-        installPhase = "true";
-
-        meta = with pkgs.lib; {
-          description = "The new website for DPSG Stamm Phoenix written in Astro";
-          maintainers = with maintainers; [
-            hugo-berendi
-            welles
-          ];
-          license = licenses.mit;
-        };
-      };
-
-      packages.pack =
-        pkgs.runCommand "astro-dist-tarball" {
-          buildInputs = [bun];
-          src = ./web;
-        } ''
-          set -euo pipefail
-
-          cp -r $src/* .
-          chmod -R u+w .
-
-          export HOME=$(mktemp -d)
-          bun install --frozen-lockfile
-          bun run build
-
-          if [ ! -d dist ]; then
-            echo "ERROR: build didn't produce a 'dist/' directory"
-            exit 1
-          fi
-
-          mkdir -p $out
-          tar -C dist -czf $out/astro-dist.tar.gz .
-        '';
-
       devShells.default = pkgs.mkShell {
         buildInputs = [
           bun
