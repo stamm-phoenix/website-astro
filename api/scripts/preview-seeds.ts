@@ -47,7 +47,6 @@ import { seedPreviewEssensplanungBelege } from '../lib/db-preview-essen-belege';
 import { seedPreviewEssensplanungLeitung } from '../lib/db-preview-essen-leitung';
 import { seedPreviewInventur } from '../lib/db-preview-inventur';
 import { seedPreviewSchnupperanfragen } from '../lib/db-preview-schnupper';
-import { seedPreviewPostfach } from '../lib/db-preview-postfach';
 import { seedPreviewNewsletter } from '../lib/db-preview-newsletter';
 import { seedPreviewEssensplanungKochen } from '../lib/db-preview-essen-kochen';
 import { seedPreviewEssensplanungEinkaeufe } from '../lib/db-preview-essen-einkaeufe';
@@ -116,7 +115,6 @@ export async function seedPreviewData(): Promise<void> {
       { name: 'seedPreviewInventur', run: () => seedPreviewInventur() },
       { name: 'seedPreviewVerleih', run: () => seedPreviewVerleih() },
       { name: 'seedPreviewSchnupperanfragen', run: () => seedPreviewSchnupperanfragen() },
-      { name: 'seedPreviewPostfach', run: () => seedPreviewPostfach() },
       { name: 'seedPreviewNewsletter', run: () => seedPreviewNewsletter() },
     ],
     [
