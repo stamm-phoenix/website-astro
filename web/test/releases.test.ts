@@ -65,14 +65,6 @@ test('release metadata rejects unknown and duplicate changelog IDs', () => {
   );
 });
 
-test('historic SWA entries are never published again', () => {
-  const all = [...entries, entry('2026-12-07-01-dispo-dauer')];
-  const first = createPreparedRelease([], all.slice(1), '2026-12-12')!;
-  assert.deepEqual(first.entryIds, [entries[1]!.id]);
-  const second = createPreparedRelease([first], all, '2026-12-12')!;
-  assert.deepEqual(second.entryIds, [entries[0]!.id]);
-});
-
 test('the release shows only the selected highlights and links to the original module', () => {
   const change = { text: 'Ausführlicher Ausgangstext.', href: '/leitendenbereich/aufgaben' };
   const source = { ...entries[0]!, changes: [change] };

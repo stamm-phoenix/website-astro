@@ -64,8 +64,5 @@ test('every link of the changelog leads to a registered page of the Leitendenber
     e.changes.flatMap((change) => (typeof change === 'string' ? [] : [change.href]))
   );
   assert.ok(hrefs.length > 0);
-  const redirects: Record<string, string> = {
-    '/leitendenbereich/neuigkeiten': '/leitendenbereich',
-  };
-  for (const href of hrefs) assert.doesNotThrow(() => staffPage(redirects[href] ?? href), href);
+  for (const href of hrefs) assert.doesNotThrow(() => staffPage(href), href);
 });

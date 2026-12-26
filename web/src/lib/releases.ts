@@ -22,11 +22,6 @@ export function newsletterEntryIds(releases: readonly Release[], cutoff?: string
   return new Set(releases.flatMap((release) => (release.highlights ? release.entryIds : [])));
 }
 
-// Last changelog ID published on the unversioned Static Web App.
-export function isHistoricEntry(entry: ChangelogEntry): boolean {
-  return entry.id <= '2026-12-07-01-dispo-dauer';
-}
-
 /** Title of the pull request that adds a release to the manifest (prepare-release.yml). */
 const RELEASE_PR_TITLE = 'Website-Release vorbereiten';
 
@@ -75,7 +70,7 @@ export function createPreparedRelease(
   if (!isCalendarDate(date)) throw new Error(`Ungültiges Datum: ${date}`);
   const assigned = new Set(releases.flatMap((release) => release.entryIds));
   const entryIds = sortedNewestFirst(entries)
-    .filter((entry) => !isHistoricEntry(entry) && !assigned.has(entry.id))
+    .filter((entry) => !assigned.has(entry.id))
     .map((entry) => entry.id);
   if (!hasCodeChanges && entryIds.length === 0) return null;
 

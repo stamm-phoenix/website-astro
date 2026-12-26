@@ -3,12 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import {
-  createPreparedRelease,
-  isHistoricEntry,
-  releaseNotes,
-  releaseProblems,
-} from '../src/lib/releases';
+import { createPreparedRelease, releaseNotes, releaseProblems } from '../src/lib/releases';
 import type { Release } from '../src/lib/releases';
 import type { ChangelogEntry } from '../src/lib/changelog';
 
@@ -52,7 +47,7 @@ function fail(message: string): never {
 async function main(args: string[]): Promise<void> {
   const [command, ...options] = args;
   const releases = await loadReleases();
-  const entries = (await loadEntries()).filter((entry) => !isHistoricEntry(entry));
+  const entries = await loadEntries();
   const problems = releaseProblems(releases, entries);
   if (problems.length) fail(problems.join('\n'));
 
