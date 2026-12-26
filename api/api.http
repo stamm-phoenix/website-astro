@@ -10,10 +10,6 @@ Accept: application/json
 GET {{apiHost}}/api/vorstand
 Accept: application/json
 
-### Get Leitende
-GET {{apiHost}}/api/leitende
-Accept: application/json
-
 ### Get Aktionen
 GET {{apiHost}}/api/aktionen
 Accept: application/json
@@ -35,7 +31,7 @@ GET {{apiHost}}/api/downloads
 Accept: application/json
 
 ### Get Leitende Image
-# Replace {id} with an actual Leitende ID, e.g., from the /api/leitende endpoint
+# Replace {id} with an actual Leitende ID, e.g., from the /api/vorstand endpoint
 @leitendeId = your-leitende-id
 GET {{apiHost}}/api/leitende/{{leitendeId}}/image
 Accept: image/jpeg

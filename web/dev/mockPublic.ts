@@ -14,7 +14,7 @@ import {
   questions,
 } from './mock-data/content';
 import { stufeFeed } from './mock-data/aktionenFeeds';
-import { leitende, leitendePhotos, publicLeitende, publicVorstand } from './mock-data/people';
+import { leitende, leitendePhotos, publicVorstand } from './mock-data/people';
 import { avatarSvg, documentPreviewSvg, pickColor, sceneSvg, STUFE_COLORS } from './mock-data/svg';
 import { error, jpeg, json, notFound, route, svg } from './mockCore';
 import type { MockResult } from './mockCore';
@@ -56,7 +56,6 @@ route(
   }),
   true
 );
-route('GET', '/api/leitende', () => json(publicLeitende()));
 route('GET', '/api/vorstand', () => json(publicVorstand()));
 route('GET', '/api/aktionen', () => json(publicAktionen()));
 route(
