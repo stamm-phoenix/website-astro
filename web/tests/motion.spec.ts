@@ -90,57 +90,13 @@ test('dialog focus and unsaved input survive fast close/reopen and a failed save
   await page.screenshot({ path: test.info().outputPath('motion-save-error-390.png') });
 });
 
-test('the menu keeps its box while closed, so toggling it only changes paint', async ({
-  page,
-  context,
-}, testInfo) => {
+test('the menu keeps its box while closed, so toggling it only changes paint', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const button = page.getByRole('button', { name: 'Menü öffnen', exact: true });
   await expect(button).toBeVisible();
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Performance.enable');
-  const before = await cdp.send('Performance.getMetrics');
-  const frames = await page.evaluate(async () => {
-    const button = document.querySelector<HTMLButtonElement>('#menu-btn')!;
-    const frames: number[] = [];
-    let last = performance.now();
-    for (let i = 0; i < 36; i++) {
-      if (i % 6 === 0) button.click();
-      const time = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-      frames.push(time - last);
-      last = time;
-    }
-    return frames.slice(1);
-  });
-  const after = await cdp.send('Performance.getMetrics');
-  const changes = Object.fromEntries(
-    after.metrics
-      .filter((metric) =>
-        ['LayoutCount', 'LayoutDuration', 'RecalcStyleDuration', 'TaskDuration'].includes(
-          metric.name
-        )
-      )
-      .map((metric) => [
-        metric.name,
-        metric.value - before.metrics.find((previous) => previous.name === metric.name)!.value,
-      ])
-  );
-  const result = {
-    viewport: page.viewportSize(),
-    toggles: 6,
-    ...changes,
-    maxFrameMs: Math.max(...frames),
-    meanFrameMs: frames.reduce((sum, frame) => sum + frame, 0) / frames.length,
-  };
-  await testInfo.attach('rendering-costs', {
-    body: JSON.stringify(result, null, 2),
-    contentType: 'application/json',
-  });
-  await cdp.detach();
   // Opacity, transform and visibility only: the closed panel keeps its box, so opening it moves
-  // nothing on the page. Chromium's layout counter is attached above but not asserted: it also
-  // counts the panel's own text when its visibility changes, and that varies between runs.
+  // nothing on the page.
   const panel = page.locator('#mobile-menu');
   await expect(panel).toHaveAttribute('data-open', 'false');
   const closed = await panel.evaluate((element) => ({

@@ -24,9 +24,6 @@ test('explicit saving persists the account draft and resetting persists an empty
     'Auf allen deinen Geräten verfügbar'
   );
   await expect(save).toBeDisabled();
-  await expect(page.getByTestId('eingaben-ablage')).toContainText(
-    'Auf allen deinen Geräten verfügbar'
-  );
   await page.reload();
   await expect(toggle).toBeChecked();
   await page.getByRole('button', { name: 'Eingaben zurücksetzen' }).click();

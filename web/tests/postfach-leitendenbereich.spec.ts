@@ -66,11 +66,7 @@ test('a Leitende:r reads a mail of the Kontakt-Postfach, hands it on and finds t
   await expect(liste.getByRole('link', { name: /Frage zum Nikolausdienst/ })).toHaveCount(0);
 });
 
-test('„Neu laden“ also reads the open conversation again', async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== 'desktop',
-    'the reload button sits next to the open mail on desktop'
-  );
+test('„Neu laden“ also reads the open conversation again', async ({ page }) => {
   await page.goto('/leitendenbereich/email');
   await page
     .getByRole('region', { name: 'Posteingang' })

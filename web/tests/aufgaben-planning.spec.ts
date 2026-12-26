@@ -297,7 +297,6 @@ test('new project ideas are reviewed with the task and created only with explici
   await editor.getByLabel('Name des neuen Projekts', { exact: true }).fill(title);
   await expect(editor.getByRole('combobox', { name: /^Projekt/ })).toBeDisabled();
   await expectNoHorizontalOverflow(page);
-  await page.screenshot({ path: `/tmp/phoenix-project-idea-${testInfo.project.name}.png` });
   await editor.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Änderungen verwerfen?' })

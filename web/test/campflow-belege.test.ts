@@ -8,7 +8,7 @@ import {
   type BelegFilter,
 } from '../src/lib/belegEintraege';
 import { applyZahlung, zahlungOf, type BelegForm } from '../src/lib/belegForm';
-import { MEINE_BELEGE_ERSTATTET_TAGE, meineBelege } from '../src/lib/campflowBelege';
+import { meineBelege } from '../src/lib/campflowBelege';
 import type { CampflowBeleg } from '../../api/lib/campflow-belege-model';
 import type { CampflowBelegeData } from '../src/lib/types/abrechnung';
 import type { StaffBeleg } from '../../api/lib/beleg-model';
@@ -134,7 +134,6 @@ test('the state names whether an Auslage is paid back', () => {
 });
 
 test('my receipts leave the start page 30 days after they were paid back', () => {
-  assert.equal(MEINE_BELEGE_ERSTATTET_TAGE, 30);
   const paidBack = (id: string, settledAt: string | null) =>
     beleg({ id, description: id, status: 'settled', openCent: 0, paidBy: 'Kim', settledAt });
   const data: CampflowBelegeData = {

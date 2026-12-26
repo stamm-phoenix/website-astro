@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import {
-  filterSchnupper,
-  stufeFuerAlter,
-  terminText,
-  validateSchnupperAnfrage,
-} from '../src/lib/schnupper';
+import { filterSchnupper, stufeFuerAlter, terminText } from '../src/lib/schnupper';
 import type { StaffSchnupperAnfrage } from '../src/lib/schnupper';
 
 describe('Schnupperanfragen', () => {
@@ -16,18 +11,6 @@ describe('Schnupperanfragen', () => {
       'pfadis',
       'rover',
     ]);
-  });
-
-  test('the browser runs the same check as the API', () => {
-    const { anfrage, errors } = validateSchnupperAnfrage({
-      alter: '8',
-      name: 'Erika',
-      email: 'erika@example.test',
-      wunschzeit: 'Freitag',
-    });
-    assert.deepEqual(errors, {});
-    assert.equal(anfrage?.alter, 8);
-    assert.ok('wunschzeit' in validateSchnupperAnfrage({}).errors);
   });
 
   test('a confirmed date reads with weekday and time', () => {

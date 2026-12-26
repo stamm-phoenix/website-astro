@@ -1,10 +1,6 @@
 import { test, expect, expectNoHorizontalOverflow } from './fixtures';
 
 test.use({ timezoneId: 'America/Los_Angeles', viewport: { width: 390, height: 844 } });
-test.beforeEach(async ({ page }, testInfo) => {
-  await page.emulateMedia({ colorScheme: testInfo.project.name === 'mobile' ? 'dark' : 'light' });
-});
-
 test('the booking overview reports its update in Berlin time on a device abroad', async ({
   page,
 }) => {

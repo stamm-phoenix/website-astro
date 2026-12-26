@@ -309,8 +309,5 @@ for (const failure of ['preview', 'persons', 'assignment'] as const) {
       await expect(dialog.getByRole('alert')).toContainText(detail);
     }
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({
-      path: `/tmp/278-payment-details-${failure}-${test.info().project.name}.png`,
-    });
   });
 }

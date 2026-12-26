@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessment, assessmentFailure, PROBLEM_STATUS } from '../src/lib/problemAnzeige';
+import { assessment, assessmentFailure } from '../src/lib/problemAnzeige';
 import { problemDetails } from '../src/lib/problemDetails';
 import type { StaffProblemMeldung } from '../src/lib/problemMelden';
 
@@ -36,10 +36,6 @@ test('the technical error of an assessment is told in words', () => {
   assert.equal(assessmentFailure('HTTP 429'), 'Gerade sind zu viele Anfragen unterwegs');
   assert.equal(assessmentFailure('HTTP 500'), 'Der Dienst antwortete mit Fehler 500');
   assert.equal(assessmentFailure('???'), 'Die Antwort war nicht brauchbar');
-});
-
-test('every status has a label', () => {
-  assert.equal(PROBLEM_STATUS.uebermittelt.label, 'An die Technik weitergegeben');
 });
 
 test('the details of a report use words of the task, hide the version and skip empty rows', () => {

@@ -187,7 +187,7 @@ export function nudeln(mahlzeiten: string[]): GerichtVorlage {
 
 /**
  * Pasta for 4 (500 g), eaten by 8 Pfadis at lunch on both days: 1 kg each; opens the tab
- * „Einkauf“. The same Planung as `nudelnPlanen` (`essensplanung-einkaeufe-helpers.ts`).
+ * „Einkauf“.
  */
 export function nudelnVorbereiten(
   page: Page,

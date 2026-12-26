@@ -41,34 +41,9 @@ const GERICHTE: [string, string[]][] = [
   ['Waffeln', ['Waffeleisen']],
 ];
 
-/** Creates the dishes; Chili at lunch on both days and Suppe on the first, the rest unplanned. */
-export async function gerichteMitWerkzeugen(page: Page, gerichte = GERICHTE): Promise<void> {
-  const ids: Record<string, number> = {};
-  for (const [name, werkzeuge] of gerichte) {
-    ids[name] = (
-      await senden<{ id: number }>(page, 'POST', '/gerichte', {
-        name,
-        personen: 10,
-        werkzeuge,
-      })
-    ).id;
-  }
-  const ansicht = await senden(page, 'GET', '');
-  const [tag1, tag2] = ansicht.tage;
-  for (const [mahlzeitId, gerichtId] of [
-    [tag1.mahlzeiten[1].id, ids.Chili],
-    [tag1.mahlzeiten[1].id, ids.Suppe],
-    [tag2.mahlzeiten[1].id, ids.Chili],
-  ]) {
-    await senden(page, 'POST', '/einplanungen', { mahlzeitId, gerichtId });
-  }
-  await page.reload();
-  await page.getByRole('tab', { name: 'Packliste' }).click();
-}
-
 /**
- * Creates the Planung `name` over the API with the dishes of `gerichteMitWerkzeugen` planned the
- * same way and opens its tab „Packliste“.
+ * Creates the Planung `name` over the API with the dishes of `GERICHTE`, Chili at lunch on both
+ * days and Suppe on the first, the rest unplanned, and opens its tab „Packliste“.
  */
 export function packlisteVorbereiten(
   page: Page,

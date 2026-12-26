@@ -7,8 +7,7 @@ const KONVERSATION = 'AAQkADemoKonv02';
 
 test('a late „Erledigt“ does not close a conversation that got a newer message meanwhile', async ({
   page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'list and mail side by side only on desktop');
+}) => {
   let neuer = false;
   const spaeter = new Date(Date.now() + 60_000).toISOString();
   // After „Neu laden“ list and mail have a message newer than the mark that is on its way

@@ -73,5 +73,4 @@ test('deleting a calendar entry names the Aktion @dark', async ({ page }, info) 
   await editor.getByRole('button', { name: 'Löschen', exact: true }).click();
   await answerConfirm(page, 'Aktion „Leiterrunde“ löschen?', 'Abbrechen');
   await expect(editor).toBeVisible();
-  await page.screenshot({ path: `/tmp/278-delete-action-${info.project.name}.png` });
 });
