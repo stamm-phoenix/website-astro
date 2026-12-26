@@ -76,7 +76,7 @@ route('POST', '/api/intern/pflege/downloads/upload/:id', (req) => {
   }
   const category = 'Allgemein';
   const id = `01MOCKUP${req.params.id}`;
-  downloads.push({ id, createdAt: now, createdBy: PRINCIPAL.userDetails, category, ...values });
+  downloads.push({ id, createdAt: now, category, ...values });
   return json({ id }, 201);
 });
 

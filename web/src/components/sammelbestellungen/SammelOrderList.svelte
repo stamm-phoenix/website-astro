@@ -13,7 +13,7 @@
     isSammelProductUrl,
     sammelAvailabilityLabel,
   } from '../../lib/sammelShops';
-  import { sammelReceipt } from '../../lib/sammelExport';
+  import { sammelReceipt } from '../../../../api/lib/sammelbestellung-export';
   import type { SammelOrderFilters } from '../../lib/sammelStaffView';
   import { ORDER_FILTERS, money, download, filterOrders } from '../../lib/sammelStaffView';
   import StatusNotice from '../pflege/StatusNotice.svelte';

@@ -38,7 +38,6 @@
         <a
           use:longPress={favoriteToggle(module)}
           href={module.href}
-          data-astro-reload={module.reload || undefined}
           class="group/link flex h-full min-h-12 min-w-0 flex-1 items-center gap-2.5 py-2 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900 sm:items-start sm:py-3"
         >
           <svg

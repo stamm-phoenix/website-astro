@@ -216,7 +216,7 @@
   }
 </script>
 
-<header class="ui-pagehead mb-8 border-b border-neutral-200 pb-6 md:pb-8">
+<header class="ui-pagehead mb-8 pb-6 md:pb-8">
   <div class="prose max-w-3xl">
     <h1
       class="ui-h ui-h--section underline-accent mb-8 font-serif text-2xl font-semibold text-brand-900 md:text-3xl"

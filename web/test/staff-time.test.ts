@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { isSlotPast, formatTimestamp } from '../src/lib/nikolausAdmin';
 import { formatClock } from '../src/lib/format';
-import { formatTimestamp as belegTimestamp } from '../src/lib/belegForm';
 import { formatDateTime } from '../src/lib/format';
 import { localDate } from '../src/lib/dateUtils';
 
@@ -25,7 +24,7 @@ test('Fahrt and receipt timestamps use Berlin time in winter and summer', () => 
   ]) {
     const instant = new Date(iso);
     assert.equal(formatClock(instant), clock);
-    assert.equal(belegTimestamp(iso), formatTimestamp(iso));
+    assert.equal(formatDateTime(iso), formatTimestamp(iso));
   }
 });
 
@@ -38,5 +37,4 @@ test('a missing or invalid timestamp does not break the surrounding list', () =>
   assert.equal(formatTimestamp(''), '–');
   assert.equal(formatDateTime(''), '');
   assert.equal(formatDateTime('invalid'), '');
-  assert.equal(belegTimestamp(''), '');
 });

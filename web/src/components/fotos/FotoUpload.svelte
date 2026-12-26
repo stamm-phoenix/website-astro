@@ -11,7 +11,8 @@
   import MessageText from '../ui/MessageText.svelte';
   import { formatFileSize } from '../../lib/downloadsStore.svelte';
   import { MEDIA_ACCEPT, aktionFotoPath, cleanName, fotoKind } from '../../lib/fotoPfade';
-  import { selectFotoFiles, startFotoUpload } from '../../lib/fotoUpload.svelte';
+  import { selectFotoFiles } from '../../lib/fotoAuswahl';
+  import { startFotoUpload } from '../../lib/fotoUpload.svelte';
   import {
     fotoPerson,
     fotoUpload,

@@ -83,8 +83,6 @@ export function registerBlogRoutes(
     entry.date = str(body.date, entry.date);
     entry.published = false;
     entry.content = str(body.content, entry.content);
-    entry.published = false;
-    workflows.set(entry.id, { state: 'draft' });
     entry.etag = newEtag(`blog-${entry.id}`);
     return json({ etag: entry.etag });
   });

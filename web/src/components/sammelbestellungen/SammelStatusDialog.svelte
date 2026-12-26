@@ -6,7 +6,7 @@
   const BASE = '/intern/pflege/sammelbestellungen';
   import { untrack } from 'svelte';
   import { SAMMEL_STATUS } from '../../lib/sammelbestellung';
-  import { sammelReceipt } from '../../lib/sammelExport';
+  import { sammelReceipt } from '../../../../api/lib/sammelbestellung-export';
   interface Props {
     editing: SammelBestellung | null;
     busy: boolean;

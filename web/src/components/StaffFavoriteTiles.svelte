@@ -179,7 +179,6 @@
                 pinned = null;
             }}
             href={module.href}
-            data-astro-reload={module.reload || undefined}
             class="{tileLink} no-underline hover:border-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900"
           >
             {@render content(module)}

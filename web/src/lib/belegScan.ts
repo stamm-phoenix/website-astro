@@ -3,8 +3,8 @@
  * receipt, straighten it, cut away the background and even out the lighting.
  *
  * Deliberately no generative AI: every output pixel is computed from the photo, nothing is
- * redrawn or invented. The functions work on plain pixel arrays, the canvas glue is in
- * `scanBelegPhoto`.
+ * redrawn or invented. The functions work on plain pixel arrays, the canvas glue is at
+ * the end of the file.
  */
 
 export interface Point {

@@ -1,8 +1,4 @@
-export {
-  SAMMEL_STATUS,
-  isSammelOpen,
-  canEditSammelOrder,
-} from '../../../api/lib/sammelbestellung-model';
+export { SAMMEL_STATUS, isSammelOpen } from '../../../api/lib/sammelbestellung-model';
 
 import { dateToLocalParts, localDateTimeToDate } from '../../../api/lib/nikolaus-config';
 

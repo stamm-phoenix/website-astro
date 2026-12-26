@@ -399,7 +399,6 @@ export function staffBlogPost(entry: MockBlogEntry): StaffBlogPost {
 // Downloads
 
 export interface MockDownload extends DownloadFile {
-  createdBy: string;
   lastModifiedBy: string;
   /** Preview the browser made when the file was uploaded in the mock API. */
   preview?: Buffer;
@@ -422,7 +421,6 @@ function download(
     size,
     mimeType,
     createdAt: created,
-    createdBy: by,
     lastModifiedAt: isoFromNow(-daysAgo),
     lastModifiedBy: by,
     hasPreview,

@@ -346,5 +346,3 @@ export const STAFF_MODULES: StaffModule[] = [
   },
   POSTFACH_MODULE,
 ];
-
-/** The Steuerung of the Nikolausdienst: always shown, it switches the other modules on and off. */

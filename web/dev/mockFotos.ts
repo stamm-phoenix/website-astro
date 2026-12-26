@@ -15,9 +15,6 @@ import { aktionFotoPath, cleanName, splitFotoPath } from '../../api/lib/foto-pfa
 import { error, json, notFound, route, str, strings, svg } from './mockCore';
 
 // ---------------------------------------------------------------------------------------------
-// Middleware
-
-// ---------------------------------------------------------------------------------------------
 // Fotos: the library in SharePoint, and SharePoint's own preview, download and upload URLs
 
 route('GET', '/api/intern/fotos/ordner', (req) => {
@@ -67,9 +64,6 @@ route('POST', '/api/intern/fotos/upload', (req) => {
   );
 });
 
-/** The invented CampFlow list, the same as for the minutes. */
-const MOCK_FOTO_EMPFAENGER = MOCK_VERSAND_LIST;
-
 /** People of the module „Personen“ to add by hand: one leader on the list, two others. */
 export const MOCK_FOTO_PERSONEN = [
   { name: MOCK_VERSAND_LIST[0].name, email: MOCK_VERSAND_LIST[0].email, gruppe: 'leitende' },
@@ -82,15 +76,15 @@ route('POST', '/api/intern/fotos/benachrichtigung', (req) => {
   const body = req.json ?? {};
   if (str(body.action) === 'preview') {
     return json({
-      recipients: MOCK_FOTO_EMPFAENGER.length,
+      recipients: MOCK_VERSAND_LIST.length,
       version: 'mock',
-      list: mockMitEigenerAdresse(MOCK_FOTO_EMPFAENGER),
+      list: mockMitEigenerAdresse(MOCK_VERSAND_LIST),
       personen: MOCK_FOTO_PERSONEN,
     });
   }
   const excluded = strings(body.excluded);
   const addresses = new Set(
-    MOCK_FOTO_EMPFAENGER.map((r) => r.email).filter((address) => !excluded.includes(address))
+    MOCK_VERSAND_LIST.map((r) => r.email).filter((address) => !excluded.includes(address))
   );
   for (const address of strings(body.extra)) addresses.add(address.trim().toLowerCase());
   if (addresses.size === 0) return error(400, 'INVALID', 'Es ist niemand ausgewählt.');

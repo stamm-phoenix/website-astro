@@ -1,5 +1,6 @@
 import type { StaffModule } from './staffModuleTypes';
 
+/** The Steuerung of the Nikolausdienst: always shown, it switches the other modules on and off. */
 export const NIKOLAUS_CONTROL_MODULE: StaffModule = {
   href: '/leitendenbereich/nikolaus-steuerung',
   title: 'Steuerung',

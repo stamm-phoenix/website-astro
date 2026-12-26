@@ -14,10 +14,6 @@ Die Demo rechnet mit dem heutigen Datum (`MOCK_CLOCK=today`, Standard von `dev:m
    gewähren keine Berechtigung in Azure oder SharePoint. Der Demo-Login hat die Rollen Leitende,
    Kasse und Vorstand; `/.auth/login/aad?mock_admin=1` meldet zusätzlich mit der Rolle Admin an.
 
-Die Mock-Dateien stammen aus PR #108. Aus der Browserprüfung in PR #103 wurden die
-Ideen für simulierte Antworten und Prüfungen bei schmalen Viewports übernommen.
-Die Zahlungsfunktion aus diesem PR gehört nicht zur Demo oder Testsuite.
-
 Die Middleware ist vereinfacht. Beispielsweise simuliert sie keine konkurrierende
 Kapazitätsreservierung oder Erkennung doppelter Nikolausbuchungen. Pflege-Endpunkte
 prüfen ETags nicht durchgehend. Die Sammelbestellungs-Endpunkte prüfen ETags, damit

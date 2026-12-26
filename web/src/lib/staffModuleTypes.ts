@@ -12,8 +12,6 @@ export interface StaffPage {
   intro?: string;
   /** href of the page above this one in the breadcrumb; the start page when omitted. */
   parent?: string;
-  /** Links to the page load it in full instead of a view transition. */
-  reload?: boolean;
   /** Show the intro as a paragraph; otherwise it waits behind the „(i)“ next to the heading, so the content starts high up. */
   introOpen?: boolean;
 }

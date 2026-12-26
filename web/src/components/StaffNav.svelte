@@ -445,7 +445,6 @@
         {#each shownQuick as entry (entry.href)}
           <a
             href={entry.href}
-            data-astro-reload={entry.reload || undefined}
             aria-current={entry.href === current
               ? 'page'
               : isCurrent(entry.href)

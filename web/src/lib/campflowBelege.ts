@@ -1,3 +1,4 @@
+import { addDays } from '../../../api/lib/dates';
 import { belegEintraege, type BelegEintrag } from './belegEintraege';
 import { todayIso } from './format';
 import type { StatusTone } from './status';
@@ -19,13 +20,6 @@ export interface MeinBeleg {
   tone: StatusTone;
 }
 
-/** `YYYY-MM-DD` that many days before `day`. */
-function daysBefore(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - days);
-  return date.toISOString().slice(0, 10);
-}
-
 /**
  * Whether a receipt still belongs on the start page: everything not paid back yet, and what was
  * paid back in the last `MEINE_BELEGE_ERSTATTET_TAGE` days. Older ones stay in the module. One
@@ -33,7 +27,7 @@ function daysBefore(day: string, days: number): string {
  */
 function stillCurrent(eintrag: BelegEintrag, today: string): boolean {
   if (eintrag.stand !== 'bezahlt' || !eintrag.settledAt) return true;
-  return eintrag.settledAt >= daysBefore(today, MEINE_BELEGE_ERSTATTET_TAGE);
+  return eintrag.settledAt >= addDays(today, -MEINE_BELEGE_ERSTATTET_TAGE);
 }
 
 /**

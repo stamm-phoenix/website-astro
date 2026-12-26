@@ -3,7 +3,6 @@ import {
   getSammelStammProdukt,
 } from '../../../api/lib/sammelbestellung-stamm';
 export {
-  SAMMEL_STAMM_PRODUKTE,
   getSammelStammProdukt,
   SAMMEL_MAX_KATALOG_ARTIKEL,
 } from '../../../api/lib/sammelbestellung-stamm';

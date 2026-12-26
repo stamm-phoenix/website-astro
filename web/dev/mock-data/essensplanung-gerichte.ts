@@ -21,11 +21,11 @@ import type {
   GerichtInput,
   GerichtZutatInput,
   PlanungZutatInput,
-} from '../../../api/lib/essen-gerichte-validation';
+} from '../../../api/lib/essen-gerichte-model';
 import { validatePlanungZutat } from '../../../api/lib/essen-gerichte-validation';
 import { createEssenEintrag, essenKatalog } from './essensplanung';
 import type { MockPlanung, MockZugang } from './essensplanung-planung';
-import { MockPlanungFehler, aendere, neueId, neuesEtag } from './essensplanung-planung';
+import { aendere, feld, konflikt, neueId, neuesEtag, nichtGefunden } from './essensplanung-planung';
 import { einplanungVorbereiten } from './essensplanung-einplanung';
 import type { EinplanungInput } from '../../../api/lib/essen-planung-model';
 import { neuerNameFuer } from './essensplanung-zutat-neu';
@@ -48,17 +48,6 @@ export interface MockPlanungZutat {
 }
 
 const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
-
-function feld(field: string, message: string): MockPlanungFehler {
-  return new MockPlanungFehler(400, 'INVALID', 'Die Eingaben sind unvollständig oder ungültig.', {
-    [field]: message,
-  });
-}
-
-const konflikt = () =>
-  new MockPlanungFehler(409, 'CONFLICT', 'Jemand anderes hat das gerade geändert.');
-const nichtGefunden = () =>
-  new MockPlanungFehler(404, 'NOT_FOUND', 'Das gibt es inzwischen nicht mehr.');
 
 /**
  * The lines of dishes, stock, extra needs, what cooked dishes used and the shopping trips that use
