@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { getDb } from '../lib/db';
+import { MAX_PACK_PERSONEN } from '../lib/essen-packliste-model';
 import type { PlanungAnsicht } from '../lib/essen-planung-model';
 import { dbTest } from './fixtures/database';
 import { abhaken, aendern, neu, personen, type Fehler } from './fixtures/essen-packliste';
@@ -137,4 +138,35 @@ dbTest('the persons of a change are checked', async (t) => {
   assert.deepEqual(json<Fehler>(await abhaken(t, token, 1, { etag: '"1"' })).fields, {
     gepackt: 'Bitte ankreuzen oder nicht.',
   });
+});
+
+dbTest('a full assignment batch preserves member and free-name order', async (t) => {
+  const { token, ansicht } = await anlegen(t, captureMails(t));
+  const mitglieder = await getDb()
+    .insertInto('essen.mitglied')
+    .values(
+      Array.from({ length: MAX_PACK_PERSONEN }, (_, index) => ({
+        planung_id: ansicht.id,
+        name: `M${index}`,
+        rolle: 'bearbeiten' as const,
+      }))
+    )
+    .output(['inserted.id', 'inserted.name'])
+    .execute();
+  mitglieder.sort((a, b) => b.id - a.id);
+  const namen = Array.from({ length: MAX_PACK_PERSONEN }, (_, index) => `Ö'${index}`).reverse();
+  const auswahl = { mitglieder: mitglieder.map((mitglied) => mitglied.id), namen };
+  const angelegt = await neu(t, token, { name: 'Feldküche', ...auswahl });
+  assert.equal(angelegt.status, 201, JSON.stringify(angelegt.jsonBody));
+  const [eintrag] = json<PlanungAnsicht>(angelegt).packliste;
+  assert.deepEqual(
+    eintrag.zuteilungen.map(({ mitgliedId, name, gepackt }) => [mitgliedId, name, gepackt]),
+    [
+      ...mitglieder.map(({ id, name }) => [id, name, false]),
+      ...namen.map((name) => [null, name, false]),
+    ]
+  );
+  const wiederholt = await aendern(t, token, eintrag.id, auswahl);
+  assert.equal(wiederholt.status, 200, JSON.stringify(wiederholt.jsonBody));
+  assert.deepEqual(json<PlanungAnsicht>(wiederholt).packliste[0], eintrag);
 });
