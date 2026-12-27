@@ -6,7 +6,7 @@
   import { errorMessage } from '../../lib/api';
   import type { Notice } from '../../lib/status';
   import { formatEuro } from '../../lib/format';
-  import { isErledigt, sammlungStand, sammlungZahlen, summen } from '../../lib/beitraege';
+  import { isErledigt, sammlungenStaende, sammlungStand } from '../../lib/beitraege';
   import type { Beitrag, BeitragSammlung } from '../../../../api/lib/beitraege-model';
 
   interface Props {
@@ -20,15 +20,7 @@
   }
   let { batches, fees, loadedAt, onopen }: Props = $props();
 
-  /** Counts and amount due per Sammlung, both without the cancelled Beiträge. */
-  const staende = $derived(
-    new Map(
-      batches.map((batch) => {
-        const own = fees.filter((fee) => fee.batchId === batch.id);
-        return [batch.id, { zahlen: sammlungZahlen(own), dueCent: summen(own).dueCent }];
-      })
-    )
-  );
+  const staende = $derived(sammlungenStaende(batches, fees));
 
   let search = $state('');
   let searchInput = $state<HTMLInputElement>();
@@ -49,7 +41,7 @@
     pdfBusy = true;
     pdfNotice = null;
     try {
-      const shown = { batches: visible, fees, search, hideDone, loadedAt };
+      const shown = { batches: visible, staende, search, hideDone, loadedAt };
       const { downloadSammlungen } = await import('../../lib/beitraegePdf');
       await downloadSammlungen(shown);
       pdfNotice = { text: 'PDF heruntergeladen.', kind: 'success' };

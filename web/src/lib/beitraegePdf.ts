@@ -1,6 +1,6 @@
 // PDFs of the Beiträge: the list as filtered with its sums, and the state of the Sammlungen.
 import { isErledigt, sammlungZahlen, summen } from './beitraege';
-import type { BeitragFilter, SammlungZahlen } from './beitraege';
+import type { BeitragFilter, SammlungUebersicht, SammlungZahlen } from './beitraege';
 import { formatDate } from './campflowFields';
 import { formatDateTime, formatEuro } from './format';
 import { pdfFileName } from './pdfBasis';
@@ -105,8 +105,8 @@ export async function downloadBeitraegeListe(input: BeitraegeListeInput): Promis
 export interface SammlungenInput {
   /** The Sammlungen the overview shows with its filters. */
   batches: BeitragSammlung[];
-  /** All Beiträge, to count the paid and cancelled ones per Sammlung. */
-  fees: Beitrag[];
+  /** Counts for the Sammlungen, shared with the overview. */
+  staende: ReadonlyMap<string, SammlungUebersicht>;
   search: string;
   hideDone: boolean;
   loadedAt: string;
@@ -123,7 +123,7 @@ function bezahlt({ paid, refund, due }: SammlungZahlen): string {
 export function sammlungenPdf(input: SammlungenInput): PdfReport {
   const total = { fees: 0, cancelled: 0, paid: 0, due: 0, sum: 0, open: 0, refund: 0 };
   const rows = input.batches.map((batch) => {
-    const zahlen = sammlungZahlen(input.fees.filter((fee) => fee.batchId === batch.id));
+    const zahlen = input.staende.get(batch.id)?.zahlen ?? sammlungZahlen([]);
     total.fees += batch.feeCount;
     total.cancelled += zahlen.cancelled;
     total.paid += zahlen.paid + zahlen.refund;

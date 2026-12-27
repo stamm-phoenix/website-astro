@@ -96,6 +96,30 @@ export function sammlungZahlen(fees: readonly Beitrag[]): SammlungZahlen {
   return { paid, refund, cancelled, due: fees.length - cancelled };
 }
 
+export interface SammlungUebersicht {
+  zahlen: SammlungZahlen;
+  dueCent: number;
+}
+
+/** Counts and amount due for each known Sammlung, including those without Beiträge. */
+export function sammlungenStaende(
+  batches: readonly BeitragSammlung[],
+  fees: readonly Beitrag[]
+): ReadonlyMap<string, SammlungUebersicht> {
+  const staende = new Map<string, SammlungUebersicht>();
+  if (batches.length === 0) return staende;
+
+  const byBatch = new Map<string, Beitrag[]>();
+  for (const batch of batches) byBatch.set(batch.id, []);
+  for (const fee of fees) {
+    if (fee.batchId !== null) byBatch.get(fee.batchId)?.push(fee);
+  }
+  for (const [id, own] of byBatch) {
+    staende.set(id, { zahlen: sammlungZahlen(own), dueCent: summen(own).dueCent });
+  }
+  return staende;
+}
+
 /** „7 von 11 bezahlt · 1 storniert · 150,00 € offen“, as the overview lists a Sammlung. */
 export function sammlungStand(batch: BeitragSammlung, zahlen: SammlungZahlen): string {
   const { paid, refund, cancelled, due } = zahlen;
