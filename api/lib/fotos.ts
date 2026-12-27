@@ -147,9 +147,11 @@ function thumbnail(item: GraphItem, size: string): string | null {
   return text(set?.[size]?.url);
 }
 
+const nameCollator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+
 /** Folders and files alike in alphabetical order, numbers by value (`2` before `10`). */
 function compareNames(a: { name: string }, b: { name: string }): number {
-  return a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' });
+  return nameCollator.compare(a.name, b.name);
 }
 
 function toFotoFolder(item: GraphItem, parentPath: string): FotoFolder | null {
