@@ -13,6 +13,7 @@ import {
   konversationHash,
   mailDokument,
   mailZeitKurz,
+  mailZeitLang,
   textAlsHtml,
 } from '../src/lib/postfachAnsicht';
 
@@ -80,6 +81,22 @@ test('mail times are short in lists', () => {
   assert.equal(mailZeitKurz('2025-10-14T13:32:00.000Z', now), '14.10.2025');
   assert.equal(dateiGroesse(182_000), '178 KB');
   assert.equal(dateiGroesse(3_500_000), '3,3 MB');
+});
+
+test('mail times use the Berlin date at midnight and the year boundary', () => {
+  const now = new Date('2025-12-31T23:30:00Z');
+  assert.equal(mailZeitKurz('2025-12-31T23:00:00Z', now), '00:00');
+  assert.equal(mailZeitKurz('2025-12-31T22:59:59Z', now), 'gestern');
+  assert.equal(mailZeitKurz('2025-12-30T22:59:59Z', now), '30.12.2025');
+});
+
+test('mail times preserve Berlin daylight saving offsets and the yesterday reference', () => {
+  const spring = new Date('2026-03-29T22:30:00Z');
+  assert.equal(mailZeitKurz('2026-03-28T22:30:00Z', spring), 'gestern');
+  const autumn = new Date('2026-10-25T02:00:00Z');
+  assert.equal(mailZeitKurz('2026-10-25T00:30:00Z', autumn), '02:30');
+  assert.equal(mailZeitKurz('2026-10-25T01:30:00Z', autumn), '02:30');
+  assert.equal(mailZeitLang('2026-03-29T01:30:00Z'), 'So., 29. März 2026, 03:30');
 });
 
 test('the mail frame blocks remote images until asked and escapes plain text', () => {
