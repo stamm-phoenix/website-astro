@@ -134,16 +134,16 @@
     const wanted = selectedFiles;
     const folder = path;
     if (!isFresh(folder)) await loadFotoFolder(folder, { force: true });
-    const fresh = (folderEntry(folder).data?.files ?? []).filter((file) =>
-      wanted.some((other) => other.id === file.id)
-    );
+    const wantedIds = new Set(wanted.map((file) => file.id));
+    const fresh = (folderEntry(folder).data?.files ?? []).filter((file) => wantedIds.has(file.id));
     if (fresh.length === 0) {
       messageKind = 'error';
       message =
         'Die ausgewählten Dateien gibt es nicht mehr oder der Ordner konnte nicht neu geladen werden. Lade den Ordner neu.';
       return;
     }
-    const missing = wanted.filter((file) => !fresh.some((other) => other.id === file.id));
+    const freshIds = new Set(fresh.map((file) => file.id));
+    const missing = wanted.filter((file) => !freshIds.has(file.id));
     if (missing.length) {
       // Never a smaller download than asked for without saying so
       for (const file of missing) selected.delete(file.id);
