@@ -240,14 +240,14 @@ function umgerechnet(
   return null;
 }
 
+const ZUTATEN_NAME = new Intl.Collator('de', { sensitivity: 'accent' });
+
 /** Finds the ingredient by its name, ignoring case but not umlauts. */
 export function nachName(
   kandidaten: readonly RezeptKandidat[],
   name: string
 ): RezeptKandidat | undefined {
-  return kandidaten.find(
-    (kandidat) => kandidat.name.localeCompare(name, 'de', { sensitivity: 'accent' }) === 0
-  );
+  return kandidaten.find((kandidat) => ZUTATEN_NAME.compare(kandidat.name, name) === 0);
 }
 
 /**

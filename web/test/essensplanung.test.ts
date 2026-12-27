@@ -199,13 +199,14 @@ test('every kind of change has its own text, a chosen shop is named', () => {
   assert.notEqual(text('einkauf-regel'), text('einkauf-verschoben'));
 });
 
-test('a typed name of the list is that ingredient, umlauts count', () => {
+test('a typed ingredient name is trimmed and uses the first match, umlauts count', () => {
   const vorschlaege = [
     { key: 'p:7', value: 'Öl' },
     { key: 'z:3', value: 'Oliven' },
+    { key: 'z:5', value: 'öl' },
   ];
   assert.equal(getippteZutat(vorschlaege, 'Ol'), undefined);
-  assert.equal(getippteZutat(vorschlaege, ' öl ')?.key, 'p:7');
+  assert.equal(getippteZutat(vorschlaege, ' o\u0308l '), vorschlaege[0]);
   assert.deepEqual(zutatWahl(getippteZutat(vorschlaege, 'oliven')!), { art: 'zentral', id: 3 });
   assert.deepEqual(zutatWahl(vorschlaege[0]), { art: 'planung', id: 7 });
 });
