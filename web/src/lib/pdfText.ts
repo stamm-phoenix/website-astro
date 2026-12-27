@@ -3,6 +3,8 @@
 
 /** Characters of Windows-1252 above Latin-1 (0x80–0x9F). */
 const CP1252_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
+// A single line needs no processing if its characters are printable and its spaces are normalized.
+const NEEDS_NORMALIZATION = new RegExp(`[^ -~¡-ÿ${[...CP1252_EXTRA].join('')}]|^ |  | $`, 'u');
 
 function printable(char: string): boolean {
   const code = char.codePointAt(0) ?? 0;
@@ -14,6 +16,8 @@ function printable(char: string): boolean {
  * becomes „s“), emoji and other symbols are left out. Line breaks stay.
  */
 export function pdfText(value: string): string {
+  if (!NEEDS_NORMALIZATION.test(value)) return value;
+
   return value
     .split('\n')
     .map((line) =>
