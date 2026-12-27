@@ -393,21 +393,21 @@ interface DayTeams {
  * depends on its day (everybody takes one post per day), and a day has at most four teams, so
  * every combination is checked with an exact flow, largest first. Tags and fixed posts count.
  */
-function bestTeams(
-  run: (level: PostLevel) => EinteilungAssignment[],
-  days: EinteilungDay[]
-): DayTeams {
-  const fits = (ready: string[], complete: string[]): boolean => {
-    const assignments = run((post) => {
-      const key = `${post.date}|${post.team}`;
-      return complete.includes(key) || (ready.includes(key) && isRequired(post.role)) ? 1 : 0;
-    });
-    const isReady = staffedTeams(days, assignments, REQUIRED_ROLES);
-    const isComplete = staffedTeams(days, assignments, TEAM_ROLES);
-    return ready.every((key) => isReady.has(key)) && complete.every((key) => isComplete.has(key));
-  };
+function bestTeams(problem: EinteilungProblem): DayTeams {
   const result: DayTeams = { ready: new Set(), complete: new Set() };
-  for (const day of days) {
+  for (const day of problem.days) {
+    if (problem.plannedDates && !problem.plannedDates.includes(day.date)) continue;
+    const days = [day];
+    const run = createSolver({ ...problem, days });
+    const fits = (ready: string[], complete: string[]): boolean => {
+      const assignments = run((post) => {
+        const key = `${post.date}|${post.team}`;
+        return complete.includes(key) || (ready.includes(key) && isRequired(post.role)) ? 1 : 0;
+      });
+      const isReady = staffedTeams(days, assignments, REQUIRED_ROLES);
+      const isComplete = staffedTeams(days, assignments, TEAM_ROLES);
+      return ready.every((key) => isReady.has(key)) && complete.every((key) => isComplete.has(key));
+    };
     const keys = day.teams.map((team) => `${day.date}|${team}`);
     const ready = subsetsLargestFirst(keys).find((subset) => fits(subset, [])) ?? [];
     const complete = subsetsLargestFirst(ready).find((subset) => fits(ready, subset)) ?? [];
@@ -424,11 +424,8 @@ function bestTeams(
  * who goes where, and Krampus and Engerl go to ready teams before teams that cannot set off.
  */
 export function solveEinteilung(problem: EinteilungProblem): EinteilungResult {
+  const { ready, complete } = bestTeams(problem);
   const run = createSolver(problem);
-  const { ready, complete } = bestTeams(
-    run,
-    problem.days.filter((day) => problem.plannedDates?.includes(day.date) ?? true)
-  );
   const assignments = run((post) => {
     const key = `${post.date}|${post.team}`;
     if (ready.has(key) && isRequired(post.role)) return 6;
@@ -456,7 +453,7 @@ export interface TeamCapacity {
 export function teamCapacity(persons: EinteilungPerson[], date: string): TeamCapacity {
   const teams = Array.from({ length: MAX_TEAMS_PER_DAY }, (_, i) => String.fromCharCode(65 + i));
   const days: EinteilungDay[] = [{ date, teams, familyTags: null }];
-  const { ready, complete } = bestTeams(createSolver({ persons, days }), days);
+  const { ready, complete } = bestTeams({ persons, days });
   return { ready: ready.size, complete: complete.size };
 }
 
