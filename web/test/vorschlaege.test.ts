@@ -61,3 +61,32 @@ test('the best fitting suggestions come first, headings kept together', () => {
   );
   assert.deepEqual(values('sommer'), ['Sommerlager', 'Sommerfest']);
 });
+
+test('equal-ranked headings follow their first match and keep ties stable within each heading', () => {
+  const searchOnly = { value: 'Obst', label: 'Apfel', search: 'Öl', key: 'erstes' };
+  const otherPrefix = { value: 'Ölflasche', gruppe: 'Vorrat' };
+  const emptyPrefix = { value: 'Raps', label: 'Öl aus Raps', gruppe: '' };
+  const noHeadingPrefix = { value: 'Ölkanne' };
+  const exact = { value: 'Öl', gruppe: 'Einkauf', key: 'exakt' };
+  const options = [
+    { value: 'Wasser', gruppe: 'Vorrat' },
+    searchOnly,
+    otherPrefix,
+    emptyPrefix,
+    { value: 'Öl', gruppe: 'Vorrat', key: 'erstes' },
+    noHeadingPrefix,
+    { value: 'Butter', key: 'zweites' },
+    { value: 'Öl', gruppe: 'Vorrat', key: 'zweites' },
+    exact,
+  ];
+
+  assert.deepEqual(filterVorschlaege(options, ' ÖL ', 12), {
+    matches: [exact, emptyPrefix, noHeadingPrefix, searchOnly, otherPrefix],
+    total: 5,
+  });
+  assert.deepEqual(filterVorschlaege(options, 'Öl', 3), {
+    matches: [exact, emptyPrefix, noHeadingPrefix],
+    total: 5,
+  });
+  assert.deepEqual(filterVorschlaege(options, 'Öl', 0), { matches: [], total: 5 });
+});
