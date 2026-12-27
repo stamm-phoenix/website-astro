@@ -60,10 +60,29 @@ export function taggedTaskAssignee(
 
 /** Prefer directory names, preserving manual names and readable fallbacks for legacy logins. */
 export function taskAssigneeName(value: string, users: TaskUser[] = []): string {
+  return resolveAssigneeName(value, directoryLookup(users));
+}
+
+type FindDirectoryName = (login: string) => string | undefined;
+type TaskAssignees = Pick<TaskInput, 'assignee' | 'assignees'>;
+
+function directoryLookup(users: TaskUser[]): FindDirectoryName | undefined {
+  if (!users.length) return undefined;
+  return (login) => users.find((user) => user.login.toLowerCase() === login)?.name;
+}
+
+function resolveAssigneeName(
+  value: string,
+  findName: FindDirectoryName | undefined,
+  checkedLogin?: string
+): string {
+  const hasAt = value.includes('@');
+  if (!findName && !hasAt) return value.trim().replace(/^@\s*/, '');
   const login = taskAssigneeLogin(value);
-  const user = users.find((user) => user.login.toLowerCase() === login.toLowerCase());
-  if (user) return user.name;
-  if (!value.includes('@')) return value.trim().replace(/^@\s*/, '');
+  const key = login.toLowerCase();
+  const directoryName = key !== checkedLogin ? findName?.(key) : undefined;
+  if (directoryName !== undefined) return directoryName;
+  if (!hasAt) return value.trim().replace(/^@\s*/, '');
   return login
     .split('@')[0]
     .split(/[._]+/)
@@ -73,25 +92,30 @@ export function taskAssigneeName(value: string, users: TaskUser[] = []): string 
 }
 
 /** Normalize and deduplicate people while retaining the original single-person API as a fallback. */
-export function taskPeople(
-  task: Pick<TaskInput, 'assignee' | 'assignees'>,
-  users: TaskUser[] = []
-): TaskPerson[] {
+export function taskPeople(task: TaskAssignees, users: TaskUser[] = []): TaskPerson[] {
+  return resolveTaskPeople(task, directoryLookup(users));
+}
+
+function resolveTaskPeople(task: TaskAssignees, findName?: FindDirectoryName): TaskPerson[] {
   const source = task.assignees ?? (task.assignee ? [{ name: task.assignee, login: '' }] : []);
   const people: TaskPerson[] = [];
+  const seen = source.length > 1 ? new Set<string>() : undefined;
   for (const person of source) {
     const login =
       person.login.trim().toLowerCase() ||
       (person.name.includes('@') ? person.name.trim().toLowerCase() : '');
-    const name = taskAssigneeName(login || person.name, users);
-    const storedName = person.name && !person.name.includes('@') ? person.name : name;
-    const result = {
-      name: users.find((user) => user.login.toLowerCase() === login)?.name ?? storedName,
-      login,
-    };
-    if (!result.name && !result.login) continue;
-    const key = normalized(result.login || result.name);
-    if (!people.some((item) => normalized(item.login || item.name) === key)) people.push(result);
+    const name =
+      findName?.(login) ??
+      (person.name && !person.name.includes('@')
+        ? person.name
+        : resolveAssigneeName(login || person.name, findName, login));
+    if (!name && !login) continue;
+    if (seen) {
+      const key = normalized(login || name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    people.push({ name, login });
   }
   return people;
 }
@@ -105,13 +129,25 @@ export function taskHasAssignee(
 }
 
 /** Render names consistently in task lists, Kanban and the personal dashboard. */
-export function taskAssigneeNames(
-  task: Pick<TaskInput, 'assignee' | 'assignees'>,
-  users: TaskUser[] = []
-): string {
-  return (
-    taskPeople(task, users)
-      .map((person) => person.name)
-      .join(', ') || 'Nicht zugewiesen'
-  );
+export function taskAssigneeNames(task: TaskAssignees, users: TaskUser[] = []): string {
+  return formatAssigneeNames(taskPeople(task, users));
+}
+
+/** Reuse a directory snapshot while rendering many tasks. Rebuild when users change. */
+export function createTaskAssigneeNameFormatter(
+  users: TaskUser[]
+): (task: TaskAssignees) => string {
+  const namesByLogin = new Map<string, string>();
+  for (const user of users) {
+    const login = user.login.toLowerCase();
+    if (!namesByLogin.has(login)) namesByLogin.set(login, user.name);
+  }
+  const findName: FindDirectoryName | undefined = namesByLogin.size
+    ? (login) => namesByLogin.get(login)
+    : undefined;
+  return (task) => formatAssigneeNames(resolveTaskPeople(task, findName));
+}
+
+function formatAssigneeNames(people: TaskPerson[]): string {
+  return people.map((person) => person.name).join(', ') || 'Nicht zugewiesen';
 }

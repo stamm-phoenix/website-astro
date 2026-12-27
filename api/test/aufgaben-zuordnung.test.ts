@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  createTaskAssigneeNameFormatter,
   taggedTaskAssignee,
   taskAssigneeLogin,
   taskAssignedToLogin,
@@ -98,4 +99,61 @@ test('multiple people are deduplicated, displayed by name and matched by any ass
   assert.equal(taskAssigneeNames(task), 'Alex Beispiel, Bea Beispiel');
   assert.equal(taskAssigneeNames({ assignee: 'hugo.berendi@stamm-phoenix.de' }), 'Hugo Berendi');
   assert.equal(taskHasAssignee({ ...task, assignees: [] }, 'alex@example.test'), false);
+});
+
+test('stored logins take precedence over their normalized directory fallback', () => {
+  const task = { assignee: '', assignees: [{ name: '', login: '  Ａ@EXAMPLE.TEST  ' }] };
+  const directory = [
+    { name: 'Normalisierter Login', login: 'a@example.test' },
+    { name: '', login: 'Ａ@example.test' },
+    { name: 'Doppelter Login', login: 'ａ@example.test' },
+  ];
+  assert.deepEqual(taskPeople(task, directory), [{ name: '', login: 'ａ@example.test' }]);
+  assert.equal(createTaskAssigneeNameFormatter(directory)(task), 'Nicht zugewiesen');
+  assert.equal(
+    createTaskAssigneeNameFormatter(directory.slice(0, 1))(task),
+    'Normalisierter Login'
+  );
+});
+
+test('deduplication keeps the first stored person in order, including Unicode variants', () => {
+  const task = {
+    assignee: 'ignored@example.test',
+    assignees: [
+      { name: '', login: '' },
+      { name: 'Zoë  Groß', login: '' },
+      { name: 'ZOE\u0308\u00a0Groß', login: '' },
+      { name: 'Karl', login: '  K@example.test  ' },
+      { name: 'Carl', login: 'Ｋ@example.test' },
+      { name: ' ', login: '' },
+    ],
+  };
+  assert.deepEqual(taskPeople(task), [
+    { name: 'Zoë  Groß', login: '' },
+    { name: 'Karl', login: 'k@example.test' },
+    { name: ' ', login: '' },
+  ]);
+  assert.equal(taskHasAssignee(task, 'ignored@example.test'), false);
+  assert.equal(taskHasAssignee(task, 'zoe.gross@stamm-phoenix.de'), true);
+});
+
+test('directory snapshots preserve legacy fallbacks and can be rebuilt after a directory change', () => {
+  const directory = [{ name: 'Anna im Verzeichnis', login: 'anna.meyer@stamm-phoenix.de' }];
+  const legacyName = { assignee: 'Anna Meyer' };
+  const legacyLogin = { assignee: 'ANNA.MEYER@STAMM-PHOENIX.DE' };
+  const format = createTaskAssigneeNameFormatter(directory);
+  assert.equal(format(legacyName), 'Anna Meyer');
+  assert.equal(format(legacyLogin), 'Anna im Verzeichnis');
+  assert.equal(format({ ...legacyLogin, assignees: [] }), 'Nicht zugewiesen');
+  directory[0]!.name = 'Anna mit neuem Anzeigenamen';
+  assert.equal(
+    createTaskAssigneeNameFormatter(directory)(legacyLogin),
+    'Anna mit neuem Anzeigenamen'
+  );
+  assert.equal(taskAssigneeNames(legacyLogin, directory), 'Anna mit neuem Anzeigenamen');
+});
+
+test('stored assignees with a login and missing name still get a readable label', () => {
+  const assignees = JSON.parse('[{"login":"anna.meyer@example.test","name":null}]');
+  assert.equal(taskAssigneeNames({ assignee: '', assignees }), 'Anna Meyer');
 });
