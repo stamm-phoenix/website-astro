@@ -2,7 +2,7 @@
   import type { Task } from '../../../../api/lib/aufgaben-model';
   import { aufgabenStore } from '../../lib/aufgabenStore.svelte';
   import { dueLabel, dueSoon } from '../../lib/aufgabenView';
-  import { taskAssigneeNames } from '../../../../api/lib/aufgaben-zuordnung';
+  import { createTaskAssigneeNameFormatter } from '../../../../api/lib/aufgaben-zuordnung';
   import AufgabenKarte from './AufgabenKarte.svelte';
   let {
     visible,
@@ -26,7 +26,7 @@
     onmenu?: (task: Task) => void;
   } = $props();
   const data = $derived(aufgabenStore.data);
-  const users = $derived(aufgabenStore.users);
+  const formatAssignees = $derived(createTaskAssigneeNameFormatter(aufgabenStore.users));
   const boardColumns = [
     { value: 'offen', label: 'Offen' },
     { value: 'erledigt', label: 'Erledigt' },
@@ -40,7 +40,7 @@
       (task.state === 'vorschlag' && task.suggestedProjectTitle
         ? `Projektvorschlag: ${task.suggestedProjectTitle}`
         : 'Ohne Projekt')}
-    people={taskAssigneeNames(task, users)}
+    people={formatAssignees(task)}
     deadline={dueLabel(task)}
     urgent={dueSoon(task)}
     kanban={presentation === 'kanban'}
