@@ -20,6 +20,11 @@ import type {
 } from './inventur-model';
 import { ValidationError } from './validation/errors';
 
+type VariantenWerte = Pick<
+  Selectable<InventarVarianteTable>,
+  'bezeichnung' | 'bestand' | 'sortierung'
+>;
+
 /**
  * The module „Inventur“ (#107, `organisation.inventar_artikel` and `inventar_variante`,
  * migration `0067_inventur.sql`): the stock of the Stammesmaterial with size or motif, storage
@@ -169,32 +174,51 @@ export async function updateInventarArtikel(
       .where('artikel_id', '=', id)
       .execute();
     const known = new Set(existing.map((row) => row.id));
-    const kept = new Set(input.varianten.flatMap((v) => (v.id === null ? [] : [v.id])));
-    if ([...kept].some((variante) => !known.has(variante)))
+    const updates = new Map<number, VariantenWerte>();
+    const inserts: VariantenWerte[] = [];
+    for (const [
+      sortierung,
+      { id: varianteId, bezeichnung, bestand },
+    ] of input.varianten.entries()) {
+      const row = { bezeichnung, bestand, sortierung };
+      if (varianteId === null) inserts.push(row);
+      else updates.set(varianteId, row);
+    }
+    if ([...updates.keys()].some((variante) => !known.has(variante)))
       throw new ValidationError({
         varianten: 'Eine Größe oder ein Motiv wurde inzwischen entfernt. Bitte neu laden.',
       });
-    const removed = [...known].filter((variante) => !kept.has(variante));
+    const removed = [...known].filter((variante) => !updates.has(variante));
     if (removed.length)
       await trx.deleteFrom('organisation.inventar_variante').where('id', 'in', removed).execute();
-    for (const [index, v] of input.varianten.entries()) {
-      if (v.id === null) {
-        await trx
-          .insertInto('organisation.inventar_variante')
-          .values({
-            artikel_id: id,
-            bezeichnung: v.bezeichnung,
-            bestand: v.bestand,
-            sortierung: index,
-          })
-          .execute();
-      } else {
-        await trx
-          .updateTable('organisation.inventar_variante')
-          .set({ bezeichnung: v.bezeichnung, bestand: v.bestand, sortierung: index })
-          .where('id', '=', v.id)
-          .execute();
-      }
+    if (updates.size) {
+      const values = sql.join(
+        [...updates].map(
+          ([varianteId, row]) =>
+            sql`(${varianteId}, ${row.bezeichnung}, ${row.bestand}, ${row.sortierung})`
+        )
+      );
+      await sql`
+        UPDATE variante
+        SET bezeichnung = eingabe.bezeichnung, bestand = eingabe.bestand,
+            sortierung = eingabe.sortierung
+        FROM organisation.inventar_variante AS variante
+        JOIN (VALUES ${values}) AS eingabe(id, bezeichnung, bestand, sortierung)
+          ON eingabe.id = variante.id
+        WHERE variante.artikel_id = ${id}
+      `.execute(trx);
+    }
+    if (inserts.length) {
+      const values = sql.join(
+        inserts.map((row) => sql`(${row.bezeichnung}, ${row.bestand}, ${row.sortierung})`)
+      );
+      // SQL Server assigns identity values in the SELECT's order.
+      await sql`
+        INSERT INTO organisation.inventar_variante (artikel_id, bezeichnung, bestand, sortierung)
+        SELECT ${id}, bezeichnung, bestand, sortierung
+        FROM (VALUES ${values}) AS eingabe(bezeichnung, bestand, sortierung)
+        ORDER BY sortierung
+      `.execute(trx);
     }
   });
 }
