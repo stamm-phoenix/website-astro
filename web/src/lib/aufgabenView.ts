@@ -2,6 +2,14 @@ import type { Task } from '../../../api/lib/aufgaben-model';
 import { taskHasAssignee } from '../../../api/lib/aufgaben-zuordnung';
 export { berlinDay as taskToday } from '../../../api/lib/dates';
 import { berlinDay as taskToday } from '../../../api/lib/dates';
+
+const DATE_FORMATTER = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 export interface TaskFilters {
   project: string;
   own: boolean;
@@ -25,14 +33,7 @@ export function sortTasks(tasks: Task[]): Task[] {
 }
 export function protocolLabel(date: string): string {
   const parsed = new Date(`${date}T12:00:00Z`);
-  return Number.isNaN(parsed.getTime())
-    ? date
-    : new Intl.DateTimeFormat('de-DE', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(parsed);
+  return Number.isNaN(parsed.getTime()) ? date : DATE_FORMATTER.format(parsed);
 }
 export function dueLabel(task: Task): string {
   if (!task.dueDate) return 'Ohne Frist';
@@ -50,12 +51,7 @@ export function dueLabel(task: Task): string {
       ? 'Heute'
       : task.dueDate === tomorrow.toISOString().slice(0, 10)
         ? 'Morgen'
-        : new Intl.DateTimeFormat('de-DE', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            timeZone: 'UTC',
-          }).format(new Date(`${task.dueDate}T12:00:00Z`));
+        : DATE_FORMATTER.format(new Date(`${task.dueDate}T12:00:00Z`));
   return `Fällig: ${label}`;
 }
 export function dueSoon(task: Task): boolean {
