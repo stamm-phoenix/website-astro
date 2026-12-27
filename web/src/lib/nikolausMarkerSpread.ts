@@ -5,10 +5,11 @@ export const SPREAD_METERS = 25;
 /** Size of the tap area of a marker in pixels. */
 const TARGET = 44;
 
-function meters(a: LatLon, b: LatLon): number {
+function isNearby(a: LatLon, b: LatLon): boolean {
   const north = (a[0] - b[0]) * 111_320;
+  if (Math.abs(north) > SPREAD_METERS) return false;
   const east = (a[1] - b[1]) * 111_320 * Math.cos((a[0] * Math.PI) / 180);
-  return Math.hypot(north, east);
+  return Math.hypot(north, east) <= SPREAD_METERS;
 }
 
 /** Where a marker is drawn: a map position and a pixel offset from it. */
@@ -26,12 +27,16 @@ export interface MarkerSpot {
 export function spreadOffsets(items: { id: string; position: LatLon }[]): Map<string, MarkerSpot> {
   const offsets = new Map<string, MarkerSpot>();
   const groups: { id: string; position: LatLon }[][] = [];
-  for (const item of items) {
-    const group = groups.find((members) =>
-      members.some((member) => meters(member.position, item.position) <= SPREAD_METERS)
-    );
-    if (group) group.push(item);
-    else groups.push([item]);
+  visit: for (const item of items) {
+    for (const group of groups) {
+      for (const member of group) {
+        if (isNearby(member.position, item.position)) {
+          group.push(item);
+          continue visit;
+        }
+      }
+    }
+    groups.push([item]);
   }
   for (const group of groups) {
     if (group.length === 1) {
