@@ -18,20 +18,8 @@ jobs:
     concurrency:
       group: ci-api-test-${{ matrix.shard }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.ref || github.run_id }}
       cancel-in-progress: true
-    # The API tests of the Nikolaus data run against a real SQL Server (api/test/fixtures/database.ts)
-    services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "Test_Passw0rd!"
-        ports:
-          - 1433:1433
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Test_Passw0rd!' -Q 'SELECT 1' -b"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
+    env:
+      TEST_SQL_PASSWORD: "Test_Passw0rd!"
     steps:
       - uses: actions/checkout@v7
       - name: Setup Bun
@@ -43,15 +31,30 @@ jobs:
         with:
           node-version: "22"
           check-latest: true
-      - name: Install API test dependencies
+      - name: Start SQL Server alongside the API build
         working-directory: api
-        run: bun install --frozen-lockfile --ignore-scripts
-      - name: Test the shard script
-        working-directory: api
-        run: node --test scripts/ci/test-shard.test.mjs
-      - name: Build API
-        working-directory: api
-        run: bun run build
+        shell: bash
+        run: |
+          docker run --detach --name api-sql -p 127.0.0.1:1433:1433 \
+            -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$TEST_SQL_PASSWORD" \
+            mcr.microsoft.com/mssql/server:2022-latest &
+          sql_pid=$!
+          bun install --frozen-lockfile --ignore-scripts
+          node --test scripts/ci/test-shard.test.mjs
+          bun run build
+          wait "$sql_pid"
+      - name: Wait for SQL Server to accept queries
+        shell: bash
+        run: |
+          for _ in {1..60}; do
+            if docker exec api-sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost \
+              -U sa -P "$TEST_SQL_PASSWORD" -l 2 -Q 'SELECT 1' -b; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs api-sql
+          exit 1
       - name: Test API (shard ${{ matrix.shard }}/3)
         working-directory: api
         shell: bash
@@ -65,5 +68,5 @@ jobs:
           fi
           node --test "${tests[@]}"
         env:
-          TEST_SQL_PASSWORD: "Test_Passw0rd!"
+          TEST_SQL_SERVER: 127.0.0.1
           SHARD: ${{ matrix.shard }}
