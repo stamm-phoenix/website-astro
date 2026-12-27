@@ -52,19 +52,24 @@ export function filterVorschlaege(
   if (search) {
     const rangVon = new Map(all.map((o) => [o, rang(fold(o.label ?? o.value), search)]));
     // A heading goes where its best suggestion goes; within it the order is kept otherwise
-    const gruppen = new Map<string, number>();
-    for (const o of all) {
-      const g = o.gruppe ?? '';
-      gruppen.set(g, Math.min(gruppen.get(g) ?? 3, rangVon.get(o)!));
-    }
-    const reihe = [...gruppen.keys()];
+    const gruppen = new Map<string, { rang: number; position: number }>();
     const gruppe = (o: Vorschlag): string => o.gruppe ?? '';
-    all.sort(
-      (a, b) =>
-        gruppen.get(gruppe(a))! - gruppen.get(gruppe(b))! ||
-        reihe.indexOf(gruppe(a)) - reihe.indexOf(gruppe(b)) ||
+    for (const o of all) {
+      const name = gruppe(o);
+      const bisher = gruppen.get(name);
+      const rang = rangVon.get(o)!;
+      if (bisher) bisher.rang = Math.min(bisher.rang, rang);
+      else gruppen.set(name, { rang, position: gruppen.size });
+    }
+    all.sort((a, b) => {
+      const gruppeA = gruppen.get(gruppe(a))!;
+      const gruppeB = gruppen.get(gruppe(b))!;
+      return (
+        gruppeA.rang - gruppeB.rang ||
+        gruppeA.position - gruppeB.position ||
         rangVon.get(a)! - rangVon.get(b)!
-    );
+      );
+    });
   }
   return { matches: all.slice(0, max), total: all.length };
 }
