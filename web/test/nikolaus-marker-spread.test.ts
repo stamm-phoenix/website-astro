@@ -42,3 +42,35 @@ test('two visits that would meet on one pixel after fanning out stay apart', () 
   ]);
   assert.ok(pixelsApart(spots.get('a')!, spots.get('b')!) >= 43);
 });
+
+test('the 25 m boundary is inclusive in both directions', () => {
+  for (const distance of [25 - 1e-8, 25, 25 + 1e-8]) {
+    const degrees = distance / 111_320;
+    for (const position of [
+      [degrees, 0],
+      [0, -degrees],
+    ] as const) {
+      const spots = spreadOffsets([
+        { id: 'a', position: [0, 0] },
+        { id: 'b', position: [...position] },
+      ]);
+      assert.deepEqual(spots.get('a')?.offset, distance <= 25 ? [0, -22] : [0, 0]);
+    }
+  }
+});
+
+test('a visit joins the first matching group and can match any member', () => {
+  const spots = spreadOffsets([
+    { id: 'first', position: [0, 0] },
+    { id: 'second', position: [0.0003, 0] },
+    { id: 'bridge', position: [0.00015, 0] },
+    { id: 'extension', position: [0.00027, 0] },
+  ]);
+  const centre = [(0.00015 + 0.00027) / 3, 0];
+  assert.deepEqual(Array.from(spots), [
+    ['first', { position: centre, offset: [0, -25] }],
+    ['bridge', { position: centre, offset: [22, 13] }],
+    ['extension', { position: centre, offset: [-22, 13] }],
+    ['second', { position: [0.0003, 0], offset: [0, 0] }],
+  ]);
+});
