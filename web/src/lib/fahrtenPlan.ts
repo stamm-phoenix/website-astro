@@ -180,18 +180,12 @@ function joinSinglePassengers(autos: Auto[], pinned: Set<string>): void {
   }
 }
 
-/**
- * Plans one direction: as few drivers as possible, those who drive first („zuerst“) before the
- * others and those who drive only if needed („notfalls“) last; within that larger cars first,
- * then Leitende before Rover before the other Stufen. Leitende ride with Leitende, otherwise with
- * the oldest Stufe. Everyone appears exactly once: as driver, passenger, without seat or removed.
- */
-export function planFahrt(
+function selectDrivers(
   personen: FahrtPerson[],
   fahrt: Fahrt,
-  anpassungen: FahrtAnpassungen = KEINE_ANPASSUNGEN,
-  prioritaeten: FahrerPrioritaeten = {}
-): FahrtPlan {
+  anpassungen: FahrtAnpassungen,
+  prioritaeten: FahrerPrioritaeten
+) {
   const removed = new Set(anpassungen.entfernt);
   const forced = new Set(anpassungen.fahrer);
   // Someone placed by hand rides along, unless they are set to drive
@@ -229,7 +223,32 @@ export function planFahrt(
     drivers.push(person);
     seats += person.plaetze[fahrt];
   }
+  return { drivers, active, moves, removed };
+}
 
+/** Number of cars in the automatic plan, before passengers are assigned. */
+export function anzahlAutos(personen: FahrtPerson[], fahrt: Fahrt): number {
+  return selectDrivers(personen, fahrt, KEINE_ANPASSUNGEN, {}).drivers.length;
+}
+
+/**
+ * Plans one direction: as few drivers as possible, those who drive first („zuerst“) before the
+ * others and those who drive only if needed („notfalls“) last; within that larger cars first,
+ * then Leitende before Rover before the other Stufen. Leitende ride with Leitende, otherwise with
+ * the oldest Stufe. Everyone appears exactly once: as driver, passenger, without seat or removed.
+ */
+export function planFahrt(
+  personen: FahrtPerson[],
+  fahrt: Fahrt,
+  anpassungen: FahrtAnpassungen = KEINE_ANPASSUNGEN,
+  prioritaeten: FahrerPrioritaeten = {}
+): FahrtPlan {
+  const { drivers, active, moves, removed } = selectDrivers(
+    personen,
+    fahrt,
+    anpassungen,
+    prioritaeten
+  );
   const passengers = active.filter((person) => !drivers.includes(person));
   const leitende = passengers.filter(isLeitende);
   const remaining = passengers.filter((person) => !isLeitende(person));
