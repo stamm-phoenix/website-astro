@@ -1,4 +1,4 @@
-import { cleanName, fotoKind } from './fotoPfade';
+import { cleanName, fotoKind, numberedName } from './fotoPfade';
 
 // Which picked files are uploaded, and under which name.
 
@@ -73,4 +73,28 @@ export function uploadName(file: File, index: number): string {
     name = cleanName(`${name || `Foto ${index + 1}`}.${ext}`);
   }
   return name || `Foto ${index + 1}.${ext}`;
+}
+
+/** Allocates names in selection order for one upload batch. */
+export function createFotoUploadNameAllocator(): (file: File, index: number) => string {
+  const taken = new Set<string>();
+  const nextSuffix = new Map<string, number>();
+
+  return (file, index) => {
+    const base = uploadName(file, index);
+    let name = base;
+    let key = name.toLowerCase();
+    if (taken.has(key)) {
+      // Earlier candidates for this exact base are already taken. Other bases can still
+      // claim later candidates, so check the shared set after adding each suffix.
+      let suffix = nextSuffix.get(base) ?? 1;
+      do {
+        name = numberedName(base, suffix++);
+        key = name.toLowerCase();
+      } while (taken.has(key));
+      nextSuffix.set(base, suffix);
+    }
+    taken.add(key);
+    return name;
+  };
 }

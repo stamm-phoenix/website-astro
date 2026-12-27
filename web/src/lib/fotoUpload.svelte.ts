@@ -19,8 +19,8 @@ import { startKeepAwake, stopKeepAwake } from './fotoUploadKeepAwake';
 import { isActive } from './fotoUploadState.svelte';
 import { forgetFotoFolder } from './fotoOrdnerStore.svelte';
 
-import { uploadName } from './fotoAuswahl';
-import { fotoNameCandidates, numberedName } from './fotoPfade';
+import { createFotoUploadNameAllocator } from './fotoAuswahl';
+import { fotoNameCandidates } from './fotoPfade';
 import type { FotoUploadSession } from '../../../api/lib/fotos-model';
 
 /**
@@ -40,20 +40,13 @@ let run: Run | null = null;
 export function startFotoUpload(selected: File[], request: FotoTargetRequest, label: string): void {
   if (isActive()) return;
   files.clear();
-  // Files of the same name get numbers, so they do not claim the same name in SharePoint
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this function
-  const taken = new Set<string>();
+  const allocateName = createFotoUploadNameAllocator();
   fotoUpload.items = selected.map((file, index) => {
     const id = nextId++;
     files.set(id, file);
-    let name = uploadName(file, index);
-    for (let number = 1; taken.has(name.toLowerCase()); number++) {
-      name = numberedName(uploadName(file, index), number);
-    }
-    taken.add(name.toLowerCase());
     return {
       id,
-      name,
+      name: allocateName(file, index),
       size: file.size,
       status: 'waiting' as const,
       sent: 0,
