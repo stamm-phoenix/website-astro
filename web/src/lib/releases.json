@@ -82,5 +82,45 @@
         "text": "Du veröffentlichst Releases per Knopfdruck mit den wichtigsten Änderungen vor dem vollständigen Änderungsprotokoll."
       }
     ]
+  },
+  {
+    "version": "2026.12.27.1",
+    "date": "2026-12-27",
+    "entryIds": [
+      "2026-12-24-01-laengere-auswertung",
+      "2026-12-23-01-postfach-liste",
+      "2026-12-22-01-schneller"
+    ],
+    "highlights": [
+      {
+        "title": "Schnellere Seitenaufrufe",
+        "text": "Im Leitendenbereich siehst du beim Zurückkehren sofort den letzten Stand, der sich automatisch aktualisiert."
+      },
+      {
+        "title": "Schnellere Datenanzeige",
+        "text": "Du siehst CampFlow-Daten und E-Mails meist sofort, während im Hintergrund der aktuelle Stand geladen wird."
+      },
+      {
+        "title": "Schnelleres Speichern",
+        "text": "Du kannst Änderungen speichern, ohne auf den E-Mail-Versand oder die Aktualisierung der Statistik zu warten."
+      },
+      {
+        "title": "Übersichtlicheres Postfach",
+        "text": "Am Computer behältst du beim Scrollen durch die E-Mail-Liste die Suche, die Filter und die geöffnete E-Mail im Blick.",
+        "href": "/leitendenbereich/email"
+      },
+      {
+        "title": "Zuverlässigere automatische Verarbeitung",
+        "text": "Du erlebst seltener Abbrüche bei Essensvorschlägen, Protokollkorrekturen und dem Auslesen langer Zeitpläne."
+      },
+      {
+        "title": "Sicherere Anmeldung",
+        "text": "Deine Anmelde-Cookies gelten nur noch für die Adresse, für die sie ausgestellt wurden."
+      },
+      {
+        "title": "Automatische Datenlöschung",
+        "text": "Deine abgelaufenen Datenschutzanfragen und Berichte werden jede Nacht automatisch gelöscht."
+      }
+    ]
   }
 ]
