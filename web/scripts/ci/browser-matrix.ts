@@ -11,14 +11,14 @@ import { balanceGroups, estimateWallSeconds, totalSeconds } from './browser-shar
 import type { TestGroup } from './browser-shards';
 
 /**
- * Target for four workers. The measured full suite fits in 15 Chromium jobs, leaving
- * room for another shard before reaching the cap.
+ * Keep the full suite close to the affected-only target while bounding runner demand.
  */
-export const TARGET_SECONDS = 72;
+export const TARGET_SECONDS = 55;
 /** Run 50623745191 took 145 s to report the gate, including 84 s in its slowest Chromium
  * test step. Leave room for setup, building and reporting on affected-only PRs. */
 export const AFFECTED_TARGET_SECONDS = 50;
-export const MAX_SHARDS = 16;
+export const MAX_SHARDS = 24;
+const WEBKIT_WORKERS = 2;
 const WEBKIT_PROJECT = 'webkit-tablet';
 export const CHROMIUM_WORKERS = 4;
 
@@ -148,16 +148,16 @@ export function browserMatrix(
     });
   }
   if (webkit.length > 0) {
-    // The small WebKit suite runs with one worker and one dev server
+    // Each worker has its own built server and fresh mock state.
     include.push({
       name: 'WebKit',
       browser: 'webkit',
       group: 'webkit',
       args: `--project=${WEBKIT_PROJECT} --test-list=test-results/shard.txt`,
-      workers: 1,
+      workers: WEBKIT_WORKERS,
       tests: testList(webkit.toSorted((a, b) => a.file.localeCompare(b.file))),
       seconds: Math.round(sum(webkit)),
-      wall: Math.round(estimateWallSeconds(webkit, 1)),
+      wall: Math.round(estimateWallSeconds(webkit, WEBKIT_WORKERS)),
     });
   }
   return { include };
