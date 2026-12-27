@@ -59,6 +59,9 @@ test('public pages show the baked content even when the API is down', async ({ p
     'src',
     /^\/baked\//
   );
+  await expect(
+    page.getByTestId('downloads-grid').locator('.preview-image-high').first()
+  ).toHaveClass(/preview-image-loaded/);
 
   await page.goto('/');
   const news = page.locator('section[aria-labelledby="news-heading"]');

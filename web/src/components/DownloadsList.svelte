@@ -1,3 +1,17 @@
+<script module lang="ts">
+  const DOWNLOAD_DATE = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
+  function formatDate(dateString: string): string {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return Number.isNaN(date.getTime()) ? '-' : DOWNLOAD_DATE.format(date);
+  }
+</script>
+
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import {
@@ -23,7 +37,11 @@
   untrack(() => registerBakedImages(images));
   const view = $derived(withBaked(downloadsStore, initial));
 
-  let loadedImages = $state<Set<string>>(new Set());
+  interface PreviewState {
+    loaded: boolean;
+  }
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- only the cached values are reactive
+  const previews = new Map<string, PreviewState>();
   let search = $state('');
   /** `''`: all topics. */
   let category = $state('');
@@ -42,28 +60,18 @@
     fetchDownloads();
   });
 
-  function formatDate(dateString: string): string {
-    if (!dateString) return '-';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return '-';
-    return date.toLocaleDateString('de-DE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  }
-
   function getFileExtension(fileName: string): string {
     const parts = fileName.split('.');
     return parts.length > 1 ? (parts.pop()?.toUpperCase() ?? '') : '';
   }
 
-  function handleHighResLoad(fileId: string): void {
-    loadedImages = new Set([...loadedImages, fileId]);
-  }
-
-  function isHighResLoaded(fileId: string): boolean {
-    return loadedImages.has(fileId);
+  function previewState(fileId: string): PreviewState {
+    const existing = previews.get(fileId);
+    if (existing) return existing;
+    // Keep each row's subscription independent and retain it across filtering.
+    const preview = $state({ loaded: false });
+    previews.set(fileId, preview);
+    return preview;
   }
 </script>
 
@@ -153,12 +161,13 @@
               aria-label="{file.fileName} herunterladen"
             >
               {#if file.hasPreview}
+                {@const preview = previewState(file.id)}
                 <img
                   src={getDownloadPreviewUrl(file.id, 'small')}
                   alt=""
                   aria-hidden="true"
                   class="preview-image preview-image-low absolute inset-0 h-full w-full object-cover"
-                  class:preview-image-hidden={isHighResLoaded(file.id)}
+                  class:preview-image-hidden={preview.loaded}
                   loading="lazy"
                   decoding="async"
                 />
@@ -167,10 +176,10 @@
                   alt=""
                   aria-hidden="true"
                   class="preview-image preview-image-high absolute inset-0 h-full w-full object-cover"
-                  class:preview-image-loaded={isHighResLoaded(file.id)}
+                  class:preview-image-loaded={preview.loaded}
                   loading="lazy"
                   decoding="async"
-                  onload={() => handleHighResLoad(file.id)}
+                  onload={() => (preview.loaded = true)}
                 />
               {:else}
                 <span
