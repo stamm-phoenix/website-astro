@@ -9,7 +9,7 @@ import {
 } from '../lib/sammelbestellung-invitations';
 import { getDb } from '../lib/db';
 import { getSammelCampaign } from '../lib/sammelbestellung-list';
-import { dbTest } from './fixtures/database';
+import { dbTest, recordQueries } from './fixtures/database';
 import { sammelCampaign, seedSammel } from './fixtures/sammel';
 
 const SITE = 'https://example.test';
@@ -116,4 +116,84 @@ dbTest('invitations keep addresses apart that only the database collation equate
     'familie@strasse.de',
     'familie@straße.de',
   ]);
+});
+
+dbTest('keeps a reservation when the database connection drops before its reply', async (t) => {
+  await seedSammel([sammelCampaign()], []);
+  const campaign = (await getSammelCampaign('1'))!;
+  t.mock.method(env, 'getEnvironment', () => 'test-secret-longer-than-thirty-two-characters');
+  t.mock.method(campflow, 'getCampflowMembers', async () => [
+    { id: '1', primary_email: 'one@example.test' },
+    { id: '2', primary_email: 'two@example.test' },
+  ]);
+  const send = t.mock.method(mail, 'sendMail', async () => undefined);
+  const { version } = await sammelInvitationStep(campaign, 'preview', SITE);
+  const executor = getDb().getExecutor();
+  const execute = executor.executeQuery.bind(executor);
+  const connectionLost = Object.assign(new Error('Connection reset'), { code: 'ECONNRESET' });
+  const query = t.mock.method(
+    executor,
+    'executeQuery',
+    async (...args: Parameters<typeof execute>) => {
+      const result = await execute(...args);
+      // SQL Server committed the reservation before the application lost the reply.
+      if (args[0].sql.includes('UPDATE next SET status')) throw connectionLost;
+      return result;
+    }
+  );
+  await assert.rejects(sammelInvitationStep(campaign, 'send', SITE, version), connectionLost);
+  query.mock.restore();
+
+  assert.equal(send.mock.calls.length, 0);
+  assert.deepEqual(await sammelInvitationStep(campaign, 'preview', SITE), {
+    total: 2,
+    pending: 1,
+    sent: 0,
+    uncertain: 1,
+    started: true,
+  });
+  assert.deepEqual(await sammelInvitationStep(campaign, 'send', SITE), {
+    total: 2,
+    pending: 0,
+    sent: 1,
+    uncertain: 1,
+    started: true,
+  });
+  assert.deepEqual(
+    send.mock.calls.map((call) => call.arguments[0]),
+    ['two@example.test']
+  );
+});
+
+dbTest('loads one count row for a confirmed audience of 500 recipients', async (t) => {
+  await seedSammel([sammelCampaign()], []);
+  const campaign = (await getSammelCampaign('1'))!;
+  t.mock.method(env, 'getEnvironment', () => 'test-secret-longer-than-thirty-two-characters');
+  const contacts = t.mock.method(campflow, 'getCampflowMembers', async () =>
+    Array.from({ length: 500 }, (_, index) => ({
+      id: String(index),
+      primary_email: `recipient${index}@example.test`,
+    }))
+  );
+  const send = t.mock.method(mail, 'sendMail', async () => undefined);
+  const preview = await sammelInvitationStep(campaign, 'preview', SITE);
+  assert.equal(preview.started, false);
+  assert.equal(preview.total, 500);
+  const counts = { total: 500, pending: 499, sent: 1, uncertain: 0 };
+  assert.deepEqual(await sammelInvitationStep(campaign, 'send', SITE, preview.version), {
+    ...counts,
+    started: true,
+  });
+
+  const queries = recordQueries(t);
+  assert.deepEqual(await sammelInvitationStep(campaign, 'preview', SITE), {
+    ...counts,
+    started: true,
+  });
+  assert.deepEqual(
+    queries.map((query) => query.rows),
+    [[counts]]
+  );
+  assert.equal(contacts.mock.calls.length, 2);
+  assert.equal(send.mock.calls.length, 1);
 });

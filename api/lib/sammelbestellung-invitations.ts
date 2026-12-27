@@ -11,12 +11,11 @@ import { ValidationError } from './validation/errors';
 import { sendSammelInvitationMail } from './sammelbestellung-mails';
 import type { SammelAktion } from './sammelbestellung-model';
 
-interface Recipient {
-  address: string;
-  status: 'pending' | 'attempted' | 'sent';
-}
-interface InvitationJob {
-  recipients: Recipient[];
+interface InvitationProgress {
+  total: number;
+  pending: number;
+  sent: number;
+  uncertain: number;
 }
 
 /** Includes primary and CC addresses of current members, once per normalized address. */
@@ -51,14 +50,18 @@ export function sammelAudienceVersion(addresses: string[]): string {
   return createHash('sha256').update(JSON.stringify(addresses)).digest('hex');
 }
 
-async function loadJob(campaignId: number): Promise<InvitationJob | null> {
-  const rows = await getDb()
+async function loadProgress(campaignId: number): Promise<InvitationProgress | null> {
+  const counts = await getDb()
     .selectFrom('sammel.invitation')
-    .select(['address', 'status'])
+    .select([
+      sql<number>`COUNT(*)`.as('total'),
+      sql<number>`COUNT(CASE WHEN status = 'pending' THEN 1 END)`.as('pending'),
+      sql<number>`COUNT(CASE WHEN status = 'sent' THEN 1 END)`.as('sent'),
+      sql<number>`COUNT(CASE WHEN status = 'attempted' THEN 1 END)`.as('uncertain'),
+    ])
     .where('campaign_id', '=', campaignId)
-    .orderBy('address')
-    .execute();
-  return rows.length ? { recipients: rows } : null;
+    .executeTakeFirstOrThrow();
+  return counts.total === 0 ? null : counts;
 }
 
 /** Stores the confirmed audience once; a concurrent confirmation keeps the first one. */
@@ -98,32 +101,17 @@ async function reserveNext(campaignId: number): Promise<string | undefined> {
   return result.rows[0]?.address;
 }
 
-/** Returns only counts. Attempted deliveries are never retried automatically after uncertain results. */
-function summary(job: InvitationJob): {
-  total: number;
-  pending: number;
-  sent: number;
-  uncertain: number;
-} {
-  return {
-    total: job.recipients.length,
-    pending: job.recipients.filter((row) => row.status === 'pending').length,
-    sent: job.recipients.filter((row) => row.status === 'sent').length,
-    uncertain: job.recipients.filter((row) => row.status === 'attempted').length,
-  };
-}
-
 /** Previews the audience or advances one durably reserved delivery per request. */
 export async function sammelInvitationStep(
   campaign: SammelAktion,
   action: 'preview' | 'send',
   siteUrl: string,
   version?: unknown
-): Promise<ReturnType<typeof summary> & { version?: string; started: boolean }> {
+): Promise<InvitationProgress & { version?: string; started: boolean }> {
   const campaignId = parseId(campaign.id);
   if (campaignId === undefined) throw new InvalidSammelDataError(campaign.id, 'id');
-  const current = await loadJob(campaignId);
-  if (action === 'preview' && current) return { ...summary(current), started: true };
+  const current = await loadProgress(campaignId);
+  if (action === 'preview' && current) return { ...current, started: true };
   if (!current) {
     const today = berlinDay();
     const addresses = sammelInvitationRecipients(await getCampflowMembers(), today);
@@ -159,5 +147,7 @@ export async function sammelInvitationStep(
     if (Number(result.numUpdatedRows) !== 1)
       throw new InvalidSammelDataError(campaign.id, 'Einladungsversand');
   }
-  return { ...summary((await loadJob(campaignId))!), started: true };
+  const progress = await loadProgress(campaignId);
+  if (!progress) throw new Error(`Missing invitation job for campaign ${campaignId}`);
+  return { ...progress, started: true };
 }
