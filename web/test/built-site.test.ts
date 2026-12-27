@@ -56,6 +56,56 @@ describe('routePattern', () => {
   });
 });
 
+describe('matchRoute with mutable routes', () => {
+  test('uses the current pattern and response from a previously matched entry', () => {
+    const entry = { route: '/old/*', redirect: '/first' };
+    const custom: SwaConfig = { routes: [entry] };
+    assert.equal(matchRoute(custom, '/old/page'), entry);
+
+    entry.route = '/new/*';
+    entry.redirect = '/second';
+    assert.equal(matchRoute(custom, '/old/page'), undefined);
+    assert.equal(matchRoute(custom, '/NEW/page/'), entry);
+    assert.deepEqual(resolveBuilt(custom, '/new/page', exists), {
+      kind: 'redirect',
+      status: 302,
+      location: '/second',
+      headers: {},
+    });
+  });
+
+  test('honours reordered, replaced and removed entries', () => {
+    const broad = { route: '/page/*' };
+    const exact = { route: '/page/details' };
+    const routes = [broad, exact];
+    const custom: SwaConfig = { routes };
+    assert.equal(matchRoute(custom, '/page/details'), broad);
+
+    routes.reverse();
+    assert.equal(matchRoute(custom, '/page/details'), exact);
+
+    const replacement = { ...exact };
+    routes[0] = replacement;
+    assert.equal(matchRoute(custom, '/page/details'), replacement);
+
+    custom.routes = [];
+    assert.equal(matchRoute(custom, '/page/details'), undefined);
+  });
+
+  test('only compiles patterns reached before a match, even after an edit', () => {
+    const entry = { route: '/second' };
+    const custom: SwaConfig = { routes: [{ route: '/first' }, entry] };
+    assert.equal(matchRoute(custom, '/second'), entry);
+
+    entry.route = '/invalid/{';
+    assert.equal(matchRoute(custom, '/first')?.route, '/first');
+    assert.throws(() => matchRoute(custom, '/second'), /Unclosed/);
+
+    entry.route = '/second';
+    assert.equal(matchRoute(custom, '/second'), entry);
+  });
+});
+
 describe('resolveBuilt with staticwebapp.config.json', () => {
   test('Abrechnung and Sammelbestellung details are rewritten to their detail page', () => {
     assert.deepEqual(

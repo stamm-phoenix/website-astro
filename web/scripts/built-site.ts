@@ -90,10 +90,28 @@ function escape(text: string): string {
   return text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 }
 
+interface CachedRoutePattern {
+  route: string;
+  pattern: RegExp;
+}
+
+// Keep one pattern per live route entry and recompile if its route string changes.
+const routePatterns = new WeakMap<SwaRoute, CachedRoutePattern>();
+
+function compiledPattern(entry: SwaRoute): RegExp {
+  const route = entry.route;
+  const cached = routePatterns.get(entry);
+  if (cached && cached.route === route) return cached.pattern;
+
+  const pattern = routePattern(route);
+  routePatterns.set(entry, { route, pattern });
+  return pattern;
+}
+
 /** The first route that matches the path; a trailing slash is ignored like on Azure. */
 export function matchRoute(config: SwaConfig, pathname: string): SwaRoute | undefined {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return config.routes?.find((entry) => routePattern(entry.route).test(path));
+  return config.routes?.find((entry) => compiledPattern(entry).test(path));
 }
 
 export function contentType(config: SwaConfig, file: string): string {
