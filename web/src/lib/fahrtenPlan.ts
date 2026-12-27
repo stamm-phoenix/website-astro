@@ -1,5 +1,6 @@
 import { formatName, formatValue, personStatus } from './campflowFields';
 import { mapGroupToStufe } from './campflowGroups';
+import { fillPassengerSeats } from './fahrtenPassengers';
 import { prioritaetRang } from './fahrtenPrioritaet';
 import type { FahrerPrioritaeten } from './fahrtenPrioritaet';
 import type { CampflowColumn, CampflowPerson } from '../../../api/lib/campflow';
@@ -158,50 +159,6 @@ function isSibling(a: FahrtPerson, b: FahrtPerson): boolean {
   return family !== '' && family === familyName(b);
 }
 
-/** Takes the child from `remaining` who fits best: same Stufe as the driver, same family. */
-function pickPassenger(
-  driver: FahrtPerson,
-  remaining: FahrtPerson[],
-  inCar: FahrtPerson[]
-): FahrtPerson | undefined {
-  const driverTier = tier(driver);
-  const inCarFamilies = new Set([familyName(driver), ...inCar.map(familyName)].filter(Boolean));
-  const familySizes = new Map<string, number>();
-  for (const person of remaining) {
-    const family = familyName(person);
-    if (family) familySizes.set(family, (familySizes.get(family) ?? 0) + 1);
-  }
-  const tierCounts = new Map<number, number>();
-  for (const person of inCar) tierCounts.set(tier(person), (tierCounts.get(tier(person)) ?? 0) + 1);
-  let dominantTier: number | null = null;
-  let dominantCount = 0;
-  for (const [candidateTier, count] of tierCounts) {
-    if (count > dominantCount) {
-      dominantTier = candidateTier;
-      dominantCount = count;
-    }
-  }
-
-  let bestIndex = -1;
-  let bestScore = Number.NEGATIVE_INFINITY;
-  remaining.forEach((candidate, index) => {
-    const candidateTier = tier(candidate);
-    const family = familyName(candidate);
-    let score = candidateTier === driverTier ? 50 : -12;
-    if (dominantTier !== null && candidateTier === dominantTier) {
-      score += dominantTier === driverTier ? 12 : 4;
-    }
-    // Outranks any Stufe match, so siblings from different Stufen still share a car
-    if (family && inCarFamilies.has(family)) score += 100;
-    if (family && (familySizes.get(family) ?? 0) > 1) score += inCar.length === 0 ? 18 : 10;
-    if (score > bestScore) {
-      bestScore = score;
-      bestIndex = index;
-    }
-  });
-  return bestIndex === -1 ? undefined : remaining.splice(bestIndex, 1)[0];
-}
-
 /** Moves single passengers into fuller cars, so nobody sits alone with a driver if avoidable. */
 function joinSinglePassengers(autos: Auto[], pinned: Set<string>): void {
   for (;;) {
@@ -295,12 +252,35 @@ export function planFahrt(
     (target ? target.mitfahrende : ohnePlatz).push(person);
     pinned.add(id);
   }
-  // Siblings of a driver get the family car first, even before Leitende; the fill below would
-  // hand them to the first car with a free seat
+  const familyNames = new Map<FahrtPerson, string>();
+  const familyOf = (person: FahrtPerson): string => {
+    const cached = familyNames.get(person);
+    if (cached !== undefined) return cached;
+    const name = familyName(person);
+    familyNames.set(person, name);
+    return name;
+  };
+  // Siblings of a driver get the family car first, even before Leitende.
+  const siblingGroups = [leitende, remaining].map((group) => {
+    const families = new Map<string, FahrtPerson[]>();
+    // Reverse input order lets several drivers from the same family take siblings in order.
+    for (let index = group.length - 1; index >= 0; index--) {
+      const person = group[index];
+      const name = familyOf(person);
+      if (!name) continue;
+      const siblings = families.get(name);
+      if (siblings) siblings.push(person);
+      else families.set(name, [person]);
+    }
+    return { group, families };
+  });
   for (const auto of autos) {
-    for (const group of [leitende, remaining]) {
-      for (const sibling of group.filter((person) => isSibling(person, auto.fahrer))) {
-        if (freiePlaetze(auto) <= 0) break;
+    const name = familyOf(auto.fahrer);
+    for (const { group, families } of siblingGroups) {
+      const siblings = families.get(name);
+      while (siblings?.length && freiePlaetze(auto) > 0) {
+        const sibling = siblings[siblings.length - 1];
+        siblings.pop();
         auto.mitfahrende.push(sibling);
         group.splice(group.indexOf(sibling), 1);
       }
@@ -310,19 +290,13 @@ export function planFahrt(
   for (const auto of autos.toSorted((a, b) => seniority(b.fahrer) - seniority(a.fahrer))) {
     auto.mitfahrende.push(...leitende.splice(0, freiePlaetze(auto)));
   }
-  for (const auto of autos) {
-    while (freiePlaetze(auto) > 0) {
-      const passenger = pickPassenger(auto.fahrer, remaining, auto.mitfahrende);
-      if (!passenger) break;
-      auto.mitfahrende.push(passenger);
-    }
-  }
+  const unseated = fillPassengerSeats(autos, remaining, tier, familyOf);
   joinSinglePassengers(autos, pinned);
 
   return {
     fahrt,
     autos,
-    ohnePlatz: [...ohnePlatz, ...leitende, ...remaining],
+    ohnePlatz: [...ohnePlatz, ...leitende, ...unseated],
     entfernt: personen.filter((person) => removed.has(person.id)),
   };
 }

@@ -241,3 +241,47 @@ test('someone moved to no seat by hand needs no seat, so no extra car drives for
     ['kind-1']
   );
 });
+
+test('the sibling bonus expires after one sibling is seated in another car', () => {
+  const firstDriver = person('a', 'Wölflinge', 2);
+  const secondDriver = person('b', 'Wölflinge', 2);
+  const firstInOrder = person('same-id', 'Wölflinge', 0, '');
+  const firstSibling = person('same-id', 'Wölflinge', 0, 'MÜLLER');
+  const secondSibling = person('second-sibling', 'Wölflinge', 0, 'Müller');
+
+  const plan = planFahrt(
+    [firstDriver, secondDriver, firstInOrder, firstSibling, secondSibling],
+    'hin'
+  );
+
+  assert.deepEqual(
+    plan.autos.map((auto) => auto.mitfahrende.length),
+    [1, 1]
+  );
+  assert.equal(plan.autos[0].mitfahrende[0], firstSibling);
+  assert.equal(plan.autos[1].mitfahrende[0], firstInOrder);
+  assert.equal(plan.ohnePlatz[0], secondSibling);
+});
+
+test('manual seats determine the first tier in a tie and candidate ties follow input order', () => {
+  const driver = person('a', LEITENDE, 4);
+  const rover = person('rover', 'Rover');
+  const woelfling = person('wölfling', 'Wölflinge');
+  const roverFirst = person('z', 'Rover');
+  const roverSecond = person('b', 'Rover');
+  const woelflingFirst = person('c', 'Wölflinge');
+  const anpassungen = withMove(
+    withMove(KEINE_ANPASSUNGEN, rover.id, driver.id),
+    woelfling.id,
+    driver.id
+  );
+
+  const plan = planFahrt(
+    [driver, woelflingFirst, roverFirst, roverSecond, rover, woelfling],
+    'hin',
+    anpassungen
+  );
+
+  assert.deepEqual(plan.autos[0].mitfahrende, [rover, woelfling, roverFirst]);
+  assert.deepEqual(plan.ohnePlatz, [woelflingFirst, roverSecond]);
+});
