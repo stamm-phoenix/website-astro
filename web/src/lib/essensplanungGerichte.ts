@@ -133,12 +133,12 @@ export function gewaehlteZutat(
   return zutaten.find((z) => z.zutatId === id) ?? katalog?.zutaten.find((z) => z.id === id);
 }
 
+const ZUTATEN_NAME = new Intl.Collator('de', { sensitivity: 'accent' });
+
 /** The suggestion whose name was typed, ignoring case but not umlauts (Ol is not Öl). */
 export function getippteZutat(vorschlaege: Vorschlag[], text: string): Vorschlag | undefined {
   const name = text.trim();
-  return vorschlaege.find(
-    (option) => option.value.localeCompare(name, 'de', { sensitivity: 'accent' }) === 0
-  );
+  return vorschlaege.find((option) => ZUTATEN_NAME.compare(option.value, name) === 0);
 }
 
 /** „vegan“, „vegetarisch“, „nicht vegetarisch“ or null while unknown. */
