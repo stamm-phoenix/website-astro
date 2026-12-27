@@ -21,6 +21,13 @@ export class XlsxError extends Error {
   }
 }
 
+export class XlsxTextTooLongError extends XlsxError {
+  constructor() {
+    super('Excel text exceeds the character limit');
+    this.name = 'XlsxTextTooLongError';
+  }
+}
+
 /**
  * The XML without namespace prefixes on element names (`<x:row>` → `<row>`), which some
  * programs write instead of a default namespace. Attributes such as `r:id` keep theirs.
@@ -97,10 +104,10 @@ export function columnIndex(reference: string | undefined): number | undefined {
  * One line per row, with each cell in its column: empty cells stay as empty fields, so a
  * programme item under „Dienstag“ in column B does not slide under „Montag“ in column A.
  */
-function sheetLines(xml: string, strings: string[], date1904: boolean): string[] {
-  const lines: string[] = [];
+function* sheetLines(xml: string, strings: string[], date1904: boolean): Generator<string> {
+  let lineCount = 0;
   for (const row of xml.matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)) {
-    if (lines.length >= MAX_ROWS) break;
+    if (lineCount >= MAX_ROWS) break;
     const cells: string[] = [];
     for (const cell of row[1].matchAll(/<c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const column = columnIndex(/\sr="([^"]*)"/.exec(cell[1] ?? '')?.[1]) ?? cells.length;
@@ -112,9 +119,11 @@ function sheetLines(xml: string, strings: string[], date1904: boolean): string[]
       cells[column] = text;
     }
     while (cells.length > 0 && cells.at(-1) === '') cells.pop();
-    if (cells.length > 0) lines.push(cells.join(' | '));
+    if (cells.length > 0) {
+      lineCount++;
+      yield cells.join(' | ');
+    }
   }
-  return lines;
 }
 
 /**
@@ -155,7 +164,8 @@ function workbookInfo(archive: Buffer): { names: Map<string, string>; date1904: 
 
 const sheetNumber = (name: string): number => Number(/(\d+)\.xml$/.exec(name)?.[1] ?? 0);
 
-export function xlsxToText(bytes: Uint8Array): string {
+/** Throws XlsxTextTooLongError if the complete text would exceed maxLength (UTF-16 units). */
+export function xlsxToText(bytes: Uint8Array, maxLength = Infinity): string {
   const archive = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   try {
     const parts = readZipParts(
@@ -173,12 +183,20 @@ export function xlsxToText(bytes: Uint8Array): string {
       .sort((a, b) => sheetNumber(a.name) - sheetNumber(b.name));
     if (sheets.length === 0) throw new XlsxError('No worksheets');
     const { names, date1904 } = workbookInfo(archive);
-    return sheets
-      .map((sheet, index) => {
-        const lines = sheetLines(ohnePraefix(sheet.data.toString('utf8')), strings, date1904);
-        return [`# ${names.get(sheet.name) ?? `Tabelle ${index + 1}`}`, ...lines].join('\n');
-      })
-      .join('\n\n');
+    const text: string[] = [];
+    let length = 0;
+    const append = (separator: string, line: string): void => {
+      length += separator.length + line.length;
+      if (length > maxLength) throw new XlsxTextTooLongError();
+      text.push(separator, line);
+    };
+    for (const [index, sheet] of sheets.entries()) {
+      append(index === 0 ? '' : '\n\n', `# ${names.get(sheet.name) ?? `Tabelle ${index + 1}`}`);
+      for (const line of sheetLines(ohnePraefix(sheet.data.toString('utf8')), strings, date1904)) {
+        append('\n', line);
+      }
+    }
+    return text.join('');
   } catch (error: unknown) {
     if (error instanceof XlsxError) throw error;
     if (error instanceof ZipError) throw new XlsxError(error.message);
