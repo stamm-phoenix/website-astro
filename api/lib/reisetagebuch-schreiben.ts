@@ -17,6 +17,7 @@ import type { ReiseBeitragInput, ReiseTagebuchInput } from './reisetagebuch-mode
 /** Changes of diaries and posts; the endpoint checks the role first. */
 
 const DUPLICATE_KEY = [2601, 2627];
+const DEADLOCK = 1205;
 
 export interface Person {
   login: string;
@@ -294,9 +295,13 @@ export async function merkeGesehen(
   if (beitraege.length === 0) return;
   const db = getDb();
   const login = person.login.toLowerCase();
-  const neu = await db
+  const neu = db
     .selectFrom('reise.beitrag as b')
-    .select('b.id')
+    .select((eb) => [
+      'b.id as beitrag_id',
+      eb.val(login).as('login'),
+      eb.val(person.name).as('name'),
+    ])
     .where('b.tagebuch_id', '=', tagebuchId)
     .where('b.id', 'in', beitraege)
     // Authors do not count as readers of their own post; the creator also for posts written
@@ -323,17 +328,26 @@ export async function merkeGesehen(
             .where('g.login', '=', login)
         )
       )
-    )
-    .execute();
-  for (const { id } of neu) {
+    );
+  const insert = db
+    .insertInto('reise.gesehen')
+    .columns(['beitrag_id', 'login', 'name'])
+    .expression(neu);
+
+  // With snapshot reads, another tab can insert a row after NOT EXISTS has read it.
+  // A duplicate rolls back the entire statement. Rerun the filter to save the remaining posts.
+  let duplicateRetries = new Set(beitraege).size;
+  let deadlockRetries = 2;
+  for (;;) {
     try {
-      await db
-        .insertInto('reise.gesehen')
-        .values({ beitrag_id: id, login, name: person.name })
-        .execute();
+      await insert.execute();
+      return;
     } catch (error: unknown) {
-      // Another tab of the same person was faster
-      if (!DUPLICATE_KEY.includes(getSqlErrorNumber(error) ?? 0)) throw error;
+      const number = getSqlErrorNumber(error);
+      if (number === DEADLOCK && deadlockRetries-- > 0) continue;
+      if (number !== undefined && DUPLICATE_KEY.includes(number) && duplicateRetries-- > 0)
+        continue;
+      throw error;
     }
   }
 }
