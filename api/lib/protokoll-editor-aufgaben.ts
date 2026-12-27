@@ -1,4 +1,5 @@
-import type { Transaction } from 'kysely';
+import { sql } from 'kysely';
+import type { Insertable, Transaction } from 'kysely';
 import { taskPeople } from './aufgaben-zuordnung';
 import type { Database } from './db-schema';
 import {
@@ -23,6 +24,49 @@ import { MAX_TASK_TITLE, einzeilig, protokollEintraege } from './protokoll-edito
  */
 
 const LOGIN = /^[^\s@]+@[^\s@]+$/;
+
+const TASK_BATCH_SIZE = 100;
+const TASK_COLUMNS = [
+  'title',
+  'description',
+  'assignee',
+  'assignees',
+  'due_date',
+  'project_id',
+  'state',
+  'protokoll_id',
+  'protokoll_aufgabe',
+  'protokoll_punkt',
+  'updated_by',
+] as const;
+type ProtokollTaskRow = Required<
+  Pick<Insertable<Database['organisation.task']>, (typeof TASK_COLUMNS)[number]>
+>;
+
+async function insertProtokollTaskBatch(
+  trx: Transaction<Database>,
+  rows: ProtokollTaskRow[]
+): Promise<void> {
+  const columns = sql.join(TASK_COLUMNS.map((column) => sql.ref(column)));
+  // At most 1,200 parameters (11 fields plus position per row), below SQL Server's 2,100.
+  const values = sql.join(
+    rows.map(
+      (row, position) => sql`(${sql.join(TASK_COLUMNS.map((column) => row[column]))}, ${position})`
+    )
+  );
+  // ORDER BY preserves identity assignment in minutes order, as used by the task list.
+  await trx
+    .insertInto('organisation.task')
+    .columns(TASK_COLUMNS)
+    .expression(
+      sql<ProtokollTaskRow>`
+      SELECT ${columns}
+      FROM (VALUES ${values}) AS batch (${columns}, batch_position)
+      ORDER BY batch_position
+    `
+    )
+    .execute();
+}
 
 /** Projects and open tasks of the module Aufgaben, with the versions to tick them, for the editor. */
 export async function getProtokollEditorAufgaben(): Promise<ProtokollEditorAufgaben> {
@@ -153,7 +197,7 @@ export async function createProtokollTasks(
         .execute()
     ).map((row) => row.protokoll_aufgabe)
   );
-  let count = 0;
+  const rows: ProtokollTaskRow[] = [];
   for (const { aufgabe, punkt, projekt } of eintraege) {
     if (created.has(aufgabe.id)) continue;
     const people = taskPeople({
@@ -165,23 +209,22 @@ export async function createProtokollTasks(
           login: LOGIN.test(person.login) ? person.login : '',
         })),
     }).slice(0, 20);
-    await trx
-      .insertInto('organisation.task')
-      .values({
-        ...taskTitle(aufgabe.titel),
-        assignee: (people[0]?.login || people[0]?.name || '').slice(0, 254),
-        assignees: JSON.stringify(people),
-        due_date: aufgabe.faellig || null,
-        project_id: projekt && existing.has(projekt.id) ? projekt.id : null,
-        state: 'offen',
-        protokoll_id: protokollId,
-        protokoll_aufgabe: aufgabe.id,
-        protokoll_punkt: punkt,
-        updated_by: actor,
-      })
-      .execute();
+    rows.push({
+      ...taskTitle(aufgabe.titel),
+      assignee: (people[0]?.login || people[0]?.name || '').slice(0, 254),
+      assignees: JSON.stringify(people),
+      due_date: aufgabe.faellig || null,
+      project_id: projekt && existing.has(projekt.id) ? projekt.id : null,
+      state: 'offen',
+      protokoll_id: protokollId,
+      protokoll_aufgabe: aufgabe.id,
+      protokoll_punkt: punkt,
+      updated_by: actor,
+    });
     created.add(aufgabe.id);
-    count++;
   }
-  return count;
+  for (let offset = 0; offset < rows.length; offset += TASK_BATCH_SIZE) {
+    await insertProtokollTaskBatch(trx, rows.slice(offset, offset + TASK_BATCH_SIZE));
+  }
+  return rows.length;
 }
