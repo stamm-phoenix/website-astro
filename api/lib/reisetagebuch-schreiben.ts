@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import {
   getDb,
   getSqlErrorNumber,
@@ -113,24 +114,26 @@ async function ordneFotosZu(
   fotos: number[],
   login: string
 ): Promise<void> {
+  if (fotos.length === 0) return;
+
+  // The endpoint rejects duplicates. For internal callers the last position still wins.
+  const positionen = new Map<number, number>();
   for (const [position, fotoId] of fotos.entries()) {
-    const result = await trx
-      .updateTable('reise.foto')
-      .set({ beitrag_id: beitragId, position })
-      .where('id', '=', fotoId)
-      .where('tagebuch_id', '=', tagebuchId)
-      .where((eb) =>
-        eb.or([
-          eb('beitrag_id', '=', beitragId),
-          eb.and([eb('beitrag_id', 'is', null), eb('hochgeladen_von', '=', login.toLowerCase())]),
-        ])
-      )
-      .executeTakeFirst();
-    if (Number(result.numUpdatedRows) === 0) {
-      throw new ValidationError({
-        fotos: 'Ein Foto ist nicht mehr da. Bitte entferne es und lade es erneut hoch.',
-      });
-    }
+    positionen.set(fotoId, position);
+  }
+  const werte = sql.join([...positionen].map(([id, position]) => sql`(${id}, ${position})`));
+  const result = await sql`
+    UPDATE f SET beitrag_id = ${beitragId}, position = v.position
+    FROM reise.foto AS f
+    JOIN (VALUES ${werte}) AS v(id, position) ON v.id = f.id
+    WHERE f.tagebuch_id = ${tagebuchId}
+      AND (f.beitrag_id = ${beitragId}
+        OR (f.beitrag_id IS NULL AND f.hochgeladen_von = ${login.toLowerCase()}))
+  `.execute(trx);
+  if (Number(result.numAffectedRows) !== positionen.size) {
+    throw new ValidationError({
+      fotos: 'Ein Foto ist nicht mehr da. Bitte entferne es und lade es erneut hoch.',
+    });
   }
 }
 
