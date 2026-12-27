@@ -15,14 +15,17 @@ export async function speichereVerleihPositionen(
     .selectAll()
     .where('verleih_id', '=', id)
     .execute();
+  const existingByVariant = new Map(existing.map((p) => [p.variante_id, p]));
   const kept = new Set(input.positionen.map((p) => p.varianteId));
   if (existing.some((p) => !kept.has(p.variante_id) && p.zurueck > 0))
     throw new ValidationError({
       positionen: 'Material mit einer Rückgabe kann nicht entfernt werden.',
     });
   const pruefen: VerleihPositionInput[] = [];
+  const neueVarianten: number[] = [];
   for (const p of input.positionen) {
-    const old = existing.find((e) => e.variante_id === p.varianteId);
+    const old = existingByVariant.get(p.varianteId);
+    if (!old) neueVarianten.push(p.varianteId);
     if (p.menge < (old?.zurueck ?? 0))
       throw new ValidationError({
         positionen: 'Die Menge darf nicht kleiner sein als die bereits zurückgegebene Menge.',
@@ -32,19 +35,21 @@ export async function speichereVerleihPositionen(
       pruefen.push({ varianteId: p.varianteId, menge: offen });
   }
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-  await pruefeVerleihBestand(
+  const bezeichnungen = await pruefeVerleihBestand(
     db,
     pruefen,
     input.von,
     input.bis < today ? '9999-12-31' : input.bis,
-    id
+    id,
+    neueVarianten
   );
   for (const p of existing) {
     if (!kept.has(p.variante_id))
       await db.deleteFrom('organisation.verleih_position').where('id', '=', p.id).execute();
   }
+  const neuePositionen = [];
   for (const p of input.positionen) {
-    const old = existing.find((e) => e.variante_id === p.varianteId);
+    const old = existingByVariant.get(p.varianteId);
     if (old) {
       await db
         .updateTable('organisation.verleih_position')
@@ -52,26 +57,20 @@ export async function speichereVerleihPositionen(
         .where('id', '=', old.id)
         .execute();
     } else {
-      const artikel = await db
-        .selectFrom('organisation.inventar_variante as v')
-        .innerJoin('organisation.inventar_artikel as a', 'a.id', 'v.artikel_id')
-        .select(['a.bezeichnung as name', 'v.bezeichnung as variante'])
-        .where('v.id', '=', p.varianteId)
-        .executeTakeFirst();
-      if (!artikel)
+      const bezeichnung = bezeichnungen.get(p.varianteId);
+      if (bezeichnung === undefined)
         throw new ValidationError({ positionen: 'Ein Material wurde entfernt. Bitte neu laden.' });
-      await db
-        .insertInto('organisation.verleih_position')
-        .values({
-          verleih_id: id,
-          variante_id: p.varianteId,
-          bezeichnung: `${artikel.name}${artikel.variante ? ` · ${artikel.variante}` : ''}`,
-          menge: p.menge,
-        })
-        .execute();
+      neuePositionen.push({
+        verleih_id: id,
+        variante_id: p.varianteId,
+        bezeichnung,
+        menge: p.menge,
+      });
     }
   }
+  if (neuePositionen.length)
+    await db.insertInto('organisation.verleih_position').values(neuePositionen).execute();
   return input.positionen.every(
-    (p) => p.menge === (existing.find((e) => e.variante_id === p.varianteId)?.zurueck ?? 0)
+    (p) => p.menge === (existingByVariant.get(p.varianteId)?.zurueck ?? 0)
   );
 }
