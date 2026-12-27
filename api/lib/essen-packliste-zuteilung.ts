@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { Db } from './db';
 import { RecordNotFoundError, VersionConflictError, toVersion, requireRowversion } from './db';
 import type { PackPersonen, PackZuteilung } from './essen-packliste-model';
@@ -152,11 +153,17 @@ export async function personenAendern(
     ...neueMitglieder.map((id) => ({ mitglied_id: id, name: '' })),
     ...neueNamen.map((name) => ({ mitglied_id: null, name })),
   ];
-  for (const person of reihe) {
-    await trx
-      .insertInto('essen.packliste_zuteilung')
-      .values({ eintrag_id: eintrag.id, ...person, gepackt: start })
-      .execute();
+  if (reihe.length) {
+    const werte = sql.join(
+      reihe.map((person, index) => sql`(${index}, ${person.mitglied_id}, ${person.name})`)
+    );
+    // SQL Server assigns IDENTITY values in SELECT order; the readers sort by id.
+    await sql`
+      INSERT INTO essen.packliste_zuteilung (eintrag_id, mitglied_id, name, gepackt)
+      SELECT ${eintrag.id}, CAST(person.mitglied_id AS int), person.name, ${start}
+      FROM (VALUES ${werte}) AS person(position, mitglied_id, name)
+      ORDER BY person.position
+    `.execute(trx);
   }
   if (reihe.length || entfernt.length) await eintragNachfuehren(trx, eintrag, true);
   return {
