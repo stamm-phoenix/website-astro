@@ -134,7 +134,16 @@ async function begin(next: Run): Promise<void> {
       );
     }
     fotoUpload.phase = 'running';
-    await Promise.all(Array.from({ length: PARALLEL_FILES }, () => worker(next)));
+    const waiting = fotoUpload.items.filter((item) => item.status === 'waiting').values();
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- shared only by this run's workers
+    const nameCounts = new Map<string, number>();
+    for (const item of fotoUpload.items) {
+      const name = item.name.toLowerCase();
+      nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+    }
+    await Promise.all(
+      Array.from({ length: PARALLEL_FILES }, () => worker(next, waiting, nameCounts))
+    );
     fotoUpload.phase = signal.aborted ? 'cancelled' : 'finished';
     // The photo view shows the new files next time, also if it was open meanwhile
     if (fotoUpload.target) forgetFotoFolder(fotoUpload.target.path);
@@ -153,15 +162,20 @@ async function begin(next: Run): Promise<void> {
   }
 }
 
-async function worker(current: Run): Promise<void> {
+async function worker(
+  current: Run,
+  waiting: ArrayIterator<FotoUploadItem>,
+  nameCounts: Map<string, number>
+): Promise<void> {
   const { signal } = current.controller;
   for (;;) {
     if (signal.aborted) return;
-    const item = fotoUpload.items.find((entry) => entry.status === 'waiting');
-    if (!item) return;
+    const entry = waiting.next();
+    if (entry.done) return;
+    const item = entry.value;
     item.status = 'uploading';
     try {
-      await uploadItem(current, item);
+      await uploadItem(current, item, nameCounts);
     } catch (error: unknown) {
       if (signal.aborted) {
         item.status = 'waiting';
@@ -180,7 +194,11 @@ async function worker(current: Run): Promise<void> {
   }
 }
 
-async function uploadItem(current: Run, item: FotoUploadItem): Promise<void> {
+async function uploadItem(
+  current: Run,
+  item: FotoUploadItem,
+  nameCounts: Map<string, number>
+): Promise<void> {
   const file = files.get(item.id);
   const target = fotoUpload.target;
   if (!file || !target) throw new Error('Missing file');
@@ -188,10 +206,11 @@ async function uploadItem(current: Run, item: FotoUploadItem): Promise<void> {
   for (let restart = 0; ; restart++) {
     // Names of the other files of this upload, also of those not arrived yet, are never taken
     // over: a file of the same name and size there is another photo, not this one
-    const others = new Set(
-      fotoUpload.items.filter((other) => other !== item).map((other) => other.name.toLowerCase())
-    );
-    const reserved = fotoNameCandidates(item.name).filter((name) => others.has(name.toLowerCase()));
+    const ownName = item.name.toLowerCase();
+    const reserved = fotoNameCandidates(item.name).filter((candidate) => {
+      const name = candidate.toLowerCase();
+      return (nameCounts.get(name) ?? 0) > (name === ownName ? 1 : 0);
+    });
     const session = await callApi(current, () =>
       sendApi<FotoUploadSession>(
         'POST',
@@ -208,6 +227,13 @@ async function uploadItem(current: Run, item: FotoUploadItem): Promise<void> {
     );
     newName = false;
     // A taken name gets a free one; keeping it lets a restart find the file it already sent
+    const assignedName = session.name.toLowerCase();
+    if (assignedName !== ownName) {
+      const count = nameCounts.get(ownName) ?? 1;
+      if (count === 1) nameCounts.delete(ownName);
+      else nameCounts.set(ownName, count - 1);
+      nameCounts.set(assignedName, (nameCounts.get(assignedName) ?? 0) + 1);
+    }
     item.name = session.name;
     if (session.exists) {
       item.sent = item.size;
