@@ -17,6 +17,10 @@ import { createContext } from '../src/lib/server/functions/context';
 test('concurrent requests retain separate traces and exclude payloads', async () => {
   const sink = new InMemorySpanExporter();
   const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(sink)] });
+  // Bun can collect subscribed channels between requests. Keep the publishers alive for both.
+  const created = channel('undici:request:create');
+  const headers = channel('undici:request:headers');
+  const sql = channel('website:sql');
   const stop = subscribeDependencies();
   try {
     await Promise.all(
@@ -30,14 +34,14 @@ test('concurrent requests retain separate traces and exclude payloads', async ()
               origin: 'https://' + host,
               path: '/private@example.org?token=secret',
             };
-            channel('undici:request:create').publish({ request });
+            created.publish({ request });
             await Promise.resolve();
             expect(traceId()).toBe(id);
-            channel('undici:request:headers').publish({
+            headers.publish({
               request,
               response: { statusCode: i ? 503 : 200 },
             });
-            channel('website:sql').publish({ duration: 12, failed: false, sql: 'SELECT secret' });
+            sql.publish({ duration: 12, failed: false, sql: 'SELECT secret' });
             return i ? 500 : 200;
           },
           (code) => code,
