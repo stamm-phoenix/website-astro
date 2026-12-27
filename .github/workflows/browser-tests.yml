@@ -71,16 +71,7 @@ jobs:
       # both before testing, including when installation fails after a successful build.
       - name: Install the selected browser and build the mock site in parallel
         working-directory: web
-        shell: bash
-        run: |
-          case "$BROWSER" in
-            chromium) bunx playwright install --only-shell chromium & ;;
-            webkit) bunx playwright install --with-deps webkit & ;;
-            *) exit 1 ;;
-          esac
-          install_pid=$!
-          bun run build
-          wait "$install_pid"
+        run: bash scripts/ci/prepare-browser-tests.sh
         env:
           BROWSER: ${{ matrix.browser }}
           CONTENT_SOURCE: mock
