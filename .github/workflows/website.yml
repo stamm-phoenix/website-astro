@@ -105,15 +105,6 @@ jobs:
         with:
           node-version: "22"
           check-latest: true
-      - name: Cache Bun dependencies
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.bun/install/cache
-            web/node_modules
-          key: bun-${{ runner.os }}-${{ hashFiles('web/bun.lock') }}
-          restore-keys: |
-            bun-${{ runner.os }}-
       - name: Install dependencies
         working-directory: web
         run: bun install --frozen-lockfile
@@ -151,15 +142,6 @@ jobs:
         with:
           node-version: "22"
           check-latest: true
-      - name: Cache Bun dependencies
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.bun/install/cache
-            web/node_modules
-          key: bun-${{ runner.os }}-${{ hashFiles('web/bun.lock') }}
-          restore-keys: |
-            bun-${{ runner.os }}-
       # ESLint lints only files whose content changed since the cached run. Its rules use no
       # type information, so the result of an unchanged file cannot depend on other files.
       # The cache resets with the dependencies or the configuration.
