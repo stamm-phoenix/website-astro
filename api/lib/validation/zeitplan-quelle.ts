@@ -12,7 +12,7 @@ import {
   MAX_ZEITPLAN_TEXT,
 } from '../kurzbeschreibung-zeitplan';
 import type { ZeitplanQuelle } from '../kurzbeschreibung-zeitplan';
-import { XlsxError, xlsxToText } from '../xlsx-text';
+import { XlsxError, XlsxTextTooLongError, xlsxToText } from '../xlsx-text';
 import { isRecord } from './zod';
 
 /** Per image of a page or photo, as the browser sends them (scaled to 2000 px). */
@@ -84,8 +84,9 @@ const tabelle = z.object({
       if (/\.csv$/i.test(name)) return new TextDecoder().decode(data);
       if (!/\.xlsx$/i.test(name)) return fail(TABLE_FORMAT);
       try {
-        return xlsxToText(data);
+        return xlsxToText(data, MAX_ZEITPLAN_TEXT);
       } catch (error: unknown) {
+        if (error instanceof XlsxTextTooLongError) return fail(TABLE_LONG);
         if (error instanceof XlsxError) return fail(XLSX_UNREADABLE);
         throw error;
       }

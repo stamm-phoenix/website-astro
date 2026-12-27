@@ -6,6 +6,7 @@ import {
   MAX_ZEITPLAN_TEXT,
 } from '../lib/kurzbeschreibung-zeitplan';
 import { readQuelle } from '../lib/validation/zeitplan-quelle';
+import { xlsxToText } from '../lib/xlsx-text';
 import { writeZip } from '../lib/zip';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
@@ -153,6 +154,27 @@ test('a CSV file becomes its text, whatever the case of the extension', () => {
 test('an Excel file becomes its text', () => {
   assert.deepEqual(readQuelle(table('Plan.xlsx', b64(xlsx()))), { text: '# Plan\nFrühstück' });
   assert.deepEqual(readQuelle(table('PLAN.XLSX', b64(xlsx()))), { text: '# Plan\nFrühstück' });
+});
+
+test('the Excel limit counts complete text including sheet and cell separators', () => {
+  const prefix = '# Tabelle 1\nFrühstück\n\n# Tabelle 2\n | ';
+  const atLimit = '🏕️' + 'x'.repeat(MAX_ZEITPLAN_TEXT - prefix.length - '🏕️'.length);
+  const workbook = (text: string): Buffer =>
+    writeZip(
+      [
+        '<row><c r="A1" t="inlineStr"><is><t>Frühstück</t></is></c></row>',
+        `<row></row><row><c r="B2" t="inlineStr"><is><t>  ${text}  </t></is></c></row>`,
+      ].map((rows, index) => ({
+        name: `xl/worksheets/sheet${index + 1}.xml`,
+        data: Buffer.from(`<worksheet><sheetData>${rows}</sheetData></worksheet>`),
+      }))
+    );
+  const oversized = workbook(atLimit + 'x');
+  assert.deepEqual(readQuelle(table('a.xlsx', b64(workbook(atLimit)))), {
+    text: prefix + atLimit,
+  });
+  assert.equal(readQuelle(table('a.xlsx', b64(oversized))), TABLE_LONG);
+  assert.equal(xlsxToText(oversized), prefix + atLimit + 'x');
 });
 
 test('a table that is missing, empty, too big or has no name is refused', () => {
