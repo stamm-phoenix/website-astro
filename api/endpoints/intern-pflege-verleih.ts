@@ -1,7 +1,7 @@
 import { app } from '@azure/functions';
 import { staffHandler } from '../lib/handler';
 import { hasTeam } from '../lib/staff-auth';
-import { getVerleih } from '../lib/verleih-lesen';
+import { getVerleih, verleihExistiert } from '../lib/verleih-lesen';
 import { changeVerleih, saveVerleih } from '../lib/verleih-schreiben';
 import { getVerleihEinstellung, saveVerleihEinstellung } from '../lib/verleih-einstellung';
 import { sendVerleihMails } from '../lib/verleih-mail';
@@ -55,8 +55,7 @@ export const VerleihItem = staffHandler('verleih', async (request, _context, pri
 export const VerleihVersand = staffHandler('verleih', async (request) => {
   const id = parseId(request.params.id ?? '');
   if (!id) return NOT_FOUND;
-  const vorgang = (await getVerleih()).find((v) => v.id === id);
-  if (!vorgang) return NOT_FOUND;
+  if (!(await verleihExistiert(id))) return NOT_FOUND;
   return ok({ mailGesendet: await sendVerleihMails(id, getSiteUrl(request)) });
 });
 export const VerleihEinstellung = staffHandler('verleih', async (request, _context, principal) => {
