@@ -10,11 +10,16 @@ export const MAX_ZIP_BYTES = 1024 ** 3;
 export const MAX_ZIP_FILES = 0xffff;
 
 const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
+  const table = new Uint32Array(8 * 256);
   for (let n = 0; n < 256; n++) {
     let c = n;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
     table[n] = c >>> 0;
+  }
+  // Each additional slice advances the previous slice by one zero byte.
+  for (let i = 256; i < table.length; i++) {
+    const c = table[i - 256];
+    table[i] = table[c & 0xff] ^ (c >>> 8);
   }
   return table;
 })();
@@ -22,7 +27,20 @@ const CRC_TABLE = (() => {
 /** Continues a CRC-32 over the next bytes; start with 0 and pass the result back in. */
 export function crc32(bytes: Uint8Array, previous = 0): number {
   let crc = (previous ^ 0xffffffff) >>> 0;
-  for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  let i = 0;
+  // Slicing-by-8 applies the eight byte contributions in parallel.
+  for (; i + 8 <= bytes.length; i += 8) {
+    crc =
+      CRC_TABLE[7 * 256 + ((crc ^ bytes[i]) & 0xff)] ^
+      CRC_TABLE[6 * 256 + (((crc >>> 8) ^ bytes[i + 1]) & 0xff)] ^
+      CRC_TABLE[5 * 256 + (((crc >>> 16) ^ bytes[i + 2]) & 0xff)] ^
+      CRC_TABLE[4 * 256 + ((crc >>> 24) ^ bytes[i + 3])] ^
+      CRC_TABLE[3 * 256 + bytes[i + 4]] ^
+      CRC_TABLE[2 * 256 + bytes[i + 5]] ^
+      CRC_TABLE[256 + bytes[i + 6]] ^
+      CRC_TABLE[bytes[i + 7]];
+  }
+  for (; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
 

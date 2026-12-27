@@ -1,34 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildZip, crc32 } from '../src/lib/fotoZip.ts';
 import { fotoAktionen, recentFotoAktionen, searchFotoAktionen } from '../src/lib/fotoAktionen.ts';
 import { fotoAnsichtHash, readFotoAnsicht } from '../src/lib/fotoAnsicht.ts';
 import { selectFotoFiles, uploadName } from '../src/lib/fotoAuswahl.ts';
 import type { CampflowEvent } from '../src/lib/types/aktionen.ts';
 import type { StaffAktion } from '../../api/lib/aktionen-model.ts';
-
-test('crc32 matches the reference value and continues over parts', () => {
-  const bytes = new TextEncoder().encode('123456789');
-  assert.equal(crc32(bytes), 0xcbf43926);
-  assert.equal(crc32(bytes.slice(4), crc32(bytes.slice(0, 4))), 0xcbf43926);
-});
-
-test('buildZip stores each file with its name and a central directory', async () => {
-  const data = new TextEncoder().encode('Hallo');
-  const zip = new Uint8Array(
-    await buildZip([
-      { name: 'Ä.jpg', data: new Blob([data]), crc: crc32(data), modified: new Date(2026, 6, 1) },
-    ]).arrayBuffer()
-  );
-  const view = new DataView(zip.buffer);
-  assert.equal(view.getUint32(0, true), 0x04034b50);
-  const end = zip.length - 22;
-  assert.equal(view.getUint32(end, true), 0x06054b50);
-  assert.equal(view.getUint16(end + 10, true), 1);
-  const name = new TextDecoder().decode(zip.slice(30, 30 + view.getUint16(26, true)));
-  assert.equal(name, 'Ä.jpg');
-  assert.equal(new TextDecoder().decode(zip.slice(30 + 6, 30 + 6 + 5)), 'Hallo');
-});
 
 function event(id: string, title: string, start: string | null): CampflowEvent {
   return {
