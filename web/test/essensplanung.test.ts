@@ -96,10 +96,16 @@ test('amounts accept a comma and stay empty without a number', () => {
   assert.equal(leseMenge(''), null);
   assert.ok(Number.isNaN(leseMenge('zwei')));
   assert.equal(mengeFeld(1.5), '1,5');
+});
+
+test('amount labels round in German and use ATG only for mass', () => {
+  assert.equal(mengeText(null, 'g'), null);
+  assert.equal(mengeText(2, null), null);
   assert.equal(mengeText(1500, 'g'), '1.500 g');
   assert.equal(mengeText(null, null), null);
-  assert.equal(mengeText(2, 'kg', true), '2 kg (ATG)');
+  assert.equal(mengeText(1234.5675, 'kg', true), '1.234,568 kg (ATG)');
   assert.equal(mengeText(3, 'stueck', true), '3 Stück');
+  assert.equal(mengeText(1.2344, 'Dose', true), '1,234 Dose');
 });
 
 test('a line names for whom it is only when not for everyone', () => {

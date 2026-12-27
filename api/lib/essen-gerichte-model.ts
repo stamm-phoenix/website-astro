@@ -319,6 +319,8 @@ export function gerichtWarnungen(
   return warnungen;
 }
 
+let mengenFormat: Intl.NumberFormat | undefined;
+
 /** The amount of a line as shown, e.g. „1,5 kg“; null without an amount. */
 export function mengeText(
   menge: number | null,
@@ -326,7 +328,8 @@ export function mengeText(
   abtropfgewicht = false
 ): string | null {
   if (menge === null || einheit === null) return null;
-  return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(menge)} ${einheitText(einheit, abtropfgewicht)}`;
+  mengenFormat ??= new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 });
+  return `${mengenFormat.format(menge)} ${einheitText(einheit, abtropfgewicht)}`;
 }
 
 /** The unit as shown, e.g. „kg (ATG)“ for the drained weight of tins and jars. */
