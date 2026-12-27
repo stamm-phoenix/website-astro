@@ -101,43 +101,48 @@ export function konversationHash(id: string): string {
 }
 
 const BERLIN = 'Europe/Berlin';
-
-function tag(date: Date): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: BERLIN }).format(date);
-}
+const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: BERLIN });
+const MAIL_UHRZEIT = new Intl.DateTimeFormat('de-DE', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: BERLIN,
+});
+const MAIL_TAG_MONAT = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: BERLIN,
+});
+const MAIL_DATUM = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: BERLIN,
+});
+const MAIL_DATUM_UHRZEIT = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: BERLIN,
+});
 
 /** Short time of a mail in a list: the time today, „gestern“, the day this year, else the date. */
 export function mailZeitKurz(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
-  const heute = tag(now);
-  const gestern = tag(new Date(now.getTime() - 86_400_000));
-  if (tag(date) === heute)
-    return new Intl.DateTimeFormat('de-DE', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: BERLIN,
-    }).format(date);
-  if (tag(date) === gestern) return 'gestern';
-  const sameYear = heute.slice(0, 4) === tag(date).slice(0, 4);
-  return new Intl.DateTimeFormat(
-    'de-DE',
-    sameYear
-      ? { day: 'numeric', month: 'short', timeZone: BERLIN }
-      : { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: BERLIN }
-  ).format(date);
+  const heute = BERLIN_TAG.format(now);
+  const mailTag = BERLIN_TAG.format(date);
+  if (mailTag === heute) return MAIL_UHRZEIT.format(date);
+  const gestern = BERLIN_TAG.format(now.getTime() - 86_400_000);
+  if (mailTag === gestern) return 'gestern';
+  const sameYear = heute.slice(0, 4) === mailTag.slice(0, 4);
+  return (sameYear ? MAIL_TAG_MONAT : MAIL_DATUM).format(date);
 }
 
 /** Full time of a mail in the reading view, e.g. „Di., 3. Nov. 2026, 14:32“. */
 export function mailZeitLang(iso: string): string {
-  return new Intl.DateTimeFormat('de-DE', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: BERLIN,
-  }).format(new Date(iso));
+  return MAIL_DATUM_UHRZEIT.format(new Date(iso));
 }
 
 export function dateiGroesse(bytes: number): string {
