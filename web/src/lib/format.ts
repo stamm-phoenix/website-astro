@@ -53,12 +53,41 @@ export function formatClock(value: string | Date | number): string {
   return CLOCK.format(typeof value === 'string' ? new Date(value) : value);
 }
 
+const DEFAULT_DAY_OPTIONS = { dateStyle: 'medium' } satisfies Intl.DateTimeFormatOptions;
+
+interface DayFormat {
+  fields: [string, string][];
+  formatter?: Intl.DateTimeFormat;
+}
+
+// Keep only the default and the formats used for public event labels.
+const DAY_FORMATS = [
+  DEFAULT_DAY_OPTIONS,
+  { month: 'long' },
+  { month: 'short' },
+  { day: 'numeric' },
+  { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' },
+].map<DayFormat>((options) => ({ fields: Object.entries(options) }));
+
 /** A calendar date or timestamp in Berlin; date-only strings never shift to the previous day. */
 export function formatDay(
   value: string | Date,
-  options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
+  options: Intl.DateTimeFormatOptions = DEFAULT_DAY_OPTIONS
 ): string {
-  return new Intl.DateTimeFormat('de-DE', { ...options, timeZone: 'Europe/Berlin' }).format(
-    typeof value === 'string' ? new Date(value) : value
+  const formatOptions: Intl.DateTimeFormatOptions & Record<string, unknown> = {
+    ...options,
+    timeZone: 'Europe/Berlin',
+  };
+  const fieldCount = Object.keys(formatOptions).length - 1; // Exclude the fixed time zone.
+  const preset = DAY_FORMATS.find(
+    ({ fields }) =>
+      fields.length === fieldCount &&
+      fields.every(
+        ([key, value]) => Object.hasOwn(formatOptions, key) && formatOptions[key] === value
+      )
   );
+  const formatter = preset
+    ? (preset.formatter ??= new Intl.DateTimeFormat('de-DE', formatOptions))
+    : new Intl.DateTimeFormat('de-DE', formatOptions);
+  return formatter.format(typeof value === 'string' ? new Date(value) : value);
 }
