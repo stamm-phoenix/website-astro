@@ -35,7 +35,7 @@ const groupsOf = (tests: string): TestGroup[] =>
 describe('browser test matrix', () => {
   test('one spec in two projects starts one Chromium job and no WebKit job', () => {
     const { include } = browserMatrix([
-      group('desktop', 'belege.spec.ts', 60),
+      group('desktop', 'belege.spec.ts', 50),
       group('mobile', 'belege.spec.ts', 40),
     ]);
     assert.equal(include.length, 1);
@@ -52,14 +52,15 @@ describe('browser test matrix', () => {
   });
 
   test('WebKit runs only when one of its specs is selected', () => {
-    const { include } = browserMatrix([group('webkit-tablet', 'theme.spec.ts', 20)]);
+    const { include } = browserMatrix([group('webkit-tablet', 'theme.spec.ts', 20, 2)]);
+    assert.equal(include[0].wall, 10);
     assert.deepEqual(
       include.map((job) => [job.name, job.browser, job.workers, job.args, job.tests]),
       [
         [
           'WebKit',
           'webkit',
-          1,
+          2,
           '--project=webkit-tablet --test-list=test-results/shard.txt',
           '[webkit-tablet] > theme.spec.ts',
         ],
@@ -108,7 +109,7 @@ describe('browser test matrix', () => {
   });
 
   test('the affected-only target starts more Chromium shards with the same tests', () => {
-    const groups = Array.from({ length: 10 }, (_, i) => group('desktop', `${i}.spec.ts`, 24, 4));
+    const groups = Array.from({ length: 10 }, (_, i) => group('desktop', `${i}.spec.ts`, 22, 4));
     groups.push(group('webkit-tablet', 'theme.spec.ts', 20));
     const full = browserMatrix(groups).include;
     const affected = browserMatrix(groups, AFFECTED_TARGET_SECONDS).include;

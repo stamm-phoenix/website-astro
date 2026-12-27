@@ -52,7 +52,7 @@ jobs:
       cancel-in-progress: true
     strategy:
       fail-fast: false
-      # Chromium shards balanced on their estimated wall time (at most sixteen), and WebKit when
+      # Chromium shards balanced on their estimated wall time (at most 24), and WebKit when
       # one of its specs is affected; each entry carries its own list of project/files
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     steps:
@@ -67,20 +67,22 @@ jobs:
       - name: Install frontend dependencies
         working-directory: web
         run: bun install --frozen-lockfile
-      # The locked Playwright CLI installs only the engine this shard runs.
-      - name: Install headless Chromium
-        if: matrix.browser == 'chromium'
+      # Browser downloads and the strict mock build have no shared outputs. Wait for
+      # both before testing, including when installation fails after a successful build.
+      - name: Install the selected browser and build the mock site in parallel
         working-directory: web
-        run: bunx playwright install --only-shell chromium
-      - name: Install WebKit and its system dependencies
-        if: matrix.browser == 'webkit'
-        working-directory: web
-        run: bunx playwright install --with-deps webkit
-      # The deployment artifact can contain live data. Always test a strict mock build.
-      - name: Build the site with the test data
-        working-directory: web
-        run: bun run build
+        shell: bash
+        run: |
+          case "$BROWSER" in
+            chromium) bunx playwright install --only-shell chromium & ;;
+            webkit) bunx playwright install --with-deps webkit & ;;
+            *) exit 1 ;;
+          esac
+          install_pid=$!
+          bun run build
+          wait "$install_pid"
         env:
+          BROWSER: ${{ matrix.browser }}
           CONTENT_SOURCE: mock
           # A source that cannot be baked fails the build instead of the baked-content specs
           CONTENT_STRICT: "1"
