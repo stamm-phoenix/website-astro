@@ -7,6 +7,8 @@ import {
   InventurZaehlung,
 } from '../endpoints/intern-pflege-inventur';
 import { seedPreviewInventur } from '../lib/db-preview-inventur';
+import { zaehleInventarArtikel } from '../lib/inventur';
+import { INVENTAR_MAX_BESTAND, INVENTAR_MAX_VARIANTEN } from '../lib/inventur-model';
 import type { InventarArtikel } from '../lib/inventur-model';
 import { dbTest } from './fixtures/database';
 
@@ -240,6 +242,75 @@ dbTest('a count stores stock, time and counting person, and needs every variant'
     context
   );
   assert.equal(stale.status, 409);
+});
+
+dbTest('a count saves the maximum number of variants by ID with one timestamp', async (t) => {
+  const context = quietContext(t);
+  const created = await InventurCollection(
+    request(
+      ANNA,
+      'POST',
+      {},
+      {
+        ...pullis,
+        varianten: Array.from({ length: INVENTAR_MAX_VARIANTEN }, (_, i) => ({
+          bezeichnung: `Größe ${i + 1}`,
+          bestand: 5,
+        })),
+      }
+    ),
+    context
+  );
+  assert.equal(created.status, 201, JSON.stringify(created.jsonBody));
+  const [artikel] = await list(context);
+  const varianten = artikel.varianten.map(({ id }, index) => ({
+    id,
+    bestand: index === INVENTAR_MAX_VARIANTEN - 1 ? INVENTAR_MAX_BESTAND : index,
+  }));
+  const counted = await InventurZaehlung(
+    request(
+      BEN,
+      'POST',
+      { id: String(artikel.id) },
+      { varianten: varianten.toReversed(), etag: artikel.etag }
+    ),
+    context
+  );
+  assert.equal(counted.status, 204, JSON.stringify(counted.jsonBody));
+  const [after] = await list(context);
+  assert.deepEqual(
+    after.varianten.map(({ id, bestand }) => ({ id, bestand })),
+    varianten
+  );
+  const timestamp = after.varianten[0].gezaehltAm;
+  assert.ok(timestamp);
+  assert.ok(after.varianten.every((v) => v.gezaehltAm === timestamp && v.gezaehltVon === BEN));
+  assert.equal(after.updatedBy, BEN);
+  assert.notEqual(after.etag, artikel.etag);
+});
+
+dbTest('a failed SQL update rolls back the count and the article version', async (t) => {
+  const context = quietContext(t);
+  const created = await InventurCollection(request(ANNA, 'POST', {}, pullis), context);
+  assert.equal(created.status, 201, JSON.stringify(created.jsonBody));
+  const [artikel] = await list(context);
+  const [s, m] = artikel.varianten;
+  // Bypass HTTP validation to exercise the database constraint inside the transaction.
+  await assert.rejects(
+    zaehleInventarArtikel(
+      artikel.id,
+      {
+        varianten: [
+          { id: s.id, bestand: 3 },
+          { id: m.id, bestand: -1 },
+        ],
+      },
+      artikel.etag,
+      BEN
+    ),
+    /ck_inventar_variante_bestand/
+  );
+  assert.deepEqual(await list(context), [artikel]);
 });
 
 dbTest('deleting an article removes its variants', async (t) => {

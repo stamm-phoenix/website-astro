@@ -8,6 +8,7 @@ import {
   getInventar,
   updateInventarArtikel,
   deleteInventarArtikel,
+  zaehleInventarArtikel,
 } from '../lib/inventur';
 import { saveVerleih, changeVerleih } from '../lib/verleih-schreiben';
 import { getVerleih } from '../lib/verleih-lesen';
@@ -116,6 +117,19 @@ dbTest('stock and deletion remain protected immediately after entering a loan', 
     ValidationError
   );
   await assert.rejects(deleteInventarArtikel(a.id, a.etag), ValidationError);
+  await assert.rejects(
+    zaehleInventarArtikel(a.id, { varianten: [{ id: varianten[0].id, bestand: 1 }] }, a.etag, BEN),
+    ValidationError
+  );
+  assert.deepEqual(await getInventar(), [a]);
+  await zaehleInventarArtikel(
+    a.id,
+    { varianten: [{ id: varianten[0].id, bestand: 2 }] },
+    a.etag,
+    BEN
+  );
+  const [gezaehlt] = await getInventar();
+  assert.equal(gezaehlt.varianten[0].gezaehltVon, BEN);
 });
 dbTest(
   'other leaders can edit and cancel open loans; availability is checked on edits',

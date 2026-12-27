@@ -227,13 +227,15 @@ export async function zaehleInventarArtikel(
       throw new ValidationError({
         varianten: 'Bitte für jede Größe oder jedes Motiv den gezählten Bestand angeben.',
       });
-    for (const v of input.varianten) {
-      await trx
-        .updateTable('organisation.inventar_variante')
-        .set({ bestand: v.bestand, gezaehlt_am: sql<Date>`SYSUTCDATETIME()`, gezaehlt_von: actor })
-        .where('id', '=', v.id)
-        .execute();
-    }
+    if (counted.size === 0) return;
+    const werte = sql.join(input.varianten.map(({ id, bestand }) => sql`(${id}, ${bestand})`));
+    await sql`
+      UPDATE variante
+      SET bestand = zaehlung.bestand, gezaehlt_am = SYSUTCDATETIME(), gezaehlt_von = ${actor}
+      FROM organisation.inventar_variante AS variante
+      JOIN (VALUES ${werte}) AS zaehlung(id, bestand) ON zaehlung.id = variante.id
+      WHERE variante.artikel_id = ${id}
+    `.execute(trx);
   });
 }
 
