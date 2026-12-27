@@ -1,4 +1,4 @@
-import { fahrtPersonen, guessSeatColumn, planFahrt } from './fahrtenPlan';
+import { anzahlAutos, fahrtPersonen, guessSeatColumn } from './fahrtenPlan';
 import type { CampflowEventDetail } from './types/aktionen';
 
 /**
@@ -12,8 +12,8 @@ export function autosGeplant(detail: CampflowEventDetail): { hin: number; rueck:
   };
   const personen = fahrtPersonen(detail.persons, detail.columns, seatColumns);
   return {
-    hin: planFahrt(personen, 'hin').autos.length,
-    rueck: planFahrt(personen, 'rueck').autos.length,
+    hin: anzahlAutos(personen, 'hin'),
+    rueck: anzahlAutos(personen, 'rueck'),
   };
 }
 
