@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-27-01-beitraege',
+  id: '2026-12-27-06-beitraege',
   date: '2026-12-27',
   title: 'Beitragssammlungen öffnen schneller',
   changes: [
