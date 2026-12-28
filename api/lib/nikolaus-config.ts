@@ -192,6 +192,21 @@ export function slotKeyToDate(key: string): Date {
   return localDateTimeToDate(datePart, timePart);
 }
 
+let berlinDateTimeFormatter: Intl.DateTimeFormat | undefined;
+
+function berlinDateTimeParts(instant: Date): Intl.DateTimeFormatPart[] {
+  berlinDateTimeFormatter ??= new Intl.DateTimeFormat('en-US', {
+    timeZone: NIKOLAUS_TIME_ZONE,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return berlinDateTimeFormatter.formatToParts(instant);
+}
+
 /** Converts a local date (`YYYY-MM-DD`) and time (`HH:MM`) in Europe/Berlin to a Date. */
 export function localDateTimeToDate(datePart: string, timePart: string): Date {
   const [year, month, day] = datePart.split('-').map(Number);
@@ -208,15 +223,7 @@ export function localDateTimeToDate(datePart: string, timePart: string): Date {
 
 /** Splits a point in time into local date (`YYYY-MM-DD`) and time (`HH:MM`) in Europe/Berlin. */
 export function dateToLocalParts(instant: Date): { date: string; time: string } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: NIKOLAUS_TIME_ZONE,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(instant);
+  const parts = berlinDateTimeParts(instant);
   const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
   return {
     date: `${get('year')}-${get('month')}-${get('day')}`,
@@ -225,15 +232,7 @@ export function dateToLocalParts(instant: Date): { date: string; time: string } 
 }
 
 function getTimeZoneOffsetMinutes(instant: Date): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: NIKOLAUS_TIME_ZONE,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(instant);
+  const parts = berlinDateTimeParts(instant);
   const get = (type: string): number => Number(parts.find((p) => p.type === type)?.value);
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
   return Math.round((asUtc - instant.getTime()) / 60_000);
