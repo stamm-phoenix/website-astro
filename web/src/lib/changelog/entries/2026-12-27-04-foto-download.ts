@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-27-01-foto-download',
+  id: '2026-12-27-04-foto-download',
   date: '2026-12-27',
   title: 'Große Foto-Downloads starten schneller',
   changes: [
