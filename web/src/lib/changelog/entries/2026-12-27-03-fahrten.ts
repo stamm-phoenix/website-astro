@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-27-01-fahrten',
+  id: '2026-12-27-03-fahrten',
   date: '2026-12-27',
   title: 'Schnellere Fahrtenübersicht',
   changes: [
