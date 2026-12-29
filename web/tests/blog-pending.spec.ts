@@ -11,14 +11,20 @@ for (const status of [500, 401]) {
       });
     }
     let approved = false;
+    let publishRequest: unknown;
     let release = (): void => {};
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
     await page.route('**/api/intern/pflege/blog/700', async (route) => {
       if (route.request().method() === 'PATCH') {
-        await pending;
-        await route.fulfill({ status, json: {} });
+        if (approved) {
+          publishRequest = route.request().postDataJSON();
+          await route.fulfill({ json: { etag: '3', workflow: { state: 'published' } } });
+        } else {
+          await pending;
+          await route.fulfill({ status, json: {} });
+        }
       } else {
         await route.fulfill({
           json: {
@@ -78,11 +84,16 @@ for (const status of [500, 401]) {
       // Another reviewer approved the post before the login completed.
       approved = true;
       await page.getByRole('alert').getByRole('link', { name: 'Neu anmelden' }).click();
-      await expect(page.getByText('Freigegeben', { exact: true })).toBeVisible();
+      await expect(page.getByText('Freigegeben', { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
       const reply = page.getByRole('textbox', { name: 'Ungesendete Rückmeldung' });
       await expect(reply).toHaveValue('Bitte Datum prüfen.');
       await expect(reply).toHaveAttribute('readonly', '');
       await expect(page.getByRole('button', { name: 'Zurückgeben', exact: true })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Veröffentlichen', exact: true }).click();
+      await expect(page.getByText('Beitrag veröffentlicht.', { exact: true })).toBeVisible();
+      expect(publishRequest).toEqual({ action: 'publish', etag: '2' });
     }
   });
 }

@@ -65,7 +65,7 @@
   setRescueContext({
     warning: () => null,
     enabled: () => dirty || !!feedback.trim(),
-    rescue: () => !!form && keepBlogEntwurf(postId, { etag, form, feedback }),
+    rescue: () => !!form && keepBlogEntwurf(postId, { etag, form, feedback, edited: dirty }),
     // The text of the editor is part of `form`
     register: () => () => undefined,
   });
@@ -75,8 +75,12 @@
     if (dirty || feedback.trim()) return;
     const kept = takeBlogEntwurf(postId, Date.now());
     if (!kept) return;
-    form = kept.form;
     feedback = kept.feedback;
+    if (kept.edited === false || JSON.stringify(kept.form) === saved) {
+      notify('Deine ungesendete Rückmeldung ist wieder da.');
+      return;
+    }
+    form = kept.form;
     conflict = kept.etag !== etag;
     // With the version the text was written on, saving cannot replace a newer one
     etag = kept.etag;

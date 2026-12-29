@@ -69,6 +69,8 @@
     onreload?: () => Promise<boolean>;
     onsubmit: () => void;
     onclose: () => void;
+    /** Runs only after the person confirms discarding unsaved changes. */
+    ondiscard?: () => void;
     /**
      * „Abbrechen“ in the footer runs this instead of closing, e.g. to leave editing and show the
      * record again; it asks first like closing. The close button still closes.
@@ -113,6 +115,7 @@
     onreload,
     onsubmit,
     onclose,
+    ondiscard,
     oncancel,
     hideSubmit = false,
     children,
@@ -448,6 +451,7 @@
     } else {
       discarded = true;
       if (record !== undefined) forgetRescue(record);
+      ondiscard?.();
       if (cancelling) {
         cancelling = false;
         discarded = false;

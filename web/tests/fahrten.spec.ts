@@ -85,6 +85,9 @@ test('the Fahrten plan seats everyone once and keeps changes in the link', async
   await page.getByRole('button', { name: 'Änderungen verwerfen' }).click();
   await answerConfirm(page, 'Änderungen verwerfen?', 'Änderungen verwerfen');
   await expect(hinColumn).toHaveValue('col_plaetze_hin');
+
+  // Driver mail uses the same plan. Intercept every send and simulate a partial failure.
+  await checkMailDiscard(page, detail);
 });
 
 test('the Fahrten plan downloads as a PDF', async ({ page }) => {
@@ -97,3 +100,51 @@ test('the Fahrten plan downloads as a PDF', async ({ page }) => {
   expect(content.subarray(0, 5).toString()).toBe('%PDF-');
   await expect(page.getByText('PDF heruntergeladen.')).toBeVisible();
 });
+
+async function checkMailDiscard(page: Page, detail: CampflowEventDetail): Promise<void> {
+  const people = ['Ada', 'Ben', 'Cleo'].map((name) => ({
+    id: 'driver-' + name,
+    name: { first_name: name, last_name: 'Testperson' },
+    group_names: ['Leitende / Ehemalige / Externe'],
+    primary_email: name + '@example.test',
+    col_plaetze_hin: 2,
+    col_plaetze_rueck: 2,
+  }));
+  await page.route(`**/api/intern/aktionen/${EVENT}`, (route) =>
+    route.fulfill({ json: { ...detail, persons: people } })
+  );
+  let sends = 0;
+  await page.route(`**/api/intern/aktionen/${EVENT}/fahrten-mail`, (route) => {
+    sends += 1;
+    return route.fulfill({
+      json: {
+        gesendet: ['Ada', 'Ben'],
+        ohneAdresse: [],
+        fehlgeschlagen: [{ name: 'Cleo', id: 'driver-Cleo' }],
+        vorschau: true,
+      },
+    });
+  });
+  await page.reload();
+  const openMail = page.getByRole('button', { name: 'Fahrende per Mail informieren' });
+  const mail = page.getByRole('dialog', { name: 'Fahrende per Mail informieren' });
+  const message = mail.getByRole('textbox', { name: 'Nachricht an alle Fahrenden' });
+  await openMail.click();
+  await message.fill('Testnachricht');
+  await mail.getByRole('button', { name: 'Mail an 3 senden' }).click();
+  const retry = mail.getByRole('button', { name: 'Noch einmal an 1 senden' });
+  await expect(retry).toBeEnabled();
+
+  await mail.getByRole('button', { name: 'Abbrechen' }).click();
+  const discard = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+  await discard.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+  await expect(retry).toBeEnabled();
+  await expect(message).toHaveValue('Testnachricht');
+
+  await mail.getByRole('button', { name: 'Abbrechen' }).click();
+  await answerConfirm(page, 'Änderungen verwerfen?', 'Änderungen verwerfen');
+  await openMail.click();
+  await expect(mail.getByRole('button', { name: 'Mail an 3 senden' })).toBeEnabled();
+  await expect(message).toHaveValue('');
+  expect(sends).toBe(1);
+}
