@@ -15,7 +15,11 @@ import {
   stelleEingabenWiederHer,
 } from '../src/lib/abrechnungEingaben';
 import type { EingabenIo, EingabenRegistry, StoredSession } from '../src/lib/abrechnungEingaben';
-import { ABRECHNUNG_STORAGE_PREFIX } from '../src/lib/staffStorageKeys';
+import {
+  ABRECHNUNG_STORAGE_PREFIX,
+  LEGACY_RESCUE_KEY,
+  RESCUE_KEY,
+} from '../src/lib/staffStorageKeys';
 import { signIn } from './fixtures/rettungDom';
 import { ApiError } from '../src/lib/apiError';
 import { emptySession } from '../../api/lib/abrechnung-session';
@@ -404,34 +408,47 @@ test('a failed or outdated refresh changes nothing', async () => {
   assert.equal(reg.ablage[EVENT].etag, 'v5');
 });
 
-test('rescued entries come back for the same account and Aktion only', async () => {
-  const reg = registry();
-  oeffne(reg);
-  const f = fake(stand('v1'));
-  await laden(reg, f);
-  reg.sessions[EVENT].zusatztag = true;
-  reg.sessions[EVENT].plz['gast'] = '83620';
-  reg.zeitplanFreitext[EVENT] = 'Ein Lagertag';
-  assert.equal(rescueEingaben(reg, EVENT, USER, 'Abrechnung'), true);
+for (const legacy of [false, true]) {
+  test(`rescued entries come back for the same account and Aktion only (legacy: ${legacy})`, async () => {
+    const reg = registry();
+    oeffne(reg);
+    const f = fake(stand('v1'));
+    await laden(reg, f);
+    reg.sessions[EVENT].zusatztag = true;
+    reg.sessions[EVENT].plz['gast'] = '83620';
+    reg.zeitplanFreitext[EVENT] = 'Ein Lagertag';
+    assert.equal(rescueEingaben(reg, EVENT, USER, 'Abrechnung'), true);
 
-  // A different account finds nothing and leaves the kept draft alone
-  const anderer = registry();
-  oeffne(anderer);
-  await laden(anderer, f);
-  assert.equal(stelleEingabenWiederHer(anderer, EVENT, 'another-account'), false);
-  assert.equal(anderer.sessions[EVENT].zusatztag, false);
-  assert.equal(anderer.ablage[EVENT].conflict, false);
+    if (legacy) {
+      const oldDraft = JSON.parse(memory.get(RESCUE_KEY)!);
+      delete oldDraft.owner;
+      memory.set(LEGACY_RESCUE_KEY, JSON.stringify(oldDraft));
+      memory.delete(RESCUE_KEY);
+    }
 
-  // The same account gets everything back, unsaved, without a conflict
-  assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), true);
-  assert.equal(anderer.sessions[EVENT].zusatztag, true);
-  assert.equal(anderer.sessions[EVENT].plz['gast'], '83620');
-  assert.equal(anderer.zeitplanFreitext[EVENT], 'Ein Lagertag');
-  assert.equal(anderer.ablage[EVENT].dirty, true);
-  assert.equal(anderer.ablage[EVENT].conflict, false);
-  assert.equal(memory.size, 0);
-  assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), false);
-});
+    const anderer = registry();
+    oeffne(anderer);
+    await laden(anderer, f);
+    signIn(null);
+    assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), false);
+    signIn('another-account');
+    assert.equal(stelleEingabenWiederHer(anderer, EVENT, 'another-account'), false);
+    assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), false);
+    assert.equal(memory.size, 1);
+    signIn(USER);
+    assert.equal(anderer.sessions[EVENT].zusatztag, false);
+    assert.equal(anderer.ablage[EVENT].conflict, false);
+
+    assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), true);
+    assert.equal(anderer.sessions[EVENT].zusatztag, true);
+    assert.equal(anderer.sessions[EVENT].plz['gast'], '83620');
+    assert.equal(anderer.zeitplanFreitext[EVENT], 'Ein Lagertag');
+    assert.equal(anderer.ablage[EVENT].dirty, true);
+    assert.equal(anderer.ablage[EVENT].conflict, false);
+    assert.equal(memory.size, 0);
+    assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), false);
+  });
+}
 
 test('rescued entries older than an hour or from another page are not restored', async () => {
   const reg = registry();

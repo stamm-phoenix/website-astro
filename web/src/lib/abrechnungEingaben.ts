@@ -4,7 +4,12 @@
 // them without a browser, a Svelte runtime or a server.
 import { ApiError, errorMessage } from './api';
 import { storedLoeschdatum } from './abrechnungAblage';
-import { findRescue, forgetRescue, rescueValues } from './geretteteEingaben';
+import {
+  findRescue,
+  forgetRescue,
+  migrateLegacyAbrechnungRescue,
+  rescueValues,
+} from './geretteteEingaben';
 import {
   emptySession,
   parseSession,
@@ -358,6 +363,7 @@ export function stelleEingabenWiederHer(
   const session = registry.sessions[eventId];
   if (!state?.loaded || state.saving || !session) return false;
   const record = `abrechnung:${userId}:${eventId}`;
+  migrateLegacyAbrechnungRescue(eventId, userId, now);
   const kept = findRescue(record, null, now)?.find((field) => field.key === 'Abrechnung#custom');
   if (!kept) return false;
   try {
