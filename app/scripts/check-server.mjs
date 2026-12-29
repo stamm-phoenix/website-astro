@@ -45,11 +45,11 @@ try {
     assert.equal(response.headers.get('cache-control'), 'no-store');
     const html = await response.text();
     assert.match(html, /import\([^\n]*\/_app\/immutable\//, `${path}: SvelteKit bootstrap`);
-    const scripts = [...html.matchAll(/<script\b([^>]*)>/g)];
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
     assert.ok(scripts.length >= 3, `${path}: the template and bootstrap scripts rendered`);
     for (const [, attributes] of scripts) {
-      if (!/\bsrc=/.test(attributes)) {
-        assert.equal(attributes.match(/\bnonce="([^"]+)"/)?.[1], nonce, path);
+      if (!/\bsrc=/i.test(attributes)) {
+        assert.equal(attributes.match(/\bnonce="([^"]+)"/i)?.[1], nonce, path);
       }
     }
   }
