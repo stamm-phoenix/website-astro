@@ -10,7 +10,7 @@ import {
 } from '../src/lib/fahrtenMail';
 import { planFahrt } from '../src/lib/fahrtenPlan';
 import type { FahrtPerson } from '../src/lib/fahrtenPlan';
-import { form, installDom, reset, textarea } from './fixtures/rettungDom';
+import { form, installDom, reset, signIn, textarea } from './fixtures/rettungDom';
 
 let removeDom: () => void = () => {};
 before(() => (removeDom = installDom()));
@@ -39,6 +39,9 @@ test('reopening after login keeps the failed recipients in both directions', () 
     true
   );
 
+  signIn('andere-person');
+  assert.equal(rescuedMailRecipients('lager', Date.now()), undefined);
+  signIn('user-1');
   const failed = rescuedMailRecipients('lager', Date.now());
   assert.deepEqual(failed, ['fehlgeschlagen']);
   assert.equal(rescuedMailRecipients('andere-aktion', Date.now()), undefined);
