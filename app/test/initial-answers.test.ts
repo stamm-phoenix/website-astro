@@ -177,3 +177,14 @@ test('a page rendered with data shows its content on the server', () => {
     if (initialData) expect(source, path).not.toContain('ClientOnly');
   }
 });
+
+test('the early requests of the layout leave out what comes with the page', () => {
+  const layout = readFileSync(
+    join(import.meta.dir, '../src/routes/leitendenbereich/+layout.svelte'),
+    'utf8'
+  );
+  const script = layout.slice(layout.indexOf('<script'), layout.indexOf('</script>'));
+  const code = script.replace(/import[\s\S]*?from\s*'[^']*';/g, '');
+  // Both ways ask `comesWithPage`; a list straight from `staffPageRequests` asks everything twice
+  expect(code).toMatch(/earlyRequestScript\(|comesWithPage\(/);
+});
