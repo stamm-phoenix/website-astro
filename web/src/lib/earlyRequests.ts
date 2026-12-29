@@ -1,5 +1,6 @@
 import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
 import { dropInitialAnswers, initialAnswer, takeInitialAnswer } from './initialAnswers';
+import { arrivesLate, scriptJson } from './lateAnswers';
 import type { StaffRequest } from './staffPageRequests';
 
 /**
@@ -40,10 +41,14 @@ p.catch(function(){});
 e[r[0]]={response:p,staleOk:!!r[1],at:Date.now(),controller:c}})})()`;
 }
 
+/** Whether the answer is in the HTML or follows in the same response, so nobody asks for it. */
+export function comesWithPage(url: string): boolean {
+  return initialAnswer(url) !== undefined || arrivesLate(url);
+}
+
 /** The script element for the head of the page; empty without requests. */
 export function earlyRequestScript(requests: readonly StaffRequest[]): string {
-  // What the HTML already holds is not asked for again
-  const missing = requests.filter(({ url }) => !initialAnswer(url));
+  const missing = requests.filter(({ url }) => !comesWithPage(url));
   if (missing.length === 0) return '';
   const list = missing.map(({ url, staleOk, withoutHash }) => [
     url,
@@ -51,8 +56,7 @@ export function earlyRequestScript(requests: readonly StaffRequest[]): string {
     withoutHash ? 1 : 0,
   ]);
   // Addresses carry IDs from the address bar: none of them may end the script element
-  const json = JSON.stringify(list).replace(/</g, '\\u003c');
-  return `<script>${script(json)}</` + 'script>';
+  return `<script>${script(scriptJson(list))}</` + 'script>';
 }
 
 function answers(): Record<string, EarlyAnswer> | undefined {
