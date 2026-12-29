@@ -31,6 +31,7 @@
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Europe/Berlin',
   });
 
   function formatInstagramDate(timestamp: string): string {
