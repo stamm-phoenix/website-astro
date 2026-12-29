@@ -338,3 +338,33 @@ dbTest('a save between the reads of the live check keeps text and lock together'
   const live = await getEditorLive(id, 'x', null);
   assert.deepEqual([live?.protokoll?.title, live?.sperre?.aktiverPunkt], ['Neu', 'p2']);
 });
+
+dbTest('access taken away while a connection opens gives no first signal', async (t) => {
+  const { token, ansicht } = await anlegen(t, captureMails(t));
+  const lies = (quelle: LiveQuelle, vorher: () => Promise<unknown>): void => {
+    const original = quelle.lies.bind(quelle);
+    t.mock.method(quelle, 'lies', async (keys: readonly string[]) => {
+      await vorher();
+      return original(keys);
+    });
+  };
+  lies(PLANUNG_LIVE, () =>
+    getDb()
+      .updateTable('essen.mitglied')
+      .set({ entzogen_am: new Date() })
+      .where('planung_id', '=', ansicht.id)
+      .execute()
+  );
+  const planung = await call(t, EssensplanungLive, 'GET', 'planung/ereignisse', { token });
+  assert.equal(planung.status, 404);
+  assert.equal((planung.jsonBody as { code: string }).code, 'LINK_UNGUELTIG');
+
+  invalidateNikolausSettingsCache();
+  lies(FAHRT_LIVE, () => getDb().deleteFrom('nikolaus.day').where('date', '=', TAG).execute());
+  const fahrt = await anfrage(t, NikolausFahrtLive, {
+    query: `?date=${TAG}`,
+    rollen: ['team_leitende'],
+  });
+  assert.equal(fahrt.status, 404);
+  assert.equal(offeneLiveStreams(), 0);
+});

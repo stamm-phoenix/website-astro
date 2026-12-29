@@ -49,12 +49,15 @@ export const NikolausFahrtLive = staffHandler(
   'nikolaus-fahrt',
   async (request) => {
     const date = readDateParam(request);
-    const darf = async (): Promise<boolean> => {
-      const settings = await getNikolausSettings();
-      return settings.staffActive && readDate(request, settings) !== null;
-    };
-    if (!date || !(await darf())) return NOT_FOUND;
-    return antworte({ quelle: FAHRT_LIVE, key: date, darf });
+    if (!date) return NOT_FOUND;
+    return antworte({
+      quelle: FAHRT_LIVE,
+      key: date,
+      darf: async () => {
+        const settings = await getNikolausSettings();
+        return settings.staffActive && readDate(request, settings) !== null;
+      },
+    });
   },
   { gate: nikolausGate }
 );

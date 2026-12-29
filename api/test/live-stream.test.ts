@@ -154,3 +154,24 @@ test('refuses connections above the limits', async (t) => {
   await Promise.all(offen.map((s) => s.schliesse()));
   assert.equal(offeneLiveStreams(), 0);
 });
+
+test('access lost while the first version is read gives no signal at all', async () => {
+  const { quelle: q, staende } = quelle('aufbau');
+  let erlaubt = true;
+  const lies = q.lies.bind(q);
+  q.lies = async (keys) => {
+    // Taken away together with a change, which this read already sees
+    erlaubt = false;
+    staende.set('1', 'geheim');
+    return lies(keys);
+  };
+  const response = await liveAntwort({ quelle: q, key: '1', darf: async () => erlaubt });
+  assert.equal(response.status, 404);
+  assert.equal(response.body, undefined);
+  assert.equal(JSON.stringify(response).includes('geheim'), false);
+  await assert.rejects(
+    liveAntwort({ quelle: q, key: '1', darf: () => Promise.reject(new Error('link')) }),
+    /link/
+  );
+  assert.equal(offeneLiveStreams(), 0);
+});

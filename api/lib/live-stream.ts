@@ -35,7 +35,7 @@ const offen = new Set<Verbindung>();
 export interface LiveAnfrage {
   quelle: LiveQuelle;
   key: string;
-  /** Whether the person may still see the entry; asked before every event and every pulse. */
+  /** Whether the person may see the entry; asked before every event, also the first, and pulse. */
   darf(): Promise<boolean>;
 }
 
@@ -57,6 +57,16 @@ const VOLL: LiveAntwort = {
   },
 };
 
+const KEIN_ZUGANG: LiveAntwort = {
+  status: 404,
+  headers: { 'Cache-Control': 'no-store' },
+  jsonBody: {
+    error: 'NOT_FOUND',
+    code: 'NOT_FOUND',
+    message: 'Der Eintrag wurde nicht gefunden.',
+  },
+};
+
 /** The open connections of this replica, for the tests and measurements. */
 export function offeneLiveStreams(): number {
   return offen.size;
@@ -67,9 +77,11 @@ export function beendeLiveStreams(): void {
   for (const verbindung of [...offen]) verbindung.verabschiede();
 }
 
-/** The answer for an entry the caller has already allowed the person to see. */
+/** The stream of an entry, or a refusal; an error of `darf` is the caller's to answer. */
 export async function liveAntwort({ quelle, key, darf }: LiveAnfrage): Promise<LiveAntwort> {
   const stand = (await quelle.lies([key])).get(key);
+  // After the read, not before: a version of a time without access must not become the first signal
+  if (!(await darf())) return KEIN_ZUGANG;
   const eintrag = `${quelle.name}:${key}`;
   const gleiche = [...offen].filter((verbindung) => verbindung.eintrag === eintrag).length;
   if (offen.size >= LIVE_GRENZEN.proReplika || gleiche >= LIVE_GRENZEN.proEintrag) return VOLL;
