@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { keepBlogEntwurf, takeBlogEntwurf } from '../src/lib/blogRettung';
+import { keepBlogEntwurf, readBlogEntwurf } from '../src/lib/blogRettung';
 import { awaitRescueAccount, hasLegacyRescue, rescuedDialog } from '../src/lib/geretteteEingaben';
-import { LEGACY_RESCUE_KEY } from '../src/lib/staffStorageKeys';
+import { LEGACY_RESCUE_KEY, RESCUE_KEY } from '../src/lib/staffStorageKeys';
 import { installDom, reset, signIn, storage } from './fixtures/rettungDom.ts';
 
 // The text of the blog editor across the new login of the iPhone app
@@ -11,6 +11,12 @@ let removeDom: () => void = () => {};
 before(() => (removeDom = installDom()));
 after(() => removeDom());
 beforeEach(() => reset('/leitendenbereich/blog/beitrag'));
+
+function takeBlogEntwurf(postId: string | null, now: number) {
+  const kept = readBlogEntwurf(postId, now);
+  kept?.consume();
+  return kept?.value ?? null;
+}
 
 const entwurf = {
   etag: 'v1',
@@ -88,4 +94,21 @@ test('an auth outage keeps the draft until its owner can be verified', async (t)
   assert.equal(takeBlogEntwurf(null, Date.now()), null);
   signIn('user-1');
   assert.deepEqual(takeBlogEntwurf(null, Date.now()), entwurf);
+});
+
+test('a damaged current copy does not destroy a readable older blog draft', () => {
+  assert.equal(keepBlogEntwurf(null, entwurf), true);
+  const [key, json] = [...storage.entries][0];
+  const draft = JSON.parse(json);
+  storage.setItem(RESCUE_KEY, JSON.stringify({ ...draft, savedAt: draft.savedAt - 1 }));
+  draft.fields[0].value = '{kaputt';
+  storage.setItem(key, JSON.stringify(draft));
+
+  const kept = readBlogEntwurf(null, Date.now());
+  assert.deepEqual(kept?.value, entwurf);
+  assert.equal(storage.length, 2);
+  kept?.consume();
+  assert.equal(storage.getItem(RESCUE_KEY), null);
+  assert.ok(storage.getItem(key));
+  assert.equal(readBlogEntwurf(null, Date.now()), null);
 });

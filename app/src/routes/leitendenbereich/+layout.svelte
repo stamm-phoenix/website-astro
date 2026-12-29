@@ -128,7 +128,11 @@
 
     <!-- „Zum Inhalt springen“ leads here, past the sidebar -->
     <div id="staff-content" tabindex="-1" class="min-w-0 flex-1">
-      {#if !bare}<ClientOnly><GeretteteEingaben /></ClientOnly>{/if}
+      {#if !bare}
+        {#key page.url.pathname + page.url.search}
+          <ClientOnly><GeretteteEingaben /></ClientOnly>
+        {/key}
+      {/if}
       {#if !bare && options.offlineNotice !== false}<OfflineNotice
           text={options.offlineText}
         />{/if}

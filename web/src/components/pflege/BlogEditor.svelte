@@ -8,7 +8,7 @@
   import { navigate } from 'astro:transitions/client';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { requestBlogPost } from '../../lib/blogPostRequest';
-  import { keepBlogEntwurf, takeBlogEntwurf } from '../../lib/blogRettung';
+  import { keepBlogEntwurf, readBlogEntwurf } from '../../lib/blogRettung';
   import { awaitRescueAccount, setRescueContext } from '../../lib/geretteteEingaben';
   import { blogPflege } from '../../lib/pflegeStore.svelte';
   import { todayIso } from '../../lib/format';
@@ -73,10 +73,12 @@
   async function restoreEntwurf(): Promise<void> {
     await awaitRescueAccount();
     if (dirty || feedback.trim()) return;
-    const kept = takeBlogEntwurf(postId, Date.now());
-    if (!kept) return;
+    const recovery = readBlogEntwurf(postId, Date.now());
+    if (!recovery) return;
+    const kept = recovery.value;
     feedback = kept.feedback;
     if (kept.edited === false || JSON.stringify(kept.form) === saved) {
+      recovery.consume();
       notify('Deine ungesendete Rückmeldung ist wieder da.');
       return;
     }
@@ -84,6 +86,7 @@
     conflict = kept.etag !== etag;
     // With the version the text was written on, saving cannot replace a newer one
     etag = kept.etag;
+    recovery.consume();
     notify(
       conflict
         ? 'Der Beitrag wurde inzwischen geändert. Dein Text von vor der Anmeldung steht hier noch ungespeichert.'

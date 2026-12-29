@@ -1,4 +1,5 @@
-import { findRescue, forgetRescue, rescueValues } from './geretteteEingaben';
+import { rescueValues } from './geretteteEingaben';
+import { readRescueValue } from './rettungsSpeicher';
 
 /** What the blog editor keeps across a new login in the same window (`geretteteEingaben.ts`). */
 export interface BlogEntwurf {
@@ -36,16 +37,13 @@ function isEntwurf(value: unknown): value is BlogEntwurf {
   );
 }
 
-/** The kept text of this post, once; the caller compares its `etag` with the saved version. */
-export function takeBlogEntwurf(postId: string | null, now: number): BlogEntwurf | null {
-  const record = recordOf(postId);
-  const kept = findRescue(record, null, now)?.find(({ key }) => key === FIELD);
-  if (!kept) return null;
-  forgetRescue(record);
-  try {
-    const parsed: unknown = JSON.parse(kept.value);
+/** Reads the latest usable draft. The editor consumes it after applying its contents. */
+export function readBlogEntwurf(
+  postId: string | null,
+  now: number
+): { value: BlogEntwurf; consume: () => void } | null {
+  return readRescueValue(recordOf(postId), null, now, FIELD, (stored) => {
+    const parsed: unknown = JSON.parse(stored);
     return isEntwurf(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  });
 }
