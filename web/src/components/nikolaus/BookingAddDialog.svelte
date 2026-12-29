@@ -57,7 +57,8 @@
   let error = $state<string | null>(null);
   let wasOpen = $state(false);
 
-  $effect(() => {
+  // Before the dialog opens, which puts back what a new login interrupted
+  $effect.pre(() => {
     // A fresh form each time the dialog opens
     if (open && !wasOpen) {
       form = emptyForm();
@@ -129,6 +130,7 @@
 <EditDialog
   {open}
   title="Termin eintragen"
+  rescueKey="nikolaus-termin:neu"
   {busy}
   {error}
   {dirty}

@@ -402,6 +402,8 @@
   <EditDialog
     open
     title={terminForm?.title ?? 'Nächste Leitendenrunde'}
+    rescueKey={terminForm ? `protokoll-termin:${terminForm.protokoll.id}` : undefined}
+    rescueVersion={terminForm?.protokoll.etag}
     busy={terminFormBusy}
     error={terminError}
     submitDisabled={terminDialog.state.conflict}
