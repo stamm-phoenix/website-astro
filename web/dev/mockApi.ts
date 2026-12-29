@@ -11,6 +11,7 @@ import { ValidationError } from '../../api/lib/validation/errors';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect } from 'vite';
 import { error, json, notFound, routes, wait } from './mockCore';
+import { sendLive } from './mockLive';
 import type { MockRequest, MockResult } from './mockCore';
 import {
   ADMIN_COOKIE,
@@ -74,6 +75,10 @@ function parseJson(raw: Buffer, contentType: string | undefined): Record<string,
 
 function send(res: ServerResponse, result: MockResult): void {
   res.setHeader('X-Mock-Api', '1');
+  if (result.kind === 'live') {
+    sendLive(res, result.anfrage).catch(() => res.destroy());
+    return;
+  }
   if (result.kind === 'redirect') {
     res.statusCode = 302;
     res.setHeader('Location', result.location);

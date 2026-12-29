@@ -86,9 +86,14 @@ function proxy(request: IncomingMessage, response: ServerResponse, target: numbe
       }
       response.writeHead(answer.statusCode ?? 502);
       answer.pipe(response);
+      // An instance that is replaced cuts off its live connections
+      answer.on('aborted', () => response.destroy());
     }
   );
+  // A page that leaves ends its live connection in the instance too
+  response.on('close', () => upstream.destroy());
   upstream.on('error', (error) => {
+    if (response.closed) return;
     console.error('[mock-state] Request to the demo API failed:', error.message);
     if (response.headersSent) response.end();
     else response.writeHead(502).end();
@@ -178,5 +183,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     void freshState?.close();
     server.close(() => process.exit(0));
+    // Live connections stay open for minutes
+    server.closeAllConnections();
   });
 }

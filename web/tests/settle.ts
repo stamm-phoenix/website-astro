@@ -97,3 +97,11 @@ export async function quiet(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await settle(page);
 }
+
+/** Resolves when the page has a live connection (`src/lib/live.ts`); call before what opens it. */
+export async function liveVerbindung(page: Page): Promise<void> {
+  const response = await page.waitForResponse(
+    (answer) => new URL(answer.url()).pathname.endsWith('/ereignisse') && answer.status() === 200
+  );
+  expect(response.headers()['content-type']).toContain('text/event-stream');
+}

@@ -45,7 +45,11 @@ export const test = base.extend<Fixtures>({
       let tearingDown = false;
       await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
-        if (url.origin === baseURL) {
+        if (url.pathname.endsWith('/ereignisse')) {
+          // An open live connection would keep `networkidle` (`quiet` in settle.ts) waiting
+          // forever, so this page asks regularly. Contexts a test opens itself are live.
+          await route.fulfill({ status: 204 }).catch(() => undefined);
+        } else if (url.origin === baseURL) {
           // While the test's handlers are removed below, a request one of them passed on can
           // arrive here already handled ("Route is already handled!", run 43005460914)
           await route.continue().catch((error: unknown) => {

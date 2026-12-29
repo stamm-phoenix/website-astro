@@ -1,5 +1,6 @@
 /** Request and result types, the route table and the response helpers of the demo API. */
 import type { IncomingMessage } from 'node:http';
+import type { LiveAnfrage } from '../../api/lib/live-stream';
 
 export interface MockRequest {
   method: string;
@@ -22,7 +23,9 @@ export type MockResult =
       body: string | Uint8Array;
       headers?: Record<string, string>;
     }
-  | { kind: 'redirect'; location: string };
+  | { kind: 'redirect'; location: string }
+  /** A live connection, answered by the code of the real API (`mockLive.ts`). */
+  | { kind: 'live'; anfrage: LiveAnfrage };
 
 export type Handler = (req: MockRequest) => MockResult;
 
