@@ -21,6 +21,9 @@ async function check(path, status, headers = {}) {
 }
 try {
   assert.equal(await (await check('/healthz', 200)).text(), 'ok');
+  const config = JSON.parse(await readFile('../web/dist/staticwebapp.config.json', 'utf8'));
+  const astroPolicy = config.globalHeaders['Content-Security-Policy'];
+  assert.match(astroPolicy, /^script-src [^;]*'sha256-/);
   for (const [path, file, status] of [
     ['/', 'index.html', 200],
     ['/nonexistent-aca-smoke', '404.html', 404],
@@ -28,6 +31,9 @@ try {
   ]) {
     const response = await check(path, status);
     assert.equal(await response.text(), await readFile(`../web/dist/${file}`, 'utf8'), file);
+    if (file.endsWith('.html')) {
+      assert.equal(response.headers.get('content-security-policy'), astroPolicy, path);
+    }
   }
   assert.match((await check('/login', 302)).headers.get('location'), /^\/.auth\/login\/aad/);
   assert.deepEqual(await (await check('/.auth/me', 200)).json(), { clientPrincipal: null });

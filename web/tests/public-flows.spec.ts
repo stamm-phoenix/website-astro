@@ -78,3 +78,40 @@ test('blocked membership embed shows an error and can be retried', async ({ page
   await expect(page.getByTitle('Mitgliedsantrag')).toHaveCount(1);
   await expect(page.getByText('Der Mitgliedsantrag konnte nicht geladen werden.')).toBeHidden();
 });
+
+interface CspWindow {
+  cspViolations: string[];
+}
+
+test('built pages enforce the script policy across Astro navigation', async ({ page }) => {
+  test.skip(process.env.E2E_SERVER !== 'built', 'The CSP is created by the Astro build');
+  await serveDemoEmbed(page);
+  await page.addInitScript(() => {
+    const state = window as unknown as CspWindow;
+    state.cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      if (event.disposition === 'enforce') state.cspViolations.push(event.effectiveDirective);
+    });
+    if (window === window.top) localStorage.setItem('phoenix-theme', 'dark');
+  });
+  const violations = () => page.evaluate(() => (window as unknown as CspWindow).cspViolations);
+
+  const response = await page.goto('/');
+  const policy = await response?.headerValue('content-security-policy');
+  expect(policy).toContain("'sha256-");
+  expect(policy).not.toMatch(/'unsafe-inline'|'unsafe-eval'|'nonce-|\bdata:/);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await navigate(page, 'Mitmachen');
+  await page.getByRole('button', { name: 'Mitgliedsantrag hier laden' }).click();
+  await expect(page.getByTitle('Mitgliedsantrag')).toHaveCount(1);
+  expect(await violations()).toEqual([]);
+
+  // An unrelated inline script must be rejected even after the document was swapped.
+  await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'document.documentElement.dataset.cspTest = "allowed"';
+    document.head.append(script);
+  });
+  await expect.poll(violations).toEqual(['script-src-elem']);
+  await expect(page.locator('html')).not.toHaveAttribute('data-csp-test');
+});
