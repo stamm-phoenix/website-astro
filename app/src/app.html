@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#f8f5ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101b26" media="(prefers-color-scheme: dark)" />
-    <script>
+    <script nonce="%sveltekit.nonce%">
       // Before the first paint, like BaseLayout.astro and StaffLayout.astro of website-astro:
       // the chosen theme and the folded sidebar (keys of lib/theme.ts and lib/staffSidebar.ts)
       (() => {
@@ -25,6 +25,27 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     %sveltekit.head%
+    <script nonce="%sveltekit.nonce%">
+      // Start the staff page's GETs before hydration. The layout supplies data via a meta tag.
+      (() => {
+        const data = document.head.querySelector('meta[name="phoenix-early-requests"]');
+        if (!data) return;
+        const answers = (window.phoenixEarly = {});
+        for (const { url, staleOk, withoutHash } of JSON.parse(data.content)) {
+          if (withoutHash && location.hash.length > 1) continue;
+          const controller = new AbortController();
+          const response = fetch(url, {
+            signal: controller.signal,
+            mode: 'same-origin',
+            cache: 'no-store',
+            redirect: url.startsWith('/api/intern/') ? 'manual' : 'follow',
+            headers: staleOk ? { [data.dataset.staleHeader]: '1' } : {},
+          });
+          response.catch(() => {});
+          answers[url] = { response, staleOk, at: Date.now(), controller };
+        }
+      })();
+    </script>
   </head>
   <body class="relative overflow-x-hidden" data-sveltekit-preload-data="hover">
     <div style="display: contents">%sveltekit.body%</div>
