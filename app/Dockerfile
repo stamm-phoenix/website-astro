@@ -22,7 +22,7 @@ RUN if [ "$PREBUILT" = true ]; then test -f ../web/dist/index.html; else bun run
 RUN bun run --cwd ../web build:live
 
 ARG INCLUDE_DEV=false
-RUN if [ "$INCLUDE_DEV" = true ]; then mv ../web/dist ../web/dist-live && CONTENT_SOURCE=mock CONTENT_STRICT=1 bun run --cwd ../web build && mv ../web/dist ../web/dist-dev && mv ../web/dist-live ../web/dist; else mkdir ../web/dist-dev; fi
+RUN if [ "$INCLUDE_DEV" = true ]; then mv ../web/dist ../web/dist-public && CONTENT_SOURCE=mock CONTENT_STRICT=1 bun run --cwd ../web build && mv ../web/dist ../web/dist-dev && mv ../web/dist-public ../web/dist; else mkdir ../web/dist-dev; fi
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /repo/app

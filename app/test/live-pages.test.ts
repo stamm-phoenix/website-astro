@@ -46,7 +46,7 @@ test('only listed public pages are live', () => {
   // No live page is one that the route table keeps out of caches or behind the login
   for (const { route, headers, allowedRoles } of routes.routes ?? [])
     if (allowedRoles || headers?.['Cache-Control']?.includes('no-store'))
-      expect(livePagePath(route.replace('*', '1')), route).toBeUndefined();
+      expect(livePagePath(route.replaceAll('*', '1')), route).toBeUndefined();
 });
 
 test('the address is the only thing a page depends on', async () => {
