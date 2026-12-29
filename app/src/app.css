@@ -2,3 +2,22 @@
 @import '../../web/src/styles/global.css';
 @source './';
 @source '../../web/src';
+
+/*
+ * The server sends the text with the page, so it shows before the web font is there. The
+ * device's own font takes the same room until then and nothing moves when the fonts change.
+ * Measured on German interface texts against Roboto and Arial.
+ */
+@font-face {
+  font-family: 'Source Sans 3 Fallback';
+  src: local('Roboto'), local('Arial'), local('Helvetica Neue');
+  size-adjust: 94%;
+  ascent-override: 109%;
+  descent-override: 42.6%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-sans:
+    'Source Sans 3 Variable', 'Source Sans 3 Fallback', 'Segoe UI', system-ui, sans-serif;
+}
