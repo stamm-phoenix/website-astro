@@ -5,6 +5,7 @@
  */
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
 import { CONFIG } from '../../../api/lib/config';
+import { initialAnswer } from '../../../web/src/lib/initialAnswers';
 import { handle, init } from '../../src/hooks.server';
 import { registerRoute } from '../../src/lib/server/functions/registry';
 import { teamRoles } from '../../src/lib/server/principal';
@@ -30,6 +31,18 @@ for (const [route, status] of [
     handler: () => ({ status, headers: { 'Cache-Control': FOTO }, body: 'x' }),
   });
 
+registerRoute('testrolle', {
+  methods: ['GET'],
+  route: 'intern/pflege/belege/rolle',
+  handler: (request) => {
+    const principal = request.headers.get('x-ms-client-principal') ?? '';
+    const { userDetails } = JSON.parse(Buffer.from(principal, 'base64').toString());
+    return { jsonBody: { login: userDetails } };
+  },
+});
+/** What the last page was rendered with. */
+let rolle: unknown;
+
 async function ask(path: string, withLogin = true): Promise<[number, string | null]> {
   const url = new URL(path, HOST);
   const event = {
@@ -39,7 +52,11 @@ async function ask(path: string, withLogin = true): Promise<[number, string | nu
     locals: {},
     route: { id: path.startsWith('/api/') ? null : path },
   } as unknown as RequestEvent;
-  const response = await handle({ event, resolve: async () => new Response('<html>') } as never);
+  const resolve = async (): Promise<Response> => {
+    rolle = initialAnswer('/api/intern/pflege/belege/rolle')?.data;
+    return new Response('<html>');
+  };
+  const response = await handle({ event, resolve } as never);
   return [response.status, response.headers.get('cache-control')];
 }
 
@@ -59,6 +76,8 @@ while (Date.now() < during) {
 const result = {
   longestWait: Math.max(...waits),
   page: await ask('/leitendenbereich'),
+  belege: await ask('/leitendenbereich/belege'),
+  rolle,
   foto: await ask('/api/intern/testfoto/a.jpg'),
   ohneLogin: await ask('/api/intern/testfoto/a.jpg', false),
   fehler: await ask('/api/intern/testfehler/a.jpg'),

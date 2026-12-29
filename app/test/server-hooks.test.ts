@@ -34,6 +34,9 @@ test('the server warms up, keeps protected files private and still exits', () =>
   expect(longestWait).toBeLessThan(1000);
   expect(answers).toEqual({
     page: [200, 'no-store'],
+    belege: [200, 'no-store'],
+    // Read in this process with the login of the page
+    rolle: { login: 'lea@stamm-phoenix.de' },
     foto: [200, 'private, max-age=86400, immutable'],
     ohneLogin: [401, 'no-store'],
     fehler: [404, 'no-store'],
