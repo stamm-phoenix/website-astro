@@ -3,12 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LivePageCache } from '../src/lib/server/livePageCache';
-import {
-  LIVE_CACHE_CONTROL,
-  POST_CACHE_CONTROL,
-  livePagePath,
-  servePublic,
-} from '../src/lib/server/livePages';
+import { liveCacheControl, livePagePath, servePublic } from '../src/lib/server/livePages';
 import { routes } from '../src/lib/server/static';
 import { requestSiteRebuild } from '../../api/lib/site-rebuild';
 import * as publicContent from '../../api/lib/public-content';
@@ -30,6 +25,7 @@ afterAll(() => rmSync(root, { recursive: true }));
 
 const rendered: string[] = [];
 const cache = new LivePageCache({
+  now: () => 0,
   render: async (path) => {
     rendered.push(path);
     return { status: 200, body: `live ${path}` };
@@ -72,7 +68,7 @@ test('the address is the only thing a page depends on', async () => {
   });
   expect(await personal.text()).toBe(await plain.text());
   expect(rendered.filter((path) => path.startsWith('/aktionen'))).toEqual(['/aktionen/']);
-  expect(personal.headers.get('cache-control')).toBe(LIVE_CACHE_CONTROL);
+  expect(personal.headers.get('cache-control')).toBe(liveCacheControl(60_000));
   expect(personal.headers.has('set-cookie')).toBe(false);
 });
 
@@ -86,31 +82,39 @@ test('an unchanged page is not sent again', async () => {
   expect(await (await ask('/downloads/', { method: 'HEAD' })).text()).toBe('');
 });
 
-interface Outage {
+interface Replica {
   ask: (path: string, init?: RequestInit) => Promise<Response>;
-  /** What the rendering answers; 500 is a failure */
-  answer: { status: number };
-  clock: { now: number };
+  cache: LivePageCache;
 }
 
-/** A server with a baked post 9, as after a start: nothing rendered yet. */
-function outage(status: number): Outage {
+interface Site {
+  /** What the database says, for every replica; 500 is a failure */
+  answer: { status: number };
+  clock: { now: number };
+  /** A server with a baked post 9, as after a start: nothing rendered yet */
+  replica: () => Replica;
+}
+
+function site(status: number): Site {
   const answer = { status };
   const clock = { now: 0 };
-  const pages = new LivePageCache({
-    now: () => clock.now,
-    render: async (path) => ({ status: answer.status, body: `live ${path}` }),
-  });
-  return {
-    answer,
-    clock,
-    ask: (path, init) =>
-      servePublic(new Request(`https://www.stamm-phoenix.de${path}`, init), pages, root),
+  const replica = (): Replica => {
+    const cache = new LivePageCache({
+      now: () => clock.now,
+      render: async (path) => ({ status: answer.status, body: `live ${path}` }),
+    });
+    return {
+      cache,
+      ask: (path, init) =>
+        servePublic(new Request(`https://www.stamm-phoenix.de${path}`, init), cache, root),
+    };
   };
+  return { answer, clock, replica };
 }
 
 test('a removed post answers 404 and stays out of shared caches', async () => {
-  const { ask, answer, clock } = outage(404);
+  const { answer, clock, replica } = site(404);
+  const { ask } = replica();
   const expectGone = async (): Promise<void> => {
     const response = await ask('/blog/9/');
     expect([response.status, await response.text()]).toEqual([404, 'not found']);
@@ -125,7 +129,7 @@ test('a removed post answers 404 and stays out of shared caches', async () => {
 });
 
 test('after a start the baked copy of a post never stands in for an unknown state', async () => {
-  const { ask } = outage(500);
+  const { ask } = site(500).replica();
   const response = await ask('/blog/9/');
   expect([response.status, await response.text()]).toEqual([503, 'not found']);
   expect(response.headers.get('cache-control')).toBe('no-store');
@@ -134,23 +138,65 @@ test('after a start the baked copy of a post never stands in for an unknown stat
   for (const path of ['/blog/9/index.html', '/blog/9/index', '/blog/%39/', '/blog//9/'])
     expect((await ask(path)).status, path).toBe(404);
   // The overview keeps its fallback
-  expect(await (await ask('/blog/')).text()).toBe('baked blog');
+  const overview = await ask('/blog/');
+  expect([overview.status, await overview.text()]).toEqual([200, 'baked blog']);
+  expect(overview.headers.get('cache-control')).toBe('no-store');
 });
 
-test('a post is not answered from an old copy, which another replica may have seen removed', async () => {
-  const { ask, answer, clock } = outage(200);
-  expect((await ask('/blog/9/')).headers.get('cache-control')).toBe(POST_CACHE_CONTROL);
-  expect(POST_CACHE_CONTROL).not.toContain('stale-if-error');
-  answer.status = 500;
-  clock.now += 2 * 60_000;
-  expect((await ask('/blog/9/')).status).toBe(200);
-  clock.now += 60 * 60_000;
-  expect((await ask('/blog/9/')).status).toBe(503);
+test('a post removed on one replica is gone on the other at once, whatever its age there', async () => {
+  for (const age of [0, 1_000, 59_000, 2 * 60_000, 60 * 60_000]) {
+    const { answer, clock, replica } = site(200);
+    const [a, b] = [replica(), replica()];
+    const seen = await b.ask('/blog/9/');
+    expect([seen.status, await seen.text()]).toEqual([200, 'live /blog/9/']);
+    // Nothing that a browser or Cloudflare could keep or have confirmed
+    expect(seen.headers.get('cache-control')).toBe('no-store');
+    expect(seen.headers.has('etag')).toBe(false);
+    clock.now += age;
+    answer.status = 404;
+    // Only the replica with the Pflege form hears of the change
+    a.cache.invalidate();
+    expect((await a.ask('/blog/9/')).status).toBe(404);
+    const removed = await b.ask('/blog/9/', { headers: { 'if-none-match': '*' } });
+    expect([removed.status, await removed.text()], `${age}`).toEqual([404, 'not found']);
+  }
+});
+
+test('a post that was shown before is not shown while nobody can tell its state', async () => {
+  for (const age of [0, 2 * 60_000]) {
+    const { answer, clock, replica } = site(200);
+    const { ask } = replica();
+    expect((await ask('/blog/9/')).status).toBe(200);
+    answer.status = 500;
+    clock.now += age;
+    const unknown = await ask('/blog/9/');
+    expect([unknown.status, await unknown.text()]).toEqual([503, 'not found']);
+  }
+});
+
+test('shared caches get the rest of the minute, not a new one with every answer', async () => {
+  const { clock, replica } = site(200);
+  const { ask } = replica();
+  const etag = (await ask('/blog/')).headers.get('etag')!;
+  for (const [now, seconds] of [
+    [0, 60],
+    [30_500, 29],
+    [59_000, 1],
+    [59_999, 0],
+  ]) {
+    clock.now = now;
+    const page = await ask('/blog/');
+    const confirmed = await ask('/blog/', { headers: { 'if-none-match': etag } });
+    expect([page.status, confirmed.status]).toEqual([200, 304]);
+    for (const { headers } of [page, confirmed])
+      expect(headers.get('cache-control')).toContain(` s-maxage=${seconds},`);
+  }
 });
 
 test('a copy that only stands in is neither cached nor confirmed', async () => {
   for (const pause of [2 * 60_000, 60 * 60_000]) {
-    const { ask, answer, clock } = outage(200);
+    const { answer, clock, replica } = site(200);
+    const { ask } = replica();
     const etag = (await ask('/blog/')).headers.get('etag')!;
     answer.status = 500;
     clock.now += pause;

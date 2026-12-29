@@ -24,7 +24,9 @@ async function checkLivePages() {
   process.env.LIVE_PUBLIC_PAGES = '1';
   const fallback = await check('/blog/', 200);
   assert.equal(await fallback.text(), await readFile('../web/dist/blog/index.html', 'utf8'));
-  assert.equal(fallback.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(fallback.headers.get('cache-control'), 'no-store');
+  // Pages that are always baked
+  assert.equal((await check('/nikolaus/', 200)).headers.get('cache-control'), 'private, no-cache');
   // The baked copy of a post may be of one that has been removed
   assert.equal((await check('/blog/1/', 503)).headers.get('cache-control'), 'no-store');
   assert.equal((await check('/leitendenbereich', 302)).headers.get('cache-control'), 'no-store');

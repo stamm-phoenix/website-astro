@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { FRESH_MS, LivePageCache, type LivePageAnswer } from '../src/lib/server/livePageCache';
+import { FRESH_MS, LivePageCache } from '../src/lib/server/livePageCache';
 
 interface Setup {
   cache: LivePageCache;
@@ -26,9 +26,10 @@ function setup(waitMs = 1_000): Setup {
   return { cache, answer, clock, rendered: () => count };
 }
 
-const body = (answer: LivePageAnswer | undefined): string | undefined => {
-  const page = answer?.page;
-  return typeof page === 'object' ? page.body : page;
+type Page = Awaited<ReturnType<LivePageCache['get'] | LivePageCache['getCurrent']>>;
+const body = (answer: Page): string | undefined => {
+  if (typeof answer !== 'object') return answer;
+  return 'page' in answer ? answer.page.body : answer.body;
 };
 
 test('renders once for simultaneous and following visitors', async () => {
@@ -106,9 +107,7 @@ test('new IDs of the logo leave the tag alone, other changes do not', async () =
   const tag = async (html: string): Promise<string> => {
     answer.body = html;
     cache.invalidate();
-    const page = (await cache.get('/'))?.page;
-    if (!page || page === 'gone') throw new Error('No page');
-    return page.etag;
+    return (await cache.get('/'))!.page.etag;
   };
   const logo = (): string => `<path id="phoenix-${crypto.randomUUID()}-a">`;
   const first = await tag(`${logo()}Text`);
@@ -125,48 +124,47 @@ function hold(answer: Setup['answer']): () => void {
 
 test('a page that is gone stays gone when rendering fails afterwards', async () => {
   const { cache, answer, clock } = setup();
-  await cache.get('/blog/1/');
+  await cache.getCurrent('/blog/1/');
   answer.status = 404;
   cache.invalidate();
-  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('gone');
   answer.error = true;
-  cache.invalidate();
-  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('gone');
   clock.now += 24 * 60 * 60_000;
-  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('gone');
   // Published again
   answer.error = false;
   answer.status = 200;
   cache.invalidate();
-  expect(body(await cache.get('/blog/1/'))).toBe('v1');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('v1');
 });
 
 test('an older rendering never brings back a page that is gone', async () => {
   const { cache, answer } = setup();
   const finish = hold(answer);
-  const early = cache.get('/blog/1/');
+  const early = cache.getCurrent('/blog/1/');
   answer.wait = undefined;
   answer.status = 404;
   cache.invalidate();
-  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('gone');
   finish();
   // Its own visitor does not get the old post either
   expect(body(await early)).toBe('gone');
-  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('gone');
 });
 
 test('many missing addresses do not pile up and cannot bring a page back', async () => {
   const { cache, answer } = setup();
   const finish = hold(answer);
-  const early = cache.get('/blog/1/');
+  const early = cache.getCurrent('/blog/1/');
   answer.wait = undefined;
   answer.status = 404;
   cache.invalidate();
-  for (let id = 1; id <= 1_500; id++) await cache.get(`/blog/${id}/`);
-  expect(cache.size).toBeLessThanOrEqual(1_000);
+  for (let id = 1; id <= 1_500; id++) await cache.getCurrent(`/blog/${id}/`);
+  expect(cache.goneCount).toBeLessThanOrEqual(1_000);
   finish();
   expect(body(await early)).toBe('gone');
-  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('gone');
 });
 
 test('a failure holds back only its own page, at every age of the copy', async () => {
@@ -201,21 +199,36 @@ test('a failure holds back only its own page, at every age of the copy', async (
   }
 });
 
-test('tells a current page from a copy that only stands in', async () => {
-  const { cache, answer, clock } = setup();
-  const state = async (): Promise<string | undefined> => (await cache.get('/'))?.state;
-  expect(await state()).toBe('fresh');
+test('a post that is always read anew skips failures, but not visitors', async () => {
+  const { cache, answer, clock, rendered } = setup();
+  await Promise.all([cache.getCurrent('/blog/1/'), cache.getCurrent('/blog/1/')]);
+  expect(rendered()).toBe(2);
   answer.error = true;
-  clock.now += 2 * 60_000;
-  expect(await state()).toBe('stale');
-  await Bun.sleep(0);
-  expect(await state()).toBe('stale');
-  clock.now += 60 * 60_000;
-  expect(await state()).toBe('outdated');
+  expect(await cache.getCurrent('/blog/1/')).toBeUndefined();
+  expect(await cache.getCurrent('/blog/1/')).toBeUndefined();
+  expect(rendered()).toBe(3);
   answer.error = false;
   clock.now += 15_000;
-  expect(await state()).toBe('fresh');
+  expect(body(await cache.getCurrent('/blog/1/'))).toBe('v1');
+});
+
+test('tells how much longer a page is current, counted from the start of its rendering', async () => {
+  const { cache, answer, clock } = setup();
+  const freshFor = async (): Promise<number | undefined> => (await cache.get('/'))?.freshFor;
+  const finish = hold(answer);
+  const first = freshFor();
+  clock.now += 2_000;
+  finish();
+  expect(await first).toBe(58_000);
+  clock.now += 57_000;
+  expect(await freshFor()).toBe(1_000);
   answer.error = true;
-  cache.invalidate();
-  expect(await state()).toBe('outdated');
+  clock.now += 1_000;
+  expect(await freshFor()).toBe(0);
+  clock.now += 60 * 60_000;
+  expect(await freshFor()).toBe(0);
+  answer.error = false;
+  answer.wait = undefined;
+  clock.now += 15_000;
+  expect(await freshFor()).toBe(60_000);
 });
