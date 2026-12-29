@@ -4,19 +4,24 @@
   import {
     awaitRescueAccount,
     forgetRescue,
+    hasLegacyRescue,
     RESCUE_EVENT,
     rescuedDialog,
   } from '../lib/geretteteEingaben';
 
   /** Title of the form whose input waits since a new login in the iPhone app. */
   let dialog = $state<string | null>(null);
+  const legacy = typeof window !== 'undefined' && hasLegacyRescue(Date.now());
+  let authUnavailable = $state(false);
 
   $effect(() => {
     const update = (): void => {
       dialog = rescuedDialog(Date.now());
     };
     update();
-    void awaitRescueAccount();
+    void awaitRescueAccount().then((verified) => {
+      authUnavailable = !verified;
+    });
     window.addEventListener(RESCUE_EVENT, update);
     return () => window.removeEventListener(RESCUE_EVENT, update);
   });
@@ -42,4 +47,16 @@
     </p>
     <ActionButton onclick={forget}>Gesicherte Eingaben löschen</ActionButton>
   </section>
+{/if}
+
+{#if legacy}
+  <p role="status" class="surface mb-4 p-4 text-neutral-800">
+    Gesicherte Eingaben aus der vorherigen Version lassen sich keinem Konto zuordnen. Sie bleiben
+    bis zum Ablauf in diesem Fenster gespeichert.
+  </p>
+{:else if authUnavailable && !dialog}
+  <p role="status" class="surface mb-4 p-4 text-neutral-800">
+    Die Anmeldung konnte nicht geprüft werden. Die gesicherten Eingaben bleiben in diesem Fenster.
+    Lade die Seite erneut, sobald die Verbindung wieder da ist.
+  </p>
 {/if}
