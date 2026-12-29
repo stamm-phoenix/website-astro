@@ -140,21 +140,27 @@ function site(status: number): Site {
   return { answer, clock, replica };
 }
 
-test('a removed post answers 404 and stays out of shared caches', async () => {
+test('a removed post answers 404, but only as long as the database confirms it', async () => {
   const { answer, clock, replica } = site(404);
   const { ask } = replica();
-  const expectGone = async (): Promise<void> => {
+  const expectWithoutPost = async (status: number, retryAfter: string | null): Promise<void> => {
     const response = await ask('/blog/9/');
-    expect([response.status, await response.text()]).toEqual([404, 'not found']);
+    expect([response.status, await response.text()]).toEqual([status, 'not found']);
     expect(response.headers.get('content-security-policy')).toBe(policy);
     expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('retry-after')).toBe(retryAfter);
   };
-  await expectGone();
+  await expectWithoutPost(404, null);
+  // It may have been published again since: neither 404 nor any old or baked text
   answer.status = 500;
-  for (const pause of [2 * 60_000, 60 * 60_000]) {
+  for (const pause of [0, 2 * 60_000, 60 * 60_000]) {
     clock.now += pause;
-    await expectGone();
+    await expectWithoutPost(503, '15');
   }
+  answer.status = 200;
+  clock.now += 15_000;
+  const again = await ask('/blog/9/');
+  expect([again.status, await again.text()]).toEqual([200, 'live /blog/9/']);
 });
 
 test('after a start the baked copy of a post never stands in for an unknown state', async () => {
