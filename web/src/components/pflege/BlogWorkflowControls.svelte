@@ -58,10 +58,10 @@
       const result = await sendApi<{ etag: string; workflow: BlogWorkflow }>(
         'PATCH',
         `/intern/pflege/blog/${id}`,
-        { action, etag, feedback }
+        { action, etag, ...(action === 'return' && { feedback }) }
       );
 
-      feedback = '';
+      if (action === 'return' || (workflow.state === 'review' && !ownSubmission)) feedback = '';
       blogPflege.invalidate();
       onchanged(
         result,
@@ -118,6 +118,11 @@
           disabled={disabled || busy}
           maxlength="2000"
           bind:value={feedback}></textarea>
+      </label>
+    {:else if feedback.trim()}
+      <label class="block text-sm">
+        <span class="form-label">Ungesendete Rückmeldung</span>
+        <textarea class="form-input" readonly value={feedback}></textarea>
       </label>
     {/if}
     <Aktionsraster>
