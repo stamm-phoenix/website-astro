@@ -9,6 +9,7 @@ export const FAHRT_OWNER_KEY = 'nikolaus-fahrt-owner';
 /** Start of the keys of the Abrechnung entries of an Aktion (localStorage). */
 export const ABRECHNUNG_STORAGE_PREFIX = 'phoenix:abrechnung:v1:';
 /** Inputs that were rescued after the login expired (sessionStorage). */
-export const RESCUE_KEY = 'phoenix:gerettete-eingaben:v1';
+export const LEGACY_RESCUE_KEY = 'phoenix:gerettete-eingaben:v1';
+export const RESCUE_KEY = 'phoenix:gerettete-eingaben:v2';
 /** Cache with the static page of the Nikolaus route: only that page and its assets, never API or authentication responses. */
 export const ROUTE_SHELL_CACHE = 'nikolaus-route-shell-v1';

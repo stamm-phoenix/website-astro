@@ -206,6 +206,9 @@ const serve: Handle = async (input) => {
       'cache-control',
       protectedCacheControl(pathname, response.status, response.headers.get('cache-control'))
     );
+  // A rendered SvelteKit document contains a nonce unique to this response.
+  else if (response.headers.get('x-sveltekit-page') === 'true')
+    response.headers.set('cache-control', 'no-store');
   if (!['www.stamm-phoenix.de', 'stamm-phoenix.de'].includes(event.url.hostname))
     response.headers.set('x-robots-tag', 'noindex, nofollow');
   return response;

@@ -35,8 +35,12 @@ const rund = (menge: number) => Math.round(menge * 1000) / 1000;
 
 function gruppiere<T, K>(liste: readonly T[], key: (eintrag: T) => K): Map<K, T[]> {
   const gruppen = new Map<K, T[]>();
-  for (const eintrag of liste)
-    gruppen.set(key(eintrag), [...(gruppen.get(key(eintrag)) ?? []), eintrag]);
+  for (const eintrag of liste) {
+    const schluessel = key(eintrag);
+    const gruppe = gruppen.get(schluessel);
+    if (gruppe) gruppe.push(eintrag);
+    else gruppen.set(schluessel, [eintrag]);
+  }
   return gruppen;
 }
 
@@ -44,43 +48,46 @@ function geaendert(result: { numUpdatedRows: bigint }): void {
   if (Number(result.numUpdatedRows) === 0) throw new VersionConflictError();
 }
 
-/** A line of a dish, extra needs or stock, on its version. */
-async function zeileUmrechnen(
+// Four parameters per line plus plan and ingredient, below SQL Server's 2100 limit.
+const ZEILEN_PRO_BATCH = 500;
+
+/** Updates only the exact, still quantified versions of lines in this plan and ingredient. */
+async function zeilenUmrechnen(
   trx: Trx,
   zugang: Zugang,
   planungZutatId: number,
-  zeile: EinheitenZeileInput
+  stelle: keyof typeof TABELLE,
+  zeilen: EinheitenZeileInput[]
 ): Promise<void> {
-  const version = requireRowversion(zeile.etag);
-  if (zeile.stelle === 'gericht') {
-    // A line of a dish reaches its Planung through its dish
-    geaendert(
-      await trx
-        .updateTable('essen.gericht_zutat')
-        .set({ menge: zeile.menge, einheit: zeile.einheit })
-        .where('id', '=', zeile.id)
-        .where('planung_zutat_id', '=', planungZutatId)
-        .where('menge', 'is not', null)
-        .where('gericht_id', 'in', (eb) =>
-          eb.selectFrom('essen.gericht').select('id').where('planung_id', '=', zugang.planungId)
-        )
-        .where('version', '=', version)
-        .executeTakeFirst()
+  if (new Set(zeilen.map((zeile) => zeile.id)).size !== zeilen.length)
+    throw new VersionConflictError();
+
+  // A line of a dish reaches its Planung through its dish.
+  const planung =
+    stelle === 'gericht'
+      ? sql`zeile.gericht_id IN (SELECT id FROM essen.gericht WHERE planung_id = ${zugang.planungId})`
+      : sql`zeile.planung_id = ${zugang.planungId}`;
+
+  for (let start = 0; start < zeilen.length; start += ZEILEN_PRO_BATCH) {
+    const batch = zeilen.slice(start, start + ZEILEN_PRO_BATCH);
+    const werte = sql.join(
+      batch.map(
+        ({ id, etag, menge, einheit }) =>
+          sql`(${id}, ${requireRowversion(etag)}, CAST(${menge} AS float(53)), ${einheit})`
+      )
     );
-    return;
+    const result = await sql`
+      UPDATE zeile
+      SET menge = eingabe.menge, einheit = eingabe.einheit
+      FROM ${sql.table(TABELLE[stelle])} AS zeile
+      JOIN (VALUES ${werte}) AS eingabe(id, version, menge, einheit)
+        ON eingabe.id = zeile.id AND eingabe.version = zeile.version
+      WHERE ${planung}
+        AND zeile.planung_zutat_id = ${planungZutatId}
+        AND zeile.menge IS NOT NULL
+    `.execute(trx);
+    if (result.numAffectedRows !== BigInt(batch.length)) throw new VersionConflictError();
   }
-  // Stock and extra needs have the same columns
-  geaendert(
-    await trx
-      .updateTable(TABELLE[zeile.stelle as 'bestand'] as 'essen.bestand')
-      .set({ menge: zeile.menge, einheit: zeile.einheit })
-      .where('id', '=', zeile.id)
-      .where('planung_zutat_id', '=', planungZutatId)
-      .where('planung_id', '=', zugang.planungId)
-      .where('menge', 'is not', null)
-      .where('version', '=', version)
-      .executeTakeFirst()
-  );
 }
 
 /**
@@ -287,12 +294,10 @@ export async function einheitenUebernehmen(
   await aendere(zugang, 'einheiten-vereinheitlicht', async (trx) => {
     const zutat = await zutatDerPlanung(trx, zugang, planungZutatId);
     const je = gruppiere(zeilen, (zeile) => zeile.stelle);
-    for (const zeile of [
-      ...(je.get('gericht') ?? []),
-      ...(je.get('zusatzbedarf') ?? []),
-      ...(je.get('bestand') ?? []),
-    ])
-      await zeileUmrechnen(trx, zugang, planungZutatId, zeile);
+    for (const stelle of ['gericht', 'zusatzbedarf', 'bestand'] as const) {
+      const gruppe = je.get(stelle);
+      if (gruppe) await zeilenUmrechnen(trx, zugang, planungZutatId, stelle, gruppe);
+    }
     await verbrauchUmrechnen(trx, zugang, planungZutatId, je.get('verbrauch') ?? []);
     await erhaltenUmrechnen(trx, zugang, planungZutatId, je.get('erhalten') ?? []);
     await festUmrechnen(trx, zugang, planungZutatId, je.get('fest') ?? []);

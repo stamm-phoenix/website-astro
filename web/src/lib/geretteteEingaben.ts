@@ -5,7 +5,7 @@
  */
 import { getContext, setContext } from 'svelte';
 import { authStore, fetchPrincipal } from './authStore.svelte';
-import { RESCUE_KEY } from './staffStorageKeys';
+import { LEGACY_RESCUE_KEY, RESCUE_KEY } from './staffStorageKeys';
 import type { TextEditorFormat } from './textEditor';
 
 /** Fired on `window` when the kept input was taken or deleted. */
@@ -24,7 +24,7 @@ export interface GeretteterWert {
 }
 
 interface Rettung {
-  owner: string;
+  owner?: string;
   savedAt: number;
   path: string;
   /** The record being edited, from `EditDialog`'s `rescueKey`, e.g. `frage:12`. */
@@ -242,7 +242,7 @@ function isRettung(value: unknown): value is Rettung {
     unknown
   >;
   return (
-    typeof owner === 'string' &&
+    (owner === undefined || typeof owner === 'string') &&
     typeof savedAt === 'number' &&
     typeof path === 'string' &&
     typeof record === 'string' &&
@@ -276,17 +276,22 @@ function rescueOwner(): string | null {
   return JSON.stringify([principal.identityProvider, principal.userId]);
 }
 
-function storedRescue(now: number): Rettung | null {
+function storedRescue(now: number, key = RESCUE_KEY): Rettung | null {
   try {
-    const raw = sessionStorage.getItem(RESCUE_KEY);
+    const raw = sessionStorage.getItem(key);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (isRettung(parsed) && now - parsed.savedAt <= MAX_AGE_MS) return parsed;
-    sessionStorage.removeItem(RESCUE_KEY);
+    sessionStorage.removeItem(key);
   } catch {
     /* Storage unavailable or damaged: nothing kept. */
   }
   return null;
+}
+
+/** Older drafts stay in their own slot until expiry. Their contents are never offered. */
+export function hasLegacyRescue(now: number): boolean {
+  return storedRescue(now, LEGACY_RESCUE_KEY) !== null;
 }
 
 /** Wait for the identity if this page has a kept draft. False means it could not be verified. */

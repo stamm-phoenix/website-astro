@@ -21,6 +21,9 @@ async function check(path, status, headers = {}) {
 }
 try {
   assert.equal(await (await check('/healthz', 200)).text(), 'ok');
+  const config = JSON.parse(await readFile('../web/dist/staticwebapp.config.json', 'utf8'));
+  const astroPolicy = config.globalHeaders['Content-Security-Policy'];
+  assert.match(astroPolicy, /^script-src [^;]*'sha256-/);
   for (const [path, file, status] of [
     ['/', 'index.html', 200],
     ['/nonexistent-aca-smoke', '404.html', 404],
@@ -28,6 +31,33 @@ try {
   ]) {
     const response = await check(path, status);
     assert.equal(await response.text(), await readFile(`../web/dist/${file}`, 'utf8'), file);
+    if (file.endsWith('.html')) {
+      assert.equal(response.headers.get('content-security-policy'), astroPolicy, path);
+    }
+  }
+  const nonces = new Set();
+  for (const path of ['/abgemeldet', '/abgemeldet', '/anmeldung-fehlgeschlagen']) {
+    const response = await check(path, 200);
+    const policy = response.headers.get('content-security-policy') ?? '';
+    const scriptPolicy = policy
+      .split(';')
+      .find((entry) => entry.trimStart().startsWith('script-src '));
+    assert.ok(scriptPolicy, `${path}: enforcing script-src`);
+    assert.doesNotMatch(scriptPolicy, /'unsafe-inline'/);
+    const nonce = scriptPolicy.match(/'nonce-([^']+)'/)?.[1];
+    assert.ok(nonce, `${path}: nonce in the policy`);
+    assert.ok(!nonces.has(nonce), `${path}: fresh nonce for every response`);
+    nonces.add(nonce);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const html = await response.text();
+    assert.match(html, /import\([^\n]*\/_app\/immutable\//, `${path}: SvelteKit bootstrap`);
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+    assert.ok(scripts.length >= 3, `${path}: the template and bootstrap scripts rendered`);
+    for (const [, attributes] of scripts) {
+      if (!/\bsrc=/i.test(attributes)) {
+        assert.equal(attributes.match(/\bnonce="([^"]+)"/i)?.[1], nonce, path);
+      }
+    }
   }
   assert.match((await check('/login', 302)).headers.get('location'), /^\/.auth\/login\/aad/);
   assert.deepEqual(await (await check('/.auth/me', 200)).json(), { clientPrincipal: null });

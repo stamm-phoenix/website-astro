@@ -9,6 +9,8 @@
  */
 import { posix } from 'node:path';
 
+export const CSP_HEADER = 'Content-Security-Policy';
+
 export interface SwaRoute {
   route: string;
   rewrite?: string;
