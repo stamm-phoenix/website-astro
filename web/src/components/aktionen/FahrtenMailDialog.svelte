@@ -76,6 +76,11 @@
     open = false;
   }
 
+  function discard(): void {
+    nachricht = '';
+    nurAn = null;
+  }
+
   async function send(): Promise<void> {
     if (busy || empfaenger.length === 0) return;
     busy = true;
@@ -98,8 +103,7 @@
         return;
       }
       open = false;
-      nachricht = '';
-      nurAn = null;
+      discard();
       const anzahl =
         ergebnis.gesendet.length <= 3
           ? namensListe(ergebnis.gesendet)
@@ -132,6 +136,7 @@
   rescueFields={[rescueRecipients]}
   {busy}
   {error}
+  dirty={nurAn !== null}
   submitDisabled={empfaenger.length === 0}
   submitLabel={nurAn
     ? `Noch einmal an ${empfaenger.length} senden`
@@ -139,6 +144,7 @@
   busyLabel="Mails werden gesendet …"
   onsubmit={send}
   onclose={close}
+  ondiscard={discard}
 >
   <div class="space-y-4">
     <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
