@@ -294,6 +294,36 @@ export function hasLegacyRescue(now: number): boolean {
   return storedRescue(now, LEGACY_RESCUE_KEY) !== null;
 }
 
+/**
+ * The old personal Abrechnung was saved under the signed-in AAD user's ID and the Aktion.
+ * Other old form records identify what was edited and carry no proof of who edited it.
+ */
+export function migrateLegacyAbrechnungRescue(eventId: string, userId: string, now: number): void {
+  const principal = authStore.principal;
+  if (principal?.identityProvider !== 'aad' || principal.userId !== userId) return;
+  if (!/^evt_[A-Za-z0-9]+$/.test(eventId)) return;
+  const owner = rescueOwner();
+  if (!owner || storedRescue(now)) return;
+  const kept = storedRescue(now, LEGACY_RESCUE_KEY);
+  if (
+    !kept ||
+    kept.owner !== undefined ||
+    kept.record !== `abrechnung:${userId}:${eventId}` ||
+    kept.path !== `${location.pathname}${location.search}` ||
+    kept.fields.length !== 1 ||
+    kept.fields[0].key !== 'Abrechnung#custom' ||
+    kept.fields[0].kind !== 'custom'
+  ) {
+    return;
+  }
+  try {
+    sessionStorage.setItem(RESCUE_KEY, JSON.stringify({ ...kept, owner }));
+    sessionStorage.removeItem(LEGACY_RESCUE_KEY);
+  } catch {
+    // Preserve the old entry if the browser cannot write the new one.
+  }
+}
+
 /** Wait for the identity if this page has a kept draft. False means it could not be verified. */
 export async function awaitRescueAccount(): Promise<boolean> {
   const kept = storedRescue(Date.now());

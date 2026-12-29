@@ -15,6 +15,7 @@ export default {
     },
     'Dasselbe gilt jetzt auch für neue Protokolle, Checklisten und Sammelbestellungen, für Hinweise zu Protokollen und Artikeln, für Mails an Fahrende und beim Bearbeiten von Downloads.',
     'Beim erneuten Versand nach einer Anmeldung gehen Fahrtmails nur an die noch offenen Empfänger.',
+    'Deine persönlichen Eingaben für eine Abrechnung bleiben auch bei einem Update während der erneuten Anmeldung verfügbar.',
     'Wenn die App deine Anmeldung vorübergehend nicht prüfen kann, bleiben deine gesicherten Eingaben bis zum Ablauf im Fenster.',
   ],
 } satisfies ChangelogEntry;

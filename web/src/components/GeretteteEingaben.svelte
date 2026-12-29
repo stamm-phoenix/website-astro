@@ -11,12 +11,13 @@
 
   /** Title of the form whose input waits since a new login in the iPhone app. */
   let dialog = $state<string | null>(null);
-  const legacy = typeof window !== 'undefined' && hasLegacyRescue(Date.now());
+  let legacy = $state(false);
   let authUnavailable = $state(false);
 
   $effect(() => {
     const update = (): void => {
       dialog = rescuedDialog(Date.now());
+      legacy = hasLegacyRescue(Date.now());
     };
     update();
     void awaitRescueAccount().then((verified) => {
@@ -51,8 +52,8 @@
 
 {#if legacy}
   <p role="status" class="surface mb-4 p-4 text-neutral-800">
-    Gesicherte Eingaben aus der vorherigen Version lassen sich keinem Konto zuordnen. Sie bleiben
-    bis zum Ablauf in diesem Fenster gespeichert.
+    Gesicherte Eingaben aus der vorherigen Version bleiben bis zum Ablauf in diesem Fenster. Zum
+    Wiederherstellen braucht die App eine Kontozuordnung.
   </p>
 {:else if authUnavailable && !dialog}
   <p role="status" class="surface mb-4 p-4 text-neutral-800">
