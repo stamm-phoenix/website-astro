@@ -6,6 +6,7 @@
 import { fetchApi } from './api';
 import { systemClock, type Clock } from './clock';
 import { LIVE_SICHERHEIT_MS, type LiveVerbindung } from './live';
+import { NeuesteAntwort } from './neuesteAntwort';
 import { changedPunkte } from './protokollEditor';
 import { POLL_IDLE_MS, POLL_MS } from './protokollSpeichern';
 import type {
@@ -48,6 +49,9 @@ export class ProtokollMitlesen {
   private stopPolling: (() => void) | null = null;
   private stopLive: (() => void) | null = null;
   private live = false;
+  /** The last check failed, and the live connection reports each change only once. */
+  private missed = false;
+  private readonly antworten = new NeuesteAntwort();
   private cancelChanged: (() => void) | null = null;
 
   constructor(quelle: MitleseQuelle, options: MitleseOptions) {
@@ -64,7 +68,12 @@ export class ProtokollMitlesen {
       // Without a writer a slower check is enough, and with the live connection one to be safe
       const sperre = this.quelle.sperre;
       const writing = sperre !== null && !sperre.expired;
-      const pause = this.live ? LIVE_SICHERHEIT_MS : writing ? POLL_MS : POLL_IDLE_MS;
+      const pause =
+        this.live && !this.missed
+          ? LIVE_SICHERHEIT_MS
+          : writing || this.live
+            ? POLL_MS
+            : POLL_IDLE_MS;
       idleTicks += 1;
       if (idleTicks >= pause / POLL_MS) {
         idleTicks = 0;
@@ -104,6 +113,7 @@ export class ProtokollMitlesen {
   async poll(): Promise<void> {
     const { id, detail } = this.quelle;
     if (id === null || !detail || this.quelle.mode !== 'lesen') return;
+    const aktuell = this.antworten.sende();
     try {
       const live = await fetchApi<ProtokollLiveResponse>(
         `/intern/protokoll-editor/${id}/live?etag=${encodeURIComponent(detail.etag)}`,
@@ -112,6 +122,8 @@ export class ProtokollMitlesen {
       );
       // A step of this page (reviewing, approving) loaded newer minutes meanwhile: this answer is older
       if (this.quelle.mode !== 'lesen' || this.quelle.detail?.etag !== detail.etag) return;
+      if (!aktuell()) return;
+      this.missed = false;
       const previousActive = this.quelle.sperre?.aktiverPunkt ?? null;
       this.quelle.sperre = live.sperre;
       const shown = this.quelle.detail;
@@ -127,6 +139,7 @@ export class ProtokollMitlesen {
       }
     } catch {
       // The next check tries again
+      this.missed = true;
     }
   }
 }

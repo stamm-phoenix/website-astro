@@ -68,7 +68,12 @@ const seite: NonNullable<LiveOptionen['sichtbarkeit']> = {
   sichtbar: () => document.visibilityState === 'visible',
   beiWechsel: (callback) => {
     document.addEventListener('visibilitychange', callback);
-    return () => document.removeEventListener('visibilitychange', callback);
+    // Back from a dead spot: connect now instead of after the pause of the last failure
+    window.addEventListener('online', callback);
+    return () => {
+      document.removeEventListener('visibilitychange', callback);
+      window.removeEventListener('online', callback);
+    };
   },
 };
 

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { LIVE_SICHERHEIT_MS } from '../src/lib/live';
 import { POLL_MS } from '../src/lib/protokollSpeichern';
-import { json } from './fixtures/fetch-stub';
+import { settle } from './fixtures/fake-clock';
+import { gate, json } from './fixtures/fetch-stub';
 import { detail, harness, opened, sperre, type Harness } from './fixtures/protokoll-session';
 
 /** Reading along with a live connection, and without one after it failed. */
@@ -42,4 +43,31 @@ test('writing needs no live connection', async () => {
   await opened(t);
   assert.equal(t.session.mode, 'schreiben');
   assert.equal(t.live(), null);
+});
+
+test('a late answer never brings back an older writer', async () => {
+  const t = (h = harness());
+  await opened(t, false);
+  t.live()?.verbunden?.(true);
+  const late = gate();
+  t.server.live = () => late.promise;
+  const first = t.live()?.geaendert('a');
+  await settle();
+  t.server.live = () => json({ etag: 'v1', sperre: sperre(false, 'p1'), protokoll: null });
+  // The regular check runs beside the one of the live connection
+  await t.session.mitlesen.poll();
+  late.open(json({ etag: 'v1', sperre: null, protokoll: null }));
+  await first;
+  assert.equal(t.session.sperre?.aktiverPunkt, 'p1');
+});
+
+test('a reported change that could not be loaded is tried again soon', async () => {
+  const t = (h = harness());
+  await opened(t, false);
+  t.live()?.verbunden?.(true);
+  t.server.live = () => new Response(null, { status: 500 });
+  await t.live()?.geaendert('a');
+  t.server.live = () => json({ etag: 'v1', sperre: sperre(false, 'p1'), protokoll: null });
+  await t.clock.advance(POLL_MS);
+  assert.equal(t.session.sperre?.aktiverPunkt, 'p1');
 });

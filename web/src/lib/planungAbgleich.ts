@@ -66,7 +66,8 @@ export function startePlanungAbgleich(
     try {
       const neu = await seite.hole(stand, controller.signal);
       if (beendet) return;
-      if (neu.ansicht && seite.speichert()) nochmal = true;
+      // An own change was answered meanwhile: this view may be older than the one shown
+      if (neu.ansicht && (seite.speichert() || seite.stand() !== stand)) nochmal = true;
       else if (neu.ansicht) seite.zeige(neu.ansicht);
       pause = PLANUNG_POLL_MS;
       seite.offline(false);

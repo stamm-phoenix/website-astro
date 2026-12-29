@@ -8,7 +8,12 @@ import { FakeClock, settle } from './fixtures/fake-clock';
 
 function start() {
   const clock = new FakeClock();
-  const server = { stand: '1', fehler: null as Error | null, anfragen: 0 };
+  const server = {
+    stand: '1',
+    fehler: null as Error | null,
+    anfragen: 0,
+    halt: undefined as Promise<void> | undefined,
+  };
   const seite = { stand: '1', speichert: false, offline: false, ungueltig: false };
   let live!: LiveOptionen;
   let liveOffen = true;
@@ -22,6 +27,7 @@ function start() {
         server.anfragen += 1;
         if (server.fehler) throw server.fehler;
         const { stand } = server;
+        await server.halt;
         return seit === stand ? { stand } : { stand, ansicht: { stand } as PlanungAnsicht };
       },
       zeige: (ansicht) => (seite.stand = ansicht.stand),
@@ -95,4 +101,22 @@ test('a failure shows and is repeated with growing pauses; a dead link ends ever
   assert.equal(t.seite.ungueltig, true);
   assert.equal(t.liveOffen(), false);
   assert.deepEqual(t.clock.pending(), []);
+});
+
+test('a late answer never replaces the newer view of an own change', async () => {
+  const t = start();
+  t.live.verbunden?.(true);
+  let weiter = (): void => undefined;
+  t.server.halt = new Promise((resolve) => (weiter = resolve));
+  t.server.stand = '2';
+  const pruefung = t.live.geaendert('2');
+  await settle();
+  // Saved and answered while the check is still on its way
+  t.server.stand = '3';
+  t.seite.stand = '3';
+  t.server.halt = undefined;
+  weiter();
+  await pruefung;
+  assert.equal(t.seite.stand, '3');
+  t.abgleich.stoppe();
 });

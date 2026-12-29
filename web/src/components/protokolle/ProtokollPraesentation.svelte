@@ -5,6 +5,7 @@
   import ProtokollAnsicht from './ProtokollAnsicht.svelte';
   import { errorMessage, fetchApi } from '../../lib/api';
   import { LIVE_SICHERHEIT_MS, liveVerbindung } from '../../lib/live';
+  import { NeuesteAntwort } from '../../lib/neuesteAntwort';
   import { changedPunkte, formatTime, praesentationChannel } from '../../lib/protokollEditor';
   import { ortRechteck, schreibOrt } from '../../lib/protokollPraesentationOrt';
   import type { PraesentationMessage, ProtokollStand } from '../../lib/protokollEditor';
@@ -34,6 +35,9 @@
   let writer = $state<string | null>(null);
   let loadError = $state<string | null>(null);
   let lastDirect = 0;
+  const antworten = new NeuesteAntwort();
+  /** The last check failed, and the live connection reports each change only once. */
+  let missed = false;
   let vollbild = $state(false);
   let changedTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -80,9 +84,13 @@
 
   async function load(): Promise<void> {
     if (id === null) return;
+    const aktuell = antworten.sende();
     try {
       // Only reads: no tab token, so the window never counts as the writing tab
       const detail = await fetchApi<ProtokollEditorDetail>(`/intern/protokoll-editor/${id}`);
+      // The live connection and the regular check may have loaded a newer version meanwhile
+      if (!aktuell()) return;
+      missed = false;
       loadError = null;
       writer = detail.sperre && !detail.sperre.expired ? detail.sperre.name : null;
       document.title = `${detail.title} – Präsentation`;
@@ -92,6 +100,7 @@
       etag = detail.etag;
       await show(fromDetail(detail), writer ? (detail.sperre?.aktiverPunkt ?? null) : null);
     } catch (error: unknown) {
+      if (stand) return;
       loadError = errorMessage(
         error,
         'Das Protokoll konnte nicht geladen werden. Prüfe deine Internetverbindung.'
@@ -106,10 +115,13 @@
       await load();
       return;
     }
+    const aktuell = antworten.sende();
     try {
       const live = await fetchApi<ProtokollLiveResponse>(
         `/intern/protokoll-editor/${id}/live?etag=${encodeURIComponent(etag)}`
       );
+      if (!aktuell()) return;
+      missed = false;
       writer = live.sperre && !live.sperre.expired ? live.sperre.name : null;
       // Keep the old version while ignoring the server, so its newer version comes again
       if (directRecently()) return;
@@ -119,6 +131,7 @@
       else if (nextActive !== active) await show(stand, nextActive);
     } catch {
       // The next check tries again
+      missed = true;
     }
   }
 
@@ -212,7 +225,7 @@
     };
     const timer = setInterval(() => {
       // While the server is ignored, its newer version is not reported again
-      const slow = live && stand !== null && !lastDirect;
+      const slow = live && !missed && stand !== null && !lastDirect;
       if (!slow || Date.now() - lastPoll >= LIVE_SICHERHEIT_MS) void check();
     }, POLL_MS);
     const stopLive =

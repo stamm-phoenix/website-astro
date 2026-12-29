@@ -181,6 +181,22 @@ test('a full server is tried again with growing pauses', async () => {
   t.stoppe();
 });
 
+test('a page back online does not wait for the pause after a failure', async () => {
+  const t = start();
+  await settle();
+  await t.sende(stand('1'));
+  t.streams[0].schliesse();
+  await settle();
+  assert.equal(t.anfragen.length, 1);
+  // `online` reports like a change of the visibility
+  t.zeige(true);
+  await settle();
+  assert.equal(t.anfragen.length, 2);
+  await t.sende(stand('1'));
+  assert.deepEqual(t.gemeldet, ['1', '1']);
+  t.stoppe();
+});
+
 test('a hidden page has no connection and connects at once when shown', async () => {
   const t = start();
   await settle();
