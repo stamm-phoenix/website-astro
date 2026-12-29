@@ -18,11 +18,8 @@
   import { STAFF_MODULE_SECTIONS, staffIntro } from '../../../../web/src/lib/staffSections';
   import { staffBreadcrumbs, staffModuleOf, staffPage } from '../../../../web/src/lib/staffModules';
   import { authStore } from '../../../../web/src/lib/authStore.svelte';
-  import {
-    dropEarlyAnswers,
-    earlyRequestScript,
-    expireEarlyAnswers,
-  } from '../../../../web/src/lib/earlyRequests';
+  import { STALE_OK_HEADER } from '../../../../api/lib/external-copy-headers';
+  import { dropEarlyAnswers, expireEarlyAnswers } from '../../../../web/src/lib/earlyRequests';
   import { staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
@@ -65,7 +62,11 @@
   const earlyRequests = (() => {
     const opened = staffRegistryPath(page.url.pathname);
     const { bare } = MOVED_PAGES[opened] ?? {};
-    return earlyRequestScript(staffPageRequests(opened, page.url, { bare }));
+    return staffPageRequests(opened, page.url, { bare }).map(({ url, staleOk, withoutHash }) => ({
+      url,
+      staleOk,
+      withoutHash,
+    }));
   })();
   onMount(expireEarlyAnswers);
   beforeNavigate(dropEarlyAnswers);
@@ -89,7 +90,13 @@
 
 <svelte:head>
   <title>{title}</title>
-  {@html earlyRequests}
+  {#if earlyRequests.length > 0}
+    <meta
+      name="phoenix-early-requests"
+      content={JSON.stringify(earlyRequests)}
+      data-stale-header={STALE_OK_HEADER}
+    />
+  {/if}
   <link rel="manifest" href="/leitendenbereich.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Leitende" />
