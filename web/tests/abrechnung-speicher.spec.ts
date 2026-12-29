@@ -1,6 +1,6 @@
 import { test, expect, answerConfirm, expectNoHorizontalOverflow } from './fixtures';
 import { emptySession } from '../../api/lib/abrechnung-session';
-import { RESCUE_KEY } from '../src/lib/staffStorageKeys';
+import { RESCUE_KEY, RESCUE_PREFIX } from '../src/lib/staffStorageKeys';
 
 const URL = '/leitendenbereich/abrechnung/evt_Sola26';
 const API = '/api/intern/abrechnung/evt_Sola26/eingaben';
@@ -146,7 +146,13 @@ test('same-window iPhone login restores the complete unsaved accounting draft', 
   await expect(page.getByLabel('PLZ Gast München')).toHaveValue('83620');
   await page.getByRole('tab', { name: 'Übersicht' }).click();
   await expect(page.getByRole('checkbox', { name: /Zusatztag/ })).toBeChecked();
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), RESCUE_KEY)).toBeNull();
+  expect(
+    await page.evaluate(
+      ([single, prefix]) =>
+        Object.keys(sessionStorage).filter((key) => key === single || key.startsWith(prefix)),
+      [RESCUE_KEY, RESCUE_PREFIX]
+    )
+  ).toEqual([]);
   await page.getByRole('button', { name: 'Eingaben speichern' }).click();
   await expect(storage).toContainText('Auf allen deinen Geräten verfügbar');
   await page.reload();

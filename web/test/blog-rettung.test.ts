@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { keepBlogEntwurf, takeBlogEntwurf } from '../src/lib/blogRettung';
 import { awaitRescueAccount, hasLegacyRescue, rescuedDialog } from '../src/lib/geretteteEingaben';
-import { LEGACY_RESCUE_KEY, RESCUE_KEY } from '../src/lib/staffStorageKeys';
+import { LEGACY_RESCUE_KEY } from '../src/lib/staffStorageKeys';
 import { installDom, reset, signIn, storage } from './fixtures/rettungDom.ts';
 
 // The text of the blog editor across the new login of the iPhone app
@@ -72,18 +72,18 @@ test('a draft from before the rollout remains private and intact until it expire
 test('without an account a draft is not stored', () => {
   signIn(null);
   assert.equal(keepBlogEntwurf(null, entwurf), false);
-  assert.equal(storage.getItem(RESCUE_KEY), null);
+  assert.equal(storage.length, 0);
 });
 
 test('an auth outage keeps the draft until its owner can be verified', async (t) => {
   assert.equal(keepBlogEntwurf(null, entwurf), true);
-  const raw = storage.getItem(RESCUE_KEY);
+  const stored = [...storage.entries];
   signIn(null);
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
   assert.equal(await awaitRescueAccount(), false);
   assert.equal(rescuedDialog(Date.now()), null);
   assert.equal(takeBlogEntwurf(null, Date.now()), null);
-  assert.equal(storage.getItem(RESCUE_KEY), raw);
+  assert.deepEqual([...storage.entries], stored);
   signIn('andere-person');
   assert.equal(takeBlogEntwurf(null, Date.now()), null);
   signIn('user-1');

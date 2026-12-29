@@ -4,6 +4,7 @@ import {
   FAHRT_STORAGE_KEY,
   LEGACY_RESCUE_KEY,
   RESCUE_KEY,
+  RESCUE_PREFIX,
   ROUTE_SHELL_CACHE,
 } from './staffStorageKeys';
 
@@ -52,6 +53,9 @@ function clearOnLogout(event: MouseEvent): void {
       sessionStorage.removeItem(FAHRT_OWNER_KEY);
       sessionStorage.removeItem(RESCUE_KEY);
       sessionStorage.removeItem(LEGACY_RESCUE_KEY);
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(RESCUE_PREFIX)) sessionStorage.removeItem(key);
+      }
       if ('caches' in window) void caches.delete(ROUTE_SHELL_CACHE);
     } catch {
       /* Storage unavailable. */

@@ -103,6 +103,12 @@ export function addOptions(field: FakeSelect, values: string[]): void {
 class FakeStorage {
   readonly entries = new Map<string, string>();
   failing = false;
+  get length(): number {
+    return this.entries.size;
+  }
+  key(index: number): string | null {
+    return [...this.entries.keys()][index] ?? null;
+  }
   getItem(key: string): string | null {
     return this.entries.get(key) ?? null;
   }

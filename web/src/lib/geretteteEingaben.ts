@@ -4,13 +4,15 @@
  * fields in this tab and fills them in again when the same dialog opens on the same page.
  */
 import { getContext, setContext } from 'svelte';
-import { authStore, fetchPrincipal } from './authStore.svelte';
-import { LEGACY_RESCUE_KEY, RESCUE_KEY } from './staffStorageKeys';
+import { rescueOnPage, rescuePath, saveRescue } from './rettungsSpeicher';
+export {
+  awaitRescueAccount,
+  forgetRescue,
+  hasLegacyRescue,
+  RESCUE_EVENT,
+  rescuedDialog,
+} from './rettungsSpeicher';
 import type { TextEditorFormat } from './textEditor';
-
-/** Fired on `window` when the kept input was taken or deleted. */
-export const RESCUE_EVENT = 'phoenix:gerettete-eingaben';
-const MAX_AGE_MS = 60 * 60 * 1000;
 
 /** One field: its label (with a counter for equal labels) and what it held. */
 export interface GeretteterWert {
@@ -21,20 +23,6 @@ export interface GeretteterWert {
   display?: string;
   /** Editor storage format; native form values always remain plain text. */
   format?: TextEditorFormat;
-}
-
-interface Rettung {
-  owner?: string;
-  savedAt: number;
-  path: string;
-  /** The record being edited, from `EditDialog`'s `rescueKey`, e.g. `frage:12`. */
-  record: string;
-  /** The dialog title when it opened, to name the form in the hint. */
-  dialog: string;
-  /** Original version, or visible starting values for a new/unversioned record. */
-  opening: string;
-  fields: GeretteterWert[];
-  dependencies?: RescueDependency[];
 }
 
 /** An additional record chosen after opening, such as an adopted calendar entry. */
@@ -215,135 +203,15 @@ export function rescueValues(
   fields: GeretteterWert[],
   dependencies: readonly RescueDependency[] = []
 ): boolean {
-  const owner = rescueOwner();
-  if (!owner) return false;
-  const rettung: Rettung = {
-    owner,
+  return saveRescue({
     savedAt: Date.now(),
-    path: `${location.pathname}${location.search}`,
+    path: rescuePath(),
     record,
     dialog,
     opening,
     fields,
     dependencies: [...dependencies],
-  };
-  try {
-    sessionStorage.setItem(RESCUE_KEY, JSON.stringify(rettung));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function isRettung(value: unknown): value is Rettung {
-  if (typeof value !== 'object' || value === null) return false;
-  const { owner, savedAt, path, record, dialog, opening, fields, dependencies } = value as Record<
-    string,
-    unknown
-  >;
-  return (
-    (owner === undefined || typeof owner === 'string') &&
-    typeof savedAt === 'number' &&
-    typeof path === 'string' &&
-    typeof record === 'string' &&
-    typeof dialog === 'string' &&
-    typeof opening === 'string' &&
-    (dependencies === undefined ||
-      (Array.isArray(dependencies) &&
-        dependencies.every((entry: unknown) => {
-          if (typeof entry !== 'object' || entry === null) return false;
-          const { key, version } = entry as Record<string, unknown>;
-          return typeof key === 'string' && typeof version === 'string';
-        }))) &&
-    Array.isArray(fields) &&
-    fields.every((field: unknown) => {
-      if (typeof field !== 'object' || field === null) return false;
-      const { key, kind, value: kept, format, display } = field as Record<string, unknown>;
-      return (
-        typeof key === 'string' &&
-        (kind === 'value' || kind === 'checked' || kind === 'editor' || kind === 'custom') &&
-        typeof kept === 'string' &&
-        (display === undefined || typeof display === 'string') &&
-        (format === undefined || format === 'html' || format === 'markdown')
-      );
-    })
-  );
-}
-
-function rescueOwner(): string | null {
-  const principal = authStore.principal;
-  if (!principal?.identityProvider?.trim() || !principal.userId?.trim()) return null;
-  return JSON.stringify([principal.identityProvider, principal.userId]);
-}
-
-function storedRescue(now: number, key = RESCUE_KEY): Rettung | null {
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (isRettung(parsed) && now - parsed.savedAt <= MAX_AGE_MS) return parsed;
-    sessionStorage.removeItem(key);
-  } catch {
-    /* Storage unavailable or damaged: nothing kept. */
-  }
-  return null;
-}
-
-/** Older drafts stay in their own slot until expiry. Their contents are never offered. */
-export function hasLegacyRescue(now: number): boolean {
-  return storedRescue(now, LEGACY_RESCUE_KEY) !== null;
-}
-
-/**
- * The old personal Abrechnung was saved under the signed-in AAD user's ID and the Aktion.
- * Other old form records identify what was edited and carry no proof of who edited it.
- */
-export function migrateLegacyAbrechnungRescue(eventId: string, userId: string, now: number): void {
-  const principal = authStore.principal;
-  if (principal?.identityProvider !== 'aad' || principal.userId !== userId) return;
-  if (!/^evt_[A-Za-z0-9]+$/.test(eventId)) return;
-  const owner = rescueOwner();
-  if (!owner || storedRescue(now)) return;
-  const kept = storedRescue(now, LEGACY_RESCUE_KEY);
-  if (
-    !kept ||
-    kept.owner !== undefined ||
-    kept.record !== `abrechnung:${userId}:${eventId}` ||
-    kept.path !== `${location.pathname}${location.search}` ||
-    kept.fields.length !== 1 ||
-    kept.fields[0].key !== 'Abrechnung#custom' ||
-    kept.fields[0].kind !== 'custom'
-  ) {
-    return;
-  }
-  try {
-    sessionStorage.setItem(RESCUE_KEY, JSON.stringify({ ...kept, owner }));
-    sessionStorage.removeItem(LEGACY_RESCUE_KEY);
-  } catch {
-    // Preserve the old entry if the browser cannot write the new one.
-  }
-}
-
-/** Wait for the identity if this page has a kept draft. False means it could not be verified. */
-export async function awaitRescueAccount(): Promise<boolean> {
-  const kept = storedRescue(Date.now());
-  if (!kept || kept.path !== `${location.pathname}${location.search}` || rescueOwner()) return true;
-  await fetchPrincipal();
-  return rescueOwner() !== null;
-}
-
-function read(now: number): Rettung | null {
-  const owner = rescueOwner();
-  const kept = storedRescue(now);
-  return owner && kept?.owner === owner ? kept : null;
-}
-
-/** Title of the dialog whose input is kept for this page, for the hint above the content. */
-export function rescuedDialog(now: number): string | null {
-  const rettung = read(now);
-  return rettung && rettung.path === `${location.pathname}${location.search}`
-    ? rettung.dialog
-    : null;
+  });
 }
 
 /**
@@ -358,15 +226,14 @@ export function findRescue(
   now: number,
   dependencyVersion: (key: string) => string | undefined = () => undefined
 ): GeretteterWert[] | null {
-  const rettung = read(now);
-  if (!rettung || rettung.record !== record) return null;
+  const rettung = rescueOnPage(now, record);
+  if (!rettung) return null;
   if (opening !== null && rettung.opening !== opening) return null;
   if (
     opening !== null &&
     rettung.dependencies?.some((entry) => dependencyVersion(entry.key) !== entry.version)
   )
     return null;
-  if (rettung.path !== `${location.pathname}${location.search}`) return null;
   return rettung.fields;
 }
 
@@ -388,17 +255,6 @@ export function shownValues(values: readonly GeretteterWert[]): GeretteterWert[]
 /** The field name of a kept value, without the counter of its key. */
 export function rescuedLabel(kept: GeretteterWert): string {
   return kept.key.replace(/#(\d+|editor|custom)$/, '');
-}
-
-/** Removes the kept input; with `record`, only if it belongs to that record. */
-export function forgetRescue(record?: string): void {
-  if (record !== undefined && read(Date.now())?.record !== record) return;
-  try {
-    sessionStorage.removeItem(RESCUE_KEY);
-  } catch {
-    /* Storage unavailable. */
-  }
-  window.dispatchEvent(new Event(RESCUE_EVENT));
 }
 
 /**
