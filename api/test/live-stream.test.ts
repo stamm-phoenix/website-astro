@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import type { TestContext } from 'node:test';
 import {
   LIVE_GRENZEN,
@@ -9,6 +9,10 @@ import {
   offeneLiveStreams,
 } from '../lib/live-stream';
 import type { LiveQuelle } from '../lib/live-verteiler';
+
+// The timers of the live connections never keep a process running; a server does that itself
+const wach = setInterval(() => undefined, 1000);
+after(() => clearInterval(wach));
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 

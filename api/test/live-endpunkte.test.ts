@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { after } from 'node:test';
 import type { TestContext } from 'node:test';
 import { HttpRequest } from '@azure/functions';
 import type { HttpResponseInit } from '@azure/functions';
@@ -17,6 +18,10 @@ import { anlegen, call, captureMails, context } from './fixtures/essensplanung';
 import { insertBooking, insertDispo } from './fixtures/nikolaus-data';
 
 /** The live connections with a real database: who may open one and what counts as a change. */
+
+// The timers of the live connections never keep a process running; a server does that itself
+const wach = setInterval(() => undefined, 1000);
+after(() => clearInterval(wach));
 
 const TAG = '2026-12-05';
 const TAB = 'tab-a-0123456789abcdef';
