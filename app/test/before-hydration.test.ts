@@ -19,8 +19,8 @@ const { document } = parseHTML(`<html><body>
 
 type Listener = (event: object) => void;
 const listeners = new Map<string, Listener>();
-const script = [...source('app.html').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
-  .map(([, code]) => code)
+const script = [...parseHTML(source('app.html')).document.querySelectorAll('script')]
+  .map(({ textContent }) => textContent ?? '')
   .find((code) => code.includes('data-ready'))!;
 new Function('document', script)({
   documentElement: document.documentElement,
