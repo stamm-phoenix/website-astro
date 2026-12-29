@@ -3,6 +3,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import {
   addOptions,
   events,
+  fieldsOf,
   form,
   input,
   installDom,
@@ -211,6 +212,31 @@ test('a choice whose options are still loading waits instead of being cleared', 
     ['evt_Sola26']
   );
   assert.deepEqual(seen, ['0:change']);
+});
+
+test('a choice that is locked by now waits for a new one, the rest comes back', () => {
+  for (const locked of ['group', 'option']) {
+    const termin = select('Termin', ['', 'frei', 'gesperrt']);
+    const target = form(termin, input('Familienname'));
+    if (locked === 'option') termin.options[2].disabled = true;
+    else termin.options[2].parentElement = { tagName: 'OPTGROUP', disabled: true };
+    const kept: GeretteterWert[] = [
+      { key: 'Termin#0', kind: 'value', value: 'gesperrt', display: 'Sa., 05.12. · 17:00' },
+      { key: 'Familienname#0', kind: 'value', value: 'Muster' },
+    ];
+    const rest = fillDialog(target, [], kept);
+    assert.deepEqual(
+      termin.selectedOptions.map(({ value }) => value),
+      []
+    );
+    assert.equal((fieldsOf(target)[1] as { value: string }).value, 'Muster');
+    // Shown as not filled in, so the person sees which one it was
+    assert.deepEqual(rest, [kept[0]]);
+    termin.options[2].disabled = false;
+    termin.options[2].parentElement = null;
+    assert.deepEqual(fillDialog(target, [], rest), []);
+    assert.equal(termin.selectedOptions[0].value, 'gesperrt');
+  }
 });
 
 test('a deliberate edit of a waiting field replaces its kept value', () => {
