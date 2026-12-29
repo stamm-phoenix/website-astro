@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { bearbeiten } from './belege-helpers';
-import { RESCUE_KEY } from '../src/lib/staffStorageKeys';
+import { RESCUE_KEY, RESCUE_PREFIX } from '../src/lib/staffStorageKeys';
 
 test('the Leitendenbereich can be installed and the app starts on its start page', async ({
   page,
@@ -434,7 +434,13 @@ test('in the iPhone app template rows come back when added, and saving or discar
   await save.click();
   await expect(dialog).toBeHidden();
   await expect(hint).toHaveCount(0);
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), RESCUE_KEY)).toBeNull();
+  expect(
+    await page.evaluate(
+      ([single, prefix]) =>
+        Object.keys(sessionStorage).filter((key) => key === single || key.startsWith(prefix)),
+      [RESCUE_KEY, RESCUE_PREFIX]
+    )
+  ).toEqual([]);
   await open.click();
   await expect(dialog.getByLabel('Titel', { exact: true })).toHaveValue('');
 });

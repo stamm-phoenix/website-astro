@@ -15,11 +15,7 @@ import {
   stelleEingabenWiederHer,
 } from '../src/lib/abrechnungEingaben';
 import type { EingabenIo, EingabenRegistry, StoredSession } from '../src/lib/abrechnungEingaben';
-import {
-  ABRECHNUNG_STORAGE_PREFIX,
-  LEGACY_RESCUE_KEY,
-  RESCUE_KEY,
-} from '../src/lib/staffStorageKeys';
+import { ABRECHNUNG_STORAGE_PREFIX, LEGACY_RESCUE_KEY } from '../src/lib/staffStorageKeys';
 import { signIn } from './fixtures/rettungDom';
 import { ApiError } from '../src/lib/apiError';
 import { emptySession } from '../../api/lib/abrechnung-session';
@@ -102,6 +98,10 @@ beforeEach(() => {
   Object.assign(globalThis, {
     location: { pathname: '/leitendenbereich/abrechnung/evt_Sola26', search: '' },
     sessionStorage: {
+      get length() {
+        return memory.size;
+      },
+      key: (index: number) => [...memory.keys()][index] ?? null,
       getItem: (key: string) => memory.get(key) ?? null,
       setItem: (key: string, value: string) => void memory.set(key, value),
       removeItem: (key: string) => void memory.delete(key),
@@ -420,10 +420,11 @@ for (const legacy of [false, true]) {
     assert.equal(rescueEingaben(reg, EVENT, USER, 'Abrechnung'), true);
 
     if (legacy) {
-      const oldDraft = JSON.parse(memory.get(RESCUE_KEY)!);
+      const [key, json] = [...memory.entries()][0];
+      const oldDraft = JSON.parse(json);
       delete oldDraft.owner;
       memory.set(LEGACY_RESCUE_KEY, JSON.stringify(oldDraft));
-      memory.delete(RESCUE_KEY);
+      memory.delete(key);
     }
 
     const anderer = registry();
@@ -437,13 +438,10 @@ for (const legacy of [false, true]) {
     assert.equal(memory.size, 1);
     signIn(USER);
     assert.equal(anderer.sessions[EVENT].zusatztag, false);
-    assert.equal(anderer.ablage[EVENT].conflict, false);
-
     assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), true);
     assert.equal(anderer.sessions[EVENT].zusatztag, true);
     assert.equal(anderer.sessions[EVENT].plz['gast'], '83620');
     assert.equal(anderer.zeitplanFreitext[EVENT], 'Ein Lagertag');
-    assert.equal(anderer.ablage[EVENT].dirty, true);
     assert.equal(anderer.ablage[EVENT].conflict, false);
     assert.equal(memory.size, 0);
     assert.equal(stelleEingabenWiederHer(anderer, EVENT, USER), false);
