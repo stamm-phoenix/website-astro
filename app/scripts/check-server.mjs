@@ -28,7 +28,9 @@ function assertAllowedInline(html, policy, path) {
   const allowed = (code) =>
     policy.includes(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
   let scripts = 0;
-  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const [, attributes, code] of html.matchAll(
+    /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi
+  )) {
     if (/\bsrc=|application\/ld\+json/i.test(attributes) || !code) continue;
     assert.ok(allowed(code), `${path}: inline script outside the policy: ${code.slice(0, 80)}`);
     scripts++;
