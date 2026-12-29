@@ -9,7 +9,12 @@
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
   import { essensplanungSteuerung } from '../../lib/pflegeStore.svelte';
-  import { findRescue, forgetRescue, rescueValues } from '../../lib/geretteteEingaben';
+  import {
+    awaitRescueAccount,
+    findRescue,
+    forgetRescue,
+    rescueValues,
+  } from '../../lib/geretteteEingaben';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { formatDateTime } from '../../lib/format';
   import {
@@ -48,7 +53,7 @@
     untrack(() => {
       if (!form) {
         fill(current);
-        restoreRescue();
+        void restoreRescue();
       } else if (!dirty) fill(current);
     });
   });
@@ -77,7 +82,9 @@
    * Puts back settings kept before a new login. They stay unsaved; if someone saved in between,
    * the form shows the conflict and keeps them.
    */
-  function restoreRescue(): void {
+  async function restoreRescue(): Promise<void> {
+    await awaitRescueAccount();
+    if (dirty) return;
     const kept = findRescue(RESCUE_RECORD, null, Date.now())?.find(
       (value) => value.key === RESCUE_FIELD
     );

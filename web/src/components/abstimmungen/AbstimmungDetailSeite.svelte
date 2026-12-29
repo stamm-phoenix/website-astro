@@ -18,6 +18,7 @@
   import { formatDateTime } from '../../lib/format';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import {
+    awaitRescueAccount,
     findRescue,
     forgetRescue,
     rescueValues,
@@ -93,8 +94,9 @@
   });
 
   /** Puts back a kept answer, without options that are gone; it stays unsaved. */
-  function restoreAnswer(): void {
-    if (!data) return;
+  async function restoreAnswer(): Promise<void> {
+    await awaitRescueAccount();
+    if (!data || dirty) return;
     const kept = findRescue(rescueRecord(), '', Date.now())?.find((v) => v.key === RESCUE_FIELD);
     if (!kept) return;
     forgetRescue(rescueRecord());

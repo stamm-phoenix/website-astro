@@ -4,6 +4,8 @@
  * the input of a dialog in `bun test`; layout and focus stay with the browser tests.
  */
 
+import { authStore } from '../../src/lib/authStore.svelte';
+
 class FakeElement extends EventTarget {
   readonly attributes = new Map<string, string>();
   labels: { textContent: string }[] = [];
@@ -156,6 +158,7 @@ export function visit(path: string, search = ''): void {
 
 /** A new tab or a test of its own: nothing kept, storage works. */
 export function reset(path = '/leitendenbereich/gruppenstunden'): void {
+  signIn('user-1');
   storage.entries.clear();
   storage.failing = false;
   visit(path);
@@ -169,4 +172,16 @@ export function events(...fields: EventTarget[]): string[] {
       field.addEventListener(type, () => seen.push(`${index}:${type}`));
   }
   return seen;
+}
+
+export function signIn(userId: string | null): void {
+  authStore.principal =
+    userId === null
+      ? null
+      : {
+          userId,
+          identityProvider: 'aad',
+          userDetails: 'leitung@example.test',
+          userRoles: ['team_leitende'],
+        };
 }

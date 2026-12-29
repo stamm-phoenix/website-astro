@@ -9,7 +9,7 @@
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { requestBlogPost } from '../../lib/blogPostRequest';
   import { keepBlogEntwurf, takeBlogEntwurf } from '../../lib/blogRettung';
-  import { setRescueContext } from '../../lib/geretteteEingaben';
+  import { awaitRescueAccount, setRescueContext } from '../../lib/geretteteEingaben';
   import { blogPflege } from '../../lib/pflegeStore.svelte';
   import { todayIso } from '../../lib/format';
   import {
@@ -70,7 +70,9 @@
     register: () => () => undefined,
   });
 
-  function restoreEntwurf(): void {
+  async function restoreEntwurf(): Promise<void> {
+    await awaitRescueAccount();
+    if (dirty || feedback.trim()) return;
     const kept = takeBlogEntwurf(postId, Date.now());
     if (!kept) return;
     form = kept.form;
@@ -92,7 +94,7 @@
       void load(postId);
     } else {
       setForm({ title: '', date: todayIso(), published: false, content: '' });
-      restoreEntwurf();
+      void restoreEntwurf();
     }
 
     return guardUnsavedChanges(
@@ -120,7 +122,7 @@
         published: post.published,
         content: post.content,
       });
-      restoreEntwurf();
+      void restoreEntwurf();
     } catch (error: unknown) {
       loadError =
         error instanceof ApiError && error.status === 404

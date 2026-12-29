@@ -16,6 +16,7 @@ import {
 } from '../src/lib/abrechnungEingaben';
 import type { EingabenIo, EingabenRegistry, StoredSession } from '../src/lib/abrechnungEingaben';
 import { ABRECHNUNG_STORAGE_PREFIX } from '../src/lib/staffStorageKeys';
+import { signIn } from './fixtures/rettungDom';
 import { ApiError } from '../src/lib/apiError';
 import { emptySession } from '../../api/lib/abrechnung-session';
 import type { AbrechnungEingabe, AbrechnungSession } from '../../api/lib/abrechnung-session';
@@ -93,6 +94,7 @@ function defer<T = void>(): { promise: Promise<T>; resolve: (value: T) => void }
 const memory = new Map<string, string>();
 beforeEach(() => {
   memory.clear();
+  signIn(USER);
   Object.assign(globalThis, {
     location: { pathname: '/leitendenbereich/abrechnung/evt_Sola26', search: '' },
     sessionStorage: {

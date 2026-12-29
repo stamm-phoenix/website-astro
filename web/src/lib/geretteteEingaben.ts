@@ -4,6 +4,7 @@
  * fields in this tab and fills them in again when the same dialog opens on the same page.
  */
 import { getContext, setContext } from 'svelte';
+import { authStore, fetchPrincipal } from './authStore.svelte';
 import { RESCUE_KEY } from './staffStorageKeys';
 import type { TextEditorFormat } from './textEditor';
 
@@ -23,6 +24,7 @@ export interface GeretteterWert {
 }
 
 interface Rettung {
+  owner: string;
   savedAt: number;
   path: string;
   /** The record being edited, from `EditDialog`'s `rescueKey`, e.g. `frage:12`. */
@@ -213,7 +215,10 @@ export function rescueValues(
   fields: GeretteterWert[],
   dependencies: readonly RescueDependency[] = []
 ): boolean {
+  const owner = rescueOwner();
+  if (!owner) return false;
   const rettung: Rettung = {
+    owner,
     savedAt: Date.now(),
     path: `${location.pathname}${location.search}`,
     record,
@@ -232,11 +237,12 @@ export function rescueValues(
 
 function isRettung(value: unknown): value is Rettung {
   if (typeof value !== 'object' || value === null) return false;
-  const { savedAt, path, record, dialog, opening, fields, dependencies } = value as Record<
+  const { owner, savedAt, path, record, dialog, opening, fields, dependencies } = value as Record<
     string,
     unknown
   >;
   return (
+    typeof owner === 'string' &&
     typeof savedAt === 'number' &&
     typeof path === 'string' &&
     typeof record === 'string' &&
@@ -264,7 +270,13 @@ function isRettung(value: unknown): value is Rettung {
   );
 }
 
-function read(now: number): Rettung | null {
+function rescueOwner(): string | null {
+  const principal = authStore.principal;
+  if (!principal?.identityProvider?.trim() || !principal.userId?.trim()) return null;
+  return JSON.stringify([principal.identityProvider, principal.userId]);
+}
+
+function storedRescue(now: number): Rettung | null {
   try {
     const raw = sessionStorage.getItem(RESCUE_KEY);
     if (!raw) return null;
@@ -275,6 +287,20 @@ function read(now: number): Rettung | null {
     /* Storage unavailable or damaged: nothing kept. */
   }
   return null;
+}
+
+/** Wait for the identity if this page has a kept draft. False means it could not be verified. */
+export async function awaitRescueAccount(): Promise<boolean> {
+  const kept = storedRescue(Date.now());
+  if (!kept || kept.path !== `${location.pathname}${location.search}` || rescueOwner()) return true;
+  await fetchPrincipal();
+  return rescueOwner() !== null;
+}
+
+function read(now: number): Rettung | null {
+  const owner = rescueOwner();
+  const kept = storedRescue(now);
+  return owner && kept?.owner === owner ? kept : null;
 }
 
 /** Title of the dialog whose input is kept for this page, for the hint above the content. */
