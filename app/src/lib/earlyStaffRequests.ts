@@ -1,10 +1,10 @@
 import { initialAnswer } from '../../../web/src/lib/initialAnswers';
 import { staffPageRequests } from '../../../web/src/lib/staffPageRequests';
-import type { StaffRequest } from '../../../web/src/lib/staffPageRequests';
+import type { PageAddress, StaffRequest } from '../../../web/src/lib/staffPageRequests';
 import { MOVED_PAGES, staffRegistryPath } from './staffPages';
 
 export function earlyStaffRequests(
-  url: URL
+  url: PageAddress
 ): Pick<StaffRequest, 'url' | 'staleOk' | 'withoutHash'>[] {
   const path = staffRegistryPath(url.pathname);
   const { bare } = MOVED_PAGES[path] ?? {};
