@@ -370,7 +370,7 @@ export function stelleEingabenWiederHer(
       !(draft.etag === null || typeof draft.etag === 'string')
     )
       return null;
-    return { ...draft, session: parseSession(draft.session) };
+    return { ...draft, etag: draft.etag, session: parseSession(draft.session) };
   });
   if (!kept) return false;
   const draft = kept.value;

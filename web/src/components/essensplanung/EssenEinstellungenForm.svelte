@@ -14,6 +14,7 @@
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { formatDateTime } from '../../lib/format';
   import {
+    einstellungenAusText,
     fromEinstellungenForm,
     newRowKey,
     toEinstellungenForm,
@@ -81,35 +82,13 @@
   async function restoreRescue(): Promise<void> {
     await awaitRescueAccount();
     if (dirty) return;
-    const kept = readRescueValue(RESCUE_RECORD, null, Date.now(), RESCUE_FIELD, (value) => {
-      const parsed = JSON.parse(value) as { etag?: unknown; form?: EinstellungenForm };
-      const f = parsed.form;
-      if (
-        typeof parsed.etag !== 'string' ||
-        !f ||
-        typeof f.whitelist !== 'string' ||
-        typeof f.aufbewahrungMonate !== 'string' ||
-        !Array.isArray(f.vorlageGruppen) ||
-        !Array.isArray(f.vorlageMahlzeiten)
-      )
-        return null;
-      const restored: EinstellungenForm = {
-        anlegenExtern: f.anlegenExtern === true,
-        whitelist: f.whitelist,
-        aufbewahrungMonate: f.aufbewahrungMonate,
-        wartung: f.wartung === true,
-        vorlageGruppen: f.vorlageGruppen.map((gruppe) => ({
-          key: newRowKey(),
-          name: String(gruppe?.name ?? ''),
-          faktor: String(gruppe?.faktor ?? ''),
-        })),
-        vorlageMahlzeiten: f.vorlageMahlzeiten.map((mahlzeit) => ({
-          key: newRowKey(),
-          name: String(mahlzeit?.name ?? ''),
-        })),
-      };
-      return { etag: parsed.etag, form: restored };
-    });
+    const kept = readRescueValue(
+      RESCUE_RECORD,
+      null,
+      Date.now(),
+      RESCUE_FIELD,
+      einstellungenAusText
+    );
     if (!kept) return;
     etag = kept.value.etag;
     form = kept.value.form;

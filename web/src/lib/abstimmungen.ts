@@ -48,12 +48,15 @@ export function wahlAusText(text: string, optionen: ReadonlySet<number>): Abstim
   } catch {
     return null;
   }
-  const ids = (list: unknown): number[] =>
-    Array.isArray(list) ? list.filter((id): id is number => typeof id === 'number') : [];
-  if (Array.isArray(value)) return wahlOhne({ gewaehlt: ids(value), vielleicht: [] }, optionen);
+  const isIds = (list: unknown): list is number[] =>
+    Array.isArray(list) && list.every((id) => Number.isSafeInteger(id) && id > 0);
+  if (Array.isArray(value)) {
+    return isIds(value) ? wahlOhne({ gewaehlt: value, vielleicht: [] }, optionen) : null;
+  }
   if (!value || typeof value !== 'object') return null;
   const { gewaehlt, vielleicht } = value as Record<string, unknown>;
-  return wahlOhne({ gewaehlt: ids(gewaehlt), vielleicht: ids(vielleicht) }, optionen);
+  if (!isIds(gewaehlt) || !isIds(vielleicht)) return null;
+  return wahlOhne({ gewaehlt, vielleicht }, optionen);
 }
 
 /** Who sees who chose what, as the form offers it. */
