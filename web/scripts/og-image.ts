@@ -12,7 +12,7 @@ const root = new URL('../', import.meta.url);
 
 const lily = readFileSync(new URL('src/assets/stammeslilie.svg', root), 'utf8');
 const arvo = readFileSync(
-  new URL('node_modules/@fontsource/arvo/files/arvo-latin-700-normal.woff', root)
+  new URL('node_modules/@fontsource/arvo/files/arvo-latin-700-normal.woff2', root)
 ).toString('base64');
 const sourceSans = readFileSync(
   new URL(
@@ -21,9 +21,9 @@ const sourceSans = readFileSync(
   )
 ).toString('base64');
 
-const html = `<!doctype html>
+export const ogImageHtml = `<!doctype html>
 <html><head><meta charset="utf-8"><style>
-  @font-face { font-family: Arvo; font-weight: 700; src: url(data:font/woff;base64,${arvo}); }
+  @font-face { font-family: Arvo; font-weight: 700; src: url(data:font/woff2;base64,${arvo}); }
   @font-face { font-family: 'Source Sans 3'; font-weight: 200 900; src: url(data:font/woff2;base64,${sourceSans}); }
   :root { --lily-color: #000000; --contour-color: #000000; }
   * { margin: 0; box-sizing: border-box; }
@@ -38,11 +38,13 @@ const html = `<!doctype html>
   <div><h1>Stamm Phoenix</h1><div class="rule"></div><p>DPSG Feldkirchen-Westerham</p></div>
 </body></html>`;
 
-const browser = await chromium.launch({
-  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
-});
-const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
-await page.setContent(html);
-await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: fileURLToPath(new URL('public/og-image.png', root)) });
-await browser.close();
+if (import.meta.main) {
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+  });
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
+  await page.setContent(ogImageHtml);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: fileURLToPath(new URL('public/og-image.png', root)) });
+  await browser.close();
+}
