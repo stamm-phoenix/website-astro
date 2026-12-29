@@ -46,6 +46,18 @@ export default defineConfig({
     sveltekit({
       preprocess: vitePreprocess(),
       adapter: adapter({ precompress: true }),
+      csp: {
+        mode: 'nonce',
+        directives: {
+          // Cloudflare adds its existing Web Analytics script at the edge.
+          'script-src': ['self', 'https://static.cloudflareinsights.com'],
+          'worker-src': ['self', 'blob:'],
+          'object-src': ['none'],
+          'base-uri': ['self'],
+          'form-action': ['self'],
+          'frame-ancestors': ['none'],
+        },
+      },
     }),
   ],
   // One tsconfig for all files: the one of website-astro/web extends Astro's, which is not installed
