@@ -38,7 +38,28 @@ param environmentIdentityPrincipalId string = ''
 param location string = 'germanywestcentral'
 
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' existing = { name: environmentName }
-resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = { name: registryName }
+resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+  name: registryName
+  location: location
+  sku: { name: 'Basic' }
+  // The 2023-07-01 type omits live properties, so What-if validates this complete state-copied object.
+  properties: any({
+    adminUserEnabled: false
+    anonymousPullEnabled: false
+    dataEndpointEnabled: false
+    encryption: { status: 'disabled' }
+    networkRuleBypassOptions: 'AzureServices'
+    policies: {
+      azureADAuthenticationAsArmPolicy: { status: 'enabled' }
+      exportPolicy: { status: 'enabled' }
+      quarantinePolicy: { status: 'disabled' }
+      retentionPolicy: { days: 7, status: 'disabled' }
+      trustPolicy: { status: 'disabled', type: 'Notary' }
+    }
+    publicNetworkAccess: 'Enabled'
+    zoneRedundancy: 'Disabled'
+  })
+}
 
 module identities './identities.bicep' = {
   name: 'website-container-identities'
