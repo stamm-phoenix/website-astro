@@ -8,7 +8,7 @@ import {
   type EditorZeile,
   type JoinedSperre,
 } from './protokoll-editor';
-import type { ProtokollLiveResponse } from './protokoll-editor-model';
+import type { ProtokollEditorDetail, ProtokollLiveResponse } from './protokoll-editor-model';
 
 type Gesehen = JoinedSperre & { version: Buffer };
 
@@ -22,18 +22,32 @@ function standVon(row: Gesehen): string {
   ]);
 }
 
+interface Geladen {
+  zeile: EditorZeile;
+  /** The lock is left out of the type: whose it is depends on the tab that asks. */
+  protokoll: Omit<ProtokollEditorDetail, 'sperre'>;
+}
+
+/** Reads and checks the stored content, which takes far longer than answering with it. */
+async function lade(id: number): Promise<Geladen | undefined> {
+  const zeile = await ladeEditorZeile(id);
+  if (!zeile) return undefined;
+  return { zeile, protokoll: toEditorDetail(zeile, null, new Date()) };
+}
+
 /**
  * The minutes with their lock from one statement, so the text and the item being written belong
  * together, and never older than what this reader saw before. Everyone who saw the same shares one
  * read. The version only grows, but a lock comes and goes: when the shared read has the same
  * version with another lock, it may be the older one, and this reader reads once on its own.
  */
-async function ladeAbStand(id: number, gesehen: Gesehen): Promise<EditorZeile | undefined> {
+async function ladeAbStand(id: number, gesehen: Gesehen): Promise<Geladen | undefined> {
   const stand = standVon(gesehen);
-  const zeile = await geteilt(`protokoll:${id}:${stand}`, () => ladeEditorZeile(id));
-  if (!zeile || Buffer.compare(zeile.version, gesehen.version) > 0 || standVon(zeile) === stand)
-    return zeile;
-  return ladeEditorZeile(id);
+  const geladen = await geteilt(`protokoll:${id}:${stand}`, () => lade(id));
+  if (!geladen) return undefined;
+  const { zeile } = geladen;
+  const passt = Buffer.compare(zeile.version, gesehen.version) > 0 || standVon(zeile) === stand;
+  return passt ? geladen : lade(id);
 }
 
 /**
@@ -57,9 +71,9 @@ export async function getEditorLive(
   const current = toVersion(row.version);
   if (current === etag)
     return { etag: current, sperre: joinedSperre(row, id, token, now), protokoll: null };
-  const zeile = await ladeAbStand(id, row);
-  if (!zeile) return undefined;
-  // The shared row holds the lock as stored; whose it is depends on the tab that asks
-  const protokoll = toEditorDetail(zeile, token, now);
-  return { etag: protokoll.etag, sperre: protokoll.sperre, protokoll };
+  const geladen = await ladeAbStand(id, row);
+  if (!geladen) return undefined;
+  const { zeile, protokoll } = geladen;
+  const sperre = joinedSperre(zeile, id, token, now);
+  return { etag: protokoll.etag, sperre, protokoll: { ...protokoll, sperre } };
 }

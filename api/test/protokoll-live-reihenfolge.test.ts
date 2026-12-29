@@ -7,6 +7,7 @@ import type { DatabaseConnection, QueryResult } from 'kysely';
 import * as db from '../lib/db';
 import type { Database } from '../lib/db-schema';
 import { getEditorLive } from '../lib/protokoll-editor-live';
+import * as pruefung from '../lib/validation/protokoll-inhalt';
 import { neuerInhalt } from '../lib/protokoll-editor-inhalt';
 
 /**
@@ -131,12 +132,22 @@ test('readers at the same state share one load, each with their own side of the 
     { version: v, titel: 'x', tab: TAB_A, punkt: 'p1' },
     () => undefined
   );
-  const [eigen, fremd] = await Promise.all([
+  const pruefe = t.mock.method(pruefung, 'validateProtokollInhalt');
+  const [eigen, fremd, spaeter] = await Promise.all([
     getEditorLive(1, 'alt', TAB_A, JETZT),
     getEditorLive(1, 'alt', null, JETZT),
+    getEditorLive(1, 'alt', 'tab-b-0123456789abcdef', new Date(JETZT.getTime() + 60_000)),
   ]);
+  assert.equal(pruefe.mock.callCount(), 1, 'the content is checked once for all');
+  assert.equal(spaeter?.protokoll?.sperre?.mine, false);
+  assert.deepEqual(
+    [eigen, fremd, spaeter].map((live) => live?.protokoll?.sperre?.expired),
+    [false, false, true]
+  );
+  for (const live of [eigen, fremd, spaeter])
+    assert.deepEqual(live?.protokoll?.sperre, live?.sperre);
   assert.equal(eigen?.protokoll?.sperre?.mine, true);
   assert.equal(fremd?.protokoll?.sperre?.mine, false);
   assert.equal(JSON.stringify(fremd).includes(TAB_A), false, 'the token stays on the server');
-  assert.equal(zustand.abfragen, 3);
+  assert.equal(zustand.abfragen, 4);
 });
