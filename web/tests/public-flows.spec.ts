@@ -34,13 +34,32 @@ test('navigation and skip link work with a keyboard at both widths', async ({ pa
   await expectNoHorizontalOverflow(page);
 });
 
+interface CspWindow {
+  cspViolations: string[];
+}
+
 test('membership embed loads on request and again after Astro navigation', async ({ page }) => {
+  const built = process.env.E2E_SERVER === 'built';
+  if (built) {
+    await page.addInitScript(() => {
+      const state = window as unknown as CspWindow;
+      state.cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        if (event.disposition === 'enforce') state.cspViolations.push(event.effectiveDirective);
+      });
+    });
+  }
   await serveDemoEmbed(page);
   const campflowRequests: string[] = [];
   page.on('request', (request) => {
     if (CAMPFLOW_EMBED.test(request.url())) campflowRequests.push(request.url());
   });
-  await page.goto('/mitmachen');
+  const response = await page.goto('/mitmachen');
+  if (built) {
+    const policy = await response?.headerValue('content-security-policy');
+    expect(policy).toContain("'sha256-");
+    expect(policy).not.toMatch(/'unsafe-inline'|'unsafe-eval'|'nonce-|\bdata:/);
+  }
   await expect(page.getByTitle('Mitgliedsantrag')).toHaveCount(0);
   expect(campflowRequests).toHaveLength(0);
   await page.getByRole('button', { name: 'Mitgliedsantrag hier laden' }).click();
@@ -61,6 +80,19 @@ test('membership embed loads on request and again after Astro navigation', async
     page.frameLocator('iframe[title^="Mitgliedsantrag"]').getByLabel('Vorname')
   ).toBeVisible();
   await expectNoHorizontalOverflow(page);
+
+  if (built) {
+    const violations = () => page.evaluate(() => (window as unknown as CspWindow).cspViolations);
+    expect(await violations()).toEqual([]);
+    // An unrelated inline script must be rejected even after the document was swapped.
+    await page.evaluate(() => {
+      const script = document.createElement('script');
+      script.textContent = 'document.documentElement.dataset.cspTest = "allowed"';
+      document.head.append(script);
+    });
+    await expect.poll(violations).toEqual(['script-src-elem']);
+    await expect(page.locator('html')).not.toHaveAttribute('data-csp-test');
+  }
 });
 
 test('blocked membership embed shows an error and can be retried', async ({ page }) => {

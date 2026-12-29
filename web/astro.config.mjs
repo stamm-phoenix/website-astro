@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import bakedContent from './integrations/bakedContent';
 import livePages from './integrations/livePages';
 import optimizeSvgs from './integrations/optimizeSvg';
+import staticCsp from './integrations/staticCsp';
 
 // Baked dates and times are rendered like in the browser of our visitors
 process.env.TZ ??= 'Europe/Berlin';
@@ -68,10 +69,15 @@ export default defineConfig({
     ...(live ? [] : [bakedContent()]),
     optimizeSvgs(),
     svelte(),
+    staticCsp(),
   ],
   vite: {
     // Chrome 94+, Safari 15.4+, Firefox 93+: no down-leveling or polyfills for older engines.
-    build: { target: 'es2022' },
+    build: {
+      target: 'es2022',
+      // ClientRouter appends a data: script when its last module is inline.
+      assetsInlineLimit: (file) => (/\.m?js$/.test(file) ? false : undefined),
+    },
     cacheDir:
       process.env.MOCK_API === '1'
         ? `node_modules/.vite-mock${process.env.VITE_CACHE_SUFFIX ?? ''}`

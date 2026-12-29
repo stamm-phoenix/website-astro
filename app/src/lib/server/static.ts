@@ -1,10 +1,11 @@
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import {
   contentType,
   matchRoute,
   resolveBuilt,
+  CSP_HEADER,
   type SwaConfig,
 } from '../../../../web/scripts/built-site';
 import config from '../../../../web/public/staticwebapp.config.json';
@@ -17,10 +18,23 @@ export function responseHeaders(path: string): Record<string, string> {
 }
 
 const LIVE_CLIENT = resolve('../web/dist-live/client');
+const ASTRO_ROOT = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist');
+const astroPolicies = new Map<string, string>();
+
+export function astroPolicy(root = ASTRO_ROOT): string {
+  const cached = astroPolicies.get(root);
+  if (cached) return cached;
+  const file = resolve(root, 'staticwebapp.config.json');
+  const built = JSON.parse(readFileSync(file, 'utf8')) as SwaConfig;
+  const policy = built.globalHeaders?.[CSP_HEADER];
+  if (!policy?.startsWith('script-src ')) throw new Error(`Missing Astro script CSP in ${file}`);
+  astroPolicies.set(root, policy);
+  return policy;
+}
 
 export function serveAstro(
   request: Request,
-  root = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist'),
+  root = ASTRO_ROOT,
   /** Files to treat as missing */
   isHidden: (file: string) => boolean = () => false
 ): Response {
@@ -43,6 +57,8 @@ export function serveAstro(
   if (result.kind === 'redirect')
     return new Response(null, { status, headers: { ...headers, location: result.location } });
   if (result.kind === 'empty') return new Response(null, { status, headers });
+  const mime = contentType(routes, result.file);
+  if (mime.startsWith('text/html')) headers[CSP_HEADER] = astroPolicy(root);
   const body =
     request.method === 'HEAD'
       ? null
@@ -51,6 +67,6 @@ export function serveAstro(
         ) as unknown as ReadableStream<Uint8Array>);
   return new Response(body, {
     status,
-    headers: { ...headers, 'content-type': contentType(routes, result.file) },
+    headers: { ...headers, 'content-type': mime },
   });
 }

@@ -16,12 +16,17 @@ afterAll(() => {
   else process.env.LIVE_PUBLIC_PAGES = previous;
 });
 
+const policy = "script-src 'self'";
 /** A build with a post, which may be removed after it was baked. */
 const root = mkdtempSync(join(tmpdir(), 'live-pages-'));
 mkdirSync(join(root, 'blog/9'), { recursive: true });
 writeFileSync(join(root, 'blog/9/index.html'), 'baked post');
 writeFileSync(join(root, 'blog/index.html'), 'baked blog');
 writeFileSync(join(root, '404.html'), 'not found');
+writeFileSync(
+  join(root, 'staticwebapp.config.json'),
+  JSON.stringify({ globalHeaders: { 'Content-Security-Policy': policy } })
+);
 afterAll(() => rmSync(root, { recursive: true }));
 
 const rendered: string[] = [];
@@ -78,6 +83,7 @@ test('the address is the only thing a page depends on', async () => {
   expect(await personal.text()).toBe(await plain.text());
   expect(rendered.filter((path) => path.startsWith('/aktionen'))).toEqual(['/aktionen/']);
   expect(personal.headers.get('cache-control')).toBe(liveCacheControl(60_000));
+  expect(personal.headers.get('content-security-policy')).toBe(policy);
   expect(personal.headers.has('set-cookie')).toBe(false);
 });
 
@@ -86,9 +92,12 @@ test('an unchanged page is not sent again', async () => {
   for (const tag of [etag, `"x", ${etag}`]) {
     const again = await ask('/downloads/', { headers: { 'if-none-match': tag } });
     expect([again.status, await again.text()]).toEqual([304, '']);
+    expect(again.headers.get('content-security-policy')).toBe(policy);
   }
   expect((await ask('/downloads/', { headers: { 'if-none-match': '"x"' } })).status).toBe(200);
-  expect(await (await ask('/downloads/', { method: 'HEAD' })).text()).toBe('');
+  const head = await ask('/downloads/', { method: 'HEAD' });
+  expect(await head.text()).toBe('');
+  expect(head.headers.get('content-security-policy')).toBe(policy);
 });
 
 interface Replica {
@@ -137,6 +146,7 @@ test('a removed post answers 404 and stays out of shared caches', async () => {
   const expectGone = async (): Promise<void> => {
     const response = await ask('/blog/9/');
     expect([response.status, await response.text()]).toEqual([404, 'not found']);
+    expect(response.headers.get('content-security-policy')).toBe(policy);
     expect(response.headers.get('cache-control')).toBe('no-store');
   };
   await expectGone();
@@ -151,6 +161,7 @@ test('after a start the baked copy of a post never stands in for an unknown stat
   const { ask } = site(500).replica();
   const response = await ask('/blog/9/');
   expect([response.status, await response.text()]).toEqual([503, 'not found']);
+  expect(response.headers.get('content-security-policy')).toBe(policy);
   expect(response.headers.get('cache-control')).toBe('no-store');
   expect(response.headers.get('retry-after')).toBe('15');
   // Other spellings lead to the same file
@@ -160,6 +171,7 @@ test('after a start the baked copy of a post never stands in for an unknown stat
   const overview = await ask('/blog/');
   expect([overview.status, await overview.text()]).toEqual([200, 'baked blog']);
   expect(overview.headers.get('cache-control')).toBe('no-store');
+  expect(overview.headers.get('content-security-policy')).toBe(policy);
 });
 
 test('a post removed on one replica is gone on the other at once, whatever its age there', async () => {
@@ -168,6 +180,7 @@ test('a post removed on one replica is gone on the other at once, whatever its a
     const [a, b] = [replica(), replica()];
     const seen = await b.ask('/blog/9/');
     expect([seen.status, await seen.text()]).toEqual([200, 'live /blog/9/']);
+    expect(seen.headers.get('content-security-policy')).toBe(policy);
     // Nothing that a browser or Cloudflare could keep or have confirmed
     expect(seen.headers.get('cache-control')).toBe('no-store');
     expect(seen.headers.has('etag')).toBe(false);
@@ -222,6 +235,7 @@ test('a copy that only stands in is neither cached nor confirmed', async () => {
     for (let visit = 0; visit < 2; visit++) {
       const copy = await ask('/blog/', { headers: { 'if-none-match': etag } });
       expect([copy.status, await copy.text()]).toEqual([200, 'live /blog/']);
+      expect(copy.headers.get('content-security-policy')).toBe(policy);
       expect(copy.headers.get('cache-control')).toBe('no-store');
       expect(copy.headers.has('etag')).toBe(false);
     }

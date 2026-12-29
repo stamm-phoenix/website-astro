@@ -9,7 +9,8 @@ import { env } from './env';
 import { LivePageCache, RETRY_MS } from './livePageCache';
 import { LivePosts, type LivePost } from './livePosts';
 import { monitor } from './monitoring';
-import { serveAstro } from './static';
+import { CSP_HEADER } from '../../../../web/scripts/built-site';
+import { astroPolicy, serveAstro } from './static';
 
 /**
  * Renders the public pages with content on the server, from the API in this process, instead of
@@ -158,15 +159,25 @@ function uncached(response: Response, status = response.status): Response {
   return answer;
 }
 
-function html(request: Request, body: string, headers: Record<string, string>): Response {
+function html(
+  request: Request,
+  body: string,
+  headers: Record<string, string>,
+  root?: string
+): Response {
   return new Response(request.method === 'HEAD' ? null : body, {
-    headers: { ...headers, 'content-type': 'text/html; charset=utf-8' },
+    headers: {
+      ...headers,
+      [CSP_HEADER]: astroPolicy(root),
+      'content-type': 'text/html; charset=utf-8',
+    },
   });
 }
 
 /** Nobody may keep a post: it may be withdrawn at any time (livePosts.ts). */
 function servePost(request: Request, post: LivePost, root?: string): Response {
-  if (post && post !== 'gone') return html(request, post.body, { 'cache-control': 'no-store' });
+  if (post && post !== 'gone')
+    return html(request, post.body, { 'cache-control': 'no-store' }, root);
   // The page for missing posts; its script leads on to the live view (404.astro)
   const answer = uncached(serveAstro(request, root, isBakedPost), post ? 404 : 503);
   if (!post) answer.headers.set('retry-after', String(RETRY_MS / 1000));
@@ -188,9 +199,12 @@ export async function servePublic(
   if (!answer) return uncached(serveAstro(request, root));
   const { page, freshFor } = answer;
   // Neither kept nor confirmed: this copy may be all there is because rendering fails
-  if (!freshFor) return html(request, page.body, { 'cache-control': 'no-store' });
+  if (!freshFor) return html(request, page.body, { 'cache-control': 'no-store' }, root);
   const headers = { etag: page.etag, 'cache-control': liveCacheControl(freshFor) };
   if (matchesEtag(request.headers.get('if-none-match'), page.etag))
-    return new Response(null, { status: 304, headers });
-  return html(request, page.body, headers);
+    return new Response(null, {
+      status: 304,
+      headers: { ...headers, [CSP_HEADER]: astroPolicy(root) },
+    });
+  return html(request, page.body, headers, root);
 }

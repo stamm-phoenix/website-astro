@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { Transaction } from 'kysely';
 import type { Db } from './db';
 import { RecordNotFoundError, VersionConflictError, lockResource, requireRowversion } from './db';
@@ -20,7 +21,7 @@ import { ValidationError } from './validation/errors';
 
 /** Moves line `zeileId` to `position`; without both it only closes gaps in the order. */
 async function sortiereZeilen(
-  trx: Db,
+  trx: Transaction<Database>,
   gerichtId: number,
   zeileId: number | null,
   position?: number
@@ -36,15 +37,18 @@ async function sortiereZeilen(
   if (zeileId !== null && position !== undefined) {
     ids.splice(Math.min(Math.max(position - 1, 0), ids.length), 0, zeileId);
   }
-  for (const [index, id] of ids.entries()) {
-    if (zeilen.find((zeile) => zeile.id === id)?.position !== index + 1) {
-      await trx
-        .updateTable('essen.gericht_zutat')
-        .set({ position: index + 1 })
-        .where('id', '=', id)
-        .execute();
-    }
-  }
+  const aktuell = new Map(zeilen.map((zeile) => [zeile.id, zeile.position]));
+  const geaendert = ids
+    .map((id, index) => ({ id, position: index + 1 }))
+    .filter(({ id, position }) => aktuell.get(id) !== position);
+  if (geaendert.length === 0) return;
+
+  await sql`
+    UPDATE gz SET position = v.position
+    FROM essen.gericht_zutat AS gz
+    INNER JOIN OPENJSON(${JSON.stringify(geaendert)})
+      WITH (id int '$.id', position smallint '$.position') AS v ON v.id = gz.id
+    WHERE gz.gericht_id = ${gerichtId}`.execute(trx);
 }
 
 async function setzeUnvertraeglichkeiten(trx: Db, zeileId: number, input: GerichtZutatInput) {
