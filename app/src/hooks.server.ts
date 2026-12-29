@@ -9,7 +9,7 @@ import { servePublic } from '#lib/server/livePages';
 import { isRedirect, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { protectedCacheControl } from '#lib/server/cacheControl';
+import { protectAnswer } from '#lib/server/cacheControl';
 import { warmUpPage } from '#lib/server/pageWarmUp';
 import { startWarmUp } from '#lib/server/warmUp';
 import { handleApiRequest } from '#lib/server/functions/router';
@@ -142,10 +142,7 @@ const serve: Handle = async (input) => {
     if (!response.headers.has(name)) response.headers.set(name, value);
   }
   if (access === 'staff' || /^\/(api\/|\.auth\/|logout$)/.test(pathname))
-    response.headers.set(
-      'cache-control',
-      protectedCacheControl(pathname, response.status, response.headers.get('cache-control'))
-    );
+    protectAnswer(pathname, response);
   // A rendered SvelteKit document contains a nonce unique to this response.
   else if (response.headers.get('x-sveltekit-page') === 'true')
     response.headers.set('cache-control', 'no-store');

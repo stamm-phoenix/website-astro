@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LivePageCache } from '../src/lib/server/livePageCache';
 import { LivePosts } from '../src/lib/server/livePosts';
-import { liveCacheControl, livePagePath, servePublic } from '../src/lib/server/livePages';
+import { CDN_CACHE_CONTROL, protectAnswer } from '../src/lib/server/cacheControl';
+import { liveCacheHeaders, livePagePath, servePublic } from '../src/lib/server/livePages';
 import { routes } from '../src/lib/server/static';
 import { requestSiteRebuild } from '../../api/lib/site-rebuild';
 import * as publicContent from '../../api/lib/public-content';
@@ -82,7 +83,8 @@ test('the address is the only thing a page depends on', async () => {
   });
   expect(await personal.text()).toBe(await plain.text());
   expect(rendered.filter((path) => path.startsWith('/aktionen'))).toEqual(['/aktionen/']);
-  expect(personal.headers.get('cache-control')).toBe(liveCacheControl(60_000));
+  for (const [name, value] of Object.entries(liveCacheHeaders(60_000)))
+    expect(personal.headers.get(name), name).toBe(value);
   expect(personal.headers.get('content-security-policy')).toBe(policy);
   expect(personal.headers.has('set-cookie')).toBe(false);
 });
@@ -148,6 +150,7 @@ test('a removed post answers 404, but only as long as the database confirms it',
     expect([response.status, await response.text()]).toEqual([status, 'not found']);
     expect(response.headers.get('content-security-policy')).toBe(policy);
     expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.has(CDN_CACHE_CONTROL)).toBe(false);
     expect(response.headers.get('retry-after')).toBe(retryAfter);
   };
   await expectWithoutPost(404, null);
@@ -189,6 +192,7 @@ test('a post removed on one replica is gone on the other at once, whatever its a
     expect(seen.headers.get('content-security-policy')).toBe(policy);
     // Nothing that a browser or Cloudflare could keep or have confirmed
     expect(seen.headers.get('cache-control')).toBe('no-store');
+    expect(seen.headers.has(CDN_CACHE_CONTROL)).toBe(false);
     expect(seen.headers.has('etag')).toBe(false);
     clock.now += age;
     answer.status = 404;
@@ -226,9 +230,25 @@ test('shared caches get the rest of the minute, not a new one with every answer'
     const page = await ask('/blog/');
     const confirmed = await ask('/blog/', { headers: { 'if-none-match': etag } });
     expect([page.status, confirmed.status]).toEqual([200, 304]);
-    for (const { headers } of [page, confirmed])
-      expect(headers.get('cache-control')).toContain(` s-maxage=${seconds},`);
+    for (const { headers } of [page, confirmed]) {
+      expect(headers.get('cache-control')).toBe('public, max-age=0');
+      const cdn = headers.get(CDN_CACHE_CONTROL)!.split(', ');
+      expect(cdn).toEqual([
+        'public',
+        `max-age=${seconds}`,
+        'stale-while-revalidate=60',
+        'stale-if-error=3600',
+      ]);
+    }
   }
+});
+
+test('Cloudflare gets no permission of its own for a page behind the login, as on Dev', async () => {
+  const page = await site(200).replica().ask('/blog/');
+  expect(page.headers.has(CDN_CACHE_CONTROL)).toBe(true);
+  protectAnswer('/blog/', page);
+  expect(page.headers.get('cache-control')).toBe('no-store');
+  expect(page.headers.has(CDN_CACHE_CONTROL)).toBe(false);
 });
 
 test('a copy that only stands in is neither cached nor confirmed', async () => {
@@ -243,6 +263,7 @@ test('a copy that only stands in is neither cached nor confirmed', async () => {
       expect([copy.status, await copy.text()]).toEqual([200, 'live /blog/']);
       expect(copy.headers.get('content-security-policy')).toBe(policy);
       expect(copy.headers.get('cache-control')).toBe('no-store');
+      expect(copy.headers.has(CDN_CACHE_CONTROL)).toBe(false);
       expect(copy.headers.has('etag')).toBe(false);
     }
   }
