@@ -75,6 +75,19 @@ export function dropEarlyAnswers(): void {
   for (const url of Object.keys(answers() ?? {})) drop(url);
 }
 
+/** Late answers a load of the page took over and still waits for, by address. */
+const awaited = new Map<string, AbortController>();
+
+/**
+ * Called when another page really opens (a page kept by its unsaved input stays as it is): what
+ * only the old page waits for ends, so nothing is asked for it if the answer never comes. The
+ * new page joins the loads of what it asks for itself (`needed`).
+ */
+export function leaveEarlyAnswers(needed: readonly StaffRequest[]): void {
+  for (const [url, controller] of awaited)
+    if (!needed.some((request) => request.url === url)) controller.abort();
+}
+
 /** Called once the page works: what is not taken over shortly after belongs to no request. */
 export function expireEarlyAnswers(): void {
   setTimeout(dropEarlyAnswers, EARLY_KEEP_MS);
@@ -114,6 +127,14 @@ export function takeEarlyAnswer(url: string, init: RequestInit = {}): Promise<Re
     return null;
   }
   delete answers()?.[url];
+  if (arrivesLate(url)) {
+    const { controller } = early;
+    const settled = (): void => {
+      if (awaited.get(url) === controller) awaited.delete(url);
+    };
+    awaited.set(url, controller);
+    early.response.then(settled, settled);
+  }
   const { signal } = init;
   const abort = (): void => early.controller.abort(signal?.reason);
   if (signal?.aborted) abort();

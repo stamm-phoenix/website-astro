@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { ApiError, SESSION_EXPIRED_MESSAGE, fetchApi, postApi, sendApi } from '../src/lib/api';
+import { getLastApiFailure } from '../src/lib/apiRequest';
 import { authStore, fetchPrincipal } from '../src/lib/authStore.svelte';
 import {
   comesWithPage,
   dropEarlyAnswers,
   earlyRequestScript,
+  leaveEarlyAnswers,
   takeEarlyAnswer,
   writesSent,
 } from '../src/lib/earlyRequests';
@@ -242,7 +244,7 @@ test('the page asks itself when an answer failed or the connection ended', async
     ['/api/intern/a']
   );
   assert.equal(new Headers(sent[0].init.headers).get('x-stale-ok'), '1');
-  // Left before the end: nothing is sent for it any more
+  // The page is still open: it asks for what it took over, and only for that
   dropEarlyAnswers();
   end();
   await b;
@@ -250,4 +252,47 @@ test('the page asks itself when an answer failed or the connection ended', async
     sent.map(({ url }) => url),
     ['/api/intern/a', '/api/intern/b']
   );
+});
+
+for (const [name, fallback] of [
+  ['the server says it failed', () => deliver('/api/intern/b')],
+  ['the HTML ends without it', () => {}],
+] as const) {
+  test(`a page that was left never asks again, although ${name}`, async () => {
+    const failure = getLastApiFailure();
+    const end = openLate('/api/intern/a', '/api/intern/b', '/api/intern/c');
+    const [stays, left] = ['a', 'b'].map((of) => createResource<{ n: string }>(`/intern/${of}`));
+    const loads = [stays.load(), left.load()];
+    // `c` was never taken; the next page asks for `a` too and joins the running load
+    dropEarlyAnswers();
+    leaveEarlyAnswers([request('/api/intern/a')]);
+    const joined = stays.load({ visit: true });
+    fallback();
+    end();
+    await Promise.all([...loads, joined]);
+    assert.deepEqual(
+      sent.map(({ url }) => url),
+      ['/api/intern/a']
+    );
+    assert.equal(stays.state.loading, false);
+    // Not an error: nobody waits for it, and the next visit asks as usual
+    assert.equal(left.state.loading, false);
+    assert.equal(left.state.error, null);
+    assert.equal(getLastApiFailure(), failure);
+    await left.load({ visit: true });
+    assert.equal(sent.at(-1)?.url, '/api/intern/b');
+    assert.equal(sent.length, 2);
+  });
+}
+
+test('an answer that arrived before the page was left stays', async () => {
+  const end = openLate('/api/intern/a');
+  const resource = createResource<{ n: string }>('/intern/a');
+  const loading = resource.load();
+  deliver('/api/intern/a', { n: 'da' });
+  leaveEarlyAnswers([]);
+  end();
+  await loading;
+  assert.equal(resource.state.data?.n, 'da');
+  assert.equal(sent.length, 0);
 });

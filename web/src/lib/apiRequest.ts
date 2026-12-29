@@ -52,6 +52,10 @@ export async function request<T>(
   }
 }
 
+export function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError';
+}
+
 async function attempts<T>(
   endpoint: string,
   init: RequestInit,
@@ -100,7 +104,8 @@ async function send(endpoint: string, init: RequestInit, limit: Deadline): Promi
         ...(internal ? { redirect: 'manual' } : {}),
       }));
   } catch (error: unknown) {
-    if (!init.signal?.aborted) recordFailure(endpoint, 0, 'NETWORK', null);
+    // Also ended when the page was left (`leaveEarlyAnswers`), without the signal of the caller
+    if (!init.signal?.aborted && !isAbort(error)) recordFailure(endpoint, 0, 'NETWORK', null);
     throw error;
   }
   limit.headersReceived();

@@ -5,7 +5,7 @@
    */
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
-  import { beforeNavigate } from '$app/navigation';
+  import { beforeNavigate, onNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import StaffNav from '../../../../web/src/components/StaffNav.svelte';
   import StaffSidebar from '../../../../web/src/components/StaffSidebar.svelte';
@@ -19,8 +19,12 @@
   import { staffBreadcrumbs, staffModuleOf, staffPage } from '../../../../web/src/lib/staffModules';
   import { authStore } from '../../../../web/src/lib/authStore.svelte';
   import { STALE_OK_HEADER } from '../../../../api/lib/external-copy-headers';
-  import { dropEarlyAnswers, expireEarlyAnswers } from '../../../../web/src/lib/earlyRequests';
-  import { staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
+  import {
+    dropEarlyAnswers,
+    expireEarlyAnswers,
+    leaveEarlyAnswers,
+  } from '../../../../web/src/lib/earlyRequests';
+  import { allPageRequests, staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import StaffFooter from '#lib/components/StaffFooter.svelte';
@@ -72,6 +76,16 @@
   // From here on the controls of the page answer (app.css)
   onMount(() => document.documentElement.setAttribute('data-ready', ''));
   beforeNavigate(dropEarlyAnswers);
+  // Not before: unsaved input can still keep the page, and then it needs its answers
+  onNavigate(({ to }) =>
+    leaveEarlyAnswers(
+      to
+        ? allPageRequests(staffRegistryPath(to.url.pathname), to.url, {
+            roles: authStore.principal?.userRoles,
+          })
+        : []
+    )
+  );
 
   const prefetch = lazyPrefetch({
     current: () => page.url,

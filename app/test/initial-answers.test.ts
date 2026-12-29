@@ -197,5 +197,7 @@ test('a rendered page asks itself only for what does not come with it', () => {
     'utf8'
   );
   expect(layout).toContain('staffPageRequests(opened');
-  expect(layout).not.toContain('allPageRequests');
+  expect(layout).not.toContain('allPageRequests(opened');
+  // Once another page really opens, the old one no longer waits for its answers
+  expect(layout).toMatch(/onNavigate\(\(\{ to \}\) =>\s*leaveEarlyAnswers\(/);
 });

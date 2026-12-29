@@ -1,6 +1,6 @@
 import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
 import { ApiError, errorMessage, fetchApi } from './api';
-import { API_BASE, request } from './apiRequest';
+import { API_BASE, isAbort, request } from './apiRequest';
 import { TIMEOUT_MS } from './apiTimeout';
 import { writesSent } from './earlyRequests';
 import {
@@ -288,7 +288,8 @@ export function createCell<T, R = T>(
           ahead = entry.ahead ? { at: Date.now(), writes: entry.writes } : null;
         }
       } catch (error: unknown) {
-        if (id === latest && !entry.ahead) fail(error);
+        // Ended with the page that waited for it: not an error, the next visit asks again
+        if (id === latest && !entry.ahead && !isAbort(error)) fail(error);
       }
       // A replaced load settles together with the newer one, so callers see its result
       if (id !== latest) return pending?.promise;
