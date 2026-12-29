@@ -4,5 +4,5 @@
     "paths": { "zod": ["./node_modules/zod"] }
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "test-results", "playwright-report"]
+  "exclude": ["dist", "dist-live", "test-results", "playwright-report"]
 }

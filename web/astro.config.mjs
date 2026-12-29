@@ -5,15 +5,21 @@ import sitemap from '@astrojs/sitemap';
 import svelte from '@astrojs/svelte';
 import tailwindcss from '@tailwindcss/vite';
 import bakedContent from './integrations/bakedContent';
+import livePages from './integrations/livePages';
 import optimizeSvgs from './integrations/optimizeSvg';
 import staticCsp from './integrations/staticCsp';
 
 // Baked dates and times are rendered like in the browser of our visitors
 process.env.TZ ??= 'Europe/Berlin';
 
+// `bun run build:live`: a second build that renders the public pages per request
+const live = process.env.LIVE_PAGES === '1';
+
 // https://astro.build/config
 export default defineConfig({
-  output: 'static',
+  output: live ? 'server' : 'static',
+  outDir: live ? './dist-live' : './dist',
+  adapter: live ? livePages() : undefined,
   redirects: { '/leitendenbereich/neuigkeiten': '/leitendenbereich' },
   // Browser tests and review captures should not run the development toolbar's audits.
   devToolbar: { enabled: process.env.MOCK_API !== '1' },
@@ -60,7 +66,7 @@ export default defineConfig({
         // Live view of posts without a page of their own, see 404.astro
         !page.includes('/blog/beitrag'),
     }),
-    bakedContent(),
+    ...(live ? [] : [bakedContent()]),
     optimizeSvgs(),
     svelte(),
     staticCsp(),

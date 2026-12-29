@@ -12,28 +12,28 @@
  * another source is down).
  */
 
+import { LIVE_PAGES, type SourceResponse, fetchFromServer } from './liveSource';
 import type { ContentSourceName } from './version';
 
 export type ContentSourceKind = 'live' | 'mock' | 'none';
-
-export interface SourceResponse {
-  status: number;
-  contentType: string;
-  body: Uint8Array;
-}
 
 const DEFAULT_API_URL = 'https://stamm-phoenix.de';
 const TIMEOUT_MS = 20_000;
 const MAX_PARALLEL = 6;
 
 export function getContentSource(): ContentSourceKind {
+  if (LIVE_PAGES) return 'live';
   const value = process.env.CONTENT_SOURCE ?? 'mock';
   if (value === 'live' || value === 'mock' || value === 'none') return value;
   throw new Error(`Unknown CONTENT_SOURCE "${value}" (expected live, mock or none)`);
 }
 
-/** Whether a failure of the source `name` must fail the build. */
+/**
+ * Whether a failure of the source `name` must fail the build. A live page fails as well, so the
+ * server keeps the last good one; only Instagram may be missing and is loaded in the browser.
+ */
 export function isStrict(name: ContentSourceName): boolean {
+  if (LIVE_PAGES) return name !== 'instagram';
   const value = process.env.CONTENT_STRICT?.trim() ?? '';
   if (value === '1') return true;
   return value.split(',').some((entry) => entry.trim() === name);
@@ -77,6 +77,7 @@ async function fetchMock(path: string): Promise<SourceResponse> {
 
 /** A GET request to an API path (`/api/...`, with query) of the configured source. */
 export function fetchFromSource(path: string): Promise<SourceResponse> {
+  if (LIVE_PAGES) return fetchFromServer(path);
   const source = getContentSource();
   if (source === 'none') return Promise.reject(new Error('CONTENT_SOURCE is none'));
   return source === 'live' ? fetchLive(path) : fetchMock(path);

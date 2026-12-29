@@ -17,9 +17,11 @@ export function responseHeaders(path: string): Record<string, string> {
   return { ...routes.globalHeaders, ...matchRoute(routes, path)?.headers };
 }
 
+const LIVE_CLIENT = resolve('../web/dist-live/client');
+const ASTRO_ROOT = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist');
 const astroPolicies = new Map<string, string>();
 
-function astroPolicy(root: string): string {
+export function astroPolicy(root = ASTRO_ROOT): string {
   const cached = astroPolicies.get(root);
   if (cached) return cached;
   const file = resolve(root, 'staticwebapp.config.json');
@@ -32,17 +34,24 @@ function astroPolicy(root: string): string {
 
 export function serveAstro(
   request: Request,
-  root = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist')
+  root = ASTRO_ROOT,
+  /** Files to treat as missing */
+  isHidden: (file: string) => boolean = () => false
 ): Response {
   if (!['GET', 'HEAD'].includes(request.method))
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
   const path = decodeURIComponent(new URL(request.url).pathname);
+  const isFile = (file: string): boolean =>
+    statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+  // Scripts and styles of the live pages come from a build of their own (livePages.ts)
+  const locate = (file: string): string => {
+    const baked = resolve(root, file);
+    return file.startsWith('_astro/') && !isFile(baked) ? resolve(LIVE_CLIENT, file) : baked;
+  };
   const result = resolveBuilt(
     routes,
     path,
-    (file) =>
-      file !== 'staticwebapp.config.json' &&
-      statSync(resolve(root, file), { throwIfNoEntry: false })?.isFile() === true
+    (file) => file !== 'staticwebapp.config.json' && !isHidden(file) && isFile(locate(file))
   );
   const { status, headers } = result;
   if (result.kind === 'redirect')
@@ -54,7 +63,7 @@ export function serveAstro(
     request.method === 'HEAD'
       ? null
       : (Readable.toWeb(
-          createReadStream(resolve(root, result.file))
+          createReadStream(locate(result.file))
         ) as unknown as ReadableStream<Uint8Array>);
   return new Response(body, {
     status,

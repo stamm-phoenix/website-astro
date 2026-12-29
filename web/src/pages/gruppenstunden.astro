@@ -12,9 +12,10 @@ import SchulferienHinweis from '../components/SchulferienHinweis.svelte';
 import { requireCurrentSchulferien } from '../lib/schulferien';
 import GruppenstundenList from '../components/GruppenstundenList.svelte';
 import { getGruppenstundenContent } from '../lib/content/content';
+import { LIVE_PAGES } from '../lib/content/liveSource';
 
 // Baked at build time, refreshed in the browser
-requireCurrentSchulferien();
+if (!LIVE_PAGES) requireCurrentSchulferien();
 const gruppenstunden = await getGruppenstundenContent();
 ---
 

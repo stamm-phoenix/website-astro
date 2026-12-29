@@ -4,6 +4,17 @@ Die öffentlichen Seiten enthalten ihre Inhalte schon im HTML: Gruppenstunden, V
 
 Vom Nikolausdienst werden nur die Einstellungen der Steuerung eingebacken (Menüeintrag, Banner, Tage auf `/nikolaus`); freie Termine und Buchungen kommen immer live aus der API.
 
+## Live gerenderte Seiten
+
+Der Server kann Startseite, Kalender, Blog samt Beiträgen, Gruppenstunden, Downloads, Fragen & Antworten, Vorstand, Kontakt, Impressum und Datenschutz pro Anfrage aus der API rendern (`app/src/lib/server/livePages.ts`, zweiter Build mit `bun run build:live` nach `web/dist-live/`). Dev und PR-Vorschauen tun das immer. In der Produktion schaltet `LIVE_PUBLIC_PAGES=1` an der Container App es ein, `0` oder keine Angabe wieder aus.
+
+- **Aktualität:** Eine Änderung über ein Pflege-Formular verwirft die gerenderten Seiten sofort. Alles andere (Kalender, Instagram, Änderungen über eine andere Replik) erscheint nach etwa einer Minute. Cloudflare darf eine Seite behalten, bis sie eine Minute alt ist, und danach höchstens eine weitere Minute, während es die neue holt. Es braucht dafür aber eine Cache-Regel, die HTML zulässt und die Header des Servers beachtet.
+- **Rückfall:** Kann eine Seite nicht oder nicht in 2,5 Sekunden gerendert werden, antwortet die letzte gerenderte Fassung, sonst die eingebackene. Beide tragen `no-store` und werden nie mit 304 bestätigt. Nach einem Fehler wird dieselbe Seite 15 Sekunden lang nicht erneut versucht. Deshalb bleiben `bakedContent` und die Jobs `content-*`, bis sich die Live-Seiten in der Produktion bewährt haben.
+- **Beiträge** (`livePosts.ts`)**:** Die Seite eines Beitrags wird für jede Anfrage neu gerendert. Danach liest der Server den Beitrag noch einmal aus der Datenbank und liefert die Seite nur aus, wenn er unverändert veröffentlicht ist. Es gibt keine Kopie auf dem Server, und `no-store` verbietet sie Browsern und Cloudflare. Ein zurückgezogener Beitrag ist damit auf allen Repliken weg. Was erst nach dieser letzten Prüfung zurückgezogen wird, während die Antwort schon unterwegs ist, lässt sich nicht mehr aufhalten. Gleichzeitige Anfragen teilen sich nur Arbeit, die nach ihnen begonnen hat. Je Beitrag läuft höchstens ein Rendern, insgesamt höchstens fünf, auch wenn niemand mehr darauf wartet. Lässt sich der Stand nicht rechtzeitig klären, kommt 503 statt einer alten oder der eingebackenen Fassung, und die Seite leitet zur Live-Ansicht im Browser weiter.
+- **Datenschutz:** Nur die Seiten aus der Liste `PAGES` in `livePages.ts` tragen `public`. Gerendert wird allein für die feste Adresse, ohne Query, Cookies und Header der Anfrage. Jede andere HTML-Seite bekommt mindestens `private, no-cache`, geschützte Seiten `no-store`.
+- **CSP:** Live-Seiten tragen in jeder Antwort dieselbe Skript-Richtlinie wie der statische Build (`web/integrations/staticCsp.ts`), denn der ClientRouter führt die Skripte der nächsten Seite unter der Richtlinie der ersten aus. Ein Inline-Skript muss deshalb auch im statischen Build vorkommen. Das prüft `app/scripts/check-server.mjs`.
+- **Bilder** kommen auf Live-Seiten von der API statt aus `/baked/`.
+
 ## Wann neu gebaut wird
 
 - **Push auf `main`:** Der normale Deploy backt die Live-Inhalte ein. Schlägt dabei eine Quelle fehl, wird ohne sie gebaut, und die stündliche Prüfung holt sie nach.

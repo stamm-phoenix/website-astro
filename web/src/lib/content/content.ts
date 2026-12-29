@@ -16,13 +16,15 @@ import type {
 } from '../types/oeffentlich';
 import type { QuestionAndAnswer } from '../../../../api/lib/qa-model';
 import type { NikolausConfig } from '../nikolausConfig';
+import { LIVE_PAGES } from './liveSource';
 import { fetchFromSource, getContentSource, isStrict } from './source';
 import { stageImage, stageSource } from './staging';
 import { CONTENT_SOURCES, type ContentSourceName, hashBody } from './version';
 
 /**
  * Loads the public content for the pages while they are prerendered, and bakes the images it
- * refers to. Only import this from the frontmatter of `.astro` pages: it runs at build time.
+ * refers to. Only import this from the frontmatter of `.astro` pages: it runs at build time, and
+ * in the live build (`LIVE_PAGES`, see `liveSource.ts`) on the server, where nothing is baked.
  * The islands get the result as props and refresh it from the API in the browser.
  */
 
@@ -37,9 +39,9 @@ export interface Baked<T> {
 
 const cache = new Map<string, Promise<unknown>>();
 
-/** Each source is requested once per build; the dev server always asks again. */
+/** Each source is requested once per build; the dev server and live pages always ask again. */
 function once<T>(key: string, load: () => Promise<T>): Promise<T> {
-  if (import.meta.env.DEV) return load();
+  if (import.meta.env.DEV || LIVE_PAGES) return load();
   let promise = cache.get(key) as Promise<T> | undefined;
   if (!promise) {
     promise = load();
@@ -74,13 +76,13 @@ function loadSource<T>(name: ContentSourceName): Promise<T | null> {
     try {
       const result = await requestJson<T>(CONTENT_SOURCES[name]);
       if (!result) throw new Error(`${CONTENT_SOURCES[name]} answered with 404`);
-      stageSource(name, { ok: true, hash: hashBody(result.body) });
+      if (!LIVE_PAGES) stageSource(name, { ok: true, hash: hashBody(result.body) });
       return result.data;
     } catch (error: unknown) {
       if (isStrict(name))
         throw new Error(`Baking ${name} failed: ${describe(error)}`, { cause: error });
       console.warn(`[baked-content] ${name} is not baked: ${describe(error)}`);
-      stageSource(name, { ok: false });
+      if (!LIVE_PAGES) stageSource(name, { ok: false });
       return null;
     }
   });
@@ -117,6 +119,8 @@ function bakeImage(apiUrl: string): Promise<string | null> {
 }
 
 async function bakeImages(apiUrls: string[]): Promise<BakedImages> {
+  // Live pages show the images of the API, so a deleted photo is gone at once
+  if (LIVE_PAGES) return {};
   const urls = [...new Set(apiUrls)];
   const baked = await Promise.all(urls.map((url) => bakeImage(url)));
   const images: BakedImages = {};
@@ -222,7 +226,7 @@ export async function getBlogPostContent(id: string): Promise<Baked<BlogPost>> {
     );
     if (!result) {
       // Listed, but gone by now: a content build must not publish the page without its post
-      if (isStrict('blog')) throw new Error(`/api/blog/${id} answered with 404`);
+      if (!LIVE_PAGES && isStrict('blog')) throw new Error(`/api/blog/${id} answered with 404`);
       return { data: null, images: {} };
     }
     const post = result.data;
