@@ -68,6 +68,8 @@
     return earlyRequestScript(staffPageRequests(opened, page.url, { bare }));
   })();
   onMount(expireEarlyAnswers);
+  // From here on the controls of the page answer (app.css)
+  onMount(() => document.documentElement.setAttribute('data-ready', ''));
   beforeNavigate(dropEarlyAnswers);
 
   const prefetch = lazyPrefetch({

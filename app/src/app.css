@@ -21,3 +21,13 @@
   --font-sans:
     'Source Sans 3 Variable', 'Source Sans 3 Fallback', 'Segoe UI', system-ui, sans-serif;
 }
+
+/*
+ * The rendered page shows before its code runs. A tap on a checkbox would only change how it
+ * looks and save nothing, so controls take taps once the code is there; links work at once.
+ */
+html:not([data-ready])
+  .staff-page
+  :is(label, button, select, input:is([type='checkbox'], [type='radio'])) {
+  pointer-events: none;
+}
