@@ -1,8 +1,9 @@
 import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
 import { ApiError, errorMessage, fetchApi } from './api';
-import { request } from './apiRequest';
+import { API_BASE, request } from './apiRequest';
 import { TIMEOUT_MS } from './apiTimeout';
 import { writesSent } from './earlyRequests';
+import { initialAnswer, rendersOnServer, useInitialAnswer, withInitial } from './initialAnswers';
 
 export interface ResourceState<T> {
   data: T | null;
@@ -148,18 +149,21 @@ export function createCell<T, R = T>(
     transform,
     describeError = errorMessage,
     onRequest,
-  }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform' | 'describeError' | 'onRequest'>
+  }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform' | 'describeError' | 'onRequest'>,
+  /** What `state` already shows from the HTML (`initialAnswers.ts`). */
+  initial?: { identity: string; outdated: boolean }
 ): Cell<T> {
   let latest = 0;
   let running: AbortController | null = null;
   let pending: Pending | null = null;
   /** The shown data was loaded ahead and no page has used it yet. */
-  let ahead: { at: number; writes: number } | null = null;
+  let ahead: { at: number; writes: number } | null =
+    initial && !initial.outdated ? { at: Date.now(), writes: writesSent() } : null;
   /** Counts `invalidate` calls; the shown data is current while it matches `loadedRevision`. */
   let revision = 0;
-  let loadedRevision = 0;
+  let loadedRevision = initial?.outdated ? -1 : 0;
   /** What the shown data was loaded from; `null` for data that only `set` has shown. */
-  let loadedIdentity: string | null = null;
+  let loadedIdentity: string | null = initial?.identity ?? null;
 
   function isCurrent(maxAge?: number): boolean {
     const expired =
@@ -207,6 +211,7 @@ export function createCell<T, R = T>(
   }
 
   function load({ identity, url, force = false, maxAge, visit }: LoadRequest): Promise<void> {
+    if (rendersOnServer()) return Promise.resolve();
     // Data loaded ahead is used by one load; too old or from before a write it does not count
     const usable = ahead ? aheadUsable() : !visit;
     ahead = null;
@@ -320,8 +325,22 @@ export function createResource<T, P = void, R = T>(
   endpoint: string | ((param: P) => string),
   options: ResourceOptions<T, R> = {}
 ): Resource<T, P> | RefreshableResource<T, P> {
-  const state = $state<ResourceState<T>>(emptyState(!options.idle));
-  const cell = createCell<T, R>(state, options);
+  const loaded = $state<ResourceState<T>>(emptyState(!options.idle));
+  const { transform } = options;
+  // Only for a fixed address: which `param` a page asks for is known when it loads
+  const known = typeof endpoint === 'string' ? endpoint : null;
+  const state = withInitial(loaded, () => {
+    const answer = known === null ? undefined : initialAnswer(`${API_BASE}${known}`);
+    if (!answer) return undefined;
+    const data = transform ? transform(answer.data as R) : (answer.data as T);
+    return { data, loading: false, loadedAt: Date.now() };
+  });
+  const first = known === null ? undefined : useInitialAnswer(`${API_BASE}${known}`);
+  const cell = createCell<T, R>(
+    state,
+    options,
+    first && known !== null ? { identity: known, outdated: first.outdated } : undefined
+  );
   const urlOf = (param?: P): string =>
     typeof endpoint === 'string' ? endpoint : endpoint(param as P);
 

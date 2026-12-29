@@ -1,4 +1,5 @@
 import { takeEarlyAnswer } from './earlyRequests';
+import { initialAnswer, rendersOnServer, withInitial } from './initialAnswers';
 import type { ClientPrincipal } from '../../../api/lib/staff-principal-model';
 
 interface AuthStoreState {
@@ -7,17 +8,23 @@ interface AuthStoreState {
   error: boolean;
 }
 
-export const authStore = $state<AuthStoreState>({
+const state = $state<AuthStoreState>({
   principal: null,
   loading: true,
   error: false,
+});
+
+export const authStore = withInitial(state, () => {
+  const answer = initialAnswer('/.auth/me')?.data as
+    { clientPrincipal: ClientPrincipal | null } | undefined;
+  return answer && { principal: answer.clientPrincipal, loading: false };
 });
 
 let fetchPromise: Promise<void> | null = null;
 
 /** Loads the logged-in user from the Static Web Apps auth endpoint. */
 export function fetchPrincipal(): Promise<void> {
-  if (authStore.principal) return Promise.resolve();
+  if (authStore.principal || rendersOnServer()) return Promise.resolve();
   if (fetchPromise) return fetchPromise;
 
   authStore.loading = true;

@@ -5,6 +5,8 @@
    */
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
+  import arvoBoldUrl from '@fontsource/arvo/files/arvo-latin-700-normal.woff2?url';
+  import sourceSansUrl from '@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url';
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import StaffNav from '../../../../web/src/components/StaffNav.svelte';
@@ -90,6 +92,9 @@
 <svelte:head>
   <title>{title}</title>
   {@html earlyRequests}
+  <!-- As in BaseLayout.astro: the text shows with the first paint and must not move afterwards -->
+  <link rel="preload" as="font" type="font/woff2" href={arvoBoldUrl} crossorigin="anonymous" />
+  <link rel="preload" as="font" type="font/woff2" href={sourceSansUrl} crossorigin="anonymous" />
   <link rel="manifest" href="/leitendenbereich.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Leitende" />

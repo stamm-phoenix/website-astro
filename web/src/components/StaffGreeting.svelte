@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { formatClock } from '../lib/format';
   import { authStore, fetchPrincipal, getFirstName } from '../lib/authStore.svelte';
 
-  const hour = new Date().getHours();
+  // In Berlin: the server renders it too and runs in UTC
+  const hour = Number.parseInt(formatClock(new Date()), 10);
   const greeting = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend';
 
   const firstName = $derived(authStore.principal ? getFirstName(authStore.principal) : null);

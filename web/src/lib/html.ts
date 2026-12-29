@@ -1,7 +1,7 @@
 /**
- * Parses HTML into a document, in the browser with its `DOMParser`. During the build there is
- * no DOM; the build-time content layer (`lib/content/`) registers linkedom's parser instead, so
- * the same sanitizers render the baked pages.
+ * Parses HTML into a document, in the browser with its `DOMParser`. The build and the
+ * server have no DOM: the build-time content layer (`lib/content/`) and the server of the app
+ * register linkedom's parser instead, so the same sanitizers render their pages.
  */
 
 interface HtmlParser {
@@ -19,7 +19,7 @@ export const TEXT_NODE = 3;
  */
 export const SAFE_URL = /^(?:https?:\/\/[^\s"'<>`]+|mailto:[^\s"'<>`/:]+@[^\s"'<>`]+)$/i;
 
-/** Used by the build only; the browser always takes its own `DOMParser`. */
+/** Used by the build and the server; the browser always takes its own `DOMParser`. */
 export function setServerHtmlParser(parser: HtmlParser): void {
   serverParser = parser;
 }

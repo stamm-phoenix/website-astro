@@ -44,7 +44,7 @@
   let photoInput = $state<HTMLInputElement | null>(null);
   let editDialog = $state<EditDialog | null>(null);
   /** Changes after a photo upload so the browser loads the new image. */
-  let photoVersion = $state(Date.now());
+  let photoVersion = $state<number | null>(null);
   /** Whether the person had contact details when the dialog was opened. */
   let hadContactDetails = $state(false);
 
@@ -52,6 +52,7 @@
 
   const teams = $derived(store.data?.teams ?? []);
   onMount(() => {
+    photoVersion = Date.now();
     leitendePflege.load();
   });
 

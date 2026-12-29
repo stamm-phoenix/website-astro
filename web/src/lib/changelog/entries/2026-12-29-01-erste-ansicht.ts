@@ -1,0 +1,18 @@
+import type { ChangelogEntry } from '../../changelog';
+
+export default {
+  id: '2026-12-29-01-erste-ansicht',
+  date: '2026-12-29',
+  title: 'Seiten zeigen ihre Daten sofort',
+  changes: [
+    {
+      text: 'Die Übersicht und die meisten Seiten im Leitendenbereich zeigen ihre Daten schon beim Öffnen, statt sie erst danach zu laden.',
+      href: '/leitendenbereich',
+    },
+    {
+      text: 'Läuft in der iPhone-App die Anmeldung ab, bleibt dein Text im Blog-Editor beim neuen Anmelden erhalten.',
+      href: '/leitendenbereich/blog',
+    },
+    'Dasselbe gilt jetzt auch für neue Protokolle, Checklisten und Sammelbestellungen, für Hinweise zu Protokollen und Artikeln, für Mails an Fahrende und beim Bearbeiten von Downloads.',
+  ],
+} satisfies ChangelogEntry;

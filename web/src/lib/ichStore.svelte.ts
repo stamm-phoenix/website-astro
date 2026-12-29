@@ -1,5 +1,6 @@
 import { fetchApi } from './api';
 import { authStore, fetchPrincipal, isOwnName } from './authStore.svelte';
+import { initialAnswer, withInitial } from './initialAnswers';
 import { istVerknuepftePerson } from './personen';
 import type { PersonMerkmale } from './personen';
 import type { CampflowPerson } from '../../../api/lib/campflow';
@@ -10,7 +11,12 @@ import type { Ich } from '../../../api/lib/personen-model';
  * (`docs/personen.md`), to mark own entries with „(ich)“. Loaded once per page, on the first
  * question; until then, and without a link, the name from the Microsoft account decides.
  */
-export const ichStore = $state<{ ich: Ich | null }>({ ich: null });
+const state = $state<{ ich: Ich | null }>({ ich: null });
+
+export const ichStore = withInitial(state, () => {
+  const answer = initialAnswer('/api/intern/ich')?.data as Ich | undefined;
+  return answer && { ich: answer };
+});
 
 let started = false;
 /** Counts the loads, so an older answer never replaces a newer one. */
