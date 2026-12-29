@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { after } from 'node:test';
 import type { TestContext } from 'node:test';
 import { HttpRequest } from '@azure/functions';
-import type { HttpResponseInit } from '@azure/functions';
+import type { HttpResponseInit, InvocationContext } from '@azure/functions';
 import { EssensplanungLive, NikolausFahrtLive, ProtokollLive } from '../endpoints/live';
+import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
 import { getDb } from '../lib/db';
 import { ladeStand } from '../lib/essen-stand';
 import { ladeZugang } from '../lib/essen-zugang';
@@ -11,6 +12,7 @@ import { FAHRT_LIVE, PLANUNG_LIVE, PROTOKOLL_LIVE } from '../lib/live-quellen';
 import { offeneLiveStreams } from '../lib/live-stream';
 import type { LiveQuelle } from '../lib/live-verteiler';
 import { invalidateNikolausSettingsCache } from '../lib/nikolaus-settings-cache';
+import { getNikolausSettingsForRead } from '../lib/nikolaus-staff';
 import { setTeamName } from '../lib/nikolaus-team-names';
 import { createEditorProtokoll, releaseSperre, takeSperre } from '../lib/protokoll-editor';
 import { dbTest } from './fixtures/database';
@@ -26,7 +28,7 @@ after(() => clearInterval(wach));
 const TAG = '2026-12-05';
 const TAB = 'tab-a-0123456789abcdef';
 
-type Endpunkt = typeof ProtokollLive;
+type Endpunkt = (request: HttpRequest, context: InvocationContext) => Promise<HttpResponseInit>;
 
 function anfrage(
   t: TestContext,
@@ -200,4 +202,53 @@ dbTest('a Nikolaus day: every part of the routes counts, another day does not', 
   invalidateNikolausSettingsCache();
   assert.equal(await stream.naechstes(), null, 'switched off');
   assert.equal((await anfrage(t, NikolausFahrtLive, { query, rollen })).status, 403);
+});
+
+/** Changes the settings like another replica: the copy of this one stays as if just read. */
+async function andereReplika(t: TestContext, work: () => Promise<unknown>): Promise<void> {
+  const jetzt = Date.now();
+  t.mock.method(Date, 'now', () => jetzt);
+  invalidateNikolausSettingsCache();
+  await getNikolausSettingsForRead();
+  await work();
+}
+
+dbTest(
+  'the routes loaded after a signal never come from an old copy of the settings',
+  async (t) => {
+    const rollen = ['team_leitende'];
+    const query = `?date=${TAG}`;
+    invalidateNikolausSettingsCache();
+    const teams = async (): Promise<number> =>
+      (
+        (await anfrage(t, GetInternNikolausFahrtEndpoint, { query, rollen })).jsonBody as {
+          teams: unknown[];
+        }
+      ).teams.length;
+    assert.equal(await teams(), 2);
+    const stream = leser(await anfrage(t, NikolausFahrtLive, { query, rollen }));
+    await stream.naechstes();
+    await andereReplika(t, async () => {
+      await getDb().updateTable('nikolaus.day').set({ teams: 3 }).where('date', '=', TAG).execute();
+      await getDb().updateTable('nikolaus.settings').set({ updated_by: 'x' }).execute();
+    });
+    assert.match((await stream.naechstes()) ?? '', /^event: stand/);
+    assert.equal(await teams(), 3);
+    await stream.schliesse();
+  }
+);
+
+dbTest('a day taken out of the Nikolausdienst gives no more signals', async (t) => {
+  const rollen = ['team_leitende'];
+  const query = `?date=${TAG}`;
+  invalidateNikolausSettingsCache();
+  const stream = leser(await anfrage(t, NikolausFahrtLive, { query, rollen }));
+  await stream.naechstes();
+  await andereReplika(t, async () => {
+    await getDb().deleteFrom('nikolaus.day').where('date', '=', TAG).execute();
+    await getDb().updateTable('nikolaus.settings').set({ updated_by: 'x' }).execute();
+  });
+  assert.equal(await stream.naechstes(), null);
+  // Nor does a new connection start with one, whatever this replica still remembers
+  assert.equal((await anfrage(t, NikolausFahrtLive, { query, rollen })).status, 404);
 });

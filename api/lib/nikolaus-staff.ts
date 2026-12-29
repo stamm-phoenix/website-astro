@@ -81,15 +81,18 @@ export interface NikolausStaffData<T> extends NikolausStaffAccess {
  * Like `requireNikolausStaff`, for GET requests: `load` starts together with the settings
  * instead of after them, and its result is only returned while the modules are switched on.
  * `active` resolves with the settings once the gate passed, for reads that need them or must
- * not run while the modules are switched off (e.g. calls to other services).
+ * not run while the modules are switched off (e.g. calls to other services). `readSettings` for
+ * pages with a live connection: it reports a change of the settings once, so the data loaded next
+ * must not come from the copy of a replica that has not noticed it yet.
  */
 export async function readAsNikolausStaff<T>(
   request: HttpRequest,
-  load: (active: Promise<NikolausSettings>) => Promise<T>
+  load: (active: Promise<NikolausSettings>) => Promise<T>,
+  readSettings: () => Promise<NikolausSettings> = getNikolausSettingsForRead
 ): Promise<NikolausStaffData<T> | HttpResponseInit> {
   const principal = requireStaff(request);
   if (isStaffError(principal)) return principal;
-  const settings = getNikolausSettingsForRead();
+  const settings = readSettings();
   const active = settings.then((config) => {
     if (!config.staffActive) throw new Error('The Nikolaus staff modules are switched off');
     return config;

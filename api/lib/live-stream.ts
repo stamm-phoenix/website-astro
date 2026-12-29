@@ -1,4 +1,3 @@
-import type { HttpResponseInit } from '@azure/functions';
 import { beobachte, type LiveQuelle } from './live-verteiler';
 
 /**
@@ -40,7 +39,15 @@ export interface LiveAnfrage {
   darf(): Promise<boolean>;
 }
 
-const VOLL: HttpResponseInit = {
+/** Without the types of Azure Functions, because the demo API of the website uses this as well. */
+export interface LiveAntwort {
+  status: number;
+  headers: Record<string, string>;
+  body?: ReadableStream<Uint8Array>;
+  jsonBody?: unknown;
+}
+
+const VOLL: LiveAntwort = {
   status: 503,
   headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' },
   jsonBody: {
@@ -61,7 +68,7 @@ export function beendeLiveStreams(): void {
 }
 
 /** The answer for an entry the caller has already allowed the person to see. */
-export async function liveAntwort({ quelle, key, darf }: LiveAnfrage): Promise<HttpResponseInit> {
+export async function liveAntwort({ quelle, key, darf }: LiveAnfrage): Promise<LiveAntwort> {
   const stand = (await quelle.lies([key])).get(key);
   const eintrag = `${quelle.name}:${key}`;
   const gleiche = [...offen].filter((verbindung) => verbindung.eintrag === eintrag).length;
@@ -73,7 +80,7 @@ export async function liveAntwort({ quelle, key, darf }: LiveAnfrage): Promise<H
       'Cache-Control': 'no-store, no-transform',
       'X-Accel-Buffering': 'no',
     },
-    body: oeffne({ quelle, key, darf }, eintrag, stand) as HttpResponseInit['body'],
+    body: oeffne({ quelle, key, darf }, eintrag, stand),
   };
 }
 
