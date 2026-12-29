@@ -91,9 +91,10 @@ test('has no page when the first rendering fails or takes too long', async () =>
   failing.answer.error = true;
   expect(await failing.cache.get('/')).toBeUndefined();
   const slow = setup(5);
-  slow.answer.wait = Bun.sleep(40);
+  const finish = hold(slow.answer);
   expect(await slow.cache.get('/')).toBeUndefined();
-  await Bun.sleep(60);
+  finish();
+  await Bun.sleep(0);
   expect(body(await slow.cache.get('/'))).toBe('v1');
   expect(slow.rendered()).toBe(1);
 });
