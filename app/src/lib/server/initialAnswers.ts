@@ -84,7 +84,7 @@ export function initialAnswersElement(answers: InitialAnswers): string {
 }
 
 /** Before the script that starts the app, so the rendered page is read and shown first. */
-const APP_START = /<script>(?=\s*\{\s*(?:const |let |var )?__sveltekit_)/;
+const APP_START = /<script(?: nonce="[^"]*")?>(?=\s*\{\s*(?:const |let |var )?__sveltekit_)/;
 
 export function withInitialAnswers(html: string, answers: InitialAnswers): string {
   const element = initialAnswersElement(answers);

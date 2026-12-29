@@ -75,17 +75,20 @@ test('only pages rendered with data ask ahead, and nothing that writes along the
   expect(sources('/leitendenbereich/anwesenheit')).toEqual([]);
 });
 
-test('the data stands before the start of the app and cannot end its element', () => {
-  const html = '<body><div>Seite<script>\n\t\t{\n\t\t\t__sveltekit_1ab = {};</script></div></body>';
-  const data = { text: '</script><script>alert(1)</script> $& $1' };
-  const page = withInitialAnswers(html, { '/api/x': { data, outdated: false } });
-  const [, json] = /<script type="application\/json" id="phoenix-initial">(.*?)<\/script>/.exec(
-    page
-  )!;
-  expect(JSON.parse(json)['/api/x'].data).toEqual(data);
-  expect(page.indexOf('phoenix-initial')).toBeLessThan(page.indexOf('__sveltekit_1ab'));
-  expect(page.replace(/<script type="application\/json".*?<\/script>/, '')).toBe(html);
-});
+test.each(['', ' nonce="nonce123"'])(
+  'the data stands before the app and cannot end its element (script attributes %j)',
+  (attributes) => {
+    const html = `<body><div>Seite<script${attributes}>\n\t\t{\n\t\t\t__sveltekit_1ab = {};</script></div></body>`;
+    const data = { text: '</script><script>alert(1)</script> $& $1' };
+    const page = withInitialAnswers(html, { '/api/x': { data, outdated: false } });
+    const [, json] = /<script type="application\/json" id="phoenix-initial">(.*?)<\/script>/.exec(
+      page
+    )!;
+    expect(JSON.parse(json)['/api/x'].data).toEqual(data);
+    expect(page.indexOf('phoenix-initial')).toBeLessThan(page.indexOf('__sveltekit_1ab'));
+    expect(page.replace(/<script type="application\/json".*?<\/script>/, '')).toBe(html);
+  }
+);
 
 test('the answers are visible only inside the render they belong to', async () => {
   const seen = await Promise.all(
