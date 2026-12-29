@@ -35,6 +35,8 @@
   let error = $state<string | null>(null);
   /** After a partly failed send, only these drivers get their mail again. */
   let nurAn = $state<string[] | null>(null);
+  // A restored restriction is part of the draft, not an edit made while it loads.
+  let retryChanged = $state(false);
 
   const rescueRecipients = mailRecipientRescueField(
     () => nurAn,
@@ -79,6 +81,7 @@
   function discard(): void {
     nachricht = '';
     nurAn = null;
+    retryChanged = false;
   }
 
   async function send(): Promise<void> {
@@ -95,6 +98,7 @@
       );
       if (ergebnis.fehlgeschlagen.length > 0) {
         nurAn = ergebnis.fehlgeschlagen.map((f) => f.id);
+        retryChanged = true;
         error = `Die Mail an ${namensListe(ergebnis.fehlgeschlagen.map((f) => f.name))} ging nicht raus.${
           ergebnis.gesendet.length > 0
             ? ` Die anderen ${ergebnis.gesendet.length} haben sie bekommen.`
@@ -136,7 +140,7 @@
   rescueFields={[rescueRecipients]}
   {busy}
   {error}
-  dirty={nurAn !== null}
+  dirty={retryChanged}
   submitDisabled={empfaenger.length === 0}
   submitLabel={nurAn
     ? `Noch einmal an ${empfaenger.length} senden`

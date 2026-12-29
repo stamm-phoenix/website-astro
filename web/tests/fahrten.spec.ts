@@ -113,9 +113,18 @@ async function checkMailDiscard(page: Page, detail: CampflowEventDetail): Promis
   await page.route(`**/api/intern/aktionen/${EVENT}`, (route) =>
     route.fulfill({ json: { ...detail, persons: people } })
   );
-  let sends = 0;
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+  });
+  const sends: unknown[] = [];
   await page.route(`**/api/intern/aktionen/${EVENT}/fahrten-mail`, (route) => {
-    sends += 1;
+    sends.push(route.request().postDataJSON());
+    if (sends.length === 3) return route.fulfill({ status: 401 });
+    if (sends.length === 4) {
+      return route.fulfill({
+        json: { gesendet: ['Cleo'], ohneAdresse: [], fehlgeschlagen: [], vorschau: true },
+      });
+    }
     return route.fulfill({
       json: {
         gesendet: ['Ada', 'Ben'],
@@ -146,5 +155,31 @@ async function checkMailDiscard(page: Page, detail: CampflowEventDetail): Promis
   await openMail.click();
   await expect(mail.getByRole('button', { name: 'Mail an 3 senden' })).toBeEnabled();
   await expect(message).toHaveValue('');
-  expect(sends).toBe(1);
+  expect(sends).toHaveLength(1);
+
+  const text = 'Treffpunkt um 9 Uhr am blauen Tor';
+  await message.fill(text);
+  await mail.getByRole('button', { name: 'Mail an 3 senden' }).click();
+  await retry.click();
+  await mail.getByRole('link', { name: 'Neu anmelden' }).click();
+  await openMail.click();
+  await expect(message).toHaveValue(text);
+  await retry.click();
+  await expect(mail).toBeHidden();
+  expect(sends.slice(2)).toEqual([
+    {
+      nachricht: text,
+      fahrten: {
+        hin: [{ fahrer: 'driver-Cleo', mitfahrende: [] }],
+        rueck: [{ fahrer: 'driver-Cleo', mitfahrende: [] }],
+      },
+    },
+    {
+      nachricht: text,
+      fahrten: {
+        hin: [{ fahrer: 'driver-Cleo', mitfahrende: [] }],
+        rueck: [{ fahrer: 'driver-Cleo', mitfahrende: [] }],
+      },
+    },
+  ]);
 }
