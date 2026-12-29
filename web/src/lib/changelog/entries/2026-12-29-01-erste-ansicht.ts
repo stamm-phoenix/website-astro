@@ -6,7 +6,7 @@ export default {
   title: 'Seiten zeigen ihre Daten sofort',
   changes: [
     {
-      text: 'Die Übersicht und die meisten Seiten im Leitendenbereich zeigen ihre Daten schon beim Öffnen, statt sie erst danach zu laden.',
+      text: 'Die Übersicht und die meisten Seiten im Leitendenbereich zeigen ihre Daten schon beim Öffnen, statt sie erst danach zu laden. Das gilt auch für einzelne Aktionen, Abstimmungen, Reisetagebücher und Sammelbestellungen.',
       href: '/leitendenbereich',
     },
     {
@@ -14,5 +14,6 @@ export default {
       href: '/leitendenbereich/blog',
     },
     'Dasselbe gilt jetzt auch für neue Protokolle, Checklisten und Sammelbestellungen, für Hinweise zu Protokollen und Artikeln, für Mails an Fahrende und beim Bearbeiten von Downloads.',
+    'Auch die Nachricht an die Familie beim Verlegen, Absagen oder Eintragen eines Nikolaus-Termins und die Eingaben zur nächsten Leitendenrunde bleiben beim neuen Anmelden erhalten.',
   ],
 } satisfies ChangelogEntry;

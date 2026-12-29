@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { pageId } from '../../lib/pageSearch';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import LoadState from '../ui/LoadState.svelte';
@@ -41,8 +42,14 @@
     type ReiseTagebuch,
   } from '../../../../api/lib/reisetagebuch-model';
 
+  interface Props {
+    /** The query of the address the server renders for (`pageSearch.ts`). */
+    search?: string;
+  }
+  let { search: rendered }: Props = $props();
+
   const store = reiseTagebuch.state;
-  let id = $state<number | null>(null);
+  const id = untrack(() => pageId(rendered));
   let message = $state<string | null>(null);
   let messageKind = $state<'success' | 'error'>('success');
   let bearbeiten = $state(false);
@@ -57,8 +64,6 @@
   const anfragen = $derived(data?.gaeste.filter((g) => g.status === 'angefragt').length ?? 0);
 
   onMount(() => {
-    const value = Number(new URLSearchParams(window.location.search).get('id'));
-    id = Number.isInteger(value) && value > 0 ? value : null;
     if (id !== null) void reiseTagebuch.load({ param: id, visit: true });
   });
 

@@ -3,7 +3,14 @@ import { ApiError, errorMessage, fetchApi } from './api';
 import { API_BASE, request } from './apiRequest';
 import { TIMEOUT_MS } from './apiTimeout';
 import { writesSent } from './earlyRequests';
-import { initialAnswer, rendersOnServer, useInitialAnswer, withInitial } from './initialAnswers';
+import {
+  initialAnswer,
+  initialUrlLike,
+  rendersOnServer,
+  useInitialAnswer,
+  withInitial,
+} from './initialAnswers';
+import type { InitialAnswer } from './initialAnswers';
 
 export interface ResourceState<T> {
   data: T | null;
@@ -74,6 +81,11 @@ export interface ResourceOptions<T, R = T> {
   onRequest?: () => void;
   /** Turns a load error into the text shown (default: `errorMessage(error, loadError)`). */
   describeError?: (error: unknown, fallback: string) => string;
+  /**
+   * For an address with a parameter: which one may come with the HTML (`initialAnswers.ts`). A map
+   * takes its key from the first group.
+   */
+  initialUrl?: RegExp;
   /** Adds `refresh()`, which loads the URL with `refresh=true` appended. */
   refreshable?: boolean;
 }
@@ -114,6 +126,12 @@ interface Pending {
   writes: number;
 }
 
+/** What a state already shows from the HTML (`initialAnswers.ts`). */
+interface InitialData {
+  identity: string;
+  outdated: boolean;
+}
+
 interface Cell<T> {
   load: (request: LoadRequest) => Promise<void>;
   prefetch: (request: Pick<LoadRequest, 'identity' | 'url'>) => Promise<void>;
@@ -150,8 +168,7 @@ export function createCell<T, R = T>(
     describeError = errorMessage,
     onRequest,
   }: Pick<ResourceOptions<T, R>, 'loadError' | 'transform' | 'describeError' | 'onRequest'>,
-  /** What `state` already shows from the HTML (`initialAnswers.ts`). */
-  initial?: { identity: string; outdated: boolean }
+  initial?: InitialData
 ): Cell<T> {
   let latest = 0;
   let running: AbortController | null = null;
@@ -309,6 +326,21 @@ export function createCell<T, R = T>(
   return { load, prefetch, invalidate, set, isCurrent };
 }
 
+/** The state of data that came with the HTML. */
+export function shownInitially<T, R>(
+  answer: InitialAnswer,
+  transform?: (answer: R) => T
+): ResourceState<T> {
+  const data = transform ? transform(answer.data as R) : (answer.data as T);
+  return { ...emptyState<T>(false), data, loadedAt: Date.now() };
+}
+
+/** What a cell starts with, if the answer for `url` came with the HTML. */
+export function startWith(url: string): InitialData | undefined {
+  const answer = useInitialAnswer(url);
+  return answer && { identity: url.slice(API_BASE.length), outdated: answer.outdated };
+}
+
 /**
  * A store for data from the API. Loads without `force` are skipped while the shown data came
  * from the same URL and join a running request for it; `endpoint` may build the URL from `param`.
@@ -326,21 +358,16 @@ export function createResource<T, P = void, R = T>(
   options: ResourceOptions<T, R> = {}
 ): Resource<T, P> | RefreshableResource<T, P> {
   const loaded = $state<ResourceState<T>>(emptyState(!options.idle));
-  const { transform } = options;
-  // Only for a fixed address: which `param` a page asks for is known when it loads
-  const known = typeof endpoint === 'string' ? endpoint : null;
+  // On the server another one for each request
+  const initialUrl = (): string | undefined =>
+    typeof endpoint === 'string' ? `${API_BASE}${endpoint}` : initialUrlLike(options.initialUrl);
   const state = withInitial(loaded, () => {
-    const answer = known === null ? undefined : initialAnswer(`${API_BASE}${known}`);
-    if (!answer) return undefined;
-    const data = transform ? transform(answer.data as R) : (answer.data as T);
-    return { data, loading: false, loadedAt: Date.now() };
+    const url = initialUrl();
+    const answer = url === undefined ? undefined : initialAnswer(url);
+    return answer && shownInitially<T, R>(answer, options.transform);
   });
-  const first = known === null ? undefined : useInitialAnswer(`${API_BASE}${known}`);
-  const cell = createCell<T, R>(
-    state,
-    options,
-    first && known !== null ? { identity: known, outdated: first.outdated } : undefined
-  );
+  const url = initialUrl();
+  const cell = createCell<T, R>(state, options, url === undefined ? undefined : startWith(url));
   const urlOf = (param?: P): string =>
     typeof endpoint === 'string' ? endpoint : endpoint(param as P);
 

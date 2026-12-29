@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { pageId } from '../../lib/pageSearch';
   import { navigate } from 'astro:transitions/client';
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
@@ -38,11 +39,19 @@
 
   /** One Abstimmung: the own answer, the result and, for the organizer, invitations and settings. */
 
+  interface Props {
+    /** The query of the address the server renders for (`pageSearch.ts`). */
+    search?: string;
+  }
+  let { search: rendered }: Props = $props();
+
   const store = abstimmungStore.state;
-  let id = $state<number | null>(null);
-  let wahl = $state<AbstimmungWahl>({ gewaehlt: [], vielleicht: [] });
+  const id = untrack(() => pageId(rendered));
+  /** What is there when the page opens, e.g. with the HTML. */
+  const anfangs = untrack(() => (store.data?.id === id ? store.data : null));
+  let wahl = $state<AbstimmungWahl>(wahlVon(anfangs?.ich));
   /** The own answer as loaded, to notice unsaved changes. */
-  let gespeichert = $state<AbstimmungWahl | null>(null);
+  let gespeichert = $state<AbstimmungWahl | null>(anfangs && wahlVon(anfangs.ich));
   let saving = $state(false);
   let busy = $state(false);
   let message = $state<string | null>(null);
@@ -103,8 +112,6 @@
   }
 
   onMount(() => {
-    const value = Number(new URLSearchParams(window.location.search).get('id'));
-    id = Number.isInteger(value) && value > 0 ? value : null;
     // Right after creating: say so once, and keep the message out of the address
     const url = new URL(window.location.href);
     if (url.searchParams.get('neu') === '1') {
