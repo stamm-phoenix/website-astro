@@ -20,7 +20,9 @@ const LIVE_CLIENT = resolve('../web/dist-live/client');
 
 export function serveAstro(
   request: Request,
-  root = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist')
+  root = resolve(IS_DEV_DEPLOYMENT ? '../web/dist-dev' : '../web/dist'),
+  /** Files to treat as missing */
+  isHidden: (file: string) => boolean = () => false
 ): Response {
   if (!['GET', 'HEAD'].includes(request.method))
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
@@ -35,7 +37,7 @@ export function serveAstro(
   const result = resolveBuilt(
     routes,
     path,
-    (file) => file !== 'staticwebapp.config.json' && isFile(locate(file))
+    (file) => file !== 'staticwebapp.config.json' && !isHidden(file) && isFile(locate(file))
   );
   const { status, headers } = result;
   if (result.kind === 'redirect')

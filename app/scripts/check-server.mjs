@@ -25,6 +25,8 @@ async function checkLivePages() {
   const fallback = await check('/blog/', 200);
   assert.equal(await fallback.text(), await readFile('../web/dist/blog/index.html', 'utf8'));
   assert.equal(fallback.headers.get('cache-control'), 'private, no-cache');
+  // The baked copy of a post may be of one that has been removed
+  assert.equal((await check('/blog/1/', 503)).headers.get('cache-control'), 'no-store');
   assert.equal((await check('/leitendenbereich', 302)).headers.get('cache-control'), 'no-store');
   const nikolaus = { publicActive: false, days: [] };
   globalThis[Symbol.for('stamm-phoenix.live-content')] = async (path) => ({

@@ -4,14 +4,15 @@ import { provideLiveSource, type SourceResponse } from '../../../../web/src/lib/
 import { onPublicContentChange } from '../../../../api/lib/public-content';
 import { handleApiRequest } from './functions/router';
 import { env } from './env';
-import { LivePageCache } from './livePageCache';
+import { LivePageCache, RETRY_MS } from './livePageCache';
 import { monitor } from './monitoring';
 import { serveAstro } from './static';
 
 /**
  * Renders the public pages with content on the server, from the API in this process, instead of
  * serving the copies baked at build time (docs/eingebackene-inhalte.md). When a page cannot be
- * rendered, the baked one answers.
+ * rendered, the baked one answers, except for blog posts: the baked copy may be of a post that has
+ * been removed since, which this replica cannot know after a start.
  */
 
 /**
@@ -39,6 +40,8 @@ const ORIGIN = 'https://www.stamm-phoenix.de';
  */
 export const LIVE_CACHE_CONTROL =
   'public, max-age=0, s-maxage=60, stale-while-revalidate=60, stale-if-error=3600';
+/** Without `stale-if-error`: a removed post must not come back while the server is down. */
+export const POST_CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=60';
 
 /** The address a page is rendered for, or `undefined` for everything that is not live. */
 export function livePagePath(pathname: string): string | undefined {
@@ -105,18 +108,41 @@ function matchesEtag(header: string | null, etag: string): boolean {
   return !!header?.split(',').some((tag) => tag.trim() === etag);
 }
 
+/** The baked copy of a post, under whatever spelling of its address. */
+const isBakedPost = (file: string): boolean => /^blog\/\d+\/index\.html(?:\/|$)/.test(file);
+
+/** The page for missing posts; its script leads on to the live view (404.astro). */
+function withoutPost(request: Request, status: 404 | 503, root?: string): Response {
+  const { body, headers } = serveAstro(request, root, isBakedPost);
+  const answer = new Response(body, { status, headers });
+  answer.headers.set('cache-control', 'no-store');
+  if (status === 503) answer.headers.set('retry-after', String(RETRY_MS / 1000));
+  return answer;
+}
+
 /** The answer for everything that is no SvelteKit route: a live page or a file of the build. */
-export async function servePublic(request: Request, cache = pages): Promise<Response> {
-  const url = new URL(request.url);
-  const path = livePagePath(url.pathname);
-  if (!env.livePages || !path || !['GET', 'HEAD'].includes(request.method))
-    return serveAstro(request);
-  const page = await cache.get(path);
-  if (!page) return serveAstro(request);
-  // Not the baked copy of a post that is no longer published
-  if (page === 'gone') return serveAstro(new Request(new URL('/blog/entfernt', url), request));
-  const headers = { etag: page.etag, 'cache-control': LIVE_CACHE_CONTROL };
-  if (matchesEtag(request.headers.get('if-none-match'), page.etag))
+export async function servePublic(
+  request: Request,
+  cache = pages,
+  root?: string
+): Promise<Response> {
+  if (!env.livePages) return serveAstro(request, root);
+  const path = livePagePath(new URL(request.url).pathname);
+  if (!path || !['GET', 'HEAD'].includes(request.method))
+    return serveAstro(request, root, isBakedPost);
+  const isPost = BLOG_POST.test(path);
+  const answer = await cache.get(path);
+  if (answer?.page === 'gone') return withoutPost(request, 404, root);
+  // Another replica may have seen the post removed since an outdated copy was rendered
+  if (isPost && (!answer || answer.state === 'outdated')) return withoutPost(request, 503, root);
+  if (!answer) return serveAstro(request, root);
+  const { page, state } = answer;
+  const headers: Record<string, string> =
+    state === 'fresh'
+      ? { etag: page.etag, 'cache-control': isPost ? POST_CACHE_CONTROL : LIVE_CACHE_CONTROL }
+      : // Neither kept nor confirmed: this copy may be all there is because rendering fails
+        { 'cache-control': 'no-store' };
+  if (state === 'fresh' && matchesEtag(request.headers.get('if-none-match'), page.etag))
     return new Response(null, { status: 304, headers });
   return new Response(request.method === 'HEAD' ? null : page.body, {
     headers: { ...headers, 'content-type': 'text/html; charset=utf-8' },

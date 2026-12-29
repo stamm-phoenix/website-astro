@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { FRESH_MS, LivePageCache, type RenderedPage } from '../src/lib/server/livePageCache';
+import { FRESH_MS, LivePageCache, type LivePageAnswer } from '../src/lib/server/livePageCache';
 
 interface Setup {
   cache: LivePageCache;
@@ -26,7 +26,10 @@ function setup(waitMs = 1_000): Setup {
   return { cache, answer, clock, rendered: () => count };
 }
 
-const body = (page: unknown): string => (page as RenderedPage).body;
+const body = (answer: LivePageAnswer | undefined): string | undefined => {
+  const page = answer?.page;
+  return typeof page === 'object' ? page.body : page;
+};
 
 test('renders once for simultaneous and following visitors', async () => {
   const { cache, clock, rendered } = setup();
@@ -103,7 +106,9 @@ test('new IDs of the logo leave the tag alone, other changes do not', async () =
   const tag = async (html: string): Promise<string> => {
     answer.body = html;
     cache.invalidate();
-    return ((await cache.get('/')) as RenderedPage).etag;
+    const page = (await cache.get('/'))?.page;
+    if (!page || page === 'gone') throw new Error('No page');
+    return page.etag;
   };
   const logo = (): string => `<path id="phoenix-${crypto.randomUUID()}-a">`;
   const first = await tag(`${logo()}Text`);
@@ -111,13 +116,106 @@ test('new IDs of the logo leave the tag alone, other changes do not', async () =
   expect(await tag(`${logo()}Anderer Text`)).not.toBe(first);
 });
 
-test('forgets a page that is gone', async () => {
-  const { cache, answer } = setup();
+/** A rendering that answers when `finish` is called, whatever `answer` says by then. */
+function hold(answer: Setup['answer']): () => void {
+  let finish = (): void => undefined;
+  answer.wait = new Promise((resolve) => (finish = resolve));
+  return finish;
+}
+
+test('a page that is gone stays gone when rendering fails afterwards', async () => {
+  const { cache, answer, clock } = setup();
   await cache.get('/blog/1/');
   answer.status = 404;
   cache.invalidate();
-  expect(await cache.get('/blog/1/')).toBe('gone');
+  expect(body(await cache.get('/blog/1/'))).toBe('gone');
   answer.error = true;
   cache.invalidate();
-  expect(await cache.get('/blog/1/')).toBeUndefined();
+  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  clock.now += 24 * 60 * 60_000;
+  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  // Published again
+  answer.error = false;
+  answer.status = 200;
+  cache.invalidate();
+  expect(body(await cache.get('/blog/1/'))).toBe('v1');
+});
+
+test('an older rendering never brings back a page that is gone', async () => {
+  const { cache, answer } = setup();
+  const finish = hold(answer);
+  const early = cache.get('/blog/1/');
+  answer.wait = undefined;
+  answer.status = 404;
+  cache.invalidate();
+  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+  finish();
+  // Its own visitor does not get the old post either
+  expect(body(await early)).toBe('gone');
+  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+});
+
+test('many missing addresses do not pile up and cannot bring a page back', async () => {
+  const { cache, answer } = setup();
+  const finish = hold(answer);
+  const early = cache.get('/blog/1/');
+  answer.wait = undefined;
+  answer.status = 404;
+  cache.invalidate();
+  for (let id = 1; id <= 1_500; id++) await cache.get(`/blog/${id}/`);
+  expect(cache.size).toBeLessThanOrEqual(1_000);
+  finish();
+  expect(body(await early)).toBe('gone');
+  expect(body(await cache.get('/blog/1/'))).toBe('gone');
+});
+
+test('a failure holds back only its own page, at every age of the copy', async () => {
+  for (const age of [2 * 60_000, 5 * 60_000, 60 * 60_000]) {
+    let broken = false;
+    let now = 0;
+    const rendered: string[] = [];
+    const cache = new LivePageCache({
+      now: () => now,
+      render: async (path) => {
+        rendered.push(path);
+        if (broken && path === '/') throw new Error('API down');
+        return { status: 200, body: broken ? 'v2' : 'v1' };
+      },
+    });
+    await cache.get('/');
+    await cache.get('/blog/');
+    broken = true;
+    now += age;
+    rendered.length = 0;
+    for (let visit = 0; visit < 3; visit++) {
+      expect(body(await cache.get('/'))).toBe('v1');
+      await Bun.sleep(0);
+    }
+    expect(rendered).toEqual(['/']);
+    await cache.get('/blog/');
+    await Bun.sleep(0);
+    expect(body(await cache.get('/blog/'))).toBe('v2');
+    now += 15_000;
+    await cache.get('/');
+    expect(rendered).toEqual(['/', '/blog/', '/']);
+  }
+});
+
+test('tells a current page from a copy that only stands in', async () => {
+  const { cache, answer, clock } = setup();
+  const state = async (): Promise<string | undefined> => (await cache.get('/'))?.state;
+  expect(await state()).toBe('fresh');
+  answer.error = true;
+  clock.now += 2 * 60_000;
+  expect(await state()).toBe('stale');
+  await Bun.sleep(0);
+  expect(await state()).toBe('stale');
+  clock.now += 60 * 60_000;
+  expect(await state()).toBe('outdated');
+  answer.error = false;
+  clock.now += 15_000;
+  expect(await state()).toBe('fresh');
+  answer.error = true;
+  cache.invalidate();
+  expect(await state()).toBe('outdated');
 });

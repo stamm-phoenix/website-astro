@@ -146,14 +146,14 @@ const serve: Handle = async (input) => {
       'cache-control',
       protectedCacheControl(pathname, response.status, response.headers.get('cache-control'))
     );
+  if (!['www.stamm-phoenix.de', 'stamm-phoenix.de'].includes(event.url.hostname))
+    response.headers.set('x-robots-tag', 'noindex, nofollow');
   // Shared caches may only keep pages that say so (livePages.ts)
   if (
     !response.headers.has('cache-control') &&
     response.headers.get('content-type')?.startsWith('text/html')
   )
     response.headers.set('cache-control', 'private, no-cache');
-  if (!['www.stamm-phoenix.de', 'stamm-phoenix.de'].includes(event.url.hostname))
-    response.headers.set('x-robots-tag', 'noindex, nofollow');
   return response;
 };
 
