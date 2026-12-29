@@ -1,4 +1,5 @@
 /** A Protokoll editor session against a stubbed API, for the unit tests of saving and the lock. */
+import type { LiveOptionen } from '../../src/lib/live';
 import { neuerInhalt } from '../../../api/lib/protokoll-editor-inhalt';
 import type {
   ProtokollEditorDetail,
@@ -77,6 +78,8 @@ export interface Harness {
   calls: StubbedCall[];
   notices: { text: string; kind: NoticeKind }[];
   followed: string[];
+  /** The live connection of a reader; `null` while there is none. */
+  live(): LiveOptionen | null;
   /** Saves sent to the server, with their body. */
   saves(): Record<string, unknown>[];
   /** Changes the document as the editor would and reports the change like its effect. */
@@ -122,6 +125,7 @@ export function harness(): Harness {
   });
   const notices: Harness['notices'] = [];
   const followed: string[] = [];
+  let live: LiveOptionen | null = null;
   const session = new ProtokollEditorSession({
     notify: (text, kind = 'success') => notices.push({ text, kind }),
     settle: () => Promise.resolve(),
@@ -130,6 +134,10 @@ export function harness(): Harness {
     login: () => LOGIN,
     loadLogin: () => Promise.resolve(),
     visible: () => true,
+    live: (optionen) => {
+      live = optionen;
+      return () => (live = null);
+    },
     clock,
   });
   return {
@@ -139,6 +147,7 @@ export function harness(): Harness {
     calls: stub.calls,
     notices,
     followed,
+    live: () => live,
     saves: () =>
       stub.calls
         .filter((call) => call.method === 'PUT')

@@ -400,6 +400,9 @@ route('PUT', '/api/intern/pflege/nikolaus-dispo/sperre', (req) => {
   return json({ lock: dayLocks.get(date) ?? null });
 });
 
+// No live connections in the demo: the page reloads regularly
+route('GET', '/api/intern/nikolaus/fahrt/ereignisse', () => noContent(), true);
+
 route('GET', '/api/intern/nikolaus/fahrt', (req) => {
   const date = readDay(req);
   return date ? json(fahrtData(date)) : notFound();

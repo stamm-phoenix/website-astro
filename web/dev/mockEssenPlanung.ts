@@ -12,7 +12,7 @@ import {
   validatePlanungEinstellungen,
   validateTag,
 } from '../../api/lib/essen-planung-validation';
-import { error, json, route } from './mockCore';
+import { error, json, noContent, route } from './mockCore';
 import { CAPTCHA_FAILED } from './mockKontakt';
 import { essenAendern, essenAnsicht, essenFehler, essenSite, essenZugang } from './mockEssenCommon';
 
@@ -95,6 +95,9 @@ route(['GET', 'PATCH', 'DELETE'], '/api/essensplanung/planung', (req) => {
   const input = validatePlanungEinstellungen(req.json);
   return essenAendern(req, (z) => essenPlanung.planungAendern(z, input));
 });
+
+// No live connections in the demo: the pages ask regularly, as without a connection
+route('GET', '/api/essensplanung/planung/ereignisse', () => noContent(), true);
 
 route('GET', '/api/essensplanung/planung/stand', (req) => {
   try {

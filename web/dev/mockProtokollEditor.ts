@@ -123,6 +123,9 @@ route(
   true
 );
 
+// No live connections in the demo: readers ask regularly
+route('GET', '/api/intern/protokoll-editor/:id/ereignisse', () => noContent(), true);
+
 route('GET', '/api/intern/protokoll-editor/:id/versionen', (req) => {
   const list = editorRevisions(req.params.id);
   return list ? json(list) : notFound();

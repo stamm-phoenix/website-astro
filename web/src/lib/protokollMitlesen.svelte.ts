@@ -1,9 +1,11 @@
 /**
- * Reading along in the Protokoll editor: while another tab writes, the reader checks for changes,
- * marks the changed items for a moment and follows the item being written.
+ * Reading along in the Protokoll editor: while another tab writes, the reader learns of changes
+ * from the live connection (without one it checks every few seconds), marks the changed items for a
+ * moment and follows the item being written.
  */
 import { fetchApi } from './api';
 import { systemClock, type Clock } from './clock';
+import { LIVE_SICHERHEIT_MS, type LiveVerbindung } from './live';
 import { changedPunkte } from './protokollEditor';
 import { POLL_IDLE_MS, POLL_MS } from './protokollSpeichern';
 import type {
@@ -26,6 +28,8 @@ export interface MitleseOptions {
   follow(punktId: string): Promise<void>;
   /** Whether the page is visible; hidden pages do not check. */
   visible(): boolean;
+  /** Without it the page only checks regularly. */
+  live?: LiveVerbindung;
   clock?: Clock;
 }
 
@@ -42,6 +46,8 @@ export class ProtokollMitlesen {
   private readonly options: MitleseOptions;
   private readonly clock: Clock;
   private stopPolling: (() => void) | null = null;
+  private stopLive: (() => void) | null = null;
+  private live = false;
   private cancelChanged: (() => void) | null = null;
 
   constructor(quelle: MitleseQuelle, options: MitleseOptions) {
@@ -55,20 +61,32 @@ export class ProtokollMitlesen {
     let idleTicks = 0;
     this.stopPolling = this.clock.every(() => {
       if (!this.options.visible()) return;
-      // Without a writer a slower check is enough
+      // Without a writer a slower check is enough, and with the live connection one to be safe
       const sperre = this.quelle.sperre;
       const writing = sperre !== null && !sperre.expired;
-      idleTicks = writing ? 0 : idleTicks + 1;
-      if (writing || idleTicks >= POLL_IDLE_MS / POLL_MS) {
+      const pause = this.live ? LIVE_SICHERHEIT_MS : writing ? POLL_MS : POLL_IDLE_MS;
+      idleTicks += 1;
+      if (idleTicks >= pause / POLL_MS) {
         idleTicks = 0;
         void this.poll();
       }
     }, POLL_MS);
+    if (this.quelle.id === null) return;
+    this.stopLive =
+      this.options.live?.({
+        endpoint: `/intern/protokoll-editor/${this.quelle.id}/ereignisse`,
+        clock: this.clock,
+        geaendert: () => this.poll(),
+        verbunden: (steht) => (this.live = steht),
+      }) ?? null;
   }
 
   stop(): void {
     this.stopPolling?.();
     this.stopPolling = null;
+    this.stopLive?.();
+    this.stopLive = null;
+    this.live = false;
   }
 
   /** Stops checking and the marking of changes, when the page goes. */

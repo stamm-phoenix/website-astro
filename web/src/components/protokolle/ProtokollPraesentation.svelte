@@ -4,6 +4,7 @@
   import { onMount, tick } from 'svelte';
   import ProtokollAnsicht from './ProtokollAnsicht.svelte';
   import { errorMessage, fetchApi } from '../../lib/api';
+  import { LIVE_SICHERHEIT_MS, liveVerbindung } from '../../lib/live';
   import { changedPunkte, formatTime, praesentationChannel } from '../../lib/protokollEditor';
   import { ortRechteck, schreibOrt } from '../../lib/protokollPraesentationOrt';
   import type { PraesentationMessage, ProtokollStand } from '../../lib/protokollEditor';
@@ -15,8 +16,9 @@
   /**
    * The minutes for the TV and the screen share in Teams, in a window of their own: only the
    * text, large and calm, without any editing. The writing tab of the same browser sends every
-   * change at once (`BroadcastChannel`); otherwise the window asks the server every few
-   * seconds, like the read view. Each change scrolls to the item being written.
+   * change at once (`BroadcastChannel`); otherwise the window learns of changes like the read
+   * view, from the live connection or by asking every few seconds. Each change scrolls to the
+   * item being written.
    */
 
   const POLL_MS = 5000;
@@ -202,9 +204,28 @@
     const hallo: PraesentationMessage = { type: 'hallo' };
     channel?.postMessage(hallo);
 
-    const timer = setInterval(() => void poll(), POLL_MS);
+    let live = false;
+    let lastPoll = Date.now();
+    const check = (): Promise<void> => {
+      lastPoll = Date.now();
+      return poll();
+    };
+    const timer = setInterval(() => {
+      // While the server is ignored, its newer version is not reported again
+      const slow = live && stand !== null && !lastDirect;
+      if (!slow || Date.now() - lastPoll >= LIVE_SICHERHEIT_MS) void check();
+    }, POLL_MS);
+    const stopLive =
+      id === null
+        ? undefined
+        : liveVerbindung({
+            endpoint: `/intern/protokoll-editor/${id}/ereignisse`,
+            geaendert: check,
+            verbunden: (steht) => (live = steht),
+          });
     return () => {
       clearInterval(timer);
+      stopLive?.();
       document.removeEventListener('fullscreenchange', vollbildGeaendert);
       clearTimeout(changedTimer);
       channel?.close();
