@@ -4,6 +4,8 @@ targetScope = 'resourceGroup'
 param image string
 param releaseCommit string = ''
 param releaseBase string = ''
+@description('Render the public pages per request instead of serving the baked ones. Releases keep the value of the serving revision.')
+param livePublicPages bool = false
 @description('Cloudflare proxy egress CIDR ranges. Supply IPv4 CIDRs; ACA ingress restriction rules require a consistent Allow action.')
 param cloudflareCidrs array
 @description('Additional temporary IPv4 CIDRs for PR previews or validation. Prefer empty when traffic can arrive through Cloudflare.')
@@ -89,6 +91,7 @@ module app './container-app.bicep' = if (deployWorkload) {
     image: image
     releaseCommit: releaseCommit
     releaseBase: releaseBase
+    livePublicPages: livePublicPages
     location: location
     appInsightsName: appInsightsName
     environmentId: environment.id
