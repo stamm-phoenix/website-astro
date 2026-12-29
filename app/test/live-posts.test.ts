@@ -81,7 +81,6 @@ test('the same holds on one replica, however many missing posts were asked for m
   const overlapping = posts.get(POST);
   database.text = undefined;
   for (let id = 2; id <= 1_200; id++) expect(await posts.get(`/blog/${id}/`)).toBe('gone');
-  expect(posts.goneCount).toBeLessThanOrEqual(1_000);
   render.open();
   expect(await overlapping).toBe('gone');
 });
@@ -156,7 +155,7 @@ test('many slow posts leave database connections for others', async () => {
   expect(text(await posts.get('/blog/100/'))).toBe('page: v1');
 });
 
-test('after a failure nobody tries for a while, and a missing post stays missing', async () => {
+test('after a failure nobody tries for a while, and an earlier answer does not count', async () => {
   const database: Database = { text: 'v1' };
   const { posts, fail, count, clock } = replica(database);
   fail.error = new Error('API down');
@@ -168,11 +167,12 @@ test('after a failure nobody tries for a while, and a missing post stays missing
   expect(text(await posts.get(POST))).toBe('page: v1');
   database.text = undefined;
   expect(await posts.get(POST)).toBe('gone');
-  fail.error = new Error('API down');
-  expect(await posts.get(POST)).toBe('gone');
-  // Published again
-  fail.error = undefined;
+  // Published again, but nobody can tell yet
   database.text = 'v2';
+  fail.error = new Error('API down');
+  expect(await posts.get(POST)).toBeUndefined();
+  expect(await posts.get(POST)).toBeUndefined();
+  fail.error = undefined;
   clock.now += 15_000;
   expect(text(await posts.get(POST))).toBe('page: v2');
 });
@@ -185,4 +185,24 @@ test('a post that never stops changing ends without an answer', async () => {
   });
   expect(await posts.get(POST)).toBeUndefined();
   expect(version).toBe(6);
+});
+
+test('a post published again is not missing while its check hangs or all places are taken', async () => {
+  const database: Database = { text: undefined };
+  const { posts, hold } = replica(database, 2);
+  expect(await posts.get(POST)).toBe('gone');
+  database.text = 'v2';
+  const slow = (hold.render = gate());
+  expect(await posts.get(POST)).toBeUndefined();
+  slow.open();
+  await Bun.sleep(0);
+  expect(text(await posts.get(POST))).toBe('page: v2');
+  database.text = undefined;
+  expect(await posts.get(POST)).toBe('gone');
+  database.text = 'v3';
+  for (let id = 2; id <= MAX_RUNNING + 1; id++) {
+    hold.render = gate();
+    expect(await posts.get(`/blog/${id}/`)).toBeUndefined();
+  }
+  expect(await posts.get(POST)).toBeUndefined();
 });

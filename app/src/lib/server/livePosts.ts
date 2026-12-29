@@ -11,7 +11,10 @@ export interface LivePostsOptions {
   waitMs?: number;
 }
 
-/** `gone`: no such post is published. `undefined`: nobody could tell in time. */
+/**
+ * `gone`: the database just said that no such post is published. `undefined`: nobody could tell in
+ * time. An earlier `gone` does not count then: the post may have been published again since.
+ */
 export type LivePost = { body: string } | 'gone' | undefined;
 
 interface Work {
@@ -24,8 +27,6 @@ interface Work {
 export const MAX_RUNNING = 5;
 /** How often a post may change while it is rendered */
 const MAX_ATTEMPTS = 3;
-/** Anybody can ask for posts that never existed; the oldest of them are forgotten. */
-const MAX_GONE = 1_000;
 
 /**
  * Pages of blog posts, never from a copy: a withdrawn post must be gone on every replica, and a
@@ -40,20 +41,14 @@ export class LivePosts {
   private readonly running = new Map<string, Work>();
   /** Oldest failure first */
   private readonly failedAt = new Map<string, number>();
-  private readonly gone = new Set<string>();
   private readonly now: () => number;
 
   constructor(private readonly options: LivePostsOptions) {
     this.now = options.now ?? Date.now;
   }
 
-  get goneCount(): number {
-    return this.gone.size;
-  }
-
-  async get(path: string): Promise<LivePost> {
-    const post = await inTime(this.startedFromNow(path), this.options.waitMs);
-    return post ?? (this.gone.has(path) ? 'gone' : undefined);
+  get(path: string): Promise<LivePost> {
+    return inTime(this.startedFromNow(path), this.options.waitMs);
   }
 
   private startedFromNow(path: string): Promise<LivePost> {
@@ -70,8 +65,6 @@ export class LivePosts {
     try {
       const post = await this.renderChecked(path);
       this.failedAt.delete(path);
-      this.gone.delete(path);
-      if (post === 'gone') this.rememberGone(path);
       return post;
     } catch (error) {
       this.options.onError?.(error);
@@ -90,14 +83,6 @@ export class LivePosts {
       if (current === version) return { body };
     }
     throw new Error('The post kept changing while it was rendered');
-  }
-
-  private rememberGone(path: string): void {
-    this.gone.add(path);
-    for (const oldest of this.gone) {
-      if (this.gone.size <= MAX_GONE) break;
-      this.gone.delete(oldest);
-    }
   }
 
   private isFailing(path: string): boolean {
