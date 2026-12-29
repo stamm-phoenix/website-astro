@@ -22,7 +22,7 @@
     "@microsoft/microsoft-graph-client": "3.1.0",
     "altcha-lib": "2.10.0",
     "kysely": "0.28.21",
-    "marked": "18.4.2",
+    "marked": "18.4.4",
     "pdfjs-dist": "6.5.438",
     "pdfmake": "0.3.16",
     "sharp": "0.35.6",
@@ -38,9 +38,9 @@
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.77.0"
   }
 }

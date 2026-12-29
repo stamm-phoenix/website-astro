@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { Db } from './db';
 import {
   RecordNotFoundError,
@@ -10,7 +11,7 @@ import { MAX_GERICHTE, gerichtSperre, gerichtStand } from './essen-gerichte-mode
 import type { GerichtInput } from './essen-gerichte-model';
 import type { Zugang } from './essen-zugang';
 import { aendere } from './essen-aendern';
-import { fuegeEinplanungEin, sortiere as sortiereEinplanungen } from './essen-einplanung';
+import { fuegeEinplanungEin } from './essen-einplanung';
 import type { EinplanungInput } from './essen-planung-model';
 import { eindeutig, zaehle } from './essen-gerichte';
 import { ValidationError } from './validation/errors';
@@ -135,9 +136,21 @@ export async function gerichtLoeschen(zugang: Zugang, id: number, etag: string):
     if (stand !== etag.trim()) throw new VersionConflictError();
     // Its places in the plan go with it; they point to the dish without a cascade
     await trx.deleteFrom('essen.einplanung').where('gericht_id', '=', id).execute();
-    // The dishes after it in those meals move up
-    for (const mahlzeitId of new Set(einplanungen.map((einplanung) => einplanung.mahlzeit_id))) {
-      await sortiereEinplanungen(trx, mahlzeitId, null);
+    if (einplanungen.length > 0) {
+      const mahlzeitIds = [...new Set(einplanungen.map((einplanung) => einplanung.mahlzeit_id))];
+      // One parameter for all affected meals. Keep the rowversions of unchanged positions.
+      await sql`
+        WITH reihenfolge AS (
+          SELECT id, ROW_NUMBER() OVER (PARTITION BY mahlzeit_id ORDER BY position, id) AS position
+          FROM essen.einplanung
+          WHERE mahlzeit_id IN (SELECT id FROM OPENJSON(${JSON.stringify(mahlzeitIds)}) WITH (id int '$'))
+        )
+        UPDATE e
+        SET position = r.position
+        FROM essen.einplanung AS e
+        INNER JOIN reihenfolge AS r ON r.id = e.id
+        WHERE e.position <> r.position
+      `.execute(trx);
     }
     const result = await trx
       .deleteFrom('essen.gericht')
