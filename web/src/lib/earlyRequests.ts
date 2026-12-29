@@ -48,9 +48,8 @@ export function comesWithPage(url: string): boolean {
 
 /** The script element for the head of the page; empty without requests. */
 export function earlyRequestScript(requests: readonly StaffRequest[]): string {
-  const missing = requests.filter(({ url }) => !comesWithPage(url));
-  if (missing.length === 0) return '';
-  const list = missing.map(({ url, staleOk, withoutHash }) => [
+  if (requests.length === 0) return '';
+  const list = requests.map(({ url, staleOk, withoutHash }) => [
     url,
     staleOk ? 1 : 0,
     withoutHash ? 1 : 0,

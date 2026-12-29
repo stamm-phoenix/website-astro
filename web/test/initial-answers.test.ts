@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fetchApi, sendApi } from '../src/lib/api';
 import { authStore, fetchPrincipal } from '../src/lib/authStore.svelte';
-import { dropEarlyAnswers, earlyRequestScript } from '../src/lib/earlyRequests';
+import { comesWithPage, dropEarlyAnswers } from '../src/lib/earlyRequests';
 import { INITIAL_ANSWERS_ID, provideInitialAnswers } from '../src/lib/initialAnswers';
 import type { InitialAnswers } from '../src/lib/initialAnswers';
 import { createResource } from '../src/lib/resource.svelte';
@@ -136,17 +136,8 @@ test('the browser starts with the answers and asks only for the rest', async () 
     '/api/intern/eintrag/7': { data: { path: 'html' }, outdated: false },
     '/api/intern/roh': { data: { path: 'html' }, outdated: false },
   });
-  const script = earlyRequestScript(
-    ['/api/intern/neu', '/api/intern/fehlt'].map((url) => ({
-      source: 'belege' as const,
-      param: '',
-      url,
-      staleOk: true,
-      withoutHash: false,
-    }))
-  );
-  assert.ok(!script.includes('/api/intern/neu'));
-  assert.ok(script.includes('/api/intern/fehlt'));
+  assert.ok(comesWithPage('/api/intern/neu'));
+  assert.ok(!comesWithPage('/api/intern/fehlt'));
 
   const neu = createResource<{ path: string }>('/intern/neu');
   assert.equal(neu.state.data?.path, 'html');

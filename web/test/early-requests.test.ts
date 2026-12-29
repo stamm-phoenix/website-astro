@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { ApiError, SESSION_EXPIRED_MESSAGE, fetchApi, postApi, sendApi } from '../src/lib/api';
 import { authStore, fetchPrincipal } from '../src/lib/authStore.svelte';
 import {
+  comesWithPage,
   dropEarlyAnswers,
   earlyRequestScript,
   takeEarlyAnswer,
@@ -220,7 +221,7 @@ const deliver = (url: string, data?: unknown): void =>
 
 test('a page waits for the answer that follows the HTML instead of asking again', async () => {
   const end = openLate('/api/intern/x');
-  assert.equal(earlyRequestScript([request('/api/intern/x')]), '');
+  assert.ok(comesWithPage('/api/intern/x'));
   const resource = createResource<{ n: string }>('/intern/x');
   const loading = resource.load();
   assert.equal(resource.state.loading, true);

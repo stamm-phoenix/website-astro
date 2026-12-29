@@ -178,13 +178,24 @@ test('a page rendered with data shows its content on the server', () => {
   }
 });
 
-test('the early requests of the layout leave out what comes with the page', () => {
+test('a rendered page asks itself only for what does not come with it', () => {
+  const open = (): string[] =>
+    staffPageRequests('/leitendenbereich/aufgaben', url).map((request) => request.url);
+  const all = open();
+  const [inHtml, later, ...rest] = all;
+  const load = {
+    answers: { [inHtml]: { data: {}, outdated: false } },
+    late: [{ url: later, staleOk: true, answer: Promise.resolve(undefined) }],
+  };
+  expect(rest.length).toBeGreaterThan(0);
+  expect(renderWith(load, open)).toEqual(rest);
+  // Outside of a page being rendered, e.g. for the next request, nothing is left out
+  expect(open()).toEqual(all);
+  // The layout takes this list, whichever way it hands it to the browser
   const layout = readFileSync(
     join(import.meta.dir, '../src/routes/leitendenbereich/+layout.svelte'),
     'utf8'
   );
-  const script = layout.slice(layout.indexOf('<script'), layout.indexOf('</script>'));
-  const code = script.replace(/import[\s\S]*?from\s*'[^']*';/g, '');
-  // Both ways ask `comesWithPage`; a list straight from `staffPageRequests` asks everything twice
-  expect(code).toMatch(/earlyRequestScript\(|comesWithPage\(/);
+  expect(layout).toContain('staffPageRequests(opened');
+  expect(layout).not.toContain('allPageRequests');
 });

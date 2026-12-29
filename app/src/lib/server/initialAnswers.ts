@@ -17,7 +17,7 @@ import {
 } from '../../../../web/src/lib/lateAnswers';
 import { TIMEOUT_MS } from '../../../../web/src/lib/apiTimeout';
 import { setServerHtmlParser } from '../../../../web/src/lib/html';
-import { staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
+import { allPageRequests } from '../../../../web/src/lib/staffPageRequests';
 import type { StaffRequest } from '../../../../web/src/lib/staffPageRequests';
 import { MOVED_PAGES, staffRegistryPath } from '../staffPages';
 
@@ -62,7 +62,7 @@ export function initialRequests(event: RequestEvent, roles: readonly string[]): 
   const page = MOVED_PAGES[path];
   if (event.request.method !== 'GET' || !event.route.id || !page?.initialData) return [];
   const pointedAt = event.request.headers.get('sec-purpose')?.includes('prefetch') === true;
-  return staffPageRequests(path, event.url, { roles, bare: page.bare, pointedAt });
+  return allPageRequests(path, event.url, { roles, bare: page.bare, pointedAt });
 }
 
 interface Arrived {
