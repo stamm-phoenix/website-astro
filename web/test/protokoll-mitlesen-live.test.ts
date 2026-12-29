@@ -49,7 +49,7 @@ test('a late answer never brings back an older writer', async () => {
   const t = (h = harness());
   await opened(t, false);
   t.live()?.verbunden?.(true);
-  const late = gate();
+  const late = gate<Response>();
   t.server.live = () => late.promise;
   const first = t.live()?.geaendert('a');
   await settle();
