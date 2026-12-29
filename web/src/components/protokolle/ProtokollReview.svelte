@@ -305,6 +305,8 @@
 <EditDialog
   open={rejecting !== null}
   title="Protokoll zurückgeben"
+  rescueKey={`protokoll-hinweis:${detail.id}`}
+  rescueVersion={detail.etag}
   {busy}
   error={rejectError}
   submitLabel="Zurückgeben"

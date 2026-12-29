@@ -100,6 +100,7 @@
 <EditDialog
   {open}
   title="Fahrende per Mail informieren"
+  rescueKey={`fahrten-mail:${eventId}`}
   {busy}
   {error}
   submitDisabled={empfaenger.length === 0}

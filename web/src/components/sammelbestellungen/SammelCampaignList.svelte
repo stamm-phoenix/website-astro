@@ -301,6 +301,7 @@
 <EditDialog
   open={createOpen}
   title="Neue Sammelbestellung"
+  rescueKey="sammelbestellung:neu"
   {busy}
   error={dialogError}
   onsubmit={() => void create()}

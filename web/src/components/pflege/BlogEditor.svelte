@@ -8,6 +8,8 @@
   import { navigate } from 'astro:transitions/client';
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { requestBlogPost } from '../../lib/blogPostRequest';
+  import { keepBlogEntwurf, takeBlogEntwurf } from '../../lib/blogRettung';
+  import { setRescueContext } from '../../lib/geretteteEingaben';
   import { blogPflege } from '../../lib/pflegeStore.svelte';
   import { todayIso } from '../../lib/format';
   import {
@@ -59,12 +61,38 @@
   const dirty = $derived(form !== null && JSON.stringify(form) !== saved);
   const usedImages = $derived(getUsedImages(form?.content ?? ''));
 
+  // A new login in the iPhone app loads the page anew: the text is kept and put back
+  setRescueContext({
+    warning: () => null,
+    enabled: () => dirty || !!feedback.trim(),
+    rescue: () => !!form && keepBlogEntwurf(postId, { etag, form, feedback }),
+    // The text of the editor is part of `form`
+    register: () => () => undefined,
+  });
+
+  function restoreEntwurf(): void {
+    const kept = takeBlogEntwurf(postId, Date.now());
+    if (!kept) return;
+    form = kept.form;
+    feedback = kept.feedback;
+    conflict = kept.etag !== etag;
+    // With the version the text was written on, saving cannot replace a newer one
+    etag = kept.etag;
+    notify(
+      conflict
+        ? 'Der Beitrag wurde inzwischen geändert. Dein Text von vor der Anmeldung steht hier noch ungespeichert.'
+        : 'Dein Text von vor der Anmeldung ist wieder da. Er ist noch nicht gespeichert.',
+      conflict ? 'warning' : 'success'
+    );
+  }
+
   onMount(() => {
     postId = new URLSearchParams(window.location.search).get('id');
     if (postId) {
       void load(postId);
     } else {
       setForm({ title: '', date: todayIso(), published: false, content: '' });
+      restoreEntwurf();
     }
 
     return guardUnsavedChanges(
@@ -92,6 +120,7 @@
         published: post.published,
         content: post.content,
       });
+      restoreEntwurf();
     } catch (error: unknown) {
       loadError =
         error instanceof ApiError && error.status === 404

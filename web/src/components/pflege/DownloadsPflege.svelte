@@ -306,6 +306,7 @@
 <EditDialog
   open={renaming !== null}
   title="Datei bearbeiten"
+  rescueKey={renaming ? `download:${renaming.file.id}` : undefined}
   busy={actions.busy}
   error={renameError}
   onsubmit={saveRename}

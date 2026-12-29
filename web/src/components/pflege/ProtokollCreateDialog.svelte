@@ -43,6 +43,7 @@
 <EditDialog
   open={creating !== null}
   title="Neues Protokoll"
+  rescueKey="protokoll-datei:neu"
   busy={createBusy}
   error={createError}
   submitLabel="Anlegen"

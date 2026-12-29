@@ -67,6 +67,10 @@
 
 <EditDialog
   open={itemEditing !== null}
+  rescueKey={itemEditing
+    ? `sammel-artikel:${itemEditing.order.id}:${itemEditing.index}`
+    : undefined}
+  rescueVersion={itemEditing?.order.etag}
   error={itemError}
   submitDisabled={conflict}
   onreload={conflict ? reloadCurrent : undefined}
