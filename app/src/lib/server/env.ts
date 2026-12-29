@@ -21,7 +21,8 @@ export const env = {
   },
   /**
    * Whether the public pages are rendered live (`livePages.ts`). Dev and previews do so to try it;
-   * production serves the baked pages until `LIVE_PUBLIC_PAGES=1` is set.
+   * production serves the baked pages until `livePublicPages` in
+   * `infrastructure/production.parameters.json` sets `LIVE_PUBLIC_PAGES=1`.
    */
   get livePages(): boolean {
     const value = read('LIVE_PUBLIC_PAGES');

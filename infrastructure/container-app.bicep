@@ -4,6 +4,8 @@ param appName string
 param image string
 param releaseCommit string = ''
 param releaseBase string = ''
+@description('Render the public pages per request instead of serving the baked ones (docs/eingebackene-inhalte.md).')
+param livePublicPages bool = false
 param location string
 param environmentId string
 param registryServer string
@@ -95,6 +97,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'PORT', value: '3000' }
           { name: 'HOST', value: '0.0.0.0' }
           { name: 'AZURE_RUNTIME_IDENTITY_CLIENT_ID', value: runtimeIdentityClientId }
+          { name: 'LIVE_PUBLIC_PAGES', value: livePublicPages ? '1' : '0' }
           { name: 'MONITOR_CONNECTION_STRING', secretRef: 'monitor-connection-string' }
         ], secretEnvironment, empty(releaseCommit) ? [] : [
           { name: 'RELEASE_COMMIT', value: releaseCommit }
