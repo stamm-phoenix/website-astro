@@ -1,15 +1,22 @@
 <script lang="ts">
   import ActionButton from './ui/ActionButton.svelte';
   import { confirmAction } from '../lib/confirm';
-  import { forgetRescue, RESCUE_EVENT, rescuedDialog } from '../lib/geretteteEingaben';
+  import {
+    awaitRescueAccount,
+    forgetRescue,
+    RESCUE_EVENT,
+    rescuedDialog,
+  } from '../lib/geretteteEingaben';
 
   /** Title of the form whose input waits since a new login in the iPhone app. */
-  let dialog = $state(rescuedDialog(Date.now()));
+  let dialog = $state<string | null>(null);
 
   $effect(() => {
     const update = (): void => {
       dialog = rescuedDialog(Date.now());
     };
+    update();
+    void awaitRescueAccount();
     window.addEventListener(RESCUE_EVENT, update);
     return () => window.removeEventListener(RESCUE_EVENT, update);
   });

@@ -46,7 +46,7 @@ FROM runtime AS mock
 COPY --chown=node:node --from=mock-build /repo/web/dev/mock-data/mock.mjs ../web/dev/mock-data/
 COPY --chown=node:node web/dev/mock-data/beispielvideo.webm ../web/dev/mock-data/
 COPY --chown=node:node api/migrations/seed/essensplanung ../api/migrations/seed/essensplanung/
-COPY --chown=node:node app/scripts/mock.mjs ./scripts/
+COPY --chown=node:node app/scripts/mock.mjs app/scripts/mock-origin.mjs ./scripts/
 ENV HOST=0.0.0.0
 CMD ["node", "scripts/mock.mjs"]
 

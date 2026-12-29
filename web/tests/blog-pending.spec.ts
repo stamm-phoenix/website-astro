@@ -5,6 +5,12 @@ for (const status of [500, 401]) {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    if (status === 401) {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'standalone', { value: true });
+      });
+    }
+    let approved = false;
     let release = (): void => {};
     const pending = new Promise<void>((resolve) => {
       release = resolve;
@@ -17,13 +23,13 @@ for (const status of [500, 401]) {
         await route.fulfill({
           json: {
             id: '700',
-            etag: '1',
+            etag: approved ? '2' : '1',
             title: 'Prüfung',
             date: '2026-08-14',
             content: '<p>Bericht</p>',
             images: [],
             published: false,
-            workflow: { state: 'review' },
+            workflow: { state: approved ? 'approved' : 'review' },
           },
         });
       }
@@ -67,5 +73,16 @@ for (const status of [500, 401]) {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Weiter bearbeiten', exact: true }).click();
     await expect(page.getByLabel('Was fehlt noch?')).toHaveValue('Bitte Datum prüfen.');
+
+    if (status === 401) {
+      // Another reviewer approved the post before the login completed.
+      approved = true;
+      await page.getByRole('alert').getByRole('link', { name: 'Neu anmelden' }).click();
+      await expect(page.getByText('Freigegeben', { exact: true })).toBeVisible();
+      const reply = page.getByRole('textbox', { name: 'Ungesendete Rückmeldung' });
+      await expect(reply).toHaveValue('Bitte Datum prüfen.');
+      await expect(reply).toHaveAttribute('readonly', '');
+      await expect(page.getByRole('button', { name: 'Zurückgeben', exact: true })).toHaveCount(0);
+    }
   });
 }

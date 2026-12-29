@@ -6,7 +6,15 @@
   import { errorMessage, sendApi } from '../../lib/api';
   import { FAHRT_LABEL } from '../../lib/fahrtenPlan';
   import type { Fahrt, FahrtPlan } from '../../lib/fahrtenPlan';
-  import { fahrtenMailBody, mailFahrer, namensListe } from '../../lib/fahrtenMail';
+  import {
+    fahrtenMailBody,
+    fahrtenMailRescueKey,
+    mailFahrer,
+    mailRecipientRescueField,
+    namensListe,
+    rescuedMailRecipients,
+  } from '../../lib/fahrtenMail';
+  import { awaitRescueAccount } from '../../lib/geretteteEingaben';
   import type { FahrtenMailErgebnis } from '../../../../api/lib/fahrten-mail-model';
 
   interface Props {
@@ -21,12 +29,19 @@
   let { eventId, plans, onresult, class: className = '' }: Props = $props();
 
   let open = $state(false);
+  let opening = $state(false);
   let nachricht = $state('');
   let busy = $state(false);
   let error = $state<string | null>(null);
   /** After a partly failed send, only these drivers get their mail again. */
   let nurAn = $state<string[] | null>(null);
 
+  const rescueRecipients = mailRecipientRescueField(
+    () => nurAn,
+    (recipients) => {
+      nurAn = recipients;
+    }
+  );
   const fahrer = $derived(mailFahrer(plans));
   const empfaenger = $derived(
     fahrer.filter((f) => f.person.hatEmail && (nurAn === null || nurAn.includes(f.person.id)))
@@ -36,10 +51,24 @@
     return fahrten.length === 2 ? 'Hin- und Rückfahrt' : FAHRT_LABEL[fahrten[0]];
   }
 
-  function show(): void {
-    error = null;
-    nurAn = null;
-    open = true;
+  async function show(): Promise<void> {
+    if (opening || open) return;
+    opening = true;
+    try {
+      if (!(await awaitRescueAccount())) {
+        onresult({
+          kind: 'error',
+          message: 'Deine Anmeldung konnte nicht geprüft werden. Versuch es noch einmal.',
+        });
+        return;
+      }
+      const recipients = rescuedMailRecipients(eventId, Date.now());
+      if (recipients !== undefined) nurAn = recipients;
+      error = null;
+      open = true;
+    } finally {
+      opening = false;
+    }
   }
 
   function close(): void {
@@ -52,9 +81,7 @@
     busy = true;
     error = null;
     const ids = new Set(empfaenger.map((f) => f.person.id));
-    const body = fahrtenMailBody(plans, nachricht);
-    body.fahrten.hin = body.fahrten.hin.filter((auto) => ids.has(auto.fahrer));
-    body.fahrten.rueck = body.fahrten.rueck.filter((auto) => ids.has(auto.fahrer));
+    const body = fahrtenMailBody(plans, nachricht, ids);
     try {
       const ergebnis = await sendApi<FahrtenMailErgebnis>(
         'POST',
@@ -72,6 +99,7 @@
       }
       open = false;
       nachricht = '';
+      nurAn = null;
       const anzahl =
         ergebnis.gesendet.length <= 3
           ? namensListe(ergebnis.gesendet)
@@ -93,14 +121,15 @@
   }
 </script>
 
-<ActionButton class={className} onclick={show} disabled={fahrer.length === 0}>
+<ActionButton class={className} onclick={show} disabled={opening || fahrer.length === 0}>
   Fahrende per Mail informieren
 </ActionButton>
 
 <EditDialog
   {open}
   title="Fahrende per Mail informieren"
-  rescueKey={`fahrten-mail:${eventId}`}
+  rescueKey={fahrtenMailRescueKey(eventId)}
+  rescueFields={[rescueRecipients]}
   {busy}
   {error}
   submitDisabled={empfaenger.length === 0}
@@ -122,7 +151,7 @@
           {#if !f.person.hatEmail}
             <StatusLabel label="Keine E-Mail in CampFlow" tone="warning" />
           {:else if nurAn && !nurAn.includes(f.person.id)}
-            <StatusLabel label="Gesendet" tone="success" />
+            <StatusLabel label="Nicht im erneuten Versand" tone="neutral" />
           {/if}
         </li>
       {/each}

@@ -10,10 +10,11 @@ export default {
       href: '/leitendenbereich',
     },
     {
-      text: 'Läuft in der iPhone-App die Anmeldung ab, bleibt dein Text im Blog-Editor beim neuen Anmelden erhalten.',
+      text: 'Läuft in der iPhone-App die Anmeldung ab, findest du deinen Text im Blog-Editor nach der Anmeldung mit demselben Konto wieder. Auch eine ungesendete Rückmeldung bleibt lesbar, wenn der Beitrag inzwischen freigegeben wurde.',
       href: '/leitendenbereich/blog',
     },
     'Dasselbe gilt jetzt auch für neue Protokolle, Checklisten und Sammelbestellungen, für Hinweise zu Protokollen und Artikeln, für Mails an Fahrende und beim Bearbeiten von Downloads.',
     'Auch die Nachricht an die Familie beim Verlegen, Absagen oder Eintragen eines Nikolaus-Termins und die Eingaben zur nächsten Leitendenrunde bleiben beim neuen Anmelden erhalten.',
+    'Beim erneuten Versand nach einer Anmeldung gehen Fahrtmails nur an die noch offenen Empfänger.',
   ],
 } satisfies ChangelogEntry;

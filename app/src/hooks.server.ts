@@ -83,10 +83,11 @@ async function resolveMock(
   event: RequestEvent,
   resolve: Parameters<Handle>[0]['resolve']
 ): Promise<Response> {
-  if (!event.route.id?.startsWith('/leitendenbereich')) return resolve(event);
+  const mockOrigin = process.env.MOCK_API_ORIGIN;
+  if (!mockOrigin || !event.route.id?.startsWith('/leitendenbereich')) return resolve(event);
   const cookie = event.request.headers.get('cookie') ?? '';
   const ask: Ask = (path, headers) =>
-    fetch(new URL(path, `http://${event.url.host}`), { headers: { ...headers, cookie } });
+    fetch(new URL(path, mockOrigin), { headers: { ...headers, cookie } });
   const me = (await (await ask('/.auth/me', {})).json()) as {
     clientPrincipal: ClientPrincipal | null;
   };

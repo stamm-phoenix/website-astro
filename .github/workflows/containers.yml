@@ -40,3 +40,9 @@ jobs:
           for path in healthz .auth/me leitendenbereich/ kontakt/ nikolaus/ /; do
             curl --fail --retry 5 --retry-all-errors -LsS "http://127.0.0.1:4321/${path#/}" -o /dev/null
           done
+          origin=http://127.0.0.1:4321
+          # The published port differs from the app's listener inside the container.
+          html=$(curl --fail -LsS "$origin/leitendenbereich/")
+          [[ "$html" == *'id="phoenix-initial"'* && "$html" == *'"/.auth/me"'* ]]
+          anonymous=$(curl --fail -LsS --cookie 'mock_logged_out=1' "$origin/leitendenbereich/")
+          [[ "$anonymous" != *'id="phoenix-initial"'* ]]

@@ -18,7 +18,7 @@
   import { ladeVorschau } from '../../lib/belegVorschau';
   import { pruefHinweise } from '../../lib/belegPruefHinweise';
   import { confirmAction } from '../../lib/confirm';
-  import { findRescue } from '../../lib/geretteteEingaben';
+  import { awaitRescueAccount, findRescue } from '../../lib/geretteteEingaben';
   import BelegAnsicht from './BelegAnsicht.svelte';
   import BelegCampflowDialog from './BelegCampflowDialog.svelte';
   import BelegUebersicht from './BelegUebersicht.svelte';
@@ -316,14 +316,21 @@
 
   function edit(beleg: StaffBeleg): void {
     resetDialog();
-    // Input kept over a new login in the iPhone app goes back into the fields: open them
-    bearbeiten = !!beleg.editable && !!findRescue(`beleg:${beleg.id}`, null, Date.now());
     form = {
       ...beleg,
       amount: centToInput(beleg.amountCent),
       // Income has no Auslage to choose
       zahlung: beleg.art === 'Einnahme' ? null : zahlungOf(beleg),
     };
+    // Open the editable fields before the dialog restores its contents.
+    const rescued = (): boolean => !!findRescue(`beleg:${beleg.id}`, null, Date.now());
+    bearbeiten = !!beleg.editable && rescued();
+    const opened = form;
+    if (beleg.editable && !bearbeiten) {
+      void awaitRescueAccount().then(() => {
+        if (form === opened && rescued()) bearbeiten = true;
+      });
+    }
   }
 
   /**

@@ -10,6 +10,7 @@
   import {
     fillDialog,
     setRescueContext,
+    awaitRescueAccount,
     forgetRescue,
     shownValues,
     withoutEditedField,
@@ -239,7 +240,13 @@
         .filter(({ el }) => !(el instanceof HTMLInputElement && el.type === 'hidden'))
         .map((entry) => entry.value)
     );
-    const kept = keptOnOpening(opening, Date.now(), rescueDependencyVersion);
+    if (record !== undefined) void restoreOpening(opening);
+  }
+
+  async function restoreOpening(baseline: typeof opening): Promise<void> {
+    await awaitRescueAccount();
+    if (!open || baseline !== opening || edited || dirty) return;
+    const kept = keptOnOpening(baseline, Date.now(), rescueDependencyVersion);
     if (kept && !kept.conflict) void restore(kept.values);
     else if (kept) {
       pending = kept.values;
