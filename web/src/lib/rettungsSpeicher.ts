@@ -58,6 +58,7 @@ function isRettung(value: unknown): value is Rettung {
 
 interface StoredRescue {
   key: string;
+  raw: string;
   draft: Rettung;
 }
 
@@ -91,7 +92,7 @@ function storedRescue(now: number, key: string): StoredRescue | null {
     const raw = sessionStorage.getItem(key);
     if (!raw) return null;
     const draft: unknown = JSON.parse(raw);
-    if (isRettung(draft) && now - draft.savedAt <= MAX_AGE_MS) return { key, draft };
+    if (isRettung(draft) && now - draft.savedAt <= MAX_AGE_MS) return { key, raw, draft };
     sessionStorage.removeItem(key);
   } catch {
     /* Storage unavailable or damaged. */
@@ -130,7 +131,14 @@ export function rescueOnPage(now: number, record?: string): Rettung | undefined 
 }
 
 export function rescuedDialog(now: number): string | null {
-  return rescueOnPage(now)?.dialog ?? null;
+  return rescueNoticeOnPage(now)?.dialog ?? null;
+}
+
+/** Binds a confirmation to the bytes displayed when it was opened. */
+export function rescueNoticeOnPage(now: number): { dialog: string; dismiss: () => void } | null {
+  const entry = owned(now)[0];
+  if (!entry) return null;
+  return { dialog: entry.draft.dialog, dismiss: () => remove([entry]) };
 }
 
 export function hasLegacyRescue(now: number): boolean {
@@ -146,7 +154,10 @@ export async function awaitRescueAccount(): Promise<boolean> {
 function remove(entries: StoredRescue[]): void {
   if (entries.length === 0) return;
   try {
-    for (const { key } of entries) sessionStorage.removeItem(key);
+    for (const { key, raw, draft } of entries) {
+      if (draft.owner !== undefined && draft.owner !== rescueOwner()) continue;
+      if (sessionStorage.getItem(key) === raw) sessionStorage.removeItem(key);
+    }
   } catch {
     /* Storage unavailable. */
   }
@@ -160,12 +171,57 @@ export function forgetRescue(record?: string): void {
   remove(entries.filter(({ draft }) => draft.record === target));
 }
 
+interface Recoverable<T> {
+  value: T;
+  consume: () => void;
+}
+
+function readValue<T>(
+  entries: StoredRescue[],
+  field: string,
+  decode: (stored: string) => T | null
+): Recoverable<T> | null {
+  const owner = rescueOwner();
+  for (const [index, entry] of entries.entries()) {
+    const kept = entry.draft.fields.find((item) => item.key === field && item.kind === 'custom');
+    if (!kept) continue;
+    try {
+      const value = decode(kept.value);
+      if (value !== null) {
+        return {
+          value,
+          consume: () => {
+            if (owner && owner === rescueOwner()) remove(entries.slice(index));
+          },
+        };
+      }
+    } catch {
+      // The next copy may still be readable.
+    }
+  }
+  return null;
+}
+
+export function readRescueValue<T>(
+  record: string,
+  opening: string | null,
+  now: number,
+  field: string,
+  decode: (stored: string) => T | null
+): Recoverable<T> | null {
+  const entries = owned(now, record).filter(
+    ({ draft }) => opening === null || draft.opening === opening
+  );
+  return readValue(entries, field, decode);
+}
+
 /** The old personal Abrechnung already encoded the AAD account and Aktion in its record. */
-export function findAbrechnungRescue(
+export function findAbrechnungRescue<T>(
   eventId: string,
   userId: string,
-  now: number
-): { value: string; consume: () => void } | null {
+  now: number,
+  decode: (stored: string) => T | null
+): Recoverable<T> | null {
   const principal = authStore.principal;
   if (principal?.identityProvider !== 'aad' || principal.userId !== userId) return null;
   if (!/^evt_[A-Za-z0-9]+$/.test(eventId)) return null;
@@ -181,8 +237,5 @@ export function findAbrechnungRescue(
     entries.push(old);
     entries.sort((a, b) => b.draft.savedAt - a.draft.savedAt);
   }
-  const field = entries[0]?.draft.fields.find(
-    (item) => item.key === 'Abrechnung#custom' && item.kind === 'custom'
-  );
-  return field ? { value: field.value, consume: () => remove(entries) } : null;
+  return readValue(entries, 'Abrechnung#custom', decode);
 }

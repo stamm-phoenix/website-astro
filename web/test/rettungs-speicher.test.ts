@@ -8,6 +8,7 @@ import {
   rescueValues,
   rescuedDialog,
 } from '../src/lib/geretteteEingaben';
+import { rescueNoticeOnPage, readRescueValue } from '../src/lib/rettungsSpeicher';
 import { LEGACY_RESCUE_KEY, RESCUE_KEY } from '../src/lib/staffStorageKeys';
 import { installDom, reset, signIn, storage, visit } from './fixtures/rettungDom';
 
@@ -110,4 +111,61 @@ test('a failed restore keeps the source; a newer accounting draft wins once', ()
   assert.deepEqual(reg.zeitplanFreitext, { [EVENT]: 'Neuer Text' });
   assert.equal(stelleEingabenWiederHer(reg, EVENT, 'user-1'), false);
   assert.equal(storage.length, 0);
+});
+
+test('a confirmation remains bound to the displayed draft across navigation', () => {
+  save('form:1', 'A');
+  const notice = rescueNoticeOnPage(Date.now());
+  assert.equal(notice?.dialog, 'A');
+  visit(PATH, '?seite=b');
+  save('form:1', 'B');
+  assert.equal(rescueNoticeOnPage(Date.now())?.dialog, 'B');
+  notice?.dismiss();
+  assert.equal(rescuedDialog(Date.now()), 'B');
+  visit(PATH);
+  assert.equal(rescuedDialog(Date.now()), null);
+});
+
+test('a confirmation leaves newer edits and drafts of a different account alone', () => {
+  save('form:1', 'Alt');
+  const notice = rescueNoticeOnPage(Date.now());
+  save('form:1', 'Neu');
+  notice?.dismiss();
+  assert.equal(rescuedDialog(Date.now()), 'Neu');
+  const updated = rescueNoticeOnPage(Date.now());
+  signIn('user-2');
+  updated?.dismiss();
+  signIn('user-1');
+  assert.equal(rescuedDialog(Date.now()), 'Neu');
+});
+
+test('a newer unreadable accounting copy does not prevent recovery', () => {
+  legacy(
+    LEGACY_RESCUE_KEY,
+    RECORD,
+    JSON.stringify({ session: emptySession(), etag: 'v1', freitext: 'Älter' }),
+    undefined,
+    Date.now() - 1000
+  );
+  legacy(RESCUE_KEY, RECORD, '{kaputt', 'user-1');
+  const reg = ledger();
+  assert.equal(stelleEingabenWiederHer(reg, EVENT, 'user-1'), true);
+  assert.deepEqual(reg.zeitplanFreitext, { [EVENT]: 'Älter' });
+  assert.equal(storage.getItem(LEGACY_RESCUE_KEY), null);
+  assert.ok(storage.getItem(RESCUE_KEY));
+});
+
+test('a stored form value only disappears after validation and consumption', () => {
+  const record = 'form:1';
+  legacy(RESCUE_KEY, record, '"Wert"', 'user-1', Date.now() - 1000);
+  rescueValues(record, 'Neu', '', [{ key: 'Abrechnung#custom', kind: 'custom', value: '42' }]);
+  const kept = readRescueValue(record, '', Date.now(), 'Abrechnung#custom', (raw) => {
+    const value: unknown = JSON.parse(raw);
+    return typeof value === 'string' ? value : null;
+  });
+  assert.equal(kept?.value, 'Wert');
+  assert.equal(storage.length, 2);
+  kept?.consume();
+  assert.equal(storage.getItem(RESCUE_KEY), null);
+  assert.equal(storage.length, 1);
 });

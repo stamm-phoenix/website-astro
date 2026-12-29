@@ -358,10 +358,8 @@ export function stelleEingabenWiederHer(
   const state = registry.ablage[eventId];
   const session = registry.sessions[eventId];
   if (!state?.loaded || state.saving || !session) return false;
-  const kept = findAbrechnungRescue(eventId, userId, now);
-  if (!kept) return false;
-  try {
-    const draft = JSON.parse(kept.value) as {
+  const kept = findAbrechnungRescue(eventId, userId, now, (value) => {
+    const draft = JSON.parse(value) as {
       session: unknown;
       etag: unknown;
       zeilen?: unknown;
@@ -371,8 +369,13 @@ export function stelleEingabenWiederHer(
       !validAbrechnungSession(draft.session) ||
       !(draft.etag === null || typeof draft.etag === 'string')
     )
-      return false;
-    Object.assign(session, parseSession(draft.session));
+      return null;
+    return { ...draft, session: parseSession(draft.session) };
+  });
+  if (!kept) return false;
+  const draft = kept.value;
+  try {
+    Object.assign(session, draft.session);
     if (typeof draft.freitext === 'string' && draft.freitext.trim())
       registry.zeitplanFreitext[eventId] = draft.freitext;
     if (isRecord(draft.zeilen)) {

@@ -9,12 +9,8 @@
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
   import { essensplanungSteuerung } from '../../lib/pflegeStore.svelte';
-  import {
-    awaitRescueAccount,
-    findRescue,
-    forgetRescue,
-    rescueValues,
-  } from '../../lib/geretteteEingaben';
+  import { awaitRescueAccount, rescueValues } from '../../lib/geretteteEingaben';
+  import { readRescueValue } from '../../lib/rettungsSpeicher';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { formatDateTime } from '../../lib/format';
   import {
@@ -85,13 +81,8 @@
   async function restoreRescue(): Promise<void> {
     await awaitRescueAccount();
     if (dirty) return;
-    const kept = findRescue(RESCUE_RECORD, null, Date.now())?.find(
-      (value) => value.key === RESCUE_FIELD
-    );
-    if (!kept) return;
-    forgetRescue(RESCUE_RECORD);
-    try {
-      const parsed = JSON.parse(kept.value) as { etag?: unknown; form?: EinstellungenForm };
+    const kept = readRescueValue(RESCUE_RECORD, null, Date.now(), RESCUE_FIELD, (value) => {
+      const parsed = JSON.parse(value) as { etag?: unknown; form?: EinstellungenForm };
       const f = parsed.form;
       if (
         typeof parsed.etag !== 'string' ||
@@ -101,9 +92,8 @@
         !Array.isArray(f.vorlageGruppen) ||
         !Array.isArray(f.vorlageMahlzeiten)
       )
-        return;
-      etag = parsed.etag;
-      form = {
+        return null;
+      const restored: EinstellungenForm = {
         anlegenExtern: f.anlegenExtern === true,
         whitelist: f.whitelist,
         aufbewahrungMonate: f.aufbewahrungMonate,
@@ -118,10 +108,13 @@
           name: String(mahlzeit?.name ?? ''),
         })),
       };
-      onnotice('Deine ungespeicherten Einstellungen sind wieder da.');
-    } catch {
-      // Unreadable: the saved settings stay
-    }
+      return { etag: parsed.etag, form: restored };
+    });
+    if (!kept) return;
+    etag = kept.value.etag;
+    form = kept.value.form;
+    kept.consume();
+    onnotice('Deine ungespeicherten Einstellungen sind wieder da.');
   }
 
   function fill(current: StaffEssenSteuerung): void {
