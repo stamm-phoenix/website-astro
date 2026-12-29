@@ -33,7 +33,7 @@ interface Pending {
 }
 
 export interface LivePageCacheOptions {
-  /** Status and HTML of a page; anything but 200 and 404 counts as a failure */
+  /** Status and HTML of a page; anything but 200 counts as a failure */
   render: (path: string) => Promise<{ status: number; body: string }>;
   onError?: (error: unknown) => void;
   now?: () => number;
@@ -47,30 +47,32 @@ export const FRESH_MS = 60_000;
 const STALE_MS = 5 * 60_000;
 /** After a failure nobody waits for the next attempt at that page. */
 export const RETRY_MS = 15_000;
-/** Anybody can ask for pages that never existed; the oldest of them are forgotten. */
-const MAX_GONE = 1_000;
+const WAIT_MS = 2_500;
+
+/** The result, or `undefined` if it takes longer than a visitor should wait. */
+export async function inTime<T>(result: Promise<T>, waitMs = WAIT_MS): Promise<T | undefined> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), waitMs);
+  });
+  const first = await Promise.race([result, timeout]);
+  clearTimeout(timer);
+  return first;
+}
 
 /**
  * The last rendering of each page. `invalidate` makes the next visitor wait for a new one; it only
- * reaches this replica. A page that must disappear everywhere at once is read with `getCurrent`.
+ * reaches this replica. Posts, which must disappear everywhere at once, are in `livePosts.ts`.
  */
 export class LivePageCache {
   private readonly entries = new Map<string, Entry>();
   private readonly pending = new Map<string, Pending>();
-  /** Oldest failure first */
   private readonly failedAt = new Map<string, number>();
-  /** Pages of `getCurrent` that do not exist, with the number of the rendering that found out */
-  private readonly gone = new Map<string, number>();
-  private renderings = 0;
   private generation = 0;
   private readonly now: () => number;
 
   constructor(private readonly options: LivePageCacheOptions) {
     this.now = options.now ?? Date.now;
-  }
-
-  get goneCount(): number {
-    return this.gone.size;
   }
 
   invalidate(): void {
@@ -83,19 +85,10 @@ export class LivePageCache {
     const age = this.ageOf(path);
     if (age >= FRESH_MS && !this.isFailing(path)) {
       const refresh = this.refresh(path);
-      if (age >= STALE_MS) await this.inTime(refresh);
+      if (age >= STALE_MS) await inTime(refresh, this.options.waitMs);
     }
     const page = this.entries.get(path)?.page;
     return page && { page, freshFor: Math.max(0, FRESH_MS - this.ageOf(path)) };
-  }
-
-  /**
-   * The page as it is now, rendered for this request alone. Never a copy: another replica may have
-   * seen the page removed. `gone`: it does not exist. `undefined`: nobody could tell in time.
-   */
-  async getCurrent(path: string): Promise<RenderedPage | 'gone' | undefined> {
-    const page = this.isFailing(path) ? undefined : await this.inTime(this.renderCurrent(path));
-    return page ?? (this.gone.has(path) ? 'gone' : undefined);
   }
 
   private ageOf(path: string): number {
@@ -105,16 +98,6 @@ export class LivePageCache {
 
   private isFailing(path: string): boolean {
     return this.now() - (this.failedAt.get(path) ?? -Infinity) < RETRY_MS;
-  }
-
-  private async inTime<T>(result: Promise<T>): Promise<T | undefined> {
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), this.options.waitMs ?? 2_500);
-    });
-    const first = await Promise.race([result, timeout]);
-    clearTimeout(timer);
-    return first;
   }
 
   private refresh(path: string): Promise<void> {
@@ -135,53 +118,20 @@ export class LivePageCache {
     // Something changed meanwhile: this result could bring back what was just removed
     if (generation !== this.generation) {
       if (this.entries.get(path)?.generation !== this.generation) await this.refresh(path);
-    } else if (page && page !== 'gone') {
+    } else if (page) {
       this.failedAt.delete(path);
       this.entries.set(path, { page, generation, renderedAt });
-    } else this.recordFailure(path);
+    } else this.failedAt.set(path, this.now());
   }
 
-  private async renderCurrent(path: string): Promise<RenderedPage | 'gone' | undefined> {
-    const { generation } = this;
-    const started = ++this.renderings;
-    const page = await this.render(path);
-    if (generation !== this.generation) return this.renderCurrent(path);
-    if (!page) {
-      this.recordFailure(path);
-      return undefined;
-    }
-    this.failedAt.delete(path);
-    // A rendering that started later already found the page gone
-    if ((this.gone.get(path) ?? 0) > started) return 'gone';
-    this.gone.delete(path);
-    if (page === 'gone') {
-      this.gone.set(path, started);
-      for (const key of this.gone.keys()) {
-        if (this.gone.size <= MAX_GONE) break;
-        this.gone.delete(key);
-      }
-    }
-    return page;
-  }
-
-  private async render(path: string): Promise<RenderedPage | 'gone' | undefined> {
+  private async render(path: string): Promise<RenderedPage | undefined> {
     try {
       const { status, body } = await this.options.render(path);
-      if (status === 404) return 'gone';
       if (status !== 200) throw new Error(`Rendering answered with ${status}`);
       return { body, etag: etagOf(body) };
     } catch (error) {
       this.options.onError?.(error);
       return undefined;
-    }
-  }
-
-  private recordFailure(path: string): void {
-    this.failedAt.delete(path);
-    this.failedAt.set(path, this.now());
-    for (const key of this.failedAt.keys()) {
-      if (this.isFailing(key)) break;
-      this.failedAt.delete(key);
     }
   }
 }

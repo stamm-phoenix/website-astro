@@ -1,4 +1,5 @@
 // Run inside the final image, without Azure credentials or a database.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -31,14 +32,25 @@ async function checkLivePages() {
   assert.equal((await check('/blog/1/', 503)).headers.get('cache-control'), 'no-store');
   assert.equal((await check('/leitendenbereich', 302)).headers.get('cache-control'), 'no-store');
   const nikolaus = { publicActive: false, days: [] };
-  globalThis[Symbol.for('stamm-phoenix.live-content')] = async (path) => ({
-    status: 200,
-    contentType: 'application/json',
-    body: new TextEncoder().encode(
-      JSON.stringify(path === '/api/nikolaus/settings' ? nikolaus : [])
-    ),
-  });
+  const post = { id: '1', title: 'Titel', date: '2026-01-01', excerpt: '', content: '<p>Text</p>' };
+  const rendering = new AsyncLocalStorage();
+  globalThis[Symbol.for('stamm-phoenix.live-content')] = async (path) => {
+    rendering.getStore()?.push(path);
+    const answers = { '/api/nikolaus/settings': nikolaus, '/api/blog/1': post };
+    return {
+      status: 200,
+      contentType: 'application/json',
+      body: new TextEncoder().encode(JSON.stringify(answers[path] ?? [])),
+    };
+  };
   const { renderPage } = await import('../../web/dist-live/server/entry.mjs');
+  // livePages.ts learns this way which version of a post a rendering shows
+  const read = [];
+  const postPage = await rendering.run(read, () =>
+    renderPage(new Request('https://www.stamm-phoenix.de/blog/1/'))
+  );
+  assert.ok((await postPage.text()).includes('Titel'));
+  assert.equal(read.filter((path) => path === '/api/blog/1').length, 1);
   for (const path of ['/', '/aktionen/', '/blog/', '/downloads/', '/gruppenstunden/']) {
     const page = await renderPage(new Request(`https://www.stamm-phoenix.de${path}`));
     assert.equal(page.status, 200, path);

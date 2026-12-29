@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LivePageCache } from '../src/lib/server/livePageCache';
+import { LivePosts } from '../src/lib/server/livePosts';
 import { liveCacheControl, livePagePath, servePublic } from '../src/lib/server/livePages';
 import { routes } from '../src/lib/server/static';
 import { requestSiteRebuild } from '../../api/lib/site-rebuild';
@@ -31,8 +32,16 @@ const cache = new LivePageCache({
     return { status: 200, body: `live ${path}` };
   },
 });
+const posts = new LivePosts({
+  render: async (path) => ({ status: 200, body: `live ${path}`, version: '1' }),
+  readVersion: async () => '1',
+});
 const ask = (path: string, init?: RequestInit): Promise<Response> =>
-  servePublic(new Request(`https://www.stamm-phoenix.de${path}`, init), cache, root);
+  servePublic(
+    new Request(`https://www.stamm-phoenix.de${path}`, init),
+    { pages: cache, posts },
+    root
+  );
 
 test('only listed public pages are live', () => {
   expect(livePagePath('/')).toBe('/');
@@ -84,7 +93,7 @@ test('an unchanged page is not sent again', async () => {
 
 interface Replica {
   ask: (path: string, init?: RequestInit) => Promise<Response>;
-  cache: LivePageCache;
+  pages: LivePageCache;
 }
 
 interface Site {
@@ -98,15 +107,25 @@ interface Site {
 function site(status: number): Site {
   const answer = { status };
   const clock = { now: 0 };
+  const now = (): number => clock.now;
+  const render = async (
+    path: string
+  ): Promise<{ status: number; body: string; version: string }> => ({
+    status: answer.status,
+    body: `live ${path}`,
+    version: '1',
+  });
   const replica = (): Replica => {
-    const cache = new LivePageCache({
-      now: () => clock.now,
-      render: async (path) => ({ status: answer.status, body: `live ${path}` }),
-    });
+    const pages = new LivePageCache({ now, render });
+    const posts = new LivePosts({ now, render, readVersion: async () => '1' });
     return {
-      cache,
+      pages,
       ask: (path, init) =>
-        servePublic(new Request(`https://www.stamm-phoenix.de${path}`, init), cache, root),
+        servePublic(
+          new Request(`https://www.stamm-phoenix.de${path}`, init),
+          { pages, posts },
+          root
+        ),
     };
   };
   return { answer, clock, replica };
@@ -155,7 +174,7 @@ test('a post removed on one replica is gone on the other at once, whatever its a
     clock.now += age;
     answer.status = 404;
     // Only the replica with the Pflege form hears of the change
-    a.cache.invalidate();
+    a.pages.invalidate();
     expect((await a.ask('/blog/9/')).status).toBe(404);
     const removed = await b.ask('/blog/9/', { headers: { 'if-none-match': '*' } });
     expect([removed.status, await removed.text()], `${age}`).toEqual([404, 'not found']);

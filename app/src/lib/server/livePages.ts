@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { provideLiveSource, type SourceResponse } from '../../../../web/src/lib/content/liveSource';
@@ -5,6 +7,7 @@ import { onPublicContentChange } from '../../../../api/lib/public-content';
 import { handleApiRequest } from './functions/router';
 import { env } from './env';
 import { LivePageCache, RETRY_MS } from './livePageCache';
+import { LivePosts, type LivePost } from './livePosts';
 import { monitor } from './monitoring';
 import { serveAstro } from './static';
 
@@ -50,8 +53,21 @@ export function livePagePath(pathname: string): string | undefined {
   return PAGES.has(path) || BLOG_POST.test(path) ? path : undefined;
 }
 
-/** What an anonymous visitor gets from the API. */
+/** What a rendering has read from the API: the version of each answer by its path */
+const readVersions = new AsyncLocalStorage<Map<string, string>>();
+
+const versionOf = ({ body }: SourceResponse): string =>
+  createHash('sha256').update(body).digest('base64url');
+
+/** The API, for the live build; notes for the rendering that asks which version it got. */
 async function liveSource(path: string): Promise<SourceResponse> {
+  const answer = await readApi(path);
+  readVersions.getStore()?.set(path, versionOf(answer));
+  return answer;
+}
+
+/** What an anonymous visitor gets from the API. */
+async function readApi(path: string): Promise<SourceResponse> {
   if (!path.startsWith('/api/') || path.startsWith('/api/intern'))
     throw new Error('Public pages only read the public API');
   const response = env.mockApi
@@ -77,27 +93,51 @@ function loadRenderer(): Promise<RenderPage> {
   return renderer;
 }
 
-const pages = new LivePageCache({
-  render: (path) =>
-    // An operation of its own: a page may be rendered after the request that asked for it
-    monitor(
-      'GET live-page',
-      async () => {
-        const response = await (await loadRenderer())(new Request(ORIGIN + path));
-        return { status: response.status, body: await response.text() };
-      },
-      ({ status }) => status
-    ),
-  onError: (error) =>
-    // Without the message, which can contain addresses
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        event: 'live-page-failed',
-        error: error instanceof Error ? error.name : 'UnknownError',
-      })
-    ),
-});
+/** The API path of the post that a page shows. */
+const postSource = (path: string): string => `/api${path.slice(0, -1)}`;
+
+async function readPostVersion(path: string): Promise<string | undefined> {
+  const answer = await readApi(postSource(path));
+  if (answer.status === 404) return undefined;
+  if (answer.status !== 200) throw new Error(`The API answered with ${answer.status}`);
+  return versionOf(answer);
+}
+
+interface Rendering {
+  status: number;
+  body: string;
+  /** Of the post, on the page of a post */
+  version?: string;
+}
+
+/** An operation of its own: a page may be rendered after the request that asked for it. */
+const render = (path: string): Promise<Rendering> =>
+  monitor(
+    'GET live-page',
+    async () => {
+      const renderPage = await loadRenderer();
+      const versions = new Map<string, string>();
+      return readVersions.run(versions, async () => {
+        const response = await renderPage(new Request(ORIGIN + path));
+        const body = await response.text();
+        return { status: response.status, body, version: versions.get(postSource(path)) };
+      });
+    },
+    ({ status }) => status
+  );
+
+/** Without the message, which can contain addresses. */
+const onError = (error: unknown): void =>
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      event: 'live-page-failed',
+      error: error instanceof Error ? error.name : 'UnknownError',
+    })
+  );
+
+const pages = new LivePageCache({ render, onError });
+const posts = new LivePosts({ render, readVersion: readPostVersion, onError });
 onPublicContentChange(() => pages.invalidate());
 
 /** Renders the start page once, so the first visitor after a start does not wait for the code. */
@@ -124,36 +164,27 @@ function html(request: Request, body: string, headers: Record<string, string>): 
   });
 }
 
-/**
- * Every request asks the database whether the post is published, and nobody may keep the answer:
- * a removed post is gone on every replica at once.
- */
-async function servePost(
-  request: Request,
-  path: string,
-  cache: LivePageCache,
-  root?: string
-): Promise<Response> {
-  const page = await cache.getCurrent(path);
-  if (page && page !== 'gone') return html(request, page.body, { 'cache-control': 'no-store' });
+/** Nobody may keep a post: it may be withdrawn at any time (livePosts.ts). */
+function servePost(request: Request, post: LivePost, root?: string): Response {
+  if (post && post !== 'gone') return html(request, post.body, { 'cache-control': 'no-store' });
   // The page for missing posts; its script leads on to the live view (404.astro)
-  const answer = uncached(serveAstro(request, root, isBakedPost), page ? 404 : 503);
-  if (!page) answer.headers.set('retry-after', String(RETRY_MS / 1000));
+  const answer = uncached(serveAstro(request, root, isBakedPost), post ? 404 : 503);
+  if (!post) answer.headers.set('retry-after', String(RETRY_MS / 1000));
   return answer;
 }
 
 /** The answer for everything that is no SvelteKit route: a live page or a file of the build. */
 export async function servePublic(
   request: Request,
-  cache = pages,
+  live: { pages: LivePageCache; posts: LivePosts } = { pages, posts },
   root?: string
 ): Promise<Response> {
   if (!env.livePages) return serveAstro(request, root);
   const path = livePagePath(new URL(request.url).pathname);
   if (!path || !['GET', 'HEAD'].includes(request.method))
     return serveAstro(request, root, isBakedPost);
-  if (BLOG_POST.test(path)) return servePost(request, path, cache, root);
-  const answer = await cache.get(path);
+  if (BLOG_POST.test(path)) return servePost(request, await live.posts.get(path), root);
+  const answer = await live.pages.get(path);
   if (!answer) return uncached(serveAstro(request, root));
   const { page, freshFor } = answer;
   // Neither kept nor confirmed: this copy may be all there is because rendering fails
