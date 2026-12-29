@@ -19,6 +19,31 @@ async function check(path, status, headers = {}) {
   assert.equal(response.status, status, path);
   return response;
 }
+/** The pages rendered per request: without an API the baked ones answer, with one they render. */
+async function checkLivePages() {
+  process.env.LIVE_PUBLIC_PAGES = '1';
+  const fallback = await check('/blog/', 200);
+  assert.equal(await fallback.text(), await readFile('../web/dist/blog/index.html', 'utf8'));
+  assert.equal(fallback.headers.get('cache-control'), 'private, no-cache');
+  assert.equal((await check('/leitendenbereich', 302)).headers.get('cache-control'), 'no-store');
+  const nikolaus = { publicActive: false, days: [] };
+  globalThis[Symbol.for('stamm-phoenix.live-content')] = async (path) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: new TextEncoder().encode(
+      JSON.stringify(path === '/api/nikolaus/settings' ? nikolaus : [])
+    ),
+  });
+  const { renderPage } = await import('../../web/dist-live/server/entry.mjs');
+  for (const path of ['/', '/aktionen/', '/blog/', '/downloads/', '/gruppenstunden/']) {
+    const page = await renderPage(new Request(`https://www.stamm-phoenix.de${path}`));
+    assert.equal(page.status, 200, path);
+    const html = await page.text();
+    assert.ok(html.includes('</html>'), path);
+    for (const [, asset] of html.matchAll(/(?:src|href|component-url)="(\/_astro\/[^"]+)"/g))
+      await check(asset, 200);
+  }
+}
 try {
   assert.equal(await (await check('/healthz', 200)).text(), 'ok');
   for (const [path, file, status] of [
@@ -56,6 +81,7 @@ try {
   // An endpoint of the API that answers without a database
   assert.equal((await (await check('/api/leitende/x/image', 404)).json()).code, 'NOT_FOUND');
   await check('/staticwebapp.config.json', 404);
+  await checkLivePages();
   console.log('Container HTTP checks passed');
 } finally {
   server.close();

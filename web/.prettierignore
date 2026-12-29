@@ -3,6 +3,7 @@
 
 # Build outputs
 /dist
+/dist-live
 /build
 /test-results
 /playwright-report

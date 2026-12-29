@@ -4,6 +4,15 @@ Die öffentlichen Seiten enthalten ihre Inhalte schon im HTML: Gruppenstunden, V
 
 Vom Nikolausdienst werden nur die Einstellungen der Steuerung eingebacken (Menüeintrag, Banner, Tage auf `/nikolaus`); freie Termine und Buchungen kommen immer live aus der API.
 
+## Live gerenderte Seiten
+
+Der Server kann Startseite, Kalender, Blog samt Beiträgen, Gruppenstunden, Downloads, Fragen & Antworten, Vorstand, Kontakt, Impressum und Datenschutz pro Anfrage aus der API rendern (`app/src/lib/server/livePages.ts`, zweiter Build mit `bun run build:live` nach `web/dist-live/`). Dev und PR-Vorschauen tun das immer. In der Produktion schaltet `LIVE_PUBLIC_PAGES=1` an der Container App es ein, `0` oder keine Angabe wieder aus.
+
+- **Aktualität:** Eine Änderung über ein Pflege-Formular verwirft die gerenderten Seiten sofort. Alles andere (Kalender, Instagram, Änderungen über eine andere Replik) erscheint nach etwa einer Minute. Cloudflare darf eine Seite zusätzlich eine Minute behalten, braucht dafür aber eine Cache-Regel, die HTML zulässt und die Header des Servers beachtet.
+- **Rückfall:** Kann eine Seite nicht oder nicht in 2,5 Sekunden gerendert werden, antwortet die letzte gerenderte Fassung, sonst die eingebackene. Deshalb bleiben `bakedContent` und die Jobs `content-*`, bis sich die Live-Seiten in der Produktion bewährt haben.
+- **Datenschutz:** Nur die Seiten aus der Liste in `livePages.ts` tragen `public`. Gerendert wird allein für die feste Adresse, ohne Query, Cookies und Header der Anfrage. Jede andere HTML-Seite bekommt mindestens `private, no-cache`, geschützte Seiten `no-store`.
+- **Bilder** kommen auf Live-Seiten von der API statt aus `/baked/`.
+
 ## Wann neu gebaut wird
 
 - **Push auf `main`:** Der normale Deploy backt die Live-Inhalte ein. Schlägt dabei eine Quelle fehl, wird ohne sie gebaut, und die stündliche Prüfung holt sie nach.

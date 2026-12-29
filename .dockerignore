@@ -4,6 +4,7 @@
 !app/
 **/node_modules
 **/dist
+**/dist-live
 **/build
 **/.astro
 **/.svelte-kit

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:live": "LIVE_PAGES=1 astro build",
     "preview": "astro preview",
     "start:mock": "MOCK_CLOCK=${MOCK_CLOCK:-today} NODE_PATH=node_modules bun --no-install scripts/serve-built.ts",
     "astro": "astro",

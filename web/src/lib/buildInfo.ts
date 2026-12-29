@@ -21,5 +21,6 @@ export const BUILD_INFO: BuildInfo = {
   commit,
   shortCommit: commit ? commit.slice(0, 7) : null,
   commitUrl: commit ? `${REPO_URL}/commit/${commit}` : null,
-  builtAt: new Date().toISOString(),
+  // Set in the live build, which is loaded long after it was built
+  builtAt: process.env.BUILD_TIME || new Date().toISOString(),
 };

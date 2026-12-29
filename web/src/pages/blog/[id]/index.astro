@@ -8,18 +8,20 @@ import { getBlogPostContent, getBlogPosts } from '../../../lib/content/content';
 import type { BlogPostSummary } from '../../../lib/types/oeffentlich';
 
 interface Props {
-  summary: BlogPostSummary;
+  summary?: BlogPostSummary;
 }
 
-// One page per published post at build time; the post is refreshed in the browser
+// One page per published post at build time; the post is refreshed in the browser. The live build
+// ignores the list and asks for the post of the address.
 export const getStaticPaths = (async () => {
   const posts = await getBlogPosts();
   return posts.map((post) => ({ params: { id: post.id }, props: { summary: post } }));
 }) satisfies GetStaticPaths;
 
 const { id } = Astro.params;
-const { summary } = Astro.props;
 const post = await getBlogPostContent(id);
+const summary = Astro.props.summary ?? post.data;
+if (!summary) return new Response(null, { status: 404 });
 const cover = summary.cover;
 const coverImage = cover ? (post.images[cover.url] ?? cover.url) : undefined;
 ---

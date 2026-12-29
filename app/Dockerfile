@@ -18,6 +18,8 @@ ARG CONTENT_STRICT
 ENV BUILD_COMMIT_SHA=$BUILD_COMMIT_SHA
 ARG PREBUILT=false
 RUN if [ "$PREBUILT" = true ]; then test -f ../web/dist/index.html; else bun run --cwd ../web build; fi && bun run build
+# The pages rendered per request (app/src/lib/server/livePages.ts); the static build is their fallback
+RUN bun run --cwd ../web build:live
 
 ARG INCLUDE_DEV=false
 RUN if [ "$INCLUDE_DEV" = true ]; then mv ../web/dist ../web/dist-live && CONTENT_SOURCE=mock CONTENT_STRICT=1 bun run --cwd ../web build && mv ../web/dist ../web/dist-dev && mv ../web/dist-live ../web/dist; else mkdir ../web/dist-dev; fi
@@ -30,6 +32,7 @@ RUN ln -s /repo/app/node_modules /repo/node_modules
 COPY --from=build --chown=node:node /repo/app/build ./build
 COPY --from=build --chown=node:node /repo/web/dist ../web/dist
 COPY --from=build --chown=node:node /repo/web/dist-dev ../web/dist-dev
+COPY --from=build --chown=node:node /repo/web/dist-live ../web/dist-live
 COPY --from=build --chown=node:node /repo/api/dist/bundle/protokoll-pdf-worker.js ../api/dist/bundle/
 COPY --chown=node:node api/assets ../api/assets
 COPY --chown=node:node app/package.json ./

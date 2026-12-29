@@ -4,7 +4,8 @@ import { monitor } from '#lib/server/monitoring';
  * website-astro (`/api/*`) and the protection of the pages, as `staticwebapp.config.json` does
  * it for the website.
  */
-import { responseHeaders, serveAstro } from '#lib/server/static';
+import { responseHeaders } from '#lib/server/static';
+import { servePublic } from '#lib/server/livePages';
 import { isRedirect, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
@@ -124,7 +125,7 @@ const serve: Handle = async (input) => {
   const access = requestAccess(event.request.method, pathname);
   if (access === 'none') return new Response(null, { status: 404 });
   const resolve = withBareBody((event, options) =>
-    event.route.id ? input.resolve(event, options) : Promise.resolve(serveAstro(event.request))
+    event.route.id ? input.resolve(event, options) : servePublic(event.request)
   );
   let response: Response;
   try {
@@ -145,6 +146,12 @@ const serve: Handle = async (input) => {
       'cache-control',
       protectedCacheControl(pathname, response.status, response.headers.get('cache-control'))
     );
+  // Shared caches may only keep pages that say so (livePages.ts)
+  if (
+    !response.headers.has('cache-control') &&
+    response.headers.get('content-type')?.startsWith('text/html')
+  )
+    response.headers.set('cache-control', 'private, no-cache');
   if (!['www.stamm-phoenix.de', 'stamm-phoenix.de'].includes(event.url.hostname))
     response.headers.set('x-robots-tag', 'noindex, nofollow');
   return response;

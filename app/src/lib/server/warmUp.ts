@@ -54,6 +54,7 @@ const STEPS: readonly WarmUpStep[] = [
   { name: 'storage', run: () => import('@azure/storage-blob') },
   { name: 'api', run: loadLegacyApi },
   { name: 'database', run: () => checkConnections() },
+  { name: 'live-pages', run: async () => (await import('./livePages')).warmUpLivePages() },
   {
     name: 'campflow',
     run: async () => (await import('../../../../api/lib/campflow-warm')).warmCampflowCopies(),

@@ -19,6 +19,14 @@ export const env = {
   get mockApi(): boolean {
     return read('MOCK_API') === '1';
   },
+  /**
+   * Whether the public pages are rendered live (`livePages.ts`). Dev and previews do so to try it;
+   * production serves the baked pages until `LIVE_PUBLIC_PAGES=1` is set.
+   */
+  get livePages(): boolean {
+    const value = read('LIVE_PUBLIC_PAGES');
+    return value === undefined ? !!PREVIEW_DATABASE : value === '1';
+  },
   /** Encrypts the login cookie; a Container App secret. */
   get sessionSecret(): string {
     const value = read('SESSION_SECRET');
