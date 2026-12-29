@@ -4,14 +4,20 @@ import { expect, test } from 'bun:test';
 import { parseHTML } from 'linkedom';
 import { INITIAL_ANSWERS_ID, provideInitialAnswers } from '../../web/src/lib/initialAnswers';
 import type { InitialAnswers } from '../../web/src/lib/initialAnswers';
+import type { PageAddress } from '../../web/src/lib/staffPageRequests';
 import { earlyStaffRequests } from '../src/lib/earlyStaffRequests';
 
 const template = readFileSync(new URL('../src/app.html', import.meta.url), 'utf8');
 const tasks = '/api/intern/pflege/aufgaben';
+const address: PageAddress = {
+  pathname: '/leitendenbereich/aufgaben',
+  search: '',
+  searchParams: { get: () => null, has: () => false },
+};
 
 function earlyGets(answers: InitialAnswers): string[] {
   provideInitialAnswers(() => answers);
-  const requests = earlyStaffRequests(new URL('https://example.test/leitendenbereich/aufgaben'));
+  const requests = earlyStaffRequests(address);
   provideInitialAnswers(() => undefined);
   const page = template
     .replace(
