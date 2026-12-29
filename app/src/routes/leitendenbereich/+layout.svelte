@@ -24,7 +24,7 @@
     expireEarlyAnswers,
     leaveEarlyAnswers,
   } from '../../../../web/src/lib/earlyRequests';
-  import { allPageRequests, staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
+  import { earlyStaffRequests, openingRequests } from '#lib/earlyStaffRequests';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import StaffFooter from '#lib/components/StaffFooter.svelte';
@@ -63,28 +63,14 @@
   const HeaderContent = $derived(PAGE_HEADER_CONTENT[path]);
 
   // Only for the page the browser loaded: read once, the same on the server and on hydration
-  const earlyRequests = (() => {
-    const opened = staffRegistryPath(page.url.pathname);
-    const { bare } = MOVED_PAGES[opened] ?? {};
-    return staffPageRequests(opened, page.url, { bare }).map(({ url, staleOk, withoutHash }) => ({
-      url,
-      staleOk,
-      withoutHash,
-    }));
-  })();
+  const earlyRequests = earlyStaffRequests(page.url);
   onMount(expireEarlyAnswers);
   // From here on the controls of the page answer (app.css)
   onMount(() => document.documentElement.setAttribute('data-ready', ''));
   beforeNavigate(dropEarlyAnswers);
   // Not before: unsaved input can still keep the page, and then it needs its answers
   onNavigate(({ to }) =>
-    leaveEarlyAnswers(
-      to
-        ? allPageRequests(staffRegistryPath(to.url.pathname), to.url, {
-            roles: authStore.principal?.userRoles,
-          })
-        : []
-    )
+    leaveEarlyAnswers(to ? openingRequests(to.url, authStore.principal?.userRoles) : [])
   );
 
   const prefetch = lazyPrefetch({

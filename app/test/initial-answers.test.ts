@@ -12,6 +12,7 @@ import {
   renderWith,
   respondWith,
 } from '../src/lib/server/initialAnswers';
+import { earlyStaffRequests, openingRequests } from '../src/lib/earlyStaffRequests';
 import { DETAIL_PAGES, MOVED_PAGES } from '../src/lib/staffPages';
 
 const principal = {
@@ -179,25 +180,44 @@ test('a page rendered with data shows its content on the server', () => {
 });
 
 test('a rendered page asks itself only for what does not come with it', () => {
-  const open = (): string[] =>
-    staffPageRequests('/leitendenbereich/aufgaben', url).map((request) => request.url);
+  const page = new URL('/leitendenbereich/aufgaben', url);
+  const open = (): string[] => earlyStaffRequests(page).map((request) => request.url);
   const all = open();
   const [inHtml, later, ...rest] = all;
   const load = {
     answers: { [inHtml]: { data: {}, outdated: false } },
+    // Still on its way: it follows in the same response, so the meta tag must not name it either
     late: [{ url: later, staleOk: true, answer: Promise.resolve(undefined) }],
   };
   expect(rest.length).toBeGreaterThan(0);
   expect(renderWith(load, open)).toEqual(rest);
   // Outside of a page being rendered, e.g. for the next request, nothing is left out
   expect(open()).toEqual(all);
-  // The layout takes this list, whichever way it hands it to the browser
   const layout = readFileSync(
     join(import.meta.dir, '../src/routes/leitendenbereich/+layout.svelte'),
     'utf8'
   );
-  expect(layout).toContain('staffPageRequests(opened');
-  expect(layout).not.toContain('allPageRequests(opened');
+  expect(layout).toContain('earlyRequests = earlyStaffRequests(page.url)');
   // Once another page really opens, the old one no longer waits for its answers
-  expect(layout).toMatch(/onNavigate\(\(\{ to \}\) =>\s*leaveEarlyAnswers\(/);
+  expect(layout).toMatch(
+    /onNavigate\(\(\{ to \}\) =>\s*leaveEarlyAnswers\(to \? openingRequests\(/
+  );
+});
+
+test('a page keeps what the next one asks for, and a bare one has no frame that asks', () => {
+  const needed = (path: string, roles?: string[]): string[] =>
+    openingRequests(new URL(path, url), roles).map((request) => request.url);
+  const status = '/api/intern/nikolaus/status';
+  expect(needed('/leitendenbereich/reisetagebuch/tagebuch?id=3')).toContain(status);
+  // The presentation shows neither header nor menu, only the diary itself
+  for (const [path, own] of [
+    ['reisetagebuch/praesentation', '/api/intern/reisetagebuch/3'],
+    ['protokolle/praesentation', '/api/intern/protokoll-editor/3'],
+  ])
+    expect(needed(`/leitendenbereich/${path}?id=3`)).toEqual([own]);
+  // What only some teams may see stays needed for them; a page elsewhere needs nothing
+  const summen = '/api/intern/kostenstellen/summen';
+  expect(needed('/leitendenbereich/kostenstellen', ['team_kasse'])).toContain(summen);
+  expect(needed('/leitendenbereich/kostenstellen')).not.toContain(summen);
+  expect(needed('/')).toEqual([]);
 });
