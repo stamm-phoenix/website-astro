@@ -19,6 +19,9 @@ jobs:
           for script in infrastructure/*.sh; do bash -n "$script"; done
           az bicep build --file infrastructure/what-if.bicep --outfile "$RUNNER_TEMP/planner.json"
           az bicep build --file infrastructure/main.bicep --outfile "$RUNNER_TEMP/main.json"
+          # Live pages stay an explicit switch of the web app that is off by default
+          jq -e '.parameters.livePublicPages.defaultValue == false and
+            (.resources | tostring | contains("LIVE_PUBLIC_PAGES"))' "$RUNNER_TEMP/main.json" >/dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: infrastructure
