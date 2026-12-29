@@ -3,12 +3,12 @@ import { parseId } from '../lib/db';
 import { NOT_FOUND } from '../lib/pflege-api';
 import { getProtokollEditorAufgaben } from '../lib/protokoll-editor-aufgaben';
 import {
-  getEditorLive,
   getEditorOverview,
   getEditorProtokoll,
   getRevision,
   listRevisions,
 } from '../lib/protokoll-editor';
+import { getEditorLive } from '../lib/protokoll-editor-live';
 import type { ProtokollEditorPersonen } from '../lib/protokoll-editor-model';
 import { NO_STORE_HEADERS } from '../lib/response-utils';
 import { loadEditorPersonen } from '../lib/protokoll-editor-personen';

@@ -6,7 +6,7 @@ import type { HttpResponseInit, InvocationContext } from '@azure/functions';
 import { EssensplanungLive, NikolausFahrtLive, ProtokollLive } from '../endpoints/live';
 import { EssensplanungStand } from '../endpoints/essensplanung-planung';
 import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
-import { getDb } from '../lib/db';
+import { getDb, inTransaction } from '../lib/db';
 import { ladeAnsicht } from '../lib/essen-ansicht';
 import type { PlanungAnsicht } from '../lib/essen-planung-model';
 import { ladeStand } from '../lib/essen-stand';
@@ -17,12 +17,8 @@ import type { LiveQuelle } from '../lib/live-verteiler';
 import { invalidateNikolausSettingsCache } from '../lib/nikolaus-settings-cache';
 import { getNikolausSettingsForRead } from '../lib/nikolaus-staff';
 import { setTeamName } from '../lib/nikolaus-team-names';
-import {
-  createEditorProtokoll,
-  getEditorLive,
-  releaseSperre,
-  takeSperre,
-} from '../lib/protokoll-editor';
+import { createEditorProtokoll, releaseSperre, takeSperre } from '../lib/protokoll-editor';
+import { getEditorLive } from '../lib/protokoll-editor-live';
 import { dbTest, recordQueries } from './fixtures/database';
 import { anlegen, call, captureMails, context } from './fixtures/essensplanung';
 import { insertBooking, insertDispo } from './fixtures/nikolaus-data';
@@ -311,4 +307,34 @@ dbTest('a day taken out of the Nikolausdienst gives no more signals', async (t) 
   assert.equal(await stream.naechstes(), null);
   // Nor does a new connection start with one, whatever this replica still remembers
   assert.equal((await anfrage(t, NikolausFahrtLive, { query, rollen })).status, 404);
+});
+
+/** Runs `work` once, right after the first statement whose text contains `teil` has read. */
+function nachAbfrage(t: TestContext, teil: string, work: () => Promise<unknown>): void {
+  const executor = getDb().getExecutor();
+  const original = executor.executeQuery.bind(executor);
+  let gelaufen = false;
+  t.mock.method(executor, 'executeQuery', async (...args: Parameters<typeof original>) => {
+    const result = await original(...args);
+    if (!gelaufen && args[0].sql.includes(teil)) {
+      gelaufen = true;
+      await work();
+    }
+    return result;
+  });
+}
+
+dbTest('a save between the reads of the live check keeps text and lock together', async (t) => {
+  const kopf = { title: 'Alt', date: '2026-11-13', beginn: '19:30' };
+  const id = await createEditorProtokoll(kopf, {}, 'a');
+  const person = { login: 'a@example.test', name: 'Anna' };
+  await takeSperre(id, { token: TAB, aktiverPunkt: 'p1', uebernehmen: false }, person);
+  nachAbfrage(t, 'aktiver_punkt', () =>
+    inTransaction(async (trx) => {
+      await trx.updateTable('protokoll.protokoll').set({ title: 'Neu' }).execute();
+      await trx.updateTable('protokoll.sperre').set({ aktiver_punkt: 'p2' }).execute();
+    })
+  );
+  const live = await getEditorLive(id, 'x', null);
+  assert.deepEqual([live?.protokoll?.title, live?.sperre?.aktiverPunkt], ['Neu', 'p2']);
 });

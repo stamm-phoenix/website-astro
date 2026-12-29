@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import type { Selectable } from 'kysely';
-import { geteilt } from './live-geteilt';
 import { CONFIG } from './config';
 import {
   RecordNotFoundError,
@@ -22,7 +21,6 @@ import type {
   ProtokollEditorOverview,
   ProtokollInhalt,
   ProtokollKopf,
-  ProtokollLiveResponse,
   ProtokollRevision,
   ProtokollRevisionListItem,
   ProtokollRevisionReason,
@@ -150,7 +148,7 @@ export async function getEditorOverview(now: Date = new Date()): Promise<Protoko
 }
 
 /** The lock of the minutes, read along with them (`p` joined with `s`). */
-const SPERRE_COLUMNS = [
+export const SPERRE_COLUMNS = [
   's.login as sperre_login',
   's.name as sperre_name',
   's.token as sperre_token',
@@ -159,7 +157,7 @@ const SPERRE_COLUMNS = [
   's.aktiver_punkt as sperre_aktiver_punkt',
 ] as const;
 
-interface JoinedSperre {
+export interface JoinedSperre {
   sperre_login: string | null;
   sperre_name: string | null;
   sperre_token: string | null;
@@ -168,7 +166,7 @@ interface JoinedSperre {
   sperre_aktiver_punkt: string | null;
 }
 
-function joinedSperre(
+export function joinedSperre(
   row: JoinedSperre,
   id: number,
   token: string | null,
@@ -192,14 +190,9 @@ function joinedSperre(
   );
 }
 
-/** The minutes as the editor and the readers see them; `undefined` if they do not exist. */
-export async function getEditorProtokoll(
-  id: number,
-  token: string | null,
-  now: Date = new Date()
-): Promise<ProtokollEditorDetail | undefined> {
-  // One statement: the minutes with their lock and the tasks their approval created
-  const row = await getDb()
+/** One statement: the minutes with their lock and the tasks their approval created. */
+export function ladeEditorZeile(id: number) {
+  return getDb()
     .selectFrom('protokoll.protokoll as p')
     .leftJoin('protokoll.sperre as s', 's.protokoll_id', 'p.id')
     .selectAll('p')
@@ -213,7 +206,16 @@ export async function getEditorProtokoll(
     )
     .where('p.id', '=', id)
     .executeTakeFirst();
-  if (!row) return undefined;
+}
+
+export type EditorZeile = NonNullable<Awaited<ReturnType<typeof ladeEditorZeile>>>;
+
+/** The minutes as the tab with `token` sees them. */
+export function toEditorDetail(
+  row: EditorZeile,
+  token: string | null,
+  now: Date
+): ProtokollEditorDetail {
   const approved = row.status === 'freigegeben' || row.status === 'verschickt';
   return {
     id: row.id,
@@ -226,7 +228,7 @@ export async function getEditorProtokoll(
     createdBy: row.created_by,
     updatedAt: row.updated_at.toISOString(),
     updatedBy: row.updated_by,
-    sperre: joinedSperre(row, id, token, now),
+    sperre: joinedSperre(row, row.id, token, now),
     canDelete: row.status === 'entwurf',
     submittedBy: row.submitted_by ?? '',
     submittedAt: row.submitted_at?.toISOString() ?? '',
@@ -250,35 +252,14 @@ export async function getEditorProtokoll(
   };
 }
 
-/**
- * The live check of the readers: who writes, and the full minutes only if their version is no
- * longer `etag`, so an unchanged check stays one small statement.
- */
-export async function getEditorLive(
+/** The minutes as the editor and the readers see them; `undefined` if they do not exist. */
+export async function getEditorProtokoll(
   id: number,
-  etag: string,
   token: string | null,
   now: Date = new Date()
-): Promise<ProtokollLiveResponse | undefined> {
-  const row = await getDb()
-    .selectFrom('protokoll.protokoll as p')
-    .leftJoin('protokoll.sperre as s', 's.protokoll_id', 'p.id')
-    .select('p.version')
-    .select(SPERRE_COLUMNS)
-    .where('p.id', '=', id)
-    .executeTakeFirst();
-  if (!row) return undefined;
-  const current = toVersion(row.version);
-  if (current !== etag) {
-    // Everyone reading along asks at once after a change; only the lock depends on who asks
-    const geladen = await geteilt(`protokoll:${id}:${current}`, () =>
-      getEditorProtokoll(id, null, now)
-    );
-    if (!geladen) return undefined;
-    const sperre = joinedSperre(row, id, token, now);
-    return { etag: geladen.etag, sperre, protokoll: { ...geladen, sperre } };
-  }
-  return { etag: current, sperre: joinedSperre(row, id, token, now), protokoll: null };
+): Promise<ProtokollEditorDetail | undefined> {
+  const row = await ladeEditorZeile(id);
+  return row && toEditorDetail(row, token, now);
 }
 
 /**
