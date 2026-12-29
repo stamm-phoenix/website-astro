@@ -43,6 +43,15 @@ jobs:
           origin=http://127.0.0.1:4321
           # The published port differs from the app's listener inside the container.
           html=$(curl --fail -LsS "$origin/leitendenbereich/")
-          [[ "$html" == *'id="phoenix-initial"'* && "$html" == *'"/.auth/me"'* ]]
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            const html = readFileSync(0, "utf8");
+            const embedded = html.match(/<script type="application\/json" id="phoenix-initial">([^<]+)<\/script>/);
+            assert.ok(embedded, "The page embeds initial data");
+            const answers = JSON.parse(embedded[1]);
+            assert.ok(answers["/.auth/me"]?.data?.clientPrincipal);
+            assert.equal(answers["/api/intern/ich"]?.data?.campflow?.id, "per_MockDemo");
+          ' <<< "$html"
           anonymous=$(curl --fail -LsS --cookie 'mock_logged_out=1' "$origin/leitendenbereich/")
           [[ "$anonymous" != *'id="phoenix-initial"'* ]]
