@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import type { Selectable } from 'kysely';
+import { geteilt } from './live-geteilt';
 import { CONFIG } from './config';
 import {
   RecordNotFoundError,
@@ -269,9 +270,13 @@ export async function getEditorLive(
   if (!row) return undefined;
   const current = toVersion(row.version);
   if (current !== etag) {
-    const protokoll = await getEditorProtokoll(id, token, now);
-    if (!protokoll) return undefined;
-    return { etag: protokoll.etag, sperre: protokoll.sperre, protokoll };
+    // Everyone reading along asks at once after a change; only the lock depends on who asks
+    const geladen = await geteilt(`protokoll:${id}:${current}`, () =>
+      getEditorProtokoll(id, null, now)
+    );
+    if (!geladen) return undefined;
+    const sperre = joinedSperre(row, id, token, now);
+    return { etag: geladen.etag, sperre, protokoll: { ...geladen, sperre } };
   }
   return { etag: current, sperre: joinedSperre(row, id, token, now), protokoll: null };
 }

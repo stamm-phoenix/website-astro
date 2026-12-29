@@ -11,18 +11,54 @@ import { ladeTeilnehmende } from './essen-teilnehmende';
 import { ladeEinkauf } from './essen-einkauf';
 import { ladeEinkaeufe } from './essen-einkaeufe';
 import { ladePackliste } from './essen-packliste';
+import { geteilt } from './live-geteilt';
 import { ladeBelege } from './essen-belege';
 
 const AENDERUNGEN_ANZEIGEN = 30;
 
+/** Everything in a Planung, the same for every access; what someone may see is decided later. */
+function ladeInhalt(planungId: number, db: Db) {
+  return Promise.all([
+    db
+      .selectFrom('essen.mitglied')
+      .selectAll()
+      .where('planung_id', '=', planungId)
+      .orderBy('id')
+      .execute(),
+    db.selectFrom('essen.tag').selectAll().where('planung_id', '=', planungId).execute(),
+    db
+      .selectFrom('essen.mahlzeit as m')
+      .innerJoin('essen.tag as t', 't.id', 'm.tag_id')
+      .select(['m.id', 'm.version', 'm.tag_id', 'm.position', 'm.name'])
+      .where('t.planung_id', '=', planungId)
+      .execute(),
+    db
+      .selectFrom('essen.aenderung')
+      .selectAll()
+      .where('planung_id', '=', planungId)
+      .orderBy('seq', 'desc')
+      .top(AENDERUNGEN_ANZEIGEN)
+      .execute(),
+    ladeGerichte(db, planungId),
+    ladeEinplanungen(db, planungId),
+    ladeTeilnehmende(db, planungId),
+    ladeEinkauf(db, planungId),
+    ladeEinkaeufe(db, planungId),
+    ladePackliste(db, planungId),
+    ladeBelege(db, planungId),
+  ]);
+}
+
 /**
  * The view of a Planung for the given access. A poll that already read the stand passes it on,
- * so the stand is read once.
+ * so the stand is read once; with `geteilterStand` the polls of others at the same stand share the
+ * rest. Answers to a change never share, so they always contain it.
  */
 export async function ladeAnsicht(
   zugang: Zugang,
   db: Db = getDb(),
-  gelesen?: PlanungStand
+  gelesen?: PlanungStand,
+  geteilterStand = false
 ): Promise<PlanungAnsicht> {
   const { planung, seq, stand, aufbewahrungMonate, wartung, katalogStand } =
     gelesen ?? (await ladeStand(zugang, db));
@@ -38,35 +74,9 @@ export async function ladeAnsicht(
     einkaeufe,
     packliste,
     belege,
-  ] = await Promise.all([
-    db
-      .selectFrom('essen.mitglied')
-      .selectAll()
-      .where('planung_id', '=', zugang.planungId)
-      .orderBy('id')
-      .execute(),
-    db.selectFrom('essen.tag').selectAll().where('planung_id', '=', zugang.planungId).execute(),
-    db
-      .selectFrom('essen.mahlzeit as m')
-      .innerJoin('essen.tag as t', 't.id', 'm.tag_id')
-      .select(['m.id', 'm.version', 'm.tag_id', 'm.position', 'm.name'])
-      .where('t.planung_id', '=', zugang.planungId)
-      .execute(),
-    db
-      .selectFrom('essen.aenderung')
-      .selectAll()
-      .where('planung_id', '=', zugang.planungId)
-      .orderBy('seq', 'desc')
-      .top(AENDERUNGEN_ANZEIGEN)
-      .execute(),
-    ladeGerichte(db, zugang.planungId),
-    ladeEinplanungen(db, zugang.planungId),
-    ladeTeilnehmende(db, zugang.planungId),
-    ladeEinkauf(db, zugang.planungId),
-    ladeEinkaeufe(db, zugang.planungId),
-    ladePackliste(db, zugang.planungId),
-    ladeBelege(db, zugang.planungId),
-  ]);
+  ] = await (geteilterStand
+    ? geteilt(`planung:${zugang.planungId}:${stand}`, () => ladeInhalt(zugang.planungId, db))
+    : ladeInhalt(zugang.planungId, db));
 
   const verwalten = darfMitgliederVerwalten(zugang.zugang, planung.mitglieder_verwalten);
   const namen = new Map(mitglieder.map((mitglied) => [mitglied.id, mitglied.name]));

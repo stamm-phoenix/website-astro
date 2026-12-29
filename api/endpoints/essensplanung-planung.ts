@@ -69,7 +69,7 @@ export const EssensplanungStand = planungHandler(async (request) => {
   const zugang = await zugangVon(request);
   const gelesen = await ladeStand(zugang);
   if (gelesen.stand === request.query.get('seit')) return ok({ stand: gelesen.stand });
-  const ansicht = await ladeAnsicht(zugang, getDb(), gelesen);
+  const ansicht = await ladeAnsicht(zugang, getDb(), gelesen, true);
   return ok({ stand: ansicht.stand, ansicht });
 });
 

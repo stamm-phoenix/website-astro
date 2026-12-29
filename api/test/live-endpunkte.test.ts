@@ -4,8 +4,11 @@ import type { TestContext } from 'node:test';
 import { HttpRequest } from '@azure/functions';
 import type { HttpResponseInit, InvocationContext } from '@azure/functions';
 import { EssensplanungLive, NikolausFahrtLive, ProtokollLive } from '../endpoints/live';
+import { EssensplanungStand } from '../endpoints/essensplanung-planung';
 import { GetInternNikolausFahrtEndpoint } from '../endpoints/intern-nikolaus-fahrt';
 import { getDb } from '../lib/db';
+import { ladeAnsicht } from '../lib/essen-ansicht';
+import type { PlanungAnsicht } from '../lib/essen-planung-model';
 import { ladeStand } from '../lib/essen-stand';
 import { ladeZugang } from '../lib/essen-zugang';
 import { FAHRT_LIVE, PLANUNG_LIVE, PROTOKOLL_LIVE } from '../lib/live-quellen';
@@ -14,8 +17,13 @@ import type { LiveQuelle } from '../lib/live-verteiler';
 import { invalidateNikolausSettingsCache } from '../lib/nikolaus-settings-cache';
 import { getNikolausSettingsForRead } from '../lib/nikolaus-staff';
 import { setTeamName } from '../lib/nikolaus-team-names';
-import { createEditorProtokoll, releaseSperre, takeSperre } from '../lib/protokoll-editor';
-import { dbTest } from './fixtures/database';
+import {
+  createEditorProtokoll,
+  getEditorLive,
+  releaseSperre,
+  takeSperre,
+} from '../lib/protokoll-editor';
+import { dbTest, recordQueries } from './fixtures/database';
 import { anlegen, call, captureMails, context } from './fixtures/essensplanung';
 import { insertBooking, insertDispo } from './fixtures/nikolaus-data';
 
@@ -202,6 +210,58 @@ dbTest('a Nikolaus day: every part of the routes counts, another day does not', 
   invalidateNikolausSettingsCache();
   assert.equal(await stream.naechstes(), null, 'switched off');
   assert.equal((await anfrage(t, NikolausFahrtLive, { query, rollen })).status, 403);
+});
+
+dbTest('readers at the same version share one load, each with their own access', async (t) => {
+  const { token, ansicht } = await anlegen(t, captureMails(t));
+  const lesen = 'L'.repeat(43);
+  await getDb()
+    .updateTable('essen.planung')
+    .set({ lese_token: lesen })
+    .where('id', '=', ansicht.id)
+    .execute();
+  const frage = async (mit: string): Promise<PlanungAnsicht> =>
+    (
+      (await call(t, EssensplanungStand, 'GET', 'planung/stand', { token: mit, query: '?seit=x' }))
+        .jsonBody as { ansicht: PlanungAnsicht }
+    ).ansicht;
+  const queries = recordQueries(t);
+  const besitzerin = await frage(token);
+  const alleine = queries.length;
+  queries.length = 0;
+  const [nochmal, leser] = await Promise.all([frage(token), frage(lesen)]);
+  assert.ok(queries.length < alleine, `${queries.length} statt 2 × ${alleine} Abfragen`);
+  assert.deepEqual(nochmal, besitzerin);
+  assert.deepEqual(besitzerin, await ladeAnsicht(await ladeZugang(token)));
+  assert.deepEqual(leser, await ladeAnsicht(await ladeZugang(lesen)));
+  assert.equal(leser.links, null);
+  assert.deepEqual(leser.mitglieder, []);
+
+  // A change is never hidden by what was loaded before it
+  await getDb()
+    .updateTable('essen.planung')
+    .set({ name: 'Neu', aenderung_seq: '77' })
+    .where('id', '=', ansicht.id)
+    .execute();
+  assert.equal((await frage(lesen)).name, 'Neu');
+});
+
+dbTest('minutes shared between readers keep the lock of the one who asks', async () => {
+  const kopf = { title: 'Runde', date: '2026-11-13', beginn: '19:30' };
+  const id = await createEditorProtokoll(kopf, {}, 'a');
+  await takeSperre(
+    id,
+    { token: TAB, aktiverPunkt: null, uebernehmen: false },
+    { login: 'a@example.test', name: 'Anna' }
+  );
+  const [eigen, fremd] = await Promise.all([
+    getEditorLive(id, 'x', TAB),
+    getEditorLive(id, 'x', null),
+  ]);
+  assert.equal(eigen?.protokoll?.sperre?.mine, true);
+  assert.equal(fremd?.protokoll?.sperre?.mine, false);
+  await getDb().updateTable('protokoll.protokoll').set({ title: 'Neu' }).execute();
+  assert.equal((await getEditorLive(id, 'x', null))?.protokoll?.title, 'Neu');
 });
 
 /** Changes the settings like another replica: the copy of this one stays as if just read. */
