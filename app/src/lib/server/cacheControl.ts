@@ -1,6 +1,8 @@
 import { routeAccess } from './access';
 
 const NO_STORE = 'no-store';
+/** Cloudflare follows this header instead of `Cache-Control` and does not pass it on. */
+export const CDN_CACHE_CONTROL = 'cloudflare-cdn-cache-control';
 
 /**
  * How long a protected answer may be kept. An endpoint of the Leitendenbereich may let the
@@ -21,4 +23,13 @@ export function protectedCacheControl(
     directives.some((directive) => /^max-age=\d+$/.test(directive)) &&
     !directives.some((directive) => /^(public|s-maxage=.*|no-store)$/.test(directive));
   return kept ? directives.join(', ') : NO_STORE;
+}
+
+/** Keeps an answer for one person out of every shared cache. */
+export function protectAnswer(pathname: string, { status, headers }: Response): void {
+  headers.set(
+    'cache-control',
+    protectedCacheControl(pathname, status, headers.get('cache-control'))
+  );
+  headers.delete(CDN_CACHE_CONTROL);
 }

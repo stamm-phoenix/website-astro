@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { provideLiveSource, type SourceResponse } from '../../../../web/src/lib/content/liveSource';
 import { onPublicContentChange } from '../../../../api/lib/public-content';
 import { handleApiRequest } from './functions/router';
+import { CDN_CACHE_CONTROL } from './cacheControl';
 import { env } from './env';
 import { LivePageCache, RETRY_MS } from './livePageCache';
 import { LivePosts, type LivePost } from './livePosts';
@@ -41,11 +42,16 @@ const ORIGIN = 'https://www.stamm-phoenix.de';
 /**
  * Browsers ask every time (304 without a change). Cloudflare may keep a page until it is a minute
  * old, not for a minute from each answer, and an older one only while it fetches a new one or, for
- * an hour, while the server is down.
+ * an hour, while the server is down. It has a header of its own for this, because `s-maxage` in
+ * `Cache-Control` would forbid it both uses of an older page:
+ * https://developers.cloudflare.com/cache/concepts/revalidation/#controlling-stale-behavior
  */
-export function liveCacheControl(freshFor: number): string {
+export function liveCacheHeaders(freshFor: number): Record<string, string> {
   const seconds = Math.floor(freshFor / 1000);
-  return `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=60, stale-if-error=3600`;
+  return {
+    'cache-control': 'public, max-age=0',
+    [CDN_CACHE_CONTROL]: `public, max-age=${seconds}, stale-while-revalidate=60, stale-if-error=3600`,
+  };
 }
 
 /** The address a page is rendered for, or `undefined` for everything that is not live. */
@@ -200,7 +206,7 @@ export async function servePublic(
   const { page, freshFor } = answer;
   // Neither kept nor confirmed: this copy may be all there is because rendering fails
   if (!freshFor) return html(request, page.body, { 'cache-control': 'no-store' }, root);
-  const headers = { etag: page.etag, 'cache-control': liveCacheControl(freshFor) };
+  const headers = { etag: page.etag, ...liveCacheHeaders(freshFor) };
   if (matchesEtag(request.headers.get('if-none-match'), page.etag))
     return new Response(null, {
       status: 304,
