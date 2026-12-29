@@ -74,3 +74,13 @@ Diese Schritte sind auf einem Android-Gerät und einem iPhone durchzugehen:
 ## Aktualisierung von Icons und Systemfarben
 
 Das Manifest enthält ein skalierbares SVG-Icon sowie PNG-Versionen bis 1024 Pixel, direkt aus der Vektorlilie erzeugt. Android verwaltet Startlogo und Systemleisten außerhalb der Webseite. Bereits installierte WebAPKs übernehmen Manifeständerungen erst nach einer Aktualisierung durch Chrome. Wenn noch das alte, farbige Logo oder eine helle Systemleiste erscheint, die App entfernen und über Chrome neu installieren. Auf einem echten Gerät prüfen; die Browser-Vorschau bildet diese Leiste und den Startbildschirm nicht ab.
+
+## Live-Aktualisierung
+
+Protokoll-Editor (Mitlesen und Präsentation), Essensplanung und Nikolaus-Fahrt erfahren Änderungen anderer über Server-Sent Events (`…/ereignisse`, #841). Code: `api/endpoints/live.ts`, `api/lib/live-*.ts`, im Browser `web/src/lib/live.ts`.
+
+- **Nur ein Signal:** Ein Ereignis enthält eine Version, nie Inhalte. Die Seite lädt danach über den üblichen Endpunkt.
+- **Zugriff:** Jede Verbindung prüft Login, Team oder Link wie der Endpunkt mit den Daten. Links der Essensplanung und der Schalter der Nikolausverwaltung werden vor jedem Ereignis und alle 25 Sekunden erneut geprüft. Ein entzogenes Team wirkt mit der nächsten Verbindung, nach höchstens 220 Sekunden (dazu kommt der Zwischenspeicher der Teams). Container Apps beendet jede Anfrage nach 240 Sekunden, deshalb verbindet sich die Seite vorher neu.
+- **Mehrere Replikas:** Jede Replika liest die Versionen aller offenen Einträge selbst mit einer kleinen Abfrage aus der Datenbank (Essensplanung alle 1,5 s, Protokolle 2 s, Nikolaus 5 s), solange jemand zusieht. Die Zahl der Zuschauenden ändert daran nichts. Eine Nachricht zwischen den Replikas gibt es nicht.
+- **Fallback:** Ohne Verbindung fragt die Seite regelmäßig wie früher, ebenso wenn ein Proxy die Antwort zurückhält, die Datenbank ausfällt oder eine Replika voll ist (`LIVE_GRENZEN`). Mit Verbindung fragt sie zur Sicherheit jede Minute, die Nikolaus-Fahrt alle fünf Minuten. Verborgene Tabs haben keine Verbindung.
+- **Demo:** `bun run dev:mock` antwortet mit 204 und zeigt damit den Fallback.

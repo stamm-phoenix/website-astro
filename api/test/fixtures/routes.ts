@@ -1528,4 +1528,22 @@ export const ROUTES: RegisteredRoute[] = [
   },
   ...VERLEIH_ROUTES,
   ...REISETAGEBUCH_ROUTES,
+  {
+    name: 'essensplanungLive',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'essensplanung/planung/ereignisse',
+  },
+  {
+    name: 'internProtokollEditorEreignisse',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/protokoll-editor/{id}/ereignisse',
+  },
+  {
+    name: 'internNikolausFahrtEreignisse',
+    methods: ['GET'],
+    authLevel: 'anonymous',
+    route: 'intern/nikolaus/fahrt/ereignisse',
+  },
 ];
