@@ -5,6 +5,8 @@ export interface BlogEntwurf {
   /** Version of the post the text was written on; empty for a new one. */
   etag: string;
   form: { title: string; date: string; published: boolean; content: string };
+  /** Whether the post itself was edited. Older drafts are treated as edits. */
+  edited?: boolean;
   /** Text for sending the post back, not sent yet. */
   feedback: string;
 }
@@ -21,8 +23,9 @@ export function keepBlogEntwurf(postId: string | null, entwurf: BlogEntwurf): bo
 
 function isEntwurf(value: unknown): value is BlogEntwurf {
   if (typeof value !== 'object' || value === null) return false;
-  const { etag, form, feedback } = value as Record<string, unknown>;
+  const { etag, form, feedback, edited } = value as Record<string, unknown>;
   if (typeof etag !== 'string' || typeof feedback !== 'string') return false;
+  if (edited !== undefined && typeof edited !== 'boolean') return false;
   if (typeof form !== 'object' || form === null) return false;
   const { title, date, published, content } = form as Record<string, unknown>;
   return (
