@@ -27,6 +27,13 @@ export interface ResourceMap<T, K> {
   set: (key: K, data: T) => void;
   /** Whether the key shows data that is not outdated and, with `maxAge`, not older than that. */
   isCurrent: (key: K, maxAge?: number) => boolean;
+  /**
+   * Waits for the running load of a key, if there is one. Unlike `load` it never starts one, also
+   * not when the data was invalidated meanwhile, and leaves a `prefetch` what it is.
+   */
+  settled: (key: K) => Promise<void>;
+  /** Grows with each load of a key, to tell whether it was asked for since. */
+  asked: (key: K) => number;
   /** Forgets everything loaded, so every key starts from nothing again. */
   forget: () => void;
 }
@@ -104,6 +111,8 @@ export function createResourceMap<T, K = string, R = T>(
     },
     set: (key, data) => cellOf(key).set(data),
     isCurrent: (key, maxAge) => cells.get(keyOf(key))?.isCurrent(maxAge) ?? false,
+    settled: (key) => cells.get(keyOf(key))?.settled() ?? Promise.resolve(),
+    asked: (key) => cells.get(keyOf(key))?.asked() ?? 0,
     forget: () => {
       // A load still in flight writes to its detached entry, which nothing shows any more
       cells.clear();

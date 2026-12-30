@@ -68,11 +68,15 @@ const nachAntwort = new Set<() => void>();
 /** One loaded answer with own entries, as its store sees it. */
 interface Geladenes {
   state: () => { data: MitEigenen | null; loading: boolean; error: string | null } | undefined;
-  /** Loads it like a visit: joins a running load and does nothing while the data is current. */
+  /** Loads it like a visit, which asks for data that was invalidated. */
   load: () => Promise<void>;
   invalidate: () => void;
   /** Whether a visit takes the data as it is, i.e. it was not invalidated since it was loaded. */
   isCurrent: () => boolean;
+  /** Waits for a running load without starting one. */
+  settled: () => Promise<void>;
+  /** Grows with each load. */
+  asked: () => number;
 }
 
 /**
@@ -81,22 +85,21 @@ interface Geladenes {
  * answer that still differs, e.g. because the account changed again, starts no loop. Returns how
  * to stop, when the page closes.
  */
-export function beiAnderemKonto({ state, load, invalidate, isCurrent }: Geladenes): () => void {
+export function beiAnderemKonto(geladenes: Geladenes): () => void {
+  const { state, load, invalidate, isCurrent, settled, asked } = geladenes;
   const fremd = (): boolean => {
     const data = state()?.data;
     return !!data && !vomKonto(data);
   };
   let offen = true;
+  const beimOeffnen = asked();
   const pruefe = async (): Promise<void> => {
-    if (state()?.loading) {
-      // Asked for either account: only an answer can be of the wrong one. After a failure the old
-      // data is still there, and asking at once again would only repeat it
-      await load();
-      if (state()?.error) return;
-    }
-    // Invalidated before and still there: the visit has asked for it itself, and that failed. The
-    // error alone does not tell, it may be from the time of the old account
-    if (!offen || !fremd() || !isCurrent()) return;
+    // A running load may be of either account: its answer tells
+    if (state()?.loading) await settled();
+    if (!offen || !fremd()) return;
+    // This page has asked already and that failed: by itself for data that was invalidated, or
+    // with „Neu laden“. The error alone does not tell, it may be from the time of the old account
+    if (!isCurrent() || (state()?.error && asked() !== beimOeffnen)) return;
     invalidate();
     await load();
   };

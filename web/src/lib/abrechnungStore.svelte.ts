@@ -80,11 +80,14 @@ export async function fetchAbrechnung(
 
 /** For a page that shows the Abrechnung: keeps its own registrations those of the current account. */
 export function halteAbrechnungAktuell(id: string, kostenstelle = ''): () => void {
+  const request = { id, kostenstelle };
   return beiAnderemKonto({
     state: () => abrechnungStore[abrechnungKey(id, kostenstelle)],
     load: () => fetchAbrechnung(id, kostenstelle),
-    invalidate: () => abrechnungen.invalidate({ id, kostenstelle }),
-    isCurrent: () => abrechnungen.isCurrent({ id, kostenstelle }),
+    invalidate: () => abrechnungen.invalidate(request),
+    isCurrent: () => abrechnungen.isCurrent(request),
+    settled: () => abrechnungen.settled(request),
+    asked: () => abrechnungen.asked(request),
   });
 }
 

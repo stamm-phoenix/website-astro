@@ -140,6 +140,8 @@ interface Cell<T> {
   invalidate: () => void;
   set: (data: T) => void;
   isCurrent: (maxAge?: number) => boolean;
+  settled: () => Promise<void>;
+  asked: () => number;
 }
 
 /** Loads `url` and says whether the server sent an outdated answer while it reads a new one. */
@@ -331,7 +333,15 @@ export function createCell<T, R = T>(
     loadedRevision = outdated ? revision - 1 : revision;
   }
 
-  return { load, prefetch, invalidate, set, isCurrent };
+  return {
+    load,
+    prefetch,
+    invalidate,
+    set,
+    isCurrent,
+    settled: () => pending?.promise ?? Promise.resolve(),
+    asked: () => latest,
+  };
 }
 
 /** The state of data that came with the HTML. */
