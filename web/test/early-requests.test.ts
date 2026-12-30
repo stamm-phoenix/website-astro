@@ -296,3 +296,20 @@ test('an answer that arrived before the page was left stays', async () => {
   assert.equal(resource.state.data?.n, 'da');
   assert.equal(sent.length, 0);
 });
+
+test('a page that joins a load ended with the page before gets an answer of its own', async () => {
+  const end = openLate('/api/intern/a');
+  const resource = createResource<{ n: number }>('/intern/a');
+  const first = resource.load();
+  leaveEarlyAnswers([]);
+  // At once, before the end has reached the store
+  await resource.load({ visit: true });
+  end();
+  await first;
+  assert.equal(resource.state.data?.n, 1);
+  assert.equal(resource.state.loading, false);
+  assert.deepEqual(
+    sent.map(({ url }) => url),
+    ['/api/intern/a']
+  );
+});
