@@ -304,3 +304,51 @@ test('SSR uses gallery cards for the requested Belege view and rows by default',
   expect(list).toContain('Sichtbarer Testbeleg');
   expect(list).toMatch(/<ul class="divide-y [^"]+" aria-label="Belege">/);
 }, 30_000);
+
+test('SSR hides all tasks for an Aktion without a linked project', async () => {
+  const path = '/leitendenbereich/aufgaben';
+  const answers = taskAnswers([
+    { ...task, id: 1, state: 'offen', projectId: 1, title: 'Aufgabe aus fremdem Projekt' },
+    { ...task, id: 2, state: 'offen', projectId: null, title: 'Aufgabe ohne Projekt' },
+  ]);
+  const scoped = await listHtml(path, '?aktion=evt_ohne_projekt', answers);
+  expect(scoped).toContain('Für diese Aktion ist noch kein Aufgabenprojekt verknüpft.');
+  expect(scoped).not.toContain('Aufgabe aus fremdem Projekt');
+  expect(scoped).not.toContain('Aufgabe ohne Projekt');
+  const all = await listHtml(path, '', answers);
+  expect(all).toContain('Aufgabe aus fremdem Projekt');
+  expect(all).toContain('Aufgabe ohne Projekt');
+}, 30_000);
+
+test('the calendar alone does not settle the CampFlow-only view in SSR', async () => {
+  const path = '/leitendenbereich/aktionen';
+  const search = '?jahr=2025&art=sonstiges';
+  const calendar: InitialAnswers = {
+    '/api/intern/pflege/aktionen': {
+      outdated: false,
+      data: {
+        items: [
+          {
+            id: '1',
+            title: 'Bisher geladener Kalendereintrag',
+            start: '2025-01-03',
+            end: '2025-01-03',
+            stufen: [],
+          },
+        ],
+      },
+    },
+  };
+  const nothingFound = 'Keine Bestellungen oder sonstigen Einträge für diese Auswahl.';
+  const pending = await listHtml(path, search, calendar);
+  expect(pending).toContain('Bestellungen und sonstige Einträge werden aus CampFlow geladen');
+  expect(pending).not.toContain(nothingFound);
+  const normal = await listHtml(path, '?jahr=2025', calendar);
+  expect(normal).toContain('Bisher geladener Kalendereintrag');
+  const empty = await listHtml(path, search, {
+    ...calendar,
+    '/api/intern/aktionen': { outdated: false, data: [] },
+  });
+  expect(empty).toContain(nothingFound);
+  expect(empty).not.toContain('Bestellungen und sonstige Einträge werden aus CampFlow geladen');
+}, 30_000);

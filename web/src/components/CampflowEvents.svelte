@@ -91,6 +91,7 @@
   }
 
   const events = $derived(campflowEventsStore.data ?? []);
+  const waitingForSonstiges = $derived(art === 'sonstiges' && campflowEventsStore.data === null);
   const loaded = $derived(campflowEventsStore.data !== null || calendar.data !== null);
 
   // Without CampFlow data linked entries cannot be matched; show them on their own meanwhile
@@ -300,7 +301,11 @@
           label="Art"
           options={[
             { value: 'aktionen', label: 'Aktionen', count: rows.length - sonstigeCount },
-            { value: 'sonstiges', label: 'Bestellungen und Sonstiges', count: sonstigeCount },
+            {
+              value: 'sonstiges',
+              label: 'Bestellungen und Sonstiges',
+              count: campflowEventsStore.data === null ? undefined : sonstigeCount,
+            },
           ]}
           value={art}
           onselect={selectArt}
@@ -312,19 +317,25 @@
       </div>
     {/if}
 
-    <AktionenFilter
-      list={view === 'liste'}
-      {year}
-      {currentYear}
-      {years}
-      {folders}
-      bind:folder
-      bind:search
-      onyear={selectYear}
-      otherYears={filtered.length - visible.length}
-    />
+    {#if !waitingForSonstiges}
+      <AktionenFilter
+        list={view === 'liste'}
+        {year}
+        {currentYear}
+        {years}
+        {folders}
+        bind:folder
+        bind:search
+        onyear={selectYear}
+        otherYears={filtered.length - visible.length}
+      />
+    {/if}
 
-    {#if view === 'monat'}
+    {#if waitingForSonstiges}
+      {#if campflowEventsStore.loading || !campflowEventsStore.error}
+        <p role="status">Bestellungen und sonstige Einträge werden aus CampFlow geladen …</p>
+      {/if}
+    {:else if view === 'monat'}
       <MonthGrid rows={filtered} {month} onmonth={selectMonth} {card} {barClass} {legend} />
     {:else}
       <p class="text-sm text-neutral-700" aria-live="polite">
