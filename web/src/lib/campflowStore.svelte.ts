@@ -69,6 +69,7 @@ export function halteAktionAktuell(id: string): () => void {
     state: () => details.state[id],
     load: () => details.load(id),
     invalidate: () => details.invalidate(id),
+    isCurrent: () => details.isCurrent(id),
   });
 }
 

@@ -84,6 +84,7 @@ export function halteAbrechnungAktuell(id: string, kostenstelle = ''): () => voi
     state: () => abrechnungStore[abrechnungKey(id, kostenstelle)],
     load: () => fetchAbrechnung(id, kostenstelle),
     invalidate: () => abrechnungen.invalidate({ id, kostenstelle }),
+    isCurrent: () => abrechnungen.isCurrent({ id, kostenstelle }),
   });
 }
 

@@ -71,6 +71,8 @@ interface Geladenes {
   /** Loads it like a visit: joins a running load and does nothing while the data is current. */
   load: () => Promise<void>;
   invalidate: () => void;
+  /** Whether a visit takes the data as it is, i.e. it was not invalidated since it was loaded. */
+  isCurrent: () => boolean;
 }
 
 /**
@@ -79,7 +81,7 @@ interface Geladenes {
  * answer that still differs, e.g. because the account changed again, starts no loop. Returns how
  * to stop, when the page closes.
  */
-export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => void {
+export function beiAnderemKonto({ state, load, invalidate, isCurrent }: Geladenes): () => void {
   const fremd = (): boolean => {
     const data = state()?.data;
     return !!data && !vomKonto(data);
@@ -92,7 +94,9 @@ export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => v
       await load();
       if (state()?.error) return;
     }
-    if (!offen || !fremd()) return;
+    // Invalidated before and still there: the visit has asked for it itself, and that failed. The
+    // error alone does not tell, it may be from the time of the old account
+    if (!offen || !fremd() || !isCurrent()) return;
     invalidate();
     await load();
   };

@@ -33,6 +33,8 @@ let cookie = 'lea';
 /** What the second Kostenstelle answers with instead of its data. */
 let failure: { status: number; code: string } | null = null;
 let calls: string[] = [];
+/** Holds back the answers that wait in it, by address; each is opened by the test. */
+let held: Map<string, () => void> | null = null;
 const askedFor = (url: string): number => calls.filter((call) => call === url).length;
 const shown = () => store.abrechnungStore[store.abrechnungKey(EVENT, 'Zweite')];
 /** Long enough for a loop to show, which would ask again with every turn. */
@@ -43,9 +45,10 @@ async function settle(): Promise<void> {
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   cookie = 'lea';
   failure = null;
+  held = null;
   calls = [];
   store.forgetAbrechnungen();
   leaveEarlyAnswers([]);
@@ -54,17 +57,26 @@ beforeEach(() => {
     calls.push(url);
     // Stops a loop, so the test fails instead of never ending
     if (calls.length > 40) return new Promise(() => {});
-    if (url === '/api/intern/ich') return Response.json({ login: cookie, campflow: null });
+    // Whose cookie and which failure count is settled when the request is sent
+    const login = cookie;
+    const failed = failure;
+    if (held) await new Promise<void>((resolve) => held!.set(url, resolve));
+    if (url === '/api/intern/ich') return Response.json({ login, campflow: null });
     if (url === '/api/intern/kostenstellen') return Response.json([{ id: 'cun_1', name: 'Lager' }]);
-    if (failure && url === zweite)
-      return Response.json({ code: failure.code, message: 'Fehler' }, { status: failure.status });
+    if (failed && url === zweite)
+      return Response.json({ code: failed.code, message: 'Fehler' }, { status: failed.status });
     return Response.json({
       event: { id: EVENT },
       persons: [],
-      ich: [`reg_${cookie}`],
-      login: cookie,
+      ich: [`reg_${login}`],
+      login,
     });
   }) as unknown as typeof fetch;
+  // Lea is known from an earlier page, also after a test that ended as Kim
+  ladeIch();
+  await settle();
+  leaveEarlyAnswers([]);
+  calls = [];
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -150,3 +162,94 @@ for (const [status, code] of [
     seite.schliesse();
   });
 }
+
+/** Opens one held answer and lets everything that follows from it happen. */
+async function arrives(url: string): Promise<void> {
+  held!.get(url)!();
+  await settle();
+}
+
+for (const [first, second] of [
+  [zweite, '/api/intern/ich'],
+  ['/api/intern/ich', zweite],
+]) {
+  test(`opened again while it still fails, it asks once: ${first} first`, async () => {
+    const lea = oeffneAbrechnung(EVENT, 'Zweite');
+    ladeIch();
+    await settle();
+    lea.schliesse();
+    // The reload for Kim has failed already
+    cookie = 'kim';
+    failure = { status: 502, code: 'UPSTREAM_ERROR' };
+    leaveEarlyAnswers([]);
+    const kim = oeffneAbrechnung(EVENT, 'Zweite');
+    ladeIch();
+    await settle();
+    expect(askedFor(zweite)).toBe(2);
+    kim.schliesse();
+
+    held = new Map();
+    leaveEarlyAnswers([]);
+    const wieder = oeffneAbrechnung(EVENT, 'Zweite');
+    ladeIch();
+    await settle();
+    await arrives(first);
+    await arrives(second);
+    expect(askedFor(zweite)).toBe(3);
+    expect(shown().errorCode).toBe('UPSTREAM_ERROR');
+    expect(shown().loading).toBe(false);
+    expect(eigeneVon(shown().data)).toEqual([]);
+    wieder.schliesse();
+
+    // Once it works, the next opening shows the own entries, again with one request
+    failure = null;
+    held = null;
+    leaveEarlyAnswers([]);
+    const zuletzt = oeffneAbrechnung(EVENT, 'Zweite');
+    ladeIch();
+    await settle();
+    expect(askedFor(zweite)).toBe(4);
+    expect(eigeneVon(shown().data)).toEqual(['reg_kim']);
+    zuletzt.schliesse();
+  });
+}
+
+test('an answer still for the old account is replaced once, whichever arrives first', async () => {
+  held = new Map();
+  const seite = oeffneAbrechnung(EVENT, 'Zweite');
+  await settle();
+  cookie = 'kim';
+  ladeIch();
+  await settle();
+  await arrives(zweite);
+  expect(eigeneVon(shown().data)).toEqual(['reg_lea']);
+  await arrives('/api/intern/ich');
+  expect(askedFor(zweite)).toBe(2);
+  await arrives(zweite);
+  expect(eigeneVon(shown().data)).toEqual(['reg_kim']);
+  expect(askedFor(zweite)).toBe(2);
+  seite.schliesse();
+});
+
+test('a failure from the time of the old account does not stop the reload', async () => {
+  const lea = oeffneAbrechnung(EVENT, 'Zweite');
+  ladeIch();
+  await settle();
+  // „Neu laden“ as Lea fails: her data stays, together with the error
+  failure = { status: 502, code: 'UPSTREAM_ERROR' };
+  await store.fetchAbrechnung(EVENT, 'Zweite', { force: true });
+  await settle();
+  expect(shown().errorCode).toBe('UPSTREAM_ERROR');
+  lea.schliesse();
+
+  cookie = 'kim';
+  failure = null;
+  leaveEarlyAnswers([]);
+  const kim = oeffneAbrechnung(EVENT, 'Zweite');
+  ladeIch();
+  await settle();
+  expect(askedFor(zweite)).toBe(3);
+  expect(shown().errorCode).toBeNull();
+  expect(eigeneVon(shown().data)).toEqual(['reg_kim']);
+  kim.schliesse();
+});
