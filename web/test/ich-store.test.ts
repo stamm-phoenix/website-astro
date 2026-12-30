@@ -36,7 +36,7 @@ const answer = (at: number, name: string): void =>
 
 /** Another page opens, which asks for `needed`; the old one may still answer a last question. */
 function change(needed: StaffRequest[], lastQuestion = false): void {
-  page.dispatchEvent(new Event('astro:before-preparation'));
+  page.dispatchEvent(new Event('astro:before-swap'));
   if (lastQuestion) ladeIch();
   leaveEarlyAnswers(needed);
 }
@@ -52,7 +52,7 @@ beforeEach(() => {
   });
   // An account of its own, so nothing of the test before counts
   login(`person-${++person}`);
-  page.dispatchEvent(new Event('astro:before-preparation'));
+  page.dispatchEvent(new Event('astro:before-swap'));
 });
 afterEach(async () => {
   for (const { open } of answers) open(json({ login: 'rest', campflow: null }));
@@ -130,7 +130,7 @@ test('a page that does not need it ends the waiting, unless it asks after all', 
   answer(0, 'lea');
   await settle();
 
-  page.dispatchEvent(new Event('astro:before-preparation'));
+  page.dispatchEvent(new Event('astro:before-swap'));
   ({ end } = late());
   ladeIch();
   await settle();

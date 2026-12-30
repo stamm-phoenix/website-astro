@@ -96,10 +96,11 @@ export function reloadIch(): void {
   void load();
 }
 
-// Pages change without a full load, so each new page asks once again. Before the change: the new
-// page may ask before the event after it
+// Pages change without a full load, so each new page asks once again. In SvelteKit `pagesLeft`
+// tells; in Astro this event, which comes only once a page really changes: unsaved input can
+// still keep it at `astro:before-preparation`
 if (typeof document !== 'undefined') {
-  document.addEventListener('astro:before-preparation', () => {
+  document.addEventListener('astro:before-swap', () => {
     askedOn = null;
   });
 }
