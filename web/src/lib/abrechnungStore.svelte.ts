@@ -74,8 +74,12 @@ export async function fetchAbrechnung(
 ): Promise<void> {
   const request = { id, kostenstelle };
   await (refresh ? abrechnungen.refresh(request) : abrechnungen.load(request, { force }));
-  const state = abrechnungStore[abrechnungKey(id, kostenstelle)];
-  if (state?.errorCode === 'KOSTENSTELLE_NOT_FOUND') void fetchKostenstellen();
+  // Not awaited: an outdated copy shows at once, but only the new answer after it may say that the
+  // Kostenstelle is gone
+  void abrechnungen.settled(request).then(() => {
+    const state = abrechnungStore[abrechnungKey(id, kostenstelle)];
+    if (state?.errorCode === 'KOSTENSTELLE_NOT_FOUND') void fetchKostenstellen();
+  });
 }
 
 /** For a page that shows the Abrechnung: keeps its own registrations those of the current account. */
