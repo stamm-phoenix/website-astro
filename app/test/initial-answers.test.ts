@@ -215,6 +215,10 @@ test('a page keeps what the next one asks for, and a bare one has no frame that 
     ['protokolle/praesentation', '/api/intern/protokoll-editor/3'],
   ])
     expect(needed(`/leitendenbereich/${path}?id=3`)).toEqual([own]);
+  // Both mark own entries as soon as they open
+  const ich = '/api/intern/ich';
+  expect(needed('/leitendenbereich/aktionen/fahrten?id=evt_Sola26')).toContain(ich);
+  expect(needed('/leitendenbereich/abrechnung/evt_Sola26')).toContain(ich);
   // What only some teams may see stays needed for them; a page elsewhere needs nothing
   const summen = '/api/intern/kostenstellen/summen';
   expect(needed('/leitendenbereich/kostenstellen', ['team_kasse'])).toContain(summen);

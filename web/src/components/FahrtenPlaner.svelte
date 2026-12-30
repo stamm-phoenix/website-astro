@@ -40,7 +40,7 @@
   } from '../lib/fahrtenUrl';
   import { GROUP_CONFIG, STUFE_TO_KEY } from '../lib/types/stufen';
   import { confirmAction } from '../lib/confirm';
-  import { isIchCampflow } from '../lib/ichStore.svelte';
+  import { isIchCampflow, ladeIch } from '../lib/ichStore.svelte';
 
   interface Props {
     /** The query of the address the server renders for (`pageSearch.ts`). */
@@ -91,8 +91,10 @@
   );
 
   onMount(() => {
-    if (id) fetchCampflowEvent(id);
-    else fetchCampflowEvents();
+    if (id) {
+      fetchCampflowEvent(id);
+      ladeIch();
+    } else fetchCampflowEvents();
   });
 
   function update(change: (next: URLSearchParams) => void): void {

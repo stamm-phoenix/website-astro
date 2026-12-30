@@ -11,13 +11,18 @@ const realDocument = scope.document;
 const page = new EventTarget();
 // The store listens to page changes from its import on
 scope.document = Object.assign(page, { getElementById: () => null });
-const { ichStore, ladeIch, reloadIch } = await import('../src/lib/ichStore.svelte');
+const { ichStore, isIch, ladeIch, reloadIch } = await import('../src/lib/ichStore.svelte');
 const { authStore } = await import('../src/lib/authStore.svelte');
+const { allPageRequests } = await import('../src/lib/staffPageRequests');
 const { leaveEarlyAnswers } = await import('../src/lib/earlyRequests');
 const { awaitLateAnswers, deliverLateAnswer } = await import('../src/lib/lateAnswers');
 
 const ICH = '/api/intern/ich';
 const wanted = { url: ICH } as StaffRequest;
+/** What the layout does in SvelteKit once `address` opens (`onNavigate`), without an event of Astro. */
+const opens = (path: string, address = path): void =>
+  leaveEarlyAnswers(allPageRequests(path, new URL(address, 'https://example.org')));
+let person = 0;
 let answers: Gate<Response>[] = [];
 let stub: ReturnType<typeof stubFetch>;
 const asked = (): number => stub.calls.filter(({ path }) => path === '/intern/ich').length;
@@ -45,8 +50,8 @@ beforeEach(() => {
     answers.push(gate<Response>());
     return answers.at(-1)!.promise;
   });
-  login('lea');
-  ichStore.ich = null;
+  // An account of its own, so nothing of the test before counts
+  login(`person-${++person}`);
   page.dispatchEvent(new Event('astro:before-preparation'));
 });
 afterEach(async () => {
@@ -179,4 +184,78 @@ test('another account neither joins the request nor sees its answer', async () =
   answer(3, 'lea');
   await settle();
   assert.equal(shown(), 'lea');
+});
+
+test('every page that marks own entries on opening keeps the running answer', async () => {
+  const aktion = '/leitendenbereich/aktionen';
+  for (const [path, address] of [
+    ['/leitendenbereich'],
+    ['/leitendenbereich/mitglieder'],
+    ['/leitendenbereich/beitraege'],
+    ['/leitendenbereich/belege'],
+    [`${aktion}/aktion`, `${aktion}/aktion?id=evt_Sola26`],
+    [`${aktion}/fahrten`, `${aktion}/fahrten?id=evt_Sola26`],
+    ['/leitendenbereich/abrechnung/detail', '/leitendenbereich/abrechnung/evt_Sola26'],
+  ]) {
+    scope.window = {};
+    const { deliver, end } = late();
+    reloadIch();
+    await settle();
+    opens(path, address);
+    ladeIch();
+    deliver('lea');
+    end();
+    await settle();
+    assert.equal(asked(), 0, address ?? path);
+    assert.equal(shown(), 'lea', address ?? path);
+    login(`person-${++person}`);
+  }
+});
+
+test('a page opened without an event of Astro asks anew once the answer is there', async () => {
+  ladeIch();
+  await settle();
+  answer(0, 'alt');
+  await settle();
+  ladeIch();
+  await settle();
+  assert.equal(asked(), 1);
+  opens('/leitendenbereich/mitglieder');
+  ladeIch();
+  await settle();
+  assert.equal(asked(), 2);
+  // Until then the known answer keeps marking
+  assert.equal(shown(), 'alt');
+  answer(1, 'neu');
+  await settle();
+  assert.equal(shown(), 'neu');
+});
+
+test('what was marked for one account never shows for the next', async () => {
+  const lea = { id: 'per_lea', name: 'Lea Muster' };
+  ladeIch();
+  await settle();
+  answers[0].open(
+    json({ login: 'lea', campflow: { id: 'per_lea', firstName: 'Lea', lastName: 'Muster' } })
+  );
+  await settle();
+  assert.equal(isIch(lea), true);
+
+  // In the same store and on the same page, without any navigation
+  login('kim');
+  assert.equal(shown(), undefined);
+  assert.equal(isIch(lea), false);
+  await settle();
+  assert.equal(asked(), 2);
+  answers[1].open(
+    json({ login: 'kim', campflow: { id: 'per_kim', firstName: 'Kim', lastName: 'Muster' } })
+  );
+  await settle();
+  assert.equal(isIch(lea), false);
+  assert.equal(isIch({ id: 'per_kim', name: 'Kim Muster' }), true);
+  assert.equal(asked(), 2);
+
+  // Logged out: nobody is marked
+  authStore.principal = null;
+  assert.equal(shown(), undefined);
 });
