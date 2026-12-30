@@ -2,7 +2,7 @@ import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-he
 import { ApiError, errorMessage, fetchApi } from './api';
 import { API_BASE, isAbort, request } from './apiRequest';
 import { TIMEOUT_MS } from './apiTimeout';
-import { writesSent } from './earlyRequests';
+import { pagesLeft, writesSent } from './earlyRequests';
 import {
   initialAnswer,
   initialUrlLike,
@@ -124,6 +124,8 @@ interface Pending {
   ahead: boolean;
   /** `writesSent()` when it started. */
   writes: number;
+  /** `pagesLeft()` when a page last asked for it. */
+  page: number;
 }
 
 /** What a state already shows from the HTML (`initialAnswers.ts`). */
@@ -240,6 +242,7 @@ export function createCell<T, R = T>(
       pending.revision === revision &&
       pending.writes === writesSent()
     ) {
+      pending.page = pagesLeft();
       if (pending.ahead) {
         pending.ahead = false;
         showLoading();
@@ -275,6 +278,7 @@ export function createCell<T, R = T>(
       revision: started,
       ahead: quiet,
       writes: writesSent(),
+      page: pagesLeft(),
     };
     const promise = (async () => {
       let outdated = false;
@@ -288,8 +292,11 @@ export function createCell<T, R = T>(
           ahead = entry.ahead ? { at: Date.now(), writes: entry.writes } : null;
         }
       } catch (error: unknown) {
-        // Ended with the page that waited for it: not an error, the next visit asks again
-        if (id === latest && !entry.ahead && !isAbort(error)) fail(error);
+        if (id === latest && isAbort(error)) {
+          // Ended with the page that was left: not an error, and asked again only if the next
+          // page has joined it meanwhile
+          if (entry.page === pagesLeft()) void start(identity, url, entry.ahead);
+        } else if (id === latest && !entry.ahead) fail(error);
       }
       // A replaced load settles together with the newer one, so callers see its result
       if (id !== latest) return pending?.promise;
