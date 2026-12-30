@@ -75,6 +75,13 @@ export function dropEarlyAnswers(): void {
   for (const url of Object.keys(answers() ?? {})) drop(url);
 }
 
+let left = 0;
+
+/** Counts the pages left, to tell a question of the page that is left from one of the next. */
+export function pagesLeft(): number {
+  return left;
+}
+
 /** Late answers a load of the page took over and still waits for, by address. */
 const awaited = new Map<string, AbortController>();
 
@@ -84,6 +91,7 @@ const awaited = new Map<string, AbortController>();
  * new page joins the loads of what it asks for itself (`needed`).
  */
 export function leaveEarlyAnswers(needed: readonly StaffRequest[]): void {
+  left++;
   for (const [url, controller] of awaited)
     if (!needed.some((request) => request.url === url)) controller.abort();
 }
