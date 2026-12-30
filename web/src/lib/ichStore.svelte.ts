@@ -51,9 +51,51 @@ export function vomKonto({ login }: MitEigenen): boolean {
   return login === undefined || gleich(login) === angemeldet();
 }
 
-/** The own entries the server matched; `null` without them or when they are of another account. */
+/**
+ * The own entries the server matched; `null` when it could not compare, then the names decide.
+ * None while the answer is of another account: a namesake must not pass for the person until the
+ * server has compared again (`beiAnderemKonto`).
+ */
 export function eigeneVon(answer: MitEigenen | null | undefined): string[] | null {
-  return answer && vomKonto(answer) ? (answer.ich ?? null) : null;
+  if (!answer) return null;
+  return vomKonto(answer) ? (answer.ich ?? null) : [];
+}
+
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- callbacks, never rendered
+const nachAntwort = new Set<() => void>();
+
+/** One loaded answer with own entries, as its store sees it. */
+interface Geladenes {
+  state: () => { data: MitEigenen | null; loading: boolean } | undefined;
+  /** Loads it like a visit: joins a running load and does nothing while the data is current. */
+  load: () => Promise<void>;
+  invalidate: () => void;
+}
+
+/**
+ * Loads the shown answer again when the server turns out to know another account than the one it
+ * was for. Checked once per answer about the person, so an answer that still differs, e.g.
+ * because the account changed again, starts no loop. Returns how to stop, when the page closes.
+ */
+export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => void {
+  const fremd = (): boolean => {
+    const data = state()?.data;
+    return !!data && !vomKonto(data);
+  };
+  let offen = true;
+  const pruefe = async (): Promise<void> => {
+    // A running load may have been asked for either account
+    if (state()?.loading) await load();
+    if (!offen || !fremd()) return;
+    invalidate();
+    await load();
+  };
+  const antwort = (): void => void pruefe();
+  nachAntwort.add(antwort);
+  return () => {
+    offen = false;
+    nachAntwort.delete(antwort);
+  };
 }
 
 /** A request for the person, running or answered. */
@@ -106,7 +148,10 @@ async function load(): Promise<void> {
     const ich = await fetchApi<Ich>('/intern/ich', mine.controller.signal);
     if (running !== mine) return;
     again = ofOtherAccount(mine);
-    if (!again) Object.assign(state, { ich, account: mine.account });
+    if (!again) {
+      Object.assign(state, { ich, account: mine.account });
+      for (const antwort of nachAntwort) antwort();
+    }
   } catch (error: unknown) {
     if (running !== mine) return;
     /* Without the link the names from the Microsoft account still mark own entries. */

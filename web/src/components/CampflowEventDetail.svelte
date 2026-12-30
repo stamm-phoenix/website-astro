@@ -12,6 +12,7 @@
     aktionBeitraegeStore,
     campflowDetailStore,
     fetchCampflowEvent,
+    halteAktionAktuell,
   } from '../lib/campflowStore.svelte';
   import {
     PERSON_STATUS_LABEL,
@@ -149,6 +150,7 @@
     // Shown with the Aktion (AktionKalendereintrag, „ich“), but they need not wait for it
     void aktionenPflege.load();
     ladeIch();
+    return halteAktionAktuell(id);
   });
 
   function toggleColumn(key: string): void {

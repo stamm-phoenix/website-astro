@@ -16,6 +16,7 @@
     campflowDetailStore,
     fetchCampflowEvent,
     fetchCampflowEvents,
+    halteAktionAktuell,
   } from '../lib/campflowStore.svelte';
   import { formatEventRange } from '../lib/campflowFields';
   import { mapGroupToStufe } from '../lib/campflowGroups';
@@ -94,7 +95,9 @@
     if (id) {
       fetchCampflowEvent(id);
       ladeIch();
-    } else fetchCampflowEvents();
+      return halteAktionAktuell(id);
+    }
+    fetchCampflowEvents();
   });
 
   function update(change: (next: URLSearchParams) => void): void {
