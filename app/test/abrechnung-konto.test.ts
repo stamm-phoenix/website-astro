@@ -112,23 +112,41 @@ for (const [status, code] of [
     expect(eigeneVon(shown().data)).toEqual([]);
     if (status === 404) expect(store.kostenstellenStore.data).toHaveLength(1);
 
-    // „Erneut versuchen“ asks once each time, also when it fails again
-    await store.fetchAbrechnung(EVENT, 'Zweite', { force: true });
+    // Away and back while it still fails: the visit asks once, and its failure is the answer
+    seite.waehle('');
+    await settle();
+    seite.waehle('Zweite');
     await settle();
     expect(askedFor(zweite)).toBe(3);
     expect(shown().errorCode).toBe(code);
-    failure = null;
-    await store.fetchAbrechnung(EVENT, 'Zweite', { force: true });
-    await settle();
-    expect(askedFor(zweite)).toBe(4);
-    expect(shown().errorCode).toBeNull();
-    expect(eigeneVon(shown().data)).toEqual(['reg_kim']);
+    expect(eigeneVon(shown().data)).toEqual([]);
 
-    // Another choice is still followed
+    if (status === 404) {
+      // The page offers the other Kostenstellen; „Erneut versuchen“ there repeats only their list
+      await store.fetchKostenstellen({ force: true });
+      await settle();
+      expect(askedFor('/api/intern/kostenstellen')).toBeGreaterThan(1);
+      expect(askedFor(zweite)).toBe(3);
+    } else {
+      // „Erneut versuchen“ of the Abrechnung: one request, also when it fails again
+      await store.fetchAbrechnung(EVENT, 'Zweite', { force: true });
+      await settle();
+      expect(askedFor(zweite)).toBe(4);
+      expect(shown().errorCode).toBe(code);
+    }
+
+    // It works again: chosen anew, once more, and for the current account
+    failure = null;
+    const bisher = askedFor(zweite);
     seite.waehle('');
     await settle();
-    expect(seite.laeufe()).toBe(laeufe + 2);
-    expect(askedFor(zweite)).toBe(4);
+    seite.waehle('Zweite');
+    await settle();
+    expect(askedFor(zweite)).toBe(bisher + 1);
+    expect(shown().errorCode).toBeNull();
+    expect(eigeneVon(shown().data)).toEqual(['reg_kim']);
+    // One run for each choice
+    expect(seite.laeufe()).toBe(laeufe + 5);
     seite.schliesse();
   });
 }
