@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../../changelog';
 
 export default {
-  id: '2026-12-29-01-live',
+  id: '2026-12-29-02-live',
   date: '2026-12-29',
   title: 'Änderungen anderer erscheinen schneller',
   changes: [
