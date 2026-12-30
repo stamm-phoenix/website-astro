@@ -100,6 +100,35 @@ test('invalidate marks one key or all keys as outdated', async () => {
   assert.equal(map.isCurrent('unbekannt'), false);
 });
 
+test('settled waits for a running load and starts none, also after invalidate', async () => {
+  const offen = gate();
+  stub = stubFetch(async ({ path }) => {
+    if (stub!.calls.length === 2) await offen.promise;
+    return json({ path, n: stub!.calls.length });
+  });
+  const map = items();
+  await map.settled('a');
+  assert.deepEqual([stub.calls.length, map.asked('a')], [0, 0]);
+  await map.load('a');
+  const asked = map.asked('a');
+  const running = map.load('a', { force: true });
+  assert.ok(map.asked('a') > asked);
+  // A write in between: `load` would replace the request, waiting leaves it alone
+  map.invalidate('a');
+  let done = false;
+  const waiting = map.settled('a').then(() => (done = true));
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  assert.equal(done, false);
+  assert.equal(stub.calls[1].signal?.aborted, false);
+  offen.open();
+  await Promise.all([running, waiting]);
+  assert.equal(stub.calls.length, 2);
+  // Its answer was asked for before the write, so the next visit asks again
+  assert.equal(map.isCurrent('a'), false);
+  await map.load('a');
+  assert.equal(stub.calls.length, 3);
+});
+
 test('refresh asks for a new read of one key and keeps the plain key cached', async () => {
   stub = stubFetch(async ({ path }) => json({ path }));
   const map = items();

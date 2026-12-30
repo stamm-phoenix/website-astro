@@ -70,6 +70,8 @@ export function halteAktionAktuell(id: string): () => void {
     load: () => details.load(id),
     invalidate: () => details.invalidate(id),
     isCurrent: () => details.isCurrent(id),
+    settled: () => details.settled(id),
+    asked: () => details.asked(id),
   });
 }
 

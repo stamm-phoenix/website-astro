@@ -97,16 +97,20 @@ const sources = {
   'Aktion und Fahrten': {
     keep: () => halteAktionAktuell(EVENT),
     load: () => fetchCampflowEvent(EVENT),
+    reload: () => fetchCampflowEvent(EVENT, { force: true }),
+    state: () => campflowDetailStore,
     answer: () => campflowDetailStore.data[EVENT],
   },
   Abrechnung: {
     keep: () => halteAbrechnungAktuell(EVENT),
     load: () => fetchAbrechnung(EVENT),
+    reload: () => fetchAbrechnung(EVENT, '', { force: true }),
+    state: () => abrechnungStore[abrechnungKey(EVENT)],
     answer: () => abrechnungStore[abrechnungKey(EVENT)]?.data,
   },
 };
 
-for (const [name, { keep, load, answer }] of Object.entries(sources)) {
+for (const [name, { keep, load, reload, state, answer }] of Object.entries(sources)) {
   const marked = (): string[] =>
     [lea, kim, namesake]
       .filter((person) => isIchCampflow(person as unknown as Person, eigeneVon(answer())))
@@ -202,6 +206,63 @@ for (const [name, { keep, load, answer }] of Object.entries(sources)) {
     await settle();
     assert.deepEqual(marked(), ['reg_kim']);
     assert.equal(asked('data'), 2);
+    close();
+  });
+
+  for (const first of ['ich', 'data'] as const) {
+    for (const [result, own] of [
+      ['succeeds', ['reg_kim']],
+      ['fails', []],
+    ] as const) {
+      test(`${name}: „Neu laden“ meanwhile ${result} and is not repeated, ${first} first`, async () => {
+        open()();
+        await settle();
+        cookie = 'kim';
+        fails = result === 'fails';
+        held = { ich: [], data: [] };
+        const close = open();
+        await settle();
+        assert.equal(asked('data'), 1);
+        void reload();
+        await settle();
+        const request = stub.calls.at(-1)!;
+        held[first][0].open();
+        await settle();
+        held[first === 'ich' ? 'data' : 'ich'][0].open();
+        await settle();
+        assert.equal(asked('data'), 2);
+        assert.equal(request.signal?.aborted, false);
+        assert.deepEqual(marked(), own);
+        assert.equal(state().loading, false);
+        assert.equal(state().error === null, result === 'succeeds');
+        close();
+      });
+    }
+  }
+
+  test(`${name}: „Neu laden“ sent for the old account is replaced once`, async () => {
+    open()();
+    await settle();
+    held = { ich: [], data: [] };
+    const close = open();
+    void reload();
+    await settle();
+    cookie = 'kim';
+    held.ich[0].open();
+    await settle();
+    // Lea again: the change shows only with the next answer
+    nextPage();
+    ladeIch();
+    await settle();
+    held.ich[1].open();
+    await settle();
+    held.data[0].open();
+    await settle();
+    assert.deepEqual(marked(), []);
+    held.data[1].open();
+    await settle();
+    assert.deepEqual(marked(), ['reg_kim']);
+    assert.equal(asked('data'), 3);
     close();
   });
 
