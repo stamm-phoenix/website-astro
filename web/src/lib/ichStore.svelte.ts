@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { fetchApi } from './api';
 import { isAbort } from './apiRequest';
 import { authStore, fetchPrincipal, isOwnName } from './authStore.svelte';
@@ -74,8 +75,9 @@ interface Geladenes {
 
 /**
  * Loads the shown answer again when the server turns out to know another account than the one it
- * was for. Checked once per answer about the person, and at once if this page has it, so an answer that still differs, e.g.
- * because the account changed again, starts no loop. Returns how to stop, when the page closes.
+ * was for. Checked once per answer about the person, and at once if this page has it, so an
+ * answer that still differs, e.g. because the account changed again, starts no loop. Returns how
+ * to stop, when the page closes.
  */
 export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => void {
   const fremd = (): boolean => {
@@ -93,8 +95,9 @@ export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => v
   const antwort = (): void => void pruefe();
   nachAntwort.add(antwort);
   // Chosen on a page that knows already, e.g. another Kostenstelle: no further answer will come.
-  // Before that the known person may be the one of an earlier page
-  if (knownOn === pagesLeft() && !running) antwort();
+  // Before that the known person may be the one of an earlier page. An effect that starts this
+  // follows its own choice, not the state read here: a failed load would start it again and again
+  if (knownOn === pagesLeft() && !running) untrack(antwort);
   return () => {
     offen = false;
     nachAntwort.delete(antwort);
