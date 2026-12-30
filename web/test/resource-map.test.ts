@@ -108,11 +108,9 @@ test('settled waits for a running load and starts none, also after invalidate', 
   });
   const map = items();
   await map.settled('a');
-  assert.deepEqual([stub.calls.length, map.asked('a')], [0, 0]);
+  assert.equal(stub.calls.length, 0);
   await map.load('a');
-  const asked = map.asked('a');
   const running = map.load('a', { force: true });
-  assert.ok(map.asked('a') > asked);
   // A write in between: `load` would replace the request, waiting leaves it alone
   map.invalidate('a');
   let done = false;
@@ -127,6 +125,37 @@ test('settled waits for a running load and starts none, also after invalidate', 
   assert.equal(map.isCurrent('a'), false);
   await map.load('a');
   assert.equal(stub.calls.length, 3);
+});
+
+test('settled also waits for the new answer after an outdated one', async () => {
+  const offen = gate();
+  stub = stubFetch(async ({ path }) => {
+    const n = stub!.calls.length;
+    if (n === 1) {
+      const old = json({ path: 'alt' });
+      old.headers.set('x-stale', '1');
+      return old;
+    }
+    await offen.promise;
+    return n === 2 ? json({ message: 'nein' }, 500) : json({ path });
+  });
+  const map = items();
+  await map.load('a');
+  assert.equal(map.state.a.data?.path, 'alt');
+  assert.equal(map.state.a.loading, false);
+  const failures = map.failures('a');
+  let done = false;
+  const waiting = map.settled('a').then(() => (done = true));
+  // A visit takes the copy as before and neither waits nor asks
+  await map.load('a');
+  assert.equal(done, false);
+  assert.equal(stub.calls.length, 2);
+  offen.open();
+  await waiting;
+  assert.equal(map.failures('a'), failures + 1);
+  await map.load('a', { force: true });
+  assert.equal(map.failures('a'), failures + 1);
+  assert.equal(map.state.a.data?.path, '/x/a');
 });
 
 test('refresh asks for a new read of one key and keeps the plain key cached', async () => {

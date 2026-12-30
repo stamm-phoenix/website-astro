@@ -38,6 +38,8 @@ let cookie: 'lea' | 'kim' = 'lea';
 /** Requests held back, by whether they ask who one is or for the data; each opens in its turn. */
 let held: { ich: Gate[]; data: Gate[] } | null = null;
 let fails = false;
+/** How many of the next answers with data are an old copy, which the page replaces at once. */
+let outdated = 0;
 /** The address of an Abrechnung whose Kostenstelle CampFlow does not know (any more). */
 let missing = '';
 let stub: ReturnType<typeof stubFetch>;
@@ -48,6 +50,7 @@ beforeEach(async () => {
   cookie = 'lea';
   held = null;
   fails = false;
+  outdated = 0;
   missing = '';
   scope.window = {};
   forgetCampflowEvents();
@@ -61,6 +64,7 @@ beforeEach(async () => {
     // The server knows the cookie the request was sent with, however late it answers
     const login = cookie;
     const failed = fails;
+    const old = path !== '/intern/ich' && outdated > 0 && outdated-- > 0;
     if (held) {
       const turn = gate();
       held[path === '/intern/ich' ? 'ich' : 'data'].push(turn);
@@ -75,12 +79,14 @@ beforeEach(async () => {
     if (path === missing)
       return json({ code: 'KOSTENSTELLE_NOT_FOUND', message: 'Unbekannt' }, 404);
     if (failed) return json({ code: 'X', message: 'CampFlow fehlt' }, 502);
-    return json({
+    const response = json({
       event: { id: EVENT },
       persons: [lea, kim, namesake],
       ich: [`reg_${login}`],
       login: `${login}@example.org`,
     });
+    if (old) response.headers.set('x-stale', '1');
+    return response;
   });
   // Lea is known from an earlier page
   nextPage();
@@ -265,6 +271,55 @@ for (const [name, { keep, load, reload, state, answer }] of Object.entries(sourc
     assert.equal(asked('data'), 3);
     close();
   });
+
+  // The list of events in the answer may be an old copy (`X-Stale`): the page asks again by itself
+  for (const order of ['before the old copy', 'while the new one is read'] as const) {
+    for (const [result, own] of [
+      ['for Kim', ['reg_kim']],
+      ['failed', []],
+      ['still for Lea', ['reg_kim']],
+    ] as const) {
+      test(`${name}: who one is arrives ${order}, the new answer is ${result}`, async () => {
+        held = { ich: [], data: [] };
+        outdated = 1;
+        const first = open();
+        await settle();
+        held.ich[0].open();
+        await settle();
+        /** The old copy arrives, and the request for the new one goes out. */
+        const oldCopy = async (): Promise<void> => {
+          cookie = result === 'still for Lea' ? 'lea' : 'kim';
+          fails = result === 'failed';
+          held!.data[0].open();
+          await settle();
+          cookie = 'kim';
+          fails = false;
+        };
+        if (order === 'while the new one is read') await oldCopy();
+        // Another tab logs in as Kim; here the next page shows the same Aktion
+        cookie = 'kim';
+        first();
+        const close = open();
+        await settle();
+        held.ich[1].open();
+        await settle();
+        if (order === 'before the old copy') await oldCopy();
+        assert.equal(asked('data'), 2);
+        assert.equal(stub.calls.at(-1)!.signal?.aborted, false);
+        held.data[1].open();
+        await settle();
+        if (result === 'still for Lea') {
+          assert.deepEqual(marked(), []);
+          held.data[2].open();
+          await settle();
+        }
+        assert.equal(asked('data'), result === 'still for Lea' ? 3 : 2);
+        assert.deepEqual(marked(), own);
+        assert.equal(state().error === null, result !== 'failed');
+        close();
+      });
+    }
+  }
 
   test(`${name}: a failed reload marks nobody and is not repeated by itself`, async () => {
     open()();

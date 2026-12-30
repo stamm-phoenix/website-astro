@@ -141,7 +141,7 @@ interface Cell<T> {
   set: (data: T) => void;
   isCurrent: (maxAge?: number) => boolean;
   settled: () => Promise<void>;
-  asked: () => number;
+  failures: () => number;
 }
 
 /** Loads `url` and says whether the server sent an outdated answer while it reads a new one. */
@@ -177,6 +177,9 @@ export function createCell<T, R = T>(
   let latest = 0;
   let running: AbortController | null = null;
   let pending: Pending | null = null;
+  /** The request for the new answer after an outdated one; nothing joins it (`follow`). */
+  let following: Promise<void> | null = null;
+  let failures = 0;
   /** The shown data was loaded ahead and no page has used it yet. */
   let ahead: { at: number; writes: number } | null =
     initial && !initial.outdated ? { at: Date.now(), writes: writesSent() } : null;
@@ -218,6 +221,7 @@ export function createCell<T, R = T>(
   }
 
   function fail(error: unknown): void {
+    failures++;
     state.error = describeError(error, loadError);
     state.errorCode = (error instanceof ApiError && error.code) || null;
   }
@@ -306,7 +310,11 @@ export function createCell<T, R = T>(
       running = null;
       // A page that never asked keeps the state it starts with after a failure
       if (!entry.ahead || ahead) state.loading = false;
-      if (outdated) void follow(url, id);
+      if (outdated) {
+        const newer = (following = follow(url, id).finally(() => {
+          if (following === newer) following = null;
+        }));
+      }
     })();
     entry.promise = promise;
     pending = entry;
@@ -333,14 +341,18 @@ export function createCell<T, R = T>(
     loadedRevision = outdated ? revision - 1 : revision;
   }
 
+  async function settled(): Promise<void> {
+    while (pending || following) await (pending?.promise ?? following);
+  }
+
   return {
     load,
     prefetch,
     invalidate,
     set,
     isCurrent,
-    settled: () => pending?.promise ?? Promise.resolve(),
-    asked: () => latest,
+    settled,
+    failures: () => failures,
   };
 }
 

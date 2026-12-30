@@ -87,7 +87,7 @@ export function halteAbrechnungAktuell(id: string, kostenstelle = ''): () => voi
     invalidate: () => abrechnungen.invalidate(request),
     isCurrent: () => abrechnungen.isCurrent(request),
     settled: () => abrechnungen.settled(request),
-    asked: () => abrechnungen.asked(request),
+    failures: () => abrechnungen.failures(request),
   });
 }
 
