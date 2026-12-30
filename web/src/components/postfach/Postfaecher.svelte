@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { pageSearch } from '../../lib/pageSearch';
   import { navigate } from 'astro:transitions/client';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import Postfach from './Postfach.svelte';
@@ -14,7 +15,13 @@
    * from the note mails open the right one.
    */
 
-  const gewaehlt = postfachAusAdresse(window.location.search);
+  interface Props {
+    /** The query of the address the server renders for (`pageSearch.ts`). */
+    search?: string;
+  }
+  let { search: rendered }: Props = $props();
+
+  const gewaehlt = untrack(() => postfachAusAdresse(pageSearch(rendered).toString()));
   const eintrag = findPostfach(gewaehlt) ?? POSTFAECHER[0];
 
   const start = postfachStart.state;

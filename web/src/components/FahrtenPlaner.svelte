@@ -1,7 +1,8 @@
 <script lang="ts">
   import FahrtenAuswahl from './aktionen/FahrtenAuswahl.svelte';
   import ReloadAction from './ui/ReloadAction.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { pageSearch } from '../lib/pageSearch';
   import ActionButton from './ui/ActionButton.svelte';
   import Aktionsraster from './ui/Aktionsraster.svelte';
   import LoadState from './ui/LoadState.svelte';
@@ -41,8 +42,14 @@
   import { confirmAction } from '../lib/confirm';
   import { isIchCampflow } from '../lib/ichStore.svelte';
 
+  interface Props {
+    /** The query of the address the server renders for (`pageSearch.ts`). */
+    search?: string;
+  }
+  let { search: rendered }: Props = $props();
+
   /** The URL holds the whole plan, so reloading keeps it and a link shares it. */
-  let search = $state(window.location.search);
+  let search = $state(untrack(() => pageSearch(rendered).toString()));
   /** The person picked in the plan. */
   let auswahl = $state<FahrtPerson | null>(null);
   let toast = $state<{ message: string; kind: 'success' | 'error' } | null>(null);

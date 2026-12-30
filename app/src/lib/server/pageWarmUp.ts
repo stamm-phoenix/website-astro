@@ -1,5 +1,5 @@
 import type { ClientPrincipal } from '../../../../api/lib/staff-auth';
-import { staffPageRequests, type StaffSource } from '../../../../web/src/lib/staffPageRequests';
+import { allPageRequests, type StaffSource } from '../../../../web/src/lib/staffPageRequests';
 import { staffRegistryPath } from '../staffPages';
 
 /**
@@ -24,7 +24,7 @@ const FROM: Partial<Record<StaffSource, PageWarmUp>> = {
 };
 
 export function pageWarmUps(url: URL, roles: readonly string[]): Set<PageWarmUp> {
-  const requests = staffPageRequests(staffRegistryPath(url.pathname), url, { roles });
+  const requests = allPageRequests(staffRegistryPath(url.pathname), url, { roles });
   return new Set(requests.flatMap(({ source }) => FROM[source] ?? []));
 }
 

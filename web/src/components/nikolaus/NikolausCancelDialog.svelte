@@ -23,7 +23,8 @@
   /** Booking the form was prepared for, to reset it for another one. */
   let preparedFor = $state<StaffNikolausBooking | null>(null);
 
-  $effect(() => {
+  // Before the dialog opens, which puts back what a new login interrupted
+  $effect.pre(() => {
     if (booking && booking !== preparedFor) {
       preparedFor = booking;
       message = '';
@@ -68,6 +69,8 @@
 <EditDialog
   open={booking !== null}
   title="Termin absagen – Familie {booking?.familyName ?? ''}"
+  rescueKey={booking ? `nikolaus-absagen:${booking.id}` : undefined}
+  rescueVersion={booking?.etag}
   {busy}
   {error}
   submitLabel={busy ? 'Wird abgesagt …' : 'Absagen und benachrichtigen'}

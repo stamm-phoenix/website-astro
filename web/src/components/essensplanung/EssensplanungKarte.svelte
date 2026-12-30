@@ -37,7 +37,7 @@
   <ul class="mt-1 divide-y divide-neutral-200" data-testid="meine-essensplanungen">
     {#each planungen.slice(0, limit) as planung (planung.planungId)}
       <li>
-        <a href={planungUrl(planung.token)} class="block min-h-11 py-2" data-astro-reload>
+        <a href={planungUrl(planung.token, '')} class="block min-h-11 py-2" data-astro-reload>
           <span class="text-link block truncate font-semibold">{planung.name}</span>
           <span class="flex flex-wrap items-center gap-x-2 text-sm text-neutral-700">
             <span>{zeitraum(planung)}</span>

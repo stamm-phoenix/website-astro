@@ -27,7 +27,8 @@
   import { getSammelStammProdukt } from '../../lib/sammelKatalog';
   import { isSammelProductUrl } from '../../lib/sammelShops';
 
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { initialAnswer } from '../../lib/initialAnswers';
 
   import StatusNotice from '../pflege/StatusNotice.svelte';
 
@@ -42,8 +43,17 @@
   } from '../../../../api/lib/sammelbestellung-model';
 
   const BASE = '/intern/pflege/sammelbestellungen';
-  let selected = $state('');
-  let view = $state<SammelStaffView | null>(null);
+  interface Props {
+    /** The Sammelbestellung of the address, for the server; without it the address is read. */
+    id?: string;
+  }
+  let { id }: Props = $props();
+  const NUMMER = /^\d+$/;
+  let selected = $state(untrack(() => (id && NUMMER.test(id) ? id : '')));
+  let view = $state<SammelStaffView | null>(
+    untrack(() => initialAnswer(`/api${BASE}/${selected}`)?.data as SammelStaffView | undefined) ??
+      null
+  );
   let loading = $state(true);
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -62,7 +72,8 @@
   const prices = $derived(pricePool.state.prices);
   const availability = $derived(pricePool.state.availability);
   const priceErrors = $derived(Object.keys(pricePool.state.errors).length);
-  const pricesLoading = $derived(pricePool.state.loading);
+  // The prices follow the view
+  const pricesLoading = $derived(pricePool.state.loading || loading);
   let itemEditing = $state<{ order: SammelBestellung; index: number } | null>(null);
   const orders = $derived(view?.orders.filter((order) => order.submitted) ?? []);
   let loadRevision = 0;
@@ -146,7 +157,7 @@
     selected =
       window.location.pathname.match(/^\/leitendenbereich\/sammelbestellungen\/(\d+)\/?$/)?.[1] ??
       '';
-    if (selected) void loadSelected(shownViews.get(selected) ?? null);
+    if (selected) void loadSelected(shownViews.get(selected) ?? view);
     else {
       loading = false;
       error = 'Ungültiger Link zur Sammelbestellung. Bitte öffne sie über die Übersicht.';

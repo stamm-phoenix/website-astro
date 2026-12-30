@@ -1,6 +1,7 @@
 <script lang="ts">
   import { reiseVerkehrsmittel } from '../../../../api/lib/reisetagebuch-karte';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { pageId } from '../../lib/pageSearch';
   import Schalter from '../ui/Schalter.svelte';
   import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
   import { folienDauer, praesentationsFolien, type Folie } from '../../lib/reisePraesentation';
@@ -13,8 +14,14 @@
    * background, arrows, swipes or „Automatisch weiter“, in full screen if the device allows it.
    */
 
+  interface Props {
+    /** The query of the address the server renders for (`pageSearch.ts`). */
+    search?: string;
+  }
+  let { search: rendered }: Props = $props();
+
   const store = reiseTagebuch.state;
-  let id = $state<number | null>(null);
+  const id = untrack(() => pageId(rendered));
   let nummer = $state(0);
   let automatisch = $state(false);
   let vollbild = $state(false);
@@ -30,8 +37,6 @@
   );
 
   onMount(() => {
-    const value = Number(new URLSearchParams(window.location.search).get('id'));
-    id = Number.isInteger(value) && value > 0 ? value : null;
     if (id !== null) void reiseTagebuch.load({ param: id });
     const vollbildGeaendert = () => (vollbild = document.fullscreenElement !== null);
     document.addEventListener('fullscreenchange', vollbildGeaendert);

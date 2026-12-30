@@ -33,7 +33,8 @@
   );
   const optionsByDate = $derived([...Map.groupBy(options, (option) => option.slot.date)]);
 
-  $effect(() => {
+  // Before the dialog opens, which puts back what a new login interrupted
+  $effect.pre(() => {
     if (request && request !== preparedFor) {
       preparedFor = request;
       target =
@@ -84,6 +85,8 @@
 <EditDialog
   open={request !== null}
   title="Termin verlegen – Familie {booking?.familyName ?? ''}"
+  rescueKey={booking ? `nikolaus-verlegen:${booking.id}` : undefined}
+  rescueVersion={booking?.etag}
   {busy}
   {error}
   submitDisabled={!target || !options.some((option) => option.slot.key === target)}

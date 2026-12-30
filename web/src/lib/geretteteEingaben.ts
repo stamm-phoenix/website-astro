@@ -257,6 +257,14 @@ export function rescuedLabel(kept: GeretteterWert): string {
   return kept.key.replace(/#(\d+|editor|custom)$/, '');
 }
 
+/** Whether nobody can choose the option, by itself or with its group. */
+function isLocked(option: HTMLOptionElement): boolean {
+  const group = option.parentElement;
+  return (
+    option.disabled || (group?.tagName === 'OPTGROUP' && (group as HTMLOptGroupElement).disabled)
+  );
+}
+
 /**
  * Fills the kept values into the fields of `form`; returns those it could not place yet, e.g.
  * a field shown only after a choice above it, or an editor that is still loading.
@@ -301,13 +309,16 @@ export function fillDialog(
       field.dispatchEvent(new Event('change', { bubbles: true }));
     } else if (field instanceof HTMLSelectElement) {
       const chosen = kept.value === '' ? [] : kept.value.split('\n');
-      const options = Array.from(field.options, (option) => option.value);
-      // Options still loading: wait for them instead of clearing the choice
+      if (readValue(field) === kept.value) continue;
+      const options = Array.from(field.options)
+        .filter((option) => !isLocked(option))
+        .map((option) => option.value);
+      // Options still loading or locked by now: wait for them instead of clearing the choice or
+      // choosing what the person could not choose any more
       if (!chosen.every((value) => options.includes(value))) {
         rest.push(kept);
         continue;
       }
-      if (readValue(field) === kept.value) continue;
       for (const option of field.options) option.selected = chosen.includes(option.value);
       field.dispatchEvent(new Event('change', { bubbles: true }));
     } else if (field.value !== kept.value) {

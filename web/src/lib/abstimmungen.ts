@@ -94,7 +94,7 @@ export const abstimmungenStore = createResource<AbstimmungUebersicht[]>(
 
 export const abstimmungStore = createResource<AbstimmungDetail, number>(
   (id) => `/intern/pflege/abstimmungen/${id}`,
-  { idle: true }
+  { idle: true, initialUrl: /^\/api\/intern\/pflege\/abstimmungen\/\d+$/ }
 );
 
 /** What the public page opens: the shared link (`link`) or a personal one (`token`). */

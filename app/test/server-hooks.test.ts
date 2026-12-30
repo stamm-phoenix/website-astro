@@ -37,6 +37,12 @@ test('the server warms up, keeps protected files private and still exits', () =>
     belege: [200, 'no-store'],
     // Read in this process with the login of the page
     rolle: { login: 'lea@stamm-phoenix.de' },
+    // Two people at once: each page has only the own login and role, and asks a slow source once
+    zugleich: [
+      [true, false, false],
+      [false, true, true],
+    ],
+    summen: ['kim@stamm-phoenix.de'],
     foto: [200, 'private, max-age=86400, immutable'],
     ohneLogin: [401, 'no-store'],
     fehler: [404, 'no-store'],

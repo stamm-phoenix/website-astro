@@ -15,6 +15,7 @@ export const reiseTagebuecher = createResource<
 export const reiseTagebuch = createResource<ReiseTagebuch, number>(
   (id) => `/intern/reisetagebuch/${id}`,
   {
+    initialUrl: /^\/api\/intern\/reisetagebuch\/\d+$/,
     loadError:
       'Das Reisetagebuch konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.',
   }

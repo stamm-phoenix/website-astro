@@ -27,7 +27,7 @@ export function fetchCampflowEvents({ force = false }: { force?: boolean } = {})
 
 const details = createResourceMap<CampflowEventDetail>(
   (id) => `/intern/aktionen/${encodeURIComponent(id)}`,
-  { loadError: LOAD_ERROR }
+  { loadError: LOAD_ERROR, initialUrl: /^\/api\/intern\/aktionen\/([^/?]+)$/ }
 );
 /** The event asked for last: the one a page shows, whose loading and error count. */
 let shownId = $state<string | null>(null);
@@ -40,7 +40,9 @@ export const campflowDetailStore = {
     );
   },
   get loading(): boolean {
-    return shownId === null || details.state[shownId]?.loading === true;
+    // Before the page asks, an Aktion may already be there with the HTML
+    if (shownId === null) return Object.keys(details.state).length === 0;
+    return details.state[shownId]?.loading === true;
   },
   get error(): string | null {
     return (shownId !== null && details.state[shownId]?.error) || null;
@@ -67,7 +69,11 @@ export const prefetchCampflowEvent = details.prefetch;
  */
 export const aktionBeitraegeStore = createResource<AktionBeitraegeData, string>(
   (id) => `/intern/aktionen/${encodeURIComponent(id)}/beitraege`,
-  { idle: true, refreshable: true }
+  {
+    idle: true,
+    refreshable: true,
+    initialUrl: /^\/api\/intern\/aktionen\/[^/?]+\/beitraege$/,
+  }
 );
 
 /**

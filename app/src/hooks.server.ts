@@ -12,12 +12,7 @@ import { protectedCacheControl } from '#lib/server/cacheControl';
 import { warmUpPage } from '#lib/server/pageWarmUp';
 import { startWarmUp } from '#lib/server/warmUp';
 import { handleApiRequest } from '#lib/server/functions/router';
-import {
-  initialRequests,
-  loadInitialAnswers,
-  renderWith,
-  withInitialAnswers,
-} from '#lib/server/initialAnswers';
+import { initialRequests, loadInitialAnswers, respondWith } from '#lib/server/initialAnswers';
 import type { Ask } from '#lib/server/initialAnswers';
 import { principalHeader, principalOf } from '#lib/server/principal';
 import { readSession } from '#lib/server/session';
@@ -61,10 +56,8 @@ async function resolveWithData(
 ): Promise<Response> {
   const requests = initialRequests(event, principal.userRoles);
   if (requests.length === 0) return resolve(event);
-  const answers = await loadInitialAnswers(requests, principal, ask, waitMs);
-  return renderWith(answers, () =>
-    resolve(event, { transformPageChunk: ({ html }) => withInitialAnswers(html, answers) })
-  );
+  const load = await loadInitialAnswers(requests, principal, ask, waitMs);
+  return respondWith(load, (transformPageChunk) => resolve(event, { transformPageChunk }));
 }
 
 /** Asks the API in this process, with a span of its own like a request of the browser. */
@@ -168,13 +161,16 @@ const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
  * layout keeps the class right on navigations; this sets it before the first paint.
  */
 function withBareBody(resolve: Parameters<Handle>[0]['resolve']): Parameters<Handle>[0]['resolve'] {
-  return (event, opts) =>
-    resolve(event, {
+  return (event, opts) => {
+    if (!MOVED_PAGES[staffRegistryPath(event.url.pathname)]?.bare) return resolve(event, opts);
+    return resolve(event, {
       ...opts,
-      transformPageChunk: MOVED_PAGES[staffRegistryPath(event.url.pathname)]?.bare
-        ? ({ html }) => html.replace('<body class="', '<body class="is-bare ')
-        : opts?.transformPageChunk,
+      transformPageChunk: async (input) => {
+        const html = input.html.replace('<body class="', '<body class="is-bare ');
+        return opts?.transformPageChunk?.({ ...input, html }) ?? html;
+      },
     });
+  };
 }
 
 const serve: Handle = async (input) => {

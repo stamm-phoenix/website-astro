@@ -1,4 +1,5 @@
-import { createCell, emptyState, refreshUrl } from './resource.svelte';
+import { initialAnswer, initialUrlLike, withInitial } from './initialAnswers';
+import { createCell, emptyState, refreshUrl, shownInitially, startWith } from './resource.svelte';
 import type { ResourceOptions, ResourceState } from './resource.svelte';
 
 export interface MapLoadOptions {
@@ -57,11 +58,23 @@ export function createResourceMap<T, K = string, R = T>(
   endpoint: (key: K) => string,
   options: ResourceMapOptions<T, K, R> = {}
 ): ResourceMap<T, K> | RefreshableResourceMap<T, K> {
-  const { keyOf = String } = options;
-  const state = $state<Record<string, ResourceState<T>>>({});
+  const { keyOf = String, initialUrl } = options;
+  const loaded = $state<Record<string, ResourceState<T>>>({});
+  const nameIn = (url: string): string => decodeURIComponent(initialUrl?.exec(url)?.[1] ?? '');
+  const state = withInitial(loaded, () => {
+    const url = initialUrlLike(initialUrl);
+    const answer = url === undefined ? undefined : initialAnswer(url);
+    if (url === undefined || !answer) return undefined;
+    return { [nameIn(url)]: shownInitially<T, R>(answer, options.transform) };
+  });
   // Loading bookkeeping that is never rendered
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const cells = new Map<string, ReturnType<typeof createCell<T, R>>>();
+
+  const first = initialUrlLike(initialUrl);
+  const initial = first === undefined ? undefined : startWith(first);
+  if (first !== undefined && initial && state[nameIn(first)])
+    cells.set(nameIn(first), createCell<T, R>(state[nameIn(first)], options, initial));
 
   function cellOf(key: K): ReturnType<typeof createCell<T, R>> {
     const name = keyOf(key);

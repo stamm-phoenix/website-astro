@@ -28,6 +28,9 @@ export class FakeTextArea extends FakeElement {
 
 export class FakeOption {
   selected = false;
+  disabled = false;
+  /** The `<optgroup>` it stands in. */
+  parentElement: { tagName: string; disabled: boolean } | null = null;
   constructor(readonly value: string) {}
 }
 
