@@ -4,7 +4,13 @@
   import { pageId } from '../../lib/pageSearch';
   import Schalter from '../ui/Schalter.svelte';
   import { reiseTagebuch } from '../../lib/reisetagebuchStore.svelte';
-  import { folienDauer, praesentationsFolien, type Folie } from '../../lib/reisePraesentation';
+  import {
+    folieNachTaste,
+    folienDauer,
+    folienPlatz,
+    praesentationsFolien,
+    type Folie,
+  } from '../../lib/reisePraesentation';
   import { tagText } from '../../lib/reisetagebuch';
   import { autorenNamen } from '../../lib/reiseUebersicht';
   import { reiseFotoUrl } from '../../../../api/lib/reisetagebuch-model';
@@ -31,7 +37,7 @@
 
   const tagebuch = $derived(store.data && store.data.id === id ? store.data : null);
   const folien = $derived<Folie[]>(tagebuch ? praesentationsFolien(tagebuch) : []);
-  const folie = $derived(folien[Math.min(nummer, folien.length - 1)]);
+  const folie = $derived(folien[folienPlatz(nummer, folien.length)]);
   const zurueck = $derived(
     id ? `/leitendenbereich/reisetagebuch/tagebuch?id=${id}` : '/leitendenbereich/reisetagebuch'
   );
@@ -46,8 +52,7 @@
   onDestroy(() => clearTimeout(timer));
 
   function gehe(schritt: number): void {
-    if (folien.length === 0) return;
-    nummer = Math.max(0, Math.min(folien.length - 1, nummer + schritt));
+    nummer = folienPlatz(nummer + schritt, folien.length);
   }
 
   // Automatically on after the time of the slide; it stops at the end
@@ -65,17 +70,10 @@
     if ((event.key === ' ' || event.key === 'Enter') && ziel?.closest('button, a, [role=switch]')) {
       return;
     }
-    if (['ArrowRight', 'PageDown', ' '].includes(event.key)) {
-      event.preventDefault();
-      gehe(1);
-    } else if (['ArrowLeft', 'PageUp'].includes(event.key)) {
-      event.preventDefault();
-      gehe(-1);
-    } else if (event.key === 'Home') {
-      nummer = 0;
-    } else if (event.key === 'End') {
-      nummer = folien.length - 1;
-    }
+    const naechste = folieNachTaste(event.key, nummer, folien.length);
+    if (naechste === null) return;
+    if (event.key !== 'Home' && event.key !== 'End') event.preventDefault();
+    nummer = naechste;
   }
 
   async function vollbildUmschalten(): Promise<void> {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { folienDauer, praesentationsFolien } from '../src/lib/reisePraesentation';
+import { folienDauer, folieNachTaste, praesentationsFolien } from '../src/lib/reisePraesentation';
 import type { ReiseBeitrag, ReiseTagebuch } from '../../api/lib/reisetagebuch-model';
 
 function beitrag(id: number, datum: string, extra: Partial<ReiseBeitrag> = {}): ReiseBeitrag {
@@ -88,4 +88,22 @@ test('an empty diary has a title and an end slide; long texts stay longer', () =
     folienDauer({ art: 'beitrag', beitrag: beitrag(2, '2026-07-24', { text: 'kurz' }) }),
     6
   );
+});
+
+test('keys pressed before the diary has arrived leave the first slide to it', () => {
+  for (const taste of ['End', 'PageDown', 'ArrowRight', ' ', 'ArrowLeft', 'Home']) {
+    const nummer = folieNachTaste(taste, 0, 0);
+    assert.equal(nummer, 0, taste);
+    // The slides arrive: the slide shown must exist
+    assert.ok(['a', 'b', 'c'][nummer], taste);
+  }
+});
+
+test('keys move between the first and the last slide', () => {
+  assert.equal(folieNachTaste('End', 0, 3), 2);
+  assert.equal(folieNachTaste('Home', 2, 3), 0);
+  assert.equal(folieNachTaste('PageDown', 1, 3), 2);
+  assert.equal(folieNachTaste('ArrowRight', 2, 3), 2);
+  assert.equal(folieNachTaste('PageUp', 0, 3), 0);
+  assert.equal(folieNachTaste('a', 1, 3), null);
 });
