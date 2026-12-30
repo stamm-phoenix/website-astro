@@ -1,4 +1,4 @@
-import { vomKonto } from './ichStore.svelte';
+import { beiAnderemKonto } from './ichStore.svelte';
 import { createResource } from './resource.svelte';
 import { createResourceMap } from './resourceMap.svelte';
 import type { AktionBeitraegeData, CampflowEvent, CampflowEventDetail } from './types/aktionen';
@@ -53,19 +53,23 @@ export const campflowDetailStore = {
   },
 };
 
-/**
- * Loads one event with its participants; cached per event id unless `force` is set or another
- * account is logged in meanwhile, whose own registrations are others.
- */
+/** Loads one event with its participants; cached per event id unless `force` is set. */
 export function fetchCampflowEvent(
   id: string,
   { force = false }: { force?: boolean } = {}
 ): Promise<void> {
   shownId = id;
-  const shown = details.state[id];
-  const outdated = force || (!!shown?.data && !vomKonto(shown.data));
   // A forced load joins a request that is already running instead of cancelling it
-  return details.load(id, { force: outdated && !shown?.loading });
+  return details.load(id, { force: force && !details.state[id]?.loading });
+}
+
+/** For a page that shows the event: keeps its own registrations those of the current account. */
+export function halteAktionAktuell(id: string): () => void {
+  return beiAnderemKonto({
+    state: () => details.state[id],
+    load: () => details.load(id),
+    invalidate: () => details.invalidate(id),
+  });
 }
 
 /** Loads events or one event ahead of the page that shows them, see `Resource.prefetch`. */

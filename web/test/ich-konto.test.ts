@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { json, stubFetch } from './fixtures/fetch-stub';
+import { gate, json, stubFetch } from './fixtures/fetch-stub';
+import type { Gate } from './fixtures/fetch-stub';
 import type { StaffRequest } from '../src/lib/staffPageRequests';
 
 /**
@@ -12,9 +13,15 @@ const realDocument = scope.document;
 scope.document = Object.assign(new EventTarget(), { getElementById: () => null });
 scope.window = {};
 const { authStore } = await import('../src/lib/authStore.svelte');
-const { fetchAbrechnung, abrechnungKey, abrechnungStore } =
-  await import('../src/lib/abrechnungStore.svelte');
-const { campflowDetailStore, fetchCampflowEvent } = await import('../src/lib/campflowStore.svelte');
+const {
+  abrechnungKey,
+  abrechnungStore,
+  fetchAbrechnung,
+  forgetAbrechnungen,
+  halteAbrechnungAktuell,
+} = await import('../src/lib/abrechnungStore.svelte');
+const { campflowDetailStore, fetchCampflowEvent, forgetCampflowEvents, halteAktionAktuell } =
+  await import('../src/lib/campflowStore.svelte');
 const { leaveEarlyAnswers } = await import('../src/lib/earlyRequests');
 const { eigeneVon, isIch, isIchCampflow, ladeIch } = await import('../src/lib/ichStore.svelte');
 
@@ -27,31 +34,51 @@ type Person = Parameters<typeof isIchCampflow>[0];
 
 /** Whom the cookie of the browser belongs to. */
 let cookie: 'lea' | 'kim' = 'lea';
+/** Requests held back, by whether they ask who one is or for the data; each opens in its turn. */
+let held: { ich: Gate[]; data: Gate[] } | null = null;
+let fails = false;
 let stub: ReturnType<typeof stubFetch>;
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 2));
 const nextPage = (): void => leaveEarlyAnswers([] as StaffRequest[]);
 
-beforeEach(() => {
+beforeEach(async () => {
   cookie = 'lea';
+  held = null;
+  fails = false;
   scope.window = {};
+  forgetCampflowEvents();
+  forgetAbrechnungen();
   authStore.principal = {
     userId: 'lea',
     userDetails: 'Lea@example.org',
     claims: [{ typ: 'name', val: 'Lea Muster' }],
   } as unknown as typeof authStore.principal;
-  stub = stubFetch(({ path }) => {
+  stub = stubFetch(async ({ path }) => {
+    // The server knows the cookie the request was sent with, however late it answers
+    const login = cookie;
+    const failed = fails;
+    if (held) {
+      const turn = gate();
+      held[path === '/intern/ich' ? 'ich' : 'data'].push(turn);
+      await turn.promise;
+    }
     if (path === '/intern/ich')
       return json({
-        login: `${cookie}@example.org`,
-        campflow: { id: `per_${cookie}`, firstName: cookie, lastName: 'Muster' },
+        login: `${login}@example.org`,
+        campflow: { id: `per_${login}`, firstName: login, lastName: 'Muster' },
       });
+    if (failed) return json({ code: 'X', message: 'CampFlow fehlt' }, 502);
     return json({
       event: { id: EVENT },
       persons: [lea, kim, namesake],
-      ich: [`reg_${cookie}`],
-      login: `${cookie}@example.org`,
+      ich: [`reg_${login}`],
+      login: `${login}@example.org`,
     });
   });
+  // Lea is known from an earlier page
+  nextPage();
+  ladeIch();
+  await settle();
 });
 afterEach(() => {
   stub.restore();
@@ -60,47 +87,147 @@ afterEach(() => {
 });
 
 const sources = {
-  Fahrten: {
+  'Aktion und Fahrten': {
+    keep: () => halteAktionAktuell(EVENT),
     load: () => fetchCampflowEvent(EVENT),
     answer: () => campflowDetailStore.data[EVENT],
   },
   Abrechnung: {
+    keep: () => halteAbrechnungAktuell(EVENT),
     load: () => fetchAbrechnung(EVENT),
-    answer: () => abrechnungStore[abrechnungKey(EVENT)].data,
+    answer: () => abrechnungStore[abrechnungKey(EVENT)]?.data,
   },
 };
 
-for (const [name, { load, answer }] of Object.entries(sources)) {
-  const asked = (): number => stub.calls.filter(({ path }) => path !== '/intern/ich').length;
+for (const [name, { keep, load, answer }] of Object.entries(sources)) {
   const marked = (): string[] =>
     [lea, kim, namesake]
       .filter((person) => isIchCampflow(person as unknown as Person, eigeneVon(answer())))
       .map(({ id }) => id);
-
-  test(`${name}: what the server matched counts for its account and no longer for the next`, async () => {
+  const asked = (of: 'ich' | 'data'): number =>
+    stub.calls.filter(({ path }) => (path === '/intern/ich') === (of === 'ich')).length;
+  /** The page opens, as its component does on mount; returns how it closes. */
+  const open = (): (() => void) => {
     nextPage();
+    const stop = keep();
+    void load();
     ladeIch();
-    await load();
+    return stop;
+  };
+
+  test(`${name}: kept data of the old account is loaded again once the new one is known`, async () => {
+    open()();
     await settle();
     assert.deepEqual(marked(), ['reg_lea']);
+    assert.deepEqual([asked('ich'), asked('data')], [2, 1]);
 
-    // „Neu anmelden“ in another tab as Kim; a page here asks who one is
+    // „Neu anmelden“ in another tab as Kim, then the same page again: the kept data shows first
+    cookie = 'kim';
+    held = { ich: [], data: [] };
+    const close = open();
+    await settle();
+    assert.equal(asked('data'), 1);
+    held.ich[0].open();
+    await settle();
+    // Neither Lea nor two people called Kim, also not by the name of the login of this tab
+    assert.deepEqual(marked(), []);
+    assert.equal(isIch({ name: 'Lea Muster' }), false);
+    assert.equal(asked('data'), 2);
+    held.data[0].open();
+    await settle();
+    assert.deepEqual(marked(), ['reg_kim']);
+
+    // Nothing more for the next answer about the same person, nor for another visit
+    held = null;
+    close();
+    open()();
+    await settle();
+    assert.deepEqual([asked('ich'), asked('data')], [4, 2]);
+    assert.deepEqual(marked(), ['reg_kim']);
+  });
+
+  test(`${name}: the data arrives before the answer who one is`, async () => {
+    cookie = 'kim';
+    held = { ich: [], data: [] };
+    const close = open();
+    await settle();
+    held.data[0].open();
+    await settle();
+    // For Kim, while this tab still knows Lea only: nobody is marked on suspicion
+    assert.deepEqual(marked(), []);
+    held.ich[0].open();
+    await settle();
+    assert.deepEqual(marked(), ['reg_kim']);
+    assert.equal(asked('data'), 1);
+    close();
+  });
+
+  test(`${name}: the answer who one is arrives before the data`, async () => {
+    cookie = 'kim';
+    held = { ich: [], data: [] };
+    const close = open();
+    await settle();
+    held.ich[0].open();
+    await settle();
+    held.data[0].open();
+    await settle();
+    assert.deepEqual(marked(), ['reg_kim']);
+    assert.equal(asked('data'), 1);
+    close();
+  });
+
+  test(`${name}: data still asked for the old account is replaced once`, async () => {
+    held = { ich: [], data: [] };
+    nextPage();
+    const close = keep();
+    void load();
+    await settle();
+    cookie = 'kim';
+    ladeIch();
+    await settle();
+    held.ich[0].open();
+    await settle();
+    held.data[0].open();
+    await settle();
+    assert.deepEqual(marked(), []);
+    assert.equal(asked('data'), 2);
+    held.data[1].open();
+    await settle();
+    assert.deepEqual(marked(), ['reg_kim']);
+    assert.equal(asked('data'), 2);
+    close();
+  });
+
+  test(`${name}: a failed reload marks nobody and is not repeated by itself`, async () => {
+    open()();
+    await settle();
+    cookie = 'kim';
+    fails = true;
+    const close = open();
+    await settle();
+    assert.equal(asked('data'), 2);
+    assert.deepEqual(marked(), []);
+    close();
+    // The next visit asks again
+    fails = false;
+    open()();
+    await settle();
+    assert.equal(asked('data'), 3);
+    assert.deepEqual(marked(), ['reg_kim']);
+  });
+
+  test(`${name}: a page that closed loads nothing, the next visit does`, async () => {
+    open()();
+    await settle();
     cookie = 'kim';
     nextPage();
     ladeIch();
     await settle();
-    assert.ok(!marked().includes('reg_lea'));
-    // Nor by the name of the login this tab still has
-    assert.equal(isIch({ name: 'Lea Muster' }), false);
-
-    // The next visit asks the server again, whose answer has priority: the namesake is not „ich“
-    nextPage();
-    const before = asked();
-    await load();
-    assert.equal(asked(), before + 1);
+    assert.equal(asked('data'), 1);
+    const close = open();
+    await settle();
+    assert.equal(asked('data'), 2);
     assert.deepEqual(marked(), ['reg_kim']);
-    // And keeps it as before
-    await load();
-    assert.equal(asked(), before + 1);
+    close();
   });
 }

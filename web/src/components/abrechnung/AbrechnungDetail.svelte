@@ -12,6 +12,7 @@
     abrechnungStore,
     fetchAbrechnung,
     fetchKostenstellen,
+    halteAbrechnungAktuell,
     kostenstellenStore,
     resetAbrechnungSession,
     storeAbrechnungSession,
@@ -177,6 +178,8 @@
       deleteAfter: null,
     }
   );
+  // For the chosen Kostenstelle, before the first load asks who one is
+  $effect(() => (eventId ? halteAbrechnungAktuell(eventId, kostenstelle) : undefined));
   onMount(() => {
     if (eventId) {
       void fetchAbrechnung(eventId, kostenstelle);
