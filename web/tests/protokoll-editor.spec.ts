@@ -1,7 +1,7 @@
 import { test, expect, expectNoHorizontalOverflow } from './fixtures';
 import type { Page } from '@playwright/test';
 import { editorBereit, protokollVorbereiten } from './protokoll-vorbereitung';
-import { settle } from './settle';
+import { liveVerbindung, settle } from './settle';
 
 /**
  * Creates minutes over the list page and returns the URL of their page. The other tests
@@ -79,7 +79,9 @@ test('others read along live and can take over after asking', async ({
 
   const readerContext = await browser.newContext({ baseURL });
   const reader = await readerContext.newPage();
+  const verbunden = liveVerbindung(reader);
   await reader.goto(url.replace(/&bearbeiten=1$/, ''));
+  await verbunden;
   await expect(reader.getByRole('status').filter({ hasText: 'schreibt gerade' })).toContainText(
     'Demo Leitung'
   );
@@ -249,6 +251,31 @@ test('the presentation recovers when its first load fails', async ({ page, brows
     reader.getByRole('article', { name: 'Protokoll' }).getByText('Steht schon auf dem Server.')
   ).toBeVisible({ timeout: 10_000 });
   await expect(reader.getByRole('alert')).toHaveCount(0);
+
+  // Opened again: the answer to the first request is late and older than what the live
+  // connection brought
+  await readerContext.unrouteAll();
+  const alt = Promise.withResolvers<void>();
+  let anfragen = 0;
+  await readerContext.route(/\/api\/intern\/protokoll-editor\/\d+$/, async (route) => {
+    if (++anfragen > 1) return route.continue();
+    const antwort = await route.fetch();
+    await alt.promise;
+    await route.fulfill({ response: antwort });
+  });
+  const verbunden = liveVerbindung(reader);
+  await reader.reload();
+  await verbunden;
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await editorBereit(page);
+  await page.getByLabel('Text zu Punkt 2.').fill('Danach geändert.');
+  const artikel = reader.getByRole('article', { name: 'Protokoll' });
+  await expect(artikel.getByText('Danach geändert.')).toBeVisible({ timeout: 10_000 });
+  const spaet = reader.waitForResponse(/\/api\/intern\/protokoll-editor\/\d+$/);
+  alt.resolve();
+  await spaet;
+  await settle(reader);
+  await expect(artikel.getByText('Danach geändert.')).toBeVisible();
   await readerContext.close();
 });
 

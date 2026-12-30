@@ -23,6 +23,7 @@ import {
   tabToken,
   type LocalDraft,
 } from './protokollLokal';
+import type { LiveVerbindung } from './live';
 import { ProtokollMitlesen } from './protokollMitlesen.svelte';
 import { ProtokollSperreHalten } from './protokollSperre.svelte';
 import { ProtokollSpeicherung } from './protokollSpeicherung.svelte';
@@ -49,6 +50,8 @@ export interface SessionHooks {
   loadLogin(): Promise<unknown>;
   /** Whether the page is visible; readers check for changes only then. */
   visible(): boolean;
+  /** Tells readers of changes at once; without it they only check regularly. */
+  live?: LiveVerbindung;
   clock?: Clock;
 }
 
@@ -95,6 +98,7 @@ export class ProtokollEditorSession {
     this.mitlesen = new ProtokollMitlesen(this, {
       follow: hooks.follow,
       visible: hooks.visible,
+      live: hooks.live,
       clock: this.clock,
     });
   }

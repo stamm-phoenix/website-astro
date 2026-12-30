@@ -26,6 +26,7 @@ import {
 import type { ReviewResult } from './mock-data/protokollEditor';
 import { newEtag, newId } from './mock-data/util';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
+import { live, mockLiveQuelle } from './mockLive';
 import type { MockRequest, MockResult } from './mockCore';
 import { TASK_CONFLICT, taskData } from './mockAufgaben';
 
@@ -120,6 +121,20 @@ route(
     const live = editorLive(req.params.id, req.query.get('etag') ?? '', tabToken(req));
     return live ? json(live) : notFound();
   },
+  true
+);
+
+const PROTOKOLL_LIVE = mockLiveQuelle('protokoll', (id) => {
+  const stand = editorLive(id, '', null);
+  if (!stand) return null;
+  const { login, aktiverPunkt, expired } = stand.sperre ?? {};
+  return JSON.stringify([stand.etag, login, aktiverPunkt, expired]);
+});
+
+route(
+  'GET',
+  '/api/intern/protokoll-editor/:id/ereignisse',
+  (req) => (editorLive(req.params.id, '', null) ? live(PROTOKOLL_LIVE, req.params.id) : notFound()),
   true
 );
 

@@ -12,7 +12,8 @@ import { deleteNikolausState, mutateNikolausState, readNikolausState } from './n
 
 import type { TeamNames } from './nikolaus-team-names-model';
 
-const KEY = 'team-names';
+/** The document of the names; the live connections watch it as well. */
+export const TEAM_NAMES_KEY = 'team-names';
 
 function parse(value: unknown): TeamNames {
   if (typeof value !== 'object' || value === null) return {};
@@ -27,7 +28,7 @@ function parse(value: unknown): TeamNames {
 }
 
 export async function getTeamNames(db: Db = getDb()): Promise<TeamNames> {
-  return parse((await readNikolausState(KEY, db))?.data);
+  return parse((await readNikolausState(TEAM_NAMES_KEY, db))?.data);
 }
 
 /** Names a team of a day; an empty name removes it. Answers with the names of that day. */
@@ -37,7 +38,7 @@ export async function setTeamName(
   name: string
 ): Promise<Record<string, string>> {
   const trimmed = name.trim();
-  const next = await mutateNikolausState(KEY, parse, (current) => {
+  const next = await mutateNikolausState(TEAM_NAMES_KEY, parse, (current) => {
     const day = { ...(current[date] ?? {}) };
     if (trimmed) day[team] = trimmed;
     else delete day[team];
@@ -58,7 +59,7 @@ export function withTeamNames<T extends { name: string }>(
 
 /** Removes all names, with the bookings after the season. */
 export async function deleteTeamNames(trx: Transaction<Database>): Promise<number> {
-  const existed = (await readNikolausState(KEY, trx)) !== undefined;
-  await deleteNikolausState(KEY, trx);
+  const existed = (await readNikolausState(TEAM_NAMES_KEY, trx)) !== undefined;
+  await deleteNikolausState(TEAM_NAMES_KEY, trx);
   return existed ? 1 : 0;
 }

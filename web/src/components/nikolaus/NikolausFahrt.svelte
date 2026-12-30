@@ -17,6 +17,7 @@
   import LoadState from '../ui/LoadState.svelte';
   import { onMount, untrack } from 'svelte';
   import { ApiError } from '../../lib/api';
+  import { halteFahrtAktuell } from '../../lib/nikolausFahrtAktuell';
 
   import { dateToLocalParts } from '../../lib/nikolausConfig';
   import type { NikolausConfig } from '../../lib/nikolausConfig';
@@ -35,9 +36,6 @@
   } from '../../lib/nikolausFahrtStore.svelte';
   import type { StaffNikolausFahrtStop } from '../../lib/types/nikolausStaff';
   import StatusNotice from '../pflege/StatusNotice.svelte';
-
-  /** How often the route is reloaded, to see changes of the Dispo and of the team mates. */
-  const REFRESH_MS = 60_000;
 
   interface Props {
     /** Settings baked into the page; refreshed from the API when online. */
@@ -126,12 +124,6 @@
     untrack(() => chooseDate(snapshot!.data.date));
   });
 
-  /** Refresh the current route and synchronize any saved visit marks. */
-  async function refresh(): Promise<void> {
-    if (!date || Object.keys(pending).length > 0) return;
-    await fetchNikolausFahrt(date, { silent: true });
-  }
-
   onMount(() => {
     const params = new URLSearchParams(window.location.search);
     team = params.get('team') ?? readStoredTeam();
@@ -149,41 +141,20 @@
     });
   });
 
-  // Reload regularly while the page is visible, and right away when it becomes visible again
+  /** Refresh the current route and synchronize any saved visit marks. */
+  async function refresh(): Promise<void> {
+    if (!date || Object.keys(pending).length > 0) return;
+    await fetchNikolausFahrt(date, { silent: true });
+  }
+
   $effect(() => {
-    const timer = setInterval(() => {
-      now = new Date();
-      void expireNikolausRoute();
-      if (document.visibilityState === 'visible') void refresh();
-    }, REFRESH_MS);
-    const onVisible = (): void => {
-      if (document.visibilityState === 'visible') {
-        now = new Date();
-        void refresh();
-      }
-    };
-    const onOnline = (): void => {
-      now = new Date();
-      void refresh();
-    };
-    const onOffline = (): void => {
-      nikolausFahrtStore.offline = true;
-    };
-    const onStorage = (): void => {
-      void expireNikolausRoute();
-      void refresh();
-    };
-    window.addEventListener('offline', onOffline);
-    window.addEventListener('storage', onStorage);
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', onOnline);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('offline', onOffline);
-      window.removeEventListener('storage', onStorage);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', onOnline);
-    };
+    if (!date) return;
+    return halteFahrtAktuell({
+      date,
+      speichert: () => Object.keys(pending).length > 0,
+      lade: refresh,
+      jetzt: () => (now = new Date()),
+    });
   });
 
   async function createPdf(): Promise<void> {

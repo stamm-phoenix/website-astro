@@ -12,7 +12,8 @@ import {
   validatePlanungEinstellungen,
   validateTag,
 } from '../../api/lib/essen-planung-validation';
-import { error, json, route } from './mockCore';
+import { error, json, route, str } from './mockCore';
+import { live, mockLiveQuelle } from './mockLive';
 import { CAPTCHA_FAILED } from './mockKontakt';
 import { essenAendern, essenAnsicht, essenFehler, essenSite, essenZugang } from './mockEssenCommon';
 
@@ -95,6 +96,30 @@ route(['GET', 'PATCH', 'DELETE'], '/api/essensplanung/planung', (req) => {
   const input = validatePlanungEinstellungen(req.json);
   return essenAendern(req, (z) => essenPlanung.planungAendern(z, input));
 });
+
+// Watched by the token: the demo needs no more than the view of the page itself
+const PLANUNG_LIVE = mockLiveQuelle('planung', (token) => {
+  try {
+    return essenAnsicht(essenPlanung.zugangVon(token)).stand;
+  } catch {
+    return null;
+  }
+});
+
+route(
+  'GET',
+  '/api/essensplanung/planung/ereignisse',
+  (req) => {
+    const token = str(req.headers['x-essensplanung-token']);
+    try {
+      essenPlanung.zugangVon(token);
+    } catch (caught) {
+      return essenFehler(caught);
+    }
+    return live(PLANUNG_LIVE, token);
+  },
+  true
+);
 
 route('GET', '/api/essensplanung/planung/stand', (req) => {
   try {

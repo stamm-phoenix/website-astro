@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, expectNoHorizontalOverflow, answerConfirm } from './fixtures';
 import { anlegen } from './essensplanung-helpers';
 import { planungVorbereiten } from './essensplanung-vorbereitung';
-import { quiet, settle } from './settle';
+import { liveVerbindung, quiet, settle } from './settle';
 
 // Keep the write in flight until the next draft is entered, even on a slow runner.
 async function holdWrite(page: Page, path: string, method: 'PATCH' | 'POST') {
@@ -18,6 +18,15 @@ async function holdWrite(page: Page, path: string, method: 'PATCH' | 'POST') {
   return { started: started.promise, release: release.resolve };
 }
 
+async function mahlzeitUmbenennen(page: Page, name: string): Promise<void> {
+  const feld = page.getByLabel('Name von Mahlzeit 1 an Tag 1');
+  const gespeichert = page.waitForResponse((antwort) => antwort.request().method() === 'PATCH');
+  await feld.fill(name);
+  await feld.press('Enter');
+  expect((await gespeichert).ok()).toBe(true);
+  await expect(feld).toHaveValue(name);
+}
+
 test('a Planung is created, its meals are edited and others see the changes', async ({
   page,
   browser,
@@ -29,14 +38,31 @@ test('a Planung is created, its meals are edited and others see the changes', as
 
   // A second window with the same link sees changes without reloading
   const zweites = await (await browser.newContext()).newPage();
+  const verbunden = liveVerbindung(zweites);
   await zweites.goto(link);
+  await verbunden;
   await expect(zweites.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Frühstück');
 
-  await page.getByLabel('Name von Mahlzeit 1 an Tag 1').fill('Brunch');
-  await page.getByLabel('Name von Mahlzeit 1 an Tag 1').press('Enter');
-  await expect(page.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch');
+  await mahlzeitUmbenennen(page, 'Brunch');
   await expect(zweites.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch', {
     timeout: 10_000,
+  });
+
+  // Changed while the second window has no connection: shown once it is back
+  await zweites.context().setOffline(true);
+  await mahlzeitUmbenennen(page, 'Spätstück');
+  const wiederVerbunden = liveVerbindung(zweites);
+  await zweites.context().setOffline(false);
+  await wiederVerbunden;
+  await expect(zweites.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Spätstück');
+
+  // Without live connections the window asks regularly
+  await zweites.route('**/planung/ereignisse', (route) => route.abort());
+  await zweites.context().setOffline(true);
+  await zweites.context().setOffline(false);
+  await mahlzeitUmbenennen(page, 'Brunch');
+  await expect(zweites.getByLabel('Name von Mahlzeit 1 an Tag 1')).toHaveValue('Brunch', {
+    timeout: 15_000,
   });
 
   // Moving the meal down changes the shown IDs

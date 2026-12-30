@@ -48,6 +48,7 @@ import { dayLocks } from './mock-data/nikolaus-day-lock';
 import { teamNames } from './mock-data/nikolaus-team-names';
 import { TEAM_NAME_MAX } from '../src/lib/nikolausTeamName';
 import { error, json, noContent, notFound, route, str, strings } from './mockCore';
+import { live, mockLiveQuelle } from './mockLive';
 import type { MockRequest } from './mockCore';
 
 // ---------------------------------------------------------------------------------------------
@@ -399,6 +400,18 @@ route('PUT', '/api/intern/pflege/nikolaus-dispo/sperre', (req) => {
   }
   return json({ lock: dayLocks.get(date) ?? null });
 });
+
+const FAHRT_LIVE = mockLiveQuelle('fahrt', (date) => JSON.stringify(fahrtData(date)));
+
+route(
+  'GET',
+  '/api/intern/nikolaus/fahrt/ereignisse',
+  (req) => {
+    const date = readDay(req);
+    return date ? live(FAHRT_LIVE, date) : notFound();
+  },
+  true
+);
 
 route('GET', '/api/intern/nikolaus/fahrt', (req) => {
   const date = readDay(req);

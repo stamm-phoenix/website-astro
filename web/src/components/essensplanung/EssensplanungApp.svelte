@@ -21,16 +21,15 @@
   import PlanEinstellungen from './PlanEinstellungen.svelte';
   import PlanAenderungen from './PlanAenderungen.svelte';
   import type { PlanKontext } from './planKontext';
+  import { startePlanungAbgleich } from '../../lib/planungAbgleich';
   import { PlanNavigation, type Bereich } from './planNavigation.svelte';
 
   /**
-   * The page of a Planung. The token comes from the link (`#t=…`); the page asks every 2.5
-   * seconds whether something changed and then shows the new state, so several people can plan
-   * at the same time without reloading.
+   * The page of a Planung. The token comes from the link (`#t=…`); the page learns of the changes
+   * of others (`planungAbgleich.ts`) and then shows the new state, so several people can plan at
+   * the same time without reloading.
    */
 
-  const POLL_MS = 2500;
-  const POLL_MAX_MS = 30_000;
   /** Tab-local copy of the token, for a reload after another fragment like `#main`. */
   const LINK_KEY = 'essensplanung-link';
   const LINK_ERSETZT =
@@ -215,39 +214,24 @@
     const navigationEnde = navigation.start(token);
     void laden();
 
-    let wait = POLL_MS;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let controller: AbortController | undefined;
-    const poll = async (): Promise<void> => {
-      timer = undefined;
-      if (document.visibilityState === 'visible' && ansicht && token && !busy && !ungueltig) {
-        controller = new AbortController();
-        try {
-          const stand = await planungApi(token).stand(ansicht.stand, controller.signal);
-          if (stand.ansicht && !busy) zeige(stand.ansicht);
-          wait = POLL_MS;
-          offline = false;
-        } catch (error: unknown) {
-          if (error instanceof ApiError && error.code === 'LINK_UNGUELTIG') ungueltig = true;
-          wait = Math.min(wait * 2, POLL_MAX_MS);
-          // No connection or a server error: either way the page shows no changes of others now
-          offline = !(error instanceof ApiError && error.code === 'LINK_UNGUELTIG');
-        }
-      }
-      if (!ungueltig) timer = setTimeout(() => void poll(), wait);
-    };
-    timer = setTimeout(() => void poll(), POLL_MS);
+    const abgleich = startePlanungAbgleich(token, {
+      stand: () => (ungueltig ? null : (ansicht?.stand ?? null)),
+      speichert: () => busy,
+      sichtbar: () => document.visibilityState === 'visible',
+      hole: (stand, signal) => planungApi(token ?? '').stand(stand, signal),
+      zeige,
+      offline: (ist) => (offline = ist),
+      linkUngueltig: () => {
+        ungueltig = true;
+        offline = false;
+      },
+    });
     const onVisible = (): void => {
-      if (document.visibilityState === 'visible' && timer) {
-        clearTimeout(timer);
-        wait = POLL_MS;
-        void poll();
-      }
+      if (document.visibilityState === 'visible') abgleich.sofort();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      if (timer) clearTimeout(timer);
-      controller?.abort();
+      abgleich.stoppe();
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('hashchange', onHash);
       navigationEnde();

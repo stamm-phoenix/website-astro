@@ -1,6 +1,7 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { backgroundSettled } from '../../../../api/lib/background';
 import { checkConnections, keepDatabaseConnected } from '../../../../api/lib/db';
+import { beendeLiveStreams } from '../../../../api/lib/live-stream';
 import { getCredential, keepTokensValid } from '../../../../api/lib/token';
 import { env } from './env';
 import { loadLegacyApi } from './functions/router';
@@ -71,6 +72,9 @@ export function startWarmUp(): void {
   if (!isDeployedServer()) return;
   keepTokensValid((error) => report('token', error));
   const disconnect = keepDatabaseConnected((error) => report('database', error));
+  // Live connections would hold up the end for its whole grace period; their pages come back to
+  // another replica
+  process.once('SIGTERM', beendeLiveStreams);
   // Open connections would keep the process from exiting after the last request; a mail that is
   // still being written needs them
   process.once('sveltekit:shutdown', () => {

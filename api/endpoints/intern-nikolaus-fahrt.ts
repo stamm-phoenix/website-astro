@@ -12,6 +12,7 @@ import {
 import { getVisitedTime } from '../lib/nikolaus-visit-time';
 import { getDispoRows, getDispoVisitVersion, setDispoVisited } from '../lib/nikolaus-dispo-list';
 import { confirmedOfDay, getTeamMembers, readDate, readDateParam } from '../lib/nikolaus-day';
+import { getNikolausSettings } from '../lib/nikolaus-settings';
 import { getTravelMatrix } from '../lib/travel-times';
 import { getTeamNames, withTeamNames } from '../lib/nikolaus-team-names';
 import { toLocation } from '../lib/nikolaus-api';
@@ -83,15 +84,18 @@ export async function GetInternNikolausFahrtEndpoint(
   request: HttpRequest
 ): Promise<HttpResponseInit> {
   const requested = readDateParam(request);
-  const access = await readAsNikolausStaff(request, async () =>
-    requested
-      ? Promise.all([
-          getBookingsOfDay(requested),
-          getDispoRows(requested),
-          getTeamMembers(requested),
-          getTeamNames(),
-        ])
-      : null
+  const access = await readAsNikolausStaff(
+    request,
+    async () =>
+      requested
+        ? Promise.all([
+            getBookingsOfDay(requested),
+            getDispoRows(requested),
+            getTeamMembers(requested),
+            getTeamNames(),
+          ])
+        : null,
+    getNikolausSettings
   );
   if (isNikolausStaffError(access)) return access;
   const { config, data } = access;

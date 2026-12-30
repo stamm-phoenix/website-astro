@@ -36,6 +36,7 @@
   } from '../../lib/protokollEditor';
   import type { TextModus } from '../../lib/protokollEditor';
   import { wasWriting } from '../../lib/protokollLokal';
+  import { liveVerbindung } from '../../lib/live';
   import { ProtokollEditorSession } from '../../lib/protokollEditorSession.svelte';
   import type { NoticeKind } from '../../lib/protokollEditorSession.svelte';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
@@ -87,6 +88,7 @@
     login: () => authStore.principal?.userDetails ?? '',
     loadLogin: fetchPrincipal,
     visible: () => document.visibilityState === 'visible',
+    live: liveVerbindung,
   });
   const speicherung = session.speicherung;
   const mitlesen = session.mitlesen;

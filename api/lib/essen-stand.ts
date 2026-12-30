@@ -49,6 +49,29 @@ export async function ladeStand(zugang: Zugang, db: Db = getDb()): Promise<Planu
     aufbewahrungMonate: aufbewahrung_monate,
     wartung,
     katalogStand: katalog_seq,
-    stand: `${seq}.${toVersion(einstellungen_version).replace(/\W/g, '')}.${katalog_seq}`,
+    stand: standText(seq, einstellungen_version, katalog_seq),
   };
+}
+
+function standText(seq: number, einstellungenVersion: Buffer, katalogSeq: string): string {
+  return `${seq}.${toVersion(einstellungenVersion).replace(/\W/g, '')}.${katalogSeq}`;
+}
+
+/** Only the `stand` of several Planungen, in one query, for the live connections. */
+export async function ladeStaende(
+  ids: readonly number[],
+  db: Db = getDb()
+): Promise<Map<number, string>> {
+  const rows = await db
+    .selectFrom('essen.planung as p')
+    .crossJoin('essen.einstellungen as e')
+    .crossJoin('essen.katalog_stand as k')
+    .select(['p.id', 'p.aenderung_seq', 'e.version', 'k.seq'])
+    .where('p.id', 'in', ids)
+    .where('e.id', '=', 1)
+    .where('k.id', '=', 1)
+    .execute();
+  return new Map(
+    rows.map((row) => [row.id, standText(Number(row.aenderung_seq), row.version, row.seq)])
+  );
 }
