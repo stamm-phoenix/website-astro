@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import GruppenstundenHinweise from '../../../../../web/src/components/pflege/GruppenstundenHinweise.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
 </script>
 
-<ClientOnly><GruppenstundenHinweise /></ClientOnly>
+<GruppenstundenHinweise initialStufe={page.url.searchParams.get('stufe')} />

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import Beitraege from '../../../../../web/src/components/beitraege/Beitraege.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
 </script>
 
-<ClientOnly><Beitraege /></ClientOnly>
+<Beitraege initialSearch={page.url.search} />

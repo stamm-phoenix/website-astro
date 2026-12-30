@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import Mitglieder from '../../../../../web/src/components/mitglieder/Mitglieder.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
+
+  const gruppe = $derived(page.url.searchParams.get('gruppe'));
 </script>
 
-<ClientOnly><Mitglieder /></ClientOnly>
+{#key gruppe}
+  <Mitglieder initialGruppe={gruppe} />
+{/key}

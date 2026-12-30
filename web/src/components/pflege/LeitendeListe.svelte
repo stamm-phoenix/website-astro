@@ -12,7 +12,7 @@
   interface Props {
     filter: string;
     teams: string[];
-    photoVersion: number;
+    photoVersion: number | null;
     oncreate: () => void;
     onedit: (person: StaffLeitende) => void;
   }

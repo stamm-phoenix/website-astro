@@ -6,6 +6,7 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import adapter from '@sveltejs/adapter-node';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { setMockOriginOnListen } from './scripts/mock-origin.mjs';
 import { FUNCTIONS_SHIM, legacyCode } from './vite/legacyCode.ts';
 
 const local = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -30,6 +31,9 @@ function mockApi(): Plugin {
       if (process.env.MOCK_API !== '1') return;
       const { mockApiMiddleware } = await server.ssrLoadModule(local('../web/dev/mockApi.ts'));
       server.middlewares.use(mockApiMiddleware());
+      if (server.httpServer) {
+        setMockOriginOnListen(server.httpServer, server.config.server.https ? 'https' : 'http');
+      }
     },
   };
 }

@@ -1,5 +1,6 @@
 import { errorMessage, fetchApi, sendApi } from './api';
 import { authStore, fetchPrincipal } from './authStore.svelte';
+import { initialAnswer, withInitial } from './initialAnswers';
 import { aktuellerModulPfad } from './postfaecher';
 import { STAFF_FAVORITE_PATHS } from './staffModules';
 
@@ -32,13 +33,21 @@ export interface RemovedFavorite {
   index: number;
 }
 
-export const favoritesStore = $state<FavoritesState>({
+const state = $state<FavoritesState>({
   modules: [],
   saved: [],
   loaded: false,
   loading: false,
   loadError: null,
   notice: null,
+});
+
+export const favoritesStore = withInitial(state, () => {
+  const answer = initialAnswer(`/api${ENDPOINT}`)?.data as { modules: string[] | null } | undefined;
+  // Without saved favorites the selection of this browser counts, which only it knows
+  if (!answer?.modules) return undefined;
+  const modules = knownPaths(answer.modules, STAFF_FAVORITE_PATHS);
+  return { modules, saved: modules, loaded: true };
 });
 
 /** The paths of `known` that are in `paths`, in the order of `known`. */

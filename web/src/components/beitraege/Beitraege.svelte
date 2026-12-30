@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import LoadState from '../ui/LoadState.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import BeitraegeListe from './BeitraegeListe.svelte';
@@ -8,18 +8,28 @@
   import { beitraegeStore, offeneBeitraegeStore } from '../../lib/pflegeStore.svelte';
   import type { BeitraegeData } from '../../lib/types/aktionen';
 
+  interface Props {
+    initialSearch?: string;
+  }
+
+  let { initialSearch = '' }: Props = $props();
+
   const CAMPFLOW_URL = 'https://my.campflow.de/dpsg-stamm-phoenix-5629/fees';
 
   const store = beitraegeStore.state;
   /** `null` for the overview, `alle` for all Beiträge, else the ID of a Sammlung. */
-  let view = $state<string | null>(null);
+  let view = $state(untrack(() => viewFor(initialSearch)));
   let refreshed = $state('');
   /** Whether the last load asked CampFlow again, so „Erneut versuchen“ repeats that. */
   let refreshing = false;
 
+  function viewFor(search: string): string | null {
+    const params = new URLSearchParams(search);
+    return params.get('ansicht') === 'alle' ? 'alle' : params.get('sammlung');
+  }
+
   function readUrl(): void {
-    const params = new URLSearchParams(window.location.search);
-    view = params.get('ansicht') === 'alle' ? 'alle' : params.get('sammlung');
+    view = viewFor(window.location.search);
   }
 
   /** Opens a view without reloading the page; the back button returns to the one before. */

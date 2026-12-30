@@ -9,6 +9,11 @@ export interface StaffPageOptions {
   header: 'page' | 'sr-only' | 'none';
   /** Less space below the intro, for modules whose content must start high up on a phone. */
   compact?: boolean;
+  /**
+   * The server renders the page with its data (`server/initialAnswers.ts`), so its content must
+   * not read `window` before it is mounted.
+   */
+  initialData?: boolean;
   /** Only the content, without header, menu and footer, for views shown in a window of their own. */
   bare?: boolean;
   /** Off for modules that say themselves what works without a connection. */
@@ -18,55 +23,55 @@ export interface StaffPageOptions {
 }
 
 export const MOVED_PAGES: Record<string, StaffPageOptions> = {
-  '/leitendenbereich': { header: 'none' },
-  '/leitendenbereich/aufgaben': { header: 'none', compact: true },
-  '/leitendenbereich/aufgaben/projekte': { header: 'page', compact: true },
-  '/leitendenbereich/aufgaben/vorlagen': { header: 'page', compact: true },
-  '/leitendenbereich/aufgaben/vorschlaege': { header: 'page', compact: true },
-  '/leitendenbereich/protokolle': { header: 'page' },
+  '/leitendenbereich': { header: 'none', initialData: true },
+  '/leitendenbereich/aufgaben': { header: 'none', compact: true, initialData: true },
+  '/leitendenbereich/aufgaben/projekte': { header: 'page', compact: true, initialData: true },
+  '/leitendenbereich/aufgaben/vorlagen': { header: 'page', compact: true, initialData: true },
+  '/leitendenbereich/aufgaben/vorschlaege': { header: 'page', compact: true, initialData: true },
+  '/leitendenbereich/protokolle': { header: 'page', initialData: true },
   '/leitendenbereich/protokolle/protokoll': { header: 'sr-only', offlineNotice: false },
   '/leitendenbereich/protokolle/praesentation': { header: 'sr-only', bare: true },
-  '/leitendenbereich/abstimmungen': { header: 'none' },
+  '/leitendenbereich/abstimmungen': { header: 'none', initialData: true },
   '/leitendenbereich/abstimmungen/abstimmung': { header: 'none' },
-  '/leitendenbereich/personen': { header: 'page' },
+  '/leitendenbereich/personen': { header: 'page', initialData: true },
   '/leitendenbereich/email': { header: 'page', compact: true },
   '/leitendenbereich/anwesenheit': { header: 'page' },
-  '/leitendenbereich/mitglieder': { header: 'page' },
-  '/leitendenbereich/nami-abgleich': { header: 'page' },
+  '/leitendenbereich/mitglieder': { header: 'page', initialData: true },
+  '/leitendenbereich/nami-abgleich': { header: 'page', initialData: true },
   '/leitendenbereich/schnupperanfragen': { header: 'page' },
-  '/leitendenbereich/aktionen': { header: 'page' },
+  '/leitendenbereich/aktionen': { header: 'page', initialData: true },
   '/leitendenbereich/aktionen/aktion': { header: 'none' },
   '/leitendenbereich/aktionen/fahrten': { header: 'none' },
   '/leitendenbereich/fotos': { header: 'page', compact: true },
-  '/leitendenbereich/reisetagebuch': { header: 'page' },
+  '/leitendenbereich/reisetagebuch': { header: 'page', initialData: true },
   '/leitendenbereich/reisetagebuch/tagebuch': { header: 'none' },
   '/leitendenbereich/reisetagebuch/praesentation': { header: 'sr-only', bare: true },
   '/leitendenbereich/wieder-angemeldet': { header: 'page' },
   '/leitendenbereich/essensplanungen': { header: 'page' },
-  '/leitendenbereich/essensplanung-steuerung': { header: 'page' },
-  '/leitendenbereich/essensplanung-zutaten': { header: 'page' },
-  '/leitendenbereich/belege': { header: 'none' },
+  '/leitendenbereich/essensplanung-steuerung': { header: 'page', initialData: true },
+  '/leitendenbereich/essensplanung-zutaten': { header: 'page', initialData: true },
+  '/leitendenbereich/belege': { header: 'none', initialData: true },
   '/leitendenbereich/eigenbeleg': { header: 'page' },
-  '/leitendenbereich/abrechnung': { header: 'page' },
+  '/leitendenbereich/abrechnung': { header: 'page', initialData: true },
   '/leitendenbereich/abrechnung/detail': {
     header: 'none',
     offlineText:
       'Deine Eingaben bleiben auf dieser offenen Seite stehen. Neue Daten laden erst wieder, wenn du online bist.',
   },
-  '/leitendenbereich/beitraege': { header: 'page' },
-  '/leitendenbereich/kostenstellen': { header: 'page' },
-  '/leitendenbereich/sammelbestellungen': { header: 'none' },
+  '/leitendenbereich/beitraege': { header: 'page', initialData: true },
+  '/leitendenbereich/kostenstellen': { header: 'page', initialData: true },
+  '/leitendenbereich/sammelbestellungen': { header: 'none', initialData: true },
   '/leitendenbereich/sammelbestellungen/detail': { header: 'none' },
-  '/leitendenbereich/inventur': { header: 'page' },
-  '/leitendenbereich/redaktion': { header: 'page' },
-  '/leitendenbereich/gruppenstunden': { header: 'none' },
-  '/leitendenbereich/gruppenstunden-hinweise': { header: 'none' },
-  '/leitendenbereich/leitende': { header: 'page' },
-  '/leitendenbereich/downloads': { header: 'page' },
+  '/leitendenbereich/inventur': { header: 'page', initialData: true },
+  '/leitendenbereich/redaktion': { header: 'page', initialData: true },
+  '/leitendenbereich/gruppenstunden': { header: 'none', initialData: true },
+  '/leitendenbereich/gruppenstunden-hinweise': { header: 'none', initialData: true },
+  '/leitendenbereich/leitende': { header: 'page', initialData: true },
+  '/leitendenbereich/downloads': { header: 'page', initialData: true },
   '/leitendenbereich/problemmeldungen': { header: 'page' },
-  '/leitendenbereich/fragen-und-antworten': { header: 'page' },
+  '/leitendenbereich/fragen-und-antworten': { header: 'page', initialData: true },
   '/leitendenbereich/qr-code': { header: 'page' },
-  '/leitendenbereich/blog': { header: 'page' },
+  '/leitendenbereich/blog': { header: 'page', initialData: true },
   '/leitendenbereich/blog/beitrag': { header: 'none' },
 };
 

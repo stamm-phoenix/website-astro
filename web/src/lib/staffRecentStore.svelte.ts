@@ -1,4 +1,5 @@
 import { fetchApi, sendApi } from './api';
+import { initialAnswer, withInitial } from './initialAnswers';
 import { aktuelleModulPfade } from './postfaecher';
 
 /**
@@ -15,7 +16,12 @@ interface RecentState {
   loaded: boolean;
 }
 
-export const recentStore = $state<RecentState>({ modules: [], loaded: false });
+const state = $state<RecentState>({ modules: [], loaded: false });
+
+export const recentStore = withInitial(state, () => {
+  const answer = initialAnswer(`/api${ENDPOINT}`)?.data as { modules: string[] } | undefined;
+  return answer && { modules: aktuelleModulPfade(answer.modules), loaded: true };
+});
 
 /**
  * Requests run one after another, so the server records the visits in the order they happened,

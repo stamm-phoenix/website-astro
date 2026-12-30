@@ -60,6 +60,48 @@ export function newRowKey(): number {
   return nextKey++;
 }
 
+interface EinstellungenEntwurf {
+  etag: string;
+  form: EinstellungenForm;
+}
+
+/** Reads the saved fields and assigns new row keys before reusing them in the form. */
+export function einstellungenAusText(text: string): EinstellungenEntwurf | null {
+  const parsed = JSON.parse(text) as Partial<EinstellungenEntwurf> | null;
+  const form = parsed?.form;
+  if (
+    typeof parsed?.etag !== 'string' ||
+    !form ||
+    typeof form.anlegenExtern !== 'boolean' ||
+    typeof form.whitelist !== 'string' ||
+    typeof form.aufbewahrungMonate !== 'string' ||
+    typeof form.wartung !== 'boolean' ||
+    !Array.isArray(form.vorlageGruppen) ||
+    !form.vorlageGruppen.every(
+      (row) => typeof row?.name === 'string' && typeof row.faktor === 'string'
+    ) ||
+    !Array.isArray(form.vorlageMahlzeiten) ||
+    !form.vorlageMahlzeiten.every((row) => typeof row?.name === 'string')
+  ) {
+    return null;
+  }
+  return {
+    etag: parsed.etag,
+    form: {
+      anlegenExtern: form.anlegenExtern,
+      whitelist: form.whitelist,
+      aufbewahrungMonate: form.aufbewahrungMonate,
+      wartung: form.wartung,
+      vorlageGruppen: form.vorlageGruppen.map(({ name, faktor }) => ({
+        key: newRowKey(),
+        name,
+        faktor,
+      })),
+      vorlageMahlzeiten: form.vorlageMahlzeiten.map(({ name }) => ({ key: newRowKey(), name })),
+    },
+  };
+}
+
 /** Reads a German decimal number; anything else becomes NaN, which the API rejects. */
 export function parseDecimal(value: string): number {
   const text = value.trim().replace(',', '.');

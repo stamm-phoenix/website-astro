@@ -11,7 +11,6 @@
     NIKOLAUS_MODULES,
   } from '../../../../web/src/lib/staffModulesNikolaus';
   import { STAFF_MODULE_SECTIONS } from '../../../../web/src/lib/staffSections';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
 
   const sections = STAFF_MODULE_SECTIONS.filter((section) => section.modules.length > 0);
   const searchGroups = [
@@ -29,9 +28,7 @@
   <StaffOverviewLinks />
 </section>
 
-<ClientOnly>
-  <div class="mt-4"><NikolausStaffNotice /></div>
-</ClientOnly>
+<div class="mt-4"><NikolausStaffNotice /></div>
 
 <StaffDashboard />
 
@@ -42,5 +39,5 @@
   {#each sections as section (section.id)}
     <StaffModuleSection title={section.title} modules={section.modules} />
   {/each}
-  <ClientOnly><NikolausStaffSection /></ClientOnly>
+  <NikolausStaffSection />
 </section>

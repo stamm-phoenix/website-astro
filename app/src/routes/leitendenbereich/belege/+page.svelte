@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import BelegePflege from '../../../../../web/src/components/pflege/BelegePflege.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
 </script>
 
-<ClientOnly><BelegePflege /></ClientOnly>
+<BelegePflege initialGallery={page.url.searchParams.get('ansicht') === 'galerie'} />

@@ -1,5 +1,6 @@
 import { ApiError, SESSION_EXPIRED_MESSAGE, toApiError } from './apiError';
 import { noteWrite, takeEarlyAnswer } from './earlyRequests';
+import { rendersOnServer } from './initialAnswers';
 import {
   READ_TIMEOUT_MESSAGE,
   TIMEOUT_MS,
@@ -37,6 +38,8 @@ export async function request<T>(
   consume: (response: Response) => Promise<T>,
   saves: boolean = (init.method ?? 'GET') !== 'GET'
 ): Promise<T> {
+  // A component that loads on creation: its stores serve everyone, so no answer may reach them
+  if (rendersOnServer()) return new Promise(() => {});
   if (!saves || endpoint.includes('/ki/'))
     return attempts(endpoint, init, timeoutMs, consume, saves);
   const url = `${API_BASE}${endpoint}`;

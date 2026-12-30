@@ -4,12 +4,15 @@
  * fields in this tab and fills them in again when the same dialog opens on the same page.
  */
 import { getContext, setContext } from 'svelte';
-import { RESCUE_KEY } from './staffStorageKeys';
+import { rescueOnPage, rescuePath, saveRescue } from './rettungsSpeicher';
+export {
+  awaitRescueAccount,
+  forgetRescue,
+  hasLegacyRescue,
+  RESCUE_EVENT,
+  rescuedDialog,
+} from './rettungsSpeicher';
 import type { TextEditorFormat } from './textEditor';
-
-/** Fired on `window` when the kept input was taken or deleted. */
-export const RESCUE_EVENT = 'phoenix:gerettete-eingaben';
-const MAX_AGE_MS = 60 * 60 * 1000;
 
 /** One field: its label (with a counter for equal labels) and what it held. */
 export interface GeretteterWert {
@@ -20,19 +23,6 @@ export interface GeretteterWert {
   display?: string;
   /** Editor storage format; native form values always remain plain text. */
   format?: TextEditorFormat;
-}
-
-interface Rettung {
-  savedAt: number;
-  path: string;
-  /** The record being edited, from `EditDialog`'s `rescueKey`, e.g. `frage:12`. */
-  record: string;
-  /** The dialog title when it opened, to name the form in the hint. */
-  dialog: string;
-  /** Original version, or visible starting values for a new/unversioned record. */
-  opening: string;
-  fields: GeretteterWert[];
-  dependencies?: RescueDependency[];
 }
 
 /** An additional record chosen after opening, such as an adopted calendar entry. */
@@ -213,76 +203,15 @@ export function rescueValues(
   fields: GeretteterWert[],
   dependencies: readonly RescueDependency[] = []
 ): boolean {
-  const rettung: Rettung = {
+  return saveRescue({
     savedAt: Date.now(),
-    path: `${location.pathname}${location.search}`,
+    path: rescuePath(),
     record,
     dialog,
     opening,
     fields,
     dependencies: [...dependencies],
-  };
-  try {
-    sessionStorage.setItem(RESCUE_KEY, JSON.stringify(rettung));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function isRettung(value: unknown): value is Rettung {
-  if (typeof value !== 'object' || value === null) return false;
-  const { savedAt, path, record, dialog, opening, fields, dependencies } = value as Record<
-    string,
-    unknown
-  >;
-  return (
-    typeof savedAt === 'number' &&
-    typeof path === 'string' &&
-    typeof record === 'string' &&
-    typeof dialog === 'string' &&
-    typeof opening === 'string' &&
-    (dependencies === undefined ||
-      (Array.isArray(dependencies) &&
-        dependencies.every((entry: unknown) => {
-          if (typeof entry !== 'object' || entry === null) return false;
-          const { key, version } = entry as Record<string, unknown>;
-          return typeof key === 'string' && typeof version === 'string';
-        }))) &&
-    Array.isArray(fields) &&
-    fields.every((field: unknown) => {
-      if (typeof field !== 'object' || field === null) return false;
-      const { key, kind, value: kept, format, display } = field as Record<string, unknown>;
-      return (
-        typeof key === 'string' &&
-        (kind === 'value' || kind === 'checked' || kind === 'editor' || kind === 'custom') &&
-        typeof kept === 'string' &&
-        (display === undefined || typeof display === 'string') &&
-        (format === undefined || format === 'html' || format === 'markdown')
-      );
-    })
-  );
-}
-
-function read(now: number): Rettung | null {
-  try {
-    const raw = sessionStorage.getItem(RESCUE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (isRettung(parsed) && now - parsed.savedAt <= MAX_AGE_MS) return parsed;
-    sessionStorage.removeItem(RESCUE_KEY);
-  } catch {
-    /* Storage unavailable or damaged: nothing kept. */
-  }
-  return null;
-}
-
-/** Title of the dialog whose input is kept for this page, for the hint above the content. */
-export function rescuedDialog(now: number): string | null {
-  const rettung = read(now);
-  return rettung && rettung.path === `${location.pathname}${location.search}`
-    ? rettung.dialog
-    : null;
+  });
 }
 
 /**
@@ -297,15 +226,14 @@ export function findRescue(
   now: number,
   dependencyVersion: (key: string) => string | undefined = () => undefined
 ): GeretteterWert[] | null {
-  const rettung = read(now);
-  if (!rettung || rettung.record !== record) return null;
+  const rettung = rescueOnPage(now, record);
+  if (!rettung) return null;
   if (opening !== null && rettung.opening !== opening) return null;
   if (
     opening !== null &&
     rettung.dependencies?.some((entry) => dependencyVersion(entry.key) !== entry.version)
   )
     return null;
-  if (rettung.path !== `${location.pathname}${location.search}`) return null;
   return rettung.fields;
 }
 
@@ -327,17 +255,6 @@ export function shownValues(values: readonly GeretteterWert[]): GeretteterWert[]
 /** The field name of a kept value, without the counter of its key. */
 export function rescuedLabel(kept: GeretteterWert): string {
   return kept.key.replace(/#(\d+|editor|custom)$/, '');
-}
-
-/** Removes the kept input; with `record`, only if it belongs to that record. */
-export function forgetRescue(record?: string): void {
-  if (record !== undefined && read(Date.now())?.record !== record) return;
-  try {
-    sessionStorage.removeItem(RESCUE_KEY);
-  } catch {
-    /* Storage unavailable. */
-  }
-  window.dispatchEvent(new Event(RESCUE_EVENT));
 }
 
 /**

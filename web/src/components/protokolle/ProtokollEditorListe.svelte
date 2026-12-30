@@ -195,6 +195,7 @@
 <EditDialog
   open={draft !== null}
   title="Neues Protokoll"
+  rescueKey="protokoll:neu"
   submitLabel="Anlegen und schreiben"
   busyLabel="Wird angelegt …"
   busy={draftBusy}

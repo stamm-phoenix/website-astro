@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import SammelCampaignList from '../../../../../web/src/components/sammelbestellungen/SammelCampaignList.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
+
+  const archiv = $derived(page.url.searchParams.get('archiv') === '1');
 </script>
 
-<ClientOnly><SammelCampaignList /></ClientOnly>
+{#key archiv}
+  <SammelCampaignList initialArchive={archiv} />
+{/key}

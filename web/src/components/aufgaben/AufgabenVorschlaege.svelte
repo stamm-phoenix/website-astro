@@ -1,6 +1,6 @@
 <script lang="ts">
   import AufgabenLadestatus from './AufgabenLadestatus.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { taskFocusReturn } from '../../lib/aufgabenFocus';
   import { sendApi } from '../../lib/api';
   import type { Task } from '../../../../api/lib/aufgaben-model';
@@ -31,7 +31,13 @@
   import AufgabenAktionen from './AufgabenAktionen.svelte';
   import ConfirmDialog from '../ui/ConfirmDialog.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
-  let sourceId = $state('');
+  interface Props {
+    initialProtocol?: string | null;
+  }
+
+  let { initialProtocol = null }: Props = $props();
+
+  let sourceId = $state(untrack(() => initialProtocol ?? ''));
   let protocolSearch = $state('');
   let rejectTarget = $state<Task | null>(null);
   let rejectFocus = () => {};
