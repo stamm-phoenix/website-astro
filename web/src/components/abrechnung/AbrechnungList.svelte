@@ -5,7 +5,7 @@
   import { abrechnungGroups } from '../../lib/abrechnungList';
   import LoadState from '../ui/LoadState.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { campflowEventsStore, fetchCampflowEvents } from '../../lib/campflowStore.svelte';
   import { formatDate, formatEventRange } from '../../lib/campflowFields';
   import { kjrFristStand, kjrRestzeit } from '../../lib/kjrFristen';
@@ -13,9 +13,15 @@
   import { countNights } from '../../lib/kjrZuschuss';
   import type { CampflowEvent } from '../../lib/types/aktionen';
 
+  interface Props {
+    initialArchive?: boolean;
+  }
+
+  let { initialArchive = false }: Props = $props();
+
   const today = todayIso();
 
-  let showArchive = $state(false);
+  let showArchive = $state(untrack(() => initialArchive));
   let search = $state('');
   let searchInput = $state<HTMLInputElement>();
 

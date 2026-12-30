@@ -101,3 +101,206 @@ test('the first render lists only former members for a former-members link', asy
   expect(current).toContain('Aktives Testmitglied');
   expect(current).not.toContain('Ehemaliges Testmitglied');
 }, 30_000);
+
+const task = { description: '', assignees: [], assignee: '', dueDate: null };
+const taskProject = { id: 1, title: 'Testprojekt', campflowId: 'evt_test' };
+
+const taskAnswers = (tasks: unknown[]): InitialAnswers => ({
+  '/api/intern/pflege/aufgaben': {
+    outdated: false,
+    data: { tasks, projects: [taskProject], templates: [] },
+  },
+});
+
+const leader = { hasImage: false, phone: '', street: '', city: '', postalCode: '' };
+const hour = { weekday: 'Freitag', time: '17:00' };
+const event = { start_date: '2025-01-01', end_date: '2025-01-02' };
+
+interface FilterCase {
+  route: string;
+  search: string;
+  included: string;
+  excluded: string;
+  answers: InitialAnswers;
+}
+const filterCases: FilterCase[] = [
+  {
+    route: 'aufgaben',
+    search: '?aktion=evt_test',
+    included: 'Aufgabe aus der Aktion',
+    excluded: 'Aufgabe ohne Aktion',
+    answers: taskAnswers([
+      { ...task, id: 1, state: 'offen', projectId: 1, title: 'Aufgabe aus der Aktion' },
+      { ...task, id: 2, state: 'offen', projectId: null, title: 'Aufgabe ohne Aktion' },
+    ]),
+  },
+  {
+    route: 'aufgaben/vorschlaege',
+    search: '?protokoll=1',
+    included: 'Vorschlag aus dem Protokoll',
+    excluded: 'Vorschlag aus anderem Protokoll',
+    answers: taskAnswers([
+      { ...task, id: 1, state: 'vorschlag', sourceId: '1', title: 'Vorschlag aus dem Protokoll' },
+      {
+        ...task,
+        id: 2,
+        state: 'vorschlag',
+        sourceId: '2',
+        title: 'Vorschlag aus anderem Protokoll',
+      },
+    ]),
+  },
+  {
+    route: 'leitende',
+    search: '?team=Rover',
+    included: 'Leitung im Roverteam',
+    excluded: 'Leitung im Vorstand',
+    answers: {
+      '/api/intern/pflege/leitende': {
+        outdated: false,
+        data: {
+          teams: ['Rover', 'Vorstand'],
+          items: [
+            { ...leader, id: '1', name: 'Leitung im Roverteam', teams: ['Rover'] },
+            { ...leader, id: '2', name: 'Leitung im Vorstand', teams: ['Vorstand'] },
+          ],
+        },
+      },
+    },
+  },
+  {
+    route: 'gruppenstunden-hinweise',
+    search: '?stufe=Rover',
+    included: 'Rover-Testtreff',
+    excluded: 'Wölflings-Testtreff',
+    answers: {
+      '/api/intern/pflege/gruppenstunden': {
+        outdated: false,
+        data: {
+          stufen: ['Rover', 'Wölflinge'],
+          weekdays: ['Freitag'],
+          items: [
+            {
+              ...hour,
+              id: '1',
+              stufe: 'Rover',
+              exception: {
+                startDate: '2025-01-03',
+                endDate: '2025-01-03',
+                message: 'Rover-Testtreff',
+              },
+            },
+            {
+              ...hour,
+              id: '2',
+              stufe: 'Wölflinge',
+              exception: {
+                startDate: '2025-01-03',
+                endDate: '2025-01-03',
+                message: 'Wölflings-Testtreff',
+              },
+            },
+          ],
+        },
+      },
+    },
+  },
+];
+
+test.each(filterCases)(
+  'SSR filters $route by the requested selection',
+  async (entry) => {
+    const path = `/leitendenbereich/${entry.route}`;
+    const filtered = await listHtml(path, entry.search, entry.answers);
+    expect(filtered).toContain(entry.included);
+    expect(filtered).not.toContain(entry.excluded);
+    const all = await listHtml(path, '', entry.answers);
+    expect(all).toContain(entry.included);
+    expect(all).toContain(entry.excluded);
+  },
+  30_000
+);
+
+test('SSR opens the requested Aktionen category instead of the default', async () => {
+  const answers: InitialAnswers = {
+    '/api/intern/aktionen': {
+      outdated: false,
+      data: [
+        { ...event, id: 'evt_1', title: 'Sichtbare Testaktion' },
+        { ...event, id: 'evt_2', title: 'Sonstige Testbestellung', keineAktion: true },
+      ],
+    },
+  };
+  const path = '/leitendenbereich/aktionen';
+  const other = await listHtml(path, '?jahr=2025&art=sonstiges', answers);
+  expect(other).toContain('Sonstige Testbestellung');
+  expect(other).not.toContain('Sichtbare Testaktion');
+  const normal = await listHtml(path, '?jahr=2025', answers);
+  expect(normal).toContain('Sichtbare Testaktion');
+  expect(normal).not.toContain('Sonstige Testbestellung');
+  const month = await listHtml(path, '?ansicht=monat&monat=2025-01', answers);
+  expect(month).toContain('Januar 2025');
+  expect(month).toContain('Sichtbare Testaktion');
+}, 30_000);
+
+test('SSR selects the requested Abrechnung archive instead of current entries', async () => {
+  const answers: InitialAnswers = {
+    '/api/intern/aktionen': {
+      outdated: false,
+      data: [
+        { ...event, id: 'evt_1', title: 'Aktuelle Testabrechnung', archived: false },
+        { ...event, id: 'evt_2', title: 'Archivierte Testabrechnung', archived: true },
+      ],
+    },
+  };
+  const path = '/leitendenbereich/abrechnung';
+  const archived = await listHtml(path, '?archiv=1', answers);
+  expect(archived).toContain('Archivierte Testabrechnung');
+  expect(archived).not.toContain('Aktuelle Testabrechnung');
+  const current = await listHtml(path, '', answers);
+  expect(current).toContain('Aktuelle Testabrechnung');
+  expect(current).not.toContain('Archivierte Testabrechnung');
+}, 30_000);
+
+test('SSR opens the requested Beiträge list instead of the overview', async () => {
+  const answers: InitialAnswers = {
+    '/api/intern/beitraege': {
+      outdated: false,
+      data: { fees: [], batches: [], loadedAt: '2025-01-01' },
+    },
+  };
+  const path = '/leitendenbereich/beitraege';
+  const list = await listHtml(path, '?ansicht=alle', answers);
+  expect(list).toMatch(/<h2 id="beitraege-liste"[^>]+>Alle Beiträge<\/h2>/);
+  expect(await listHtml(path, '', answers)).toContain('id="beitraege-sammlungen"');
+}, 30_000);
+
+test('SSR uses gallery cards for the requested Belege view and rows by default', async () => {
+  const answers: InitialAnswers = {
+    '/api/intern/pflege/belege': {
+      outdated: false,
+      data: [
+        {
+          id: '1',
+          shop: 'Sichtbarer Testbeleg',
+          date: '2025-01-01',
+          amountCent: 100,
+          status: 'Eingereicht',
+          paidBy: '',
+          aktion: '',
+          kostenstelle: '',
+          kategorie: '',
+          submittedBy: '',
+          art: 'Ausgabe',
+        },
+      ],
+    },
+  };
+  const path = '/leitendenbereich/belege';
+  const gallery = await listHtml(path, '?ansicht=galerie', answers);
+  expect(gallery).toContain('Sichtbarer Testbeleg');
+  expect(gallery).toMatch(/<ul class="grid [^"]+" aria-label="Belege">/);
+  const list = await listHtml(path, '', answers);
+  expect(list).toContain('Sichtbarer Testbeleg');
+  expect(list).toMatch(/<ul class="divide-y [^"]+" aria-label="Belege">/);
+}, 30_000);

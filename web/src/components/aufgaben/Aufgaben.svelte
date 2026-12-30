@@ -2,7 +2,7 @@
   import FilterReset from '../ui/FilterReset.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
   import StaffPageHead from '../StaffPageHead.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import type { Task } from '../../../../api/lib/aufgaben-model';
   import {
     aufgabenStore,
@@ -27,9 +27,23 @@
   import AufgabenTaskDialog from './AufgabenTaskDialog.svelte';
   import AufgabenChecklistDialog from './AufgabenChecklistDialog.svelte';
   import AufgabenProjectDialog from './AufgabenProjectDialog.svelte';
+  interface Props {
+    initialAction?: string | null;
+  }
+
+  let { initialAction = null }: Props = $props();
+
   let presentation = $state('liste');
   let statusFilter = $state('offen');
-  let projectFilter = $state('alle');
+  let selectedProject = $state<string | null>(null);
+  let requestedAction = $state(untrack(() => initialAction));
+  const requestedProject = $derived(
+    requestedAction &&
+      aufgabenStore.data?.projects.find((project) => project.campflowId === requestedAction)
+  );
+  const projectFilter = $derived(
+    selectedProject ?? (requestedProject ? String(requestedProject.id) : 'alle')
+  );
   let ownOnly = $state(false);
   let search = $state('');
   let addButton = $state<HTMLButtonElement | null>(null);
@@ -94,18 +108,14 @@
       location.replace(`/leitendenbereich/aufgaben/vorschlaege${location.search}`);
       return;
     }
+    const action = params.get('aktion');
+    requestedAction = action;
     void visitTaskUsers();
     void visitTasks().then(async () => {
       await tick();
       if (location.hash.startsWith('#aufgabe-'))
         document.getElementById(location.hash.slice(1))?.scrollIntoView();
-      const action = params.get('aktion');
-      if (!action) return;
-      const project = aufgabenStore.data?.projects.find((project) => project.campflowId === action);
-      if (project) {
-        projectFilter = String(project.id);
-        return;
-      }
+      if (!action || requestedProject) return;
       // Only a new project for the Aktion needs CampFlow, for its title and the list of Aktionen
       await fetchCampflowEvents();
       projectAction = action;
@@ -189,7 +199,10 @@
       countNouns={['Aufgabe', 'Aufgaben']}
     />
   </div>
-  <AufgabenFilter bind:projectFilter bind:ownOnly />
+  <AufgabenFilter
+    bind:projectFilter={() => projectFilter, (value) => (selectedProject = value)}
+    bind:ownOnly
+  />
   <FormField id="aufgaben-suche" label="Aufgaben suchen" class="mb-3 max-w-xl">
     {#snippet children(attrs)}
       <input
@@ -208,7 +221,7 @@
     count={visible.length}
     onreset={() => {
       search = '';
-      projectFilter = 'alle';
+      selectedProject = 'alle';
       ownOnly = false;
       statusFilter = 'offen';
     }}

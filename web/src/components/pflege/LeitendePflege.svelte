@@ -2,7 +2,7 @@
   import LeitendeListe from './LeitendeListe.svelte';
   import LeitendeNameField from './LeitendeNameField.svelte';
   import { toSquareJpeg } from '../../lib/image';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { sendApi } from '../../lib/api';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
@@ -14,6 +14,12 @@
   import LeitendeFoto from './LeitendeFoto.svelte';
   import LeitendeTeams from './LeitendeTeams.svelte';
   import { confirmAction } from '../../lib/confirm';
+
+  interface Props {
+    initialTeam?: string | null;
+  }
+
+  let { initialTeam = null }: Props = $props();
 
   interface Form {
     id: string | null;
@@ -32,7 +38,7 @@
   const VORSTAND = 'Vorstand';
   const store = leitendePflege.state;
 
-  let filter = $state(ALL);
+  let filter = $state(untrack(() => initialTeam || ALL));
   let form = $state<Form | null>(null);
   const dialog = createDialogForm();
   const actions = createActionRunner();

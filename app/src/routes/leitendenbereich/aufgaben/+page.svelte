@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import Aufgaben from '../../../../../web/src/components/aufgaben/Aufgaben.svelte';
 </script>
 
 <div class="task-page mt-1 min-h-[70dvh]">
-  <Aufgaben />
+  <Aufgaben initialAction={page.url.searchParams.get('aktion')} />
 </div>
 
 <style>

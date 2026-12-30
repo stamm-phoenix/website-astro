@@ -60,6 +60,12 @@
   import StatusNotice from './StatusNotice.svelte';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
 
+  interface Props {
+    initialGallery?: boolean;
+  }
+
+  let { initialGallery = false }: Props = $props();
+
   type Ansicht = 'liste' | 'galerie';
 
   const store = belegePflege.state;
@@ -79,7 +85,7 @@
   /** The filters fold away on a phone, so the receipts come first. */
   let filtersOpen = $state(false);
   /** List or gallery, kept in the address so a reload or a shared link keeps it. */
-  let ansicht = $state<Ansicht>('liste');
+  let ansicht = $state<Ansicht>(untrack(() => (initialGallery ? 'galerie' : 'liste')));
   /** Member of the Kasse: sees all receipts and accepts or rejects them. */
   let reviewer = $state(false);
   /** Settled once the role is known; a receipt opens only then, so its buttons do not change. */
@@ -138,13 +144,6 @@
     }
     if (categoryId && !kategorien.some((c) => c.id === categoryId)) categoryId = '';
   });
-
-  function readAnsicht(): void {
-    ansicht =
-      new URLSearchParams(window.location.search).get('ansicht') === 'galerie'
-        ? 'galerie'
-        : 'liste';
-  }
 
   function selectAnsicht(next: Ansicht): void {
     ansicht = next;
@@ -217,7 +216,10 @@
     void belegePflege.load().finally(() => fetchKostenstellen());
     void campflowBelegeStore.load();
     ladeIch();
-    readAnsicht();
+    ansicht =
+      new URLSearchParams(window.location.search).get('ansicht') === 'galerie'
+        ? 'galerie'
+        : 'liste';
     filtersOpen = window.matchMedia('(min-width: 640px)').matches;
     fetchPrincipal();
     rolle = ladeKassenRolle().then((kasse) => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { berlinDay } from '../../../../api/lib/dates';
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import StaffPageHead from '../StaffPageHead.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
@@ -16,6 +16,12 @@
   import { GROUP_CONFIG, STUFE_ORDER, STUFE_TO_KEY } from '../../lib/types/stufen';
   import type { StaffGruppenstunde } from '../../lib/types/staff';
   import type { GruppenstundenException } from '../../../../api/lib/gruppenstunden-exception-model';
+
+  interface Props {
+    initialStufe?: string | null;
+  }
+
+  let { initialStufe = null }: Props = $props();
 
   interface Form {
     item: StaffGruppenstunde;
@@ -48,12 +54,16 @@
     )
   );
 
-  let stufe = $state('alle');
+  function knownStufe(value: string | null): string {
+    return value && Object.hasOwn(STUFE_ORDER, value) ? value : 'alle';
+  }
+
+  let stufe = $state(untrack(() => knownStufe(initialStufe)));
   const sichtbare = $derived(items.filter((item) => stufe === 'alle' || item.stufe === stufe));
 
   onMount(() => {
     const auswahl = new URLSearchParams(location.search).get('stufe');
-    if (auswahl && Object.hasOwn(STUFE_ORDER, auswahl)) stufe = auswahl;
+    stufe = knownStufe(auswahl);
     void gruppenstundenPflege.load().then(() => {
       if (disposed || !auswahl || stufe !== auswahl || form || store.error) return;
       const url = new URL(location.href);

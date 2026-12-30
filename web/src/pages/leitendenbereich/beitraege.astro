@@ -4,5 +4,5 @@ import Beitraege from '../../components/beitraege/Beitraege.svelte';
 ---
 
 <StaffLayout>
-  <Beitraege client:only="svelte" />
+  <Beitraege client:only="svelte" initialSearch={Astro.url.search} />
 </StaffLayout>
