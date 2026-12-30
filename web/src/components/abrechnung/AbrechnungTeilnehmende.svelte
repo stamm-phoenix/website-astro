@@ -4,7 +4,7 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import Aktionsraster from '../ui/Aktionsraster.svelte';
   import InfoHint from '../ui/InfoHint.svelte';
-  import { isIch } from '../../lib/ichStore.svelte';
+  import { eigeneVon, isIch } from '../../lib/ichStore.svelte';
   import { abrechnungPersonen } from '../../lib/abrechnungStore.svelte';
   import { loadPlzOrte, plzOrteStore } from '../../lib/plzOrte.svelte';
   import type { AbrechnungSession } from '../../lib/abrechnungStore.svelte';
@@ -87,7 +87,7 @@
    * the page, which the server never saw, by the name.
    */
   function istIch(person: AbrechnungPerson): boolean {
-    const eigene = isExtra(person) ? null : abrechnung.ich;
+    const eigene = isExtra(person) ? null : eigeneVon(abrechnung);
     return isIch({
       id: person.id,
       name: fullName(person),

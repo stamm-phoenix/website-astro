@@ -244,10 +244,13 @@ test('returns the overview of an Aktion without personal data', async (t) => {
     'exportedAt',
     'ich',
     'leihgebuehren',
+    'login',
     'nachweise',
     'persons',
   ]);
   assert.deepEqual(body.ich, ['per_eigene']);
+  // For whom they were matched, so a page never marks them for another account
+  assert.equal(body.login, PRINCIPAL.userDetails.toLowerCase());
   assert.equal(eigene.mock.calls[0]?.arguments[1]?.length, 2);
   const persons = body.persons as Record<string, unknown>[];
   assert.equal(persons.length, 2);

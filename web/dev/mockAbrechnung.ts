@@ -27,7 +27,11 @@ route('GET', '/api/intern/aktionen/:id', (req) => {
     return error(400, 'INVALID_ID', 'Ungültige Aktions-ID.');
   const detail = campflowDetail(req.params.id);
   return detail
-    ? json({ ...detail, ich: mockEigeneAnmeldungen(detail.persons) })
+    ? json({
+        ...detail,
+        ich: mockEigeneAnmeldungen(detail.persons),
+        login: PRINCIPAL.userDetails.toLowerCase(),
+      })
     : notFound('Diese Aktion gibt es in CampFlow nicht (mehr).');
 });
 
@@ -272,5 +276,6 @@ route('GET', '/api/intern/abrechnung/:id', (req) => {
   return json({
     ...result,
     ich: mockEigeneAnmeldungen(campflowDetail(req.params.id)?.persons ?? []),
+    login: PRINCIPAL.userDetails.toLowerCase(),
   });
 });

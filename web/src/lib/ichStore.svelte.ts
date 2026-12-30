@@ -29,6 +29,33 @@ export const ichStore = {
   },
 };
 
+const gleich = (login: string): string => login.trim().toLowerCase();
+
+/**
+ * The login the server answers for. After a new login in another tab that is not the one this
+ * tab started with: the last answer about the person tells.
+ */
+function angemeldet(): string | null {
+  const login = ichStore.ich?.login ?? authStore.principal?.userDetails;
+  return login ? gleich(login) : null;
+}
+
+/** An answer in which the server matched the own entries (`ich`) of `login`. */
+interface MitEigenen {
+  ich?: string[] | null;
+  login?: string;
+}
+
+/** Whether the answer was for the account that is logged in now. */
+export function vomKonto({ login }: MitEigenen): boolean {
+  return login === undefined || gleich(login) === angemeldet();
+}
+
+/** The own entries the server matched; `null` without them or when they are of another account. */
+export function eigeneVon(answer: MitEigenen | null | undefined): string[] | null {
+  return answer && vomKonto(answer) ? (answer.ich ?? null) : null;
+}
+
 /** A request for the person, running or answered. */
 interface Loading {
   controller: AbortController;
@@ -114,7 +141,10 @@ export function isIch(person: PersonMerkmale): boolean {
   ladeIch();
   const linked = istVerknuepftePerson(ichStore.ich?.campflow ?? null, person);
   if (linked !== undefined) return linked;
-  return !!person.name && isOwnName(authStore.principal, person.name);
+  const { principal } = authStore;
+  // The name of the login this tab started with says nothing about another one
+  if (!principal || angemeldet() !== gleich(principal.userDetails)) return false;
+  return !!person.name && isOwnName(principal, person.name);
 }
 
 /**

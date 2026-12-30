@@ -96,6 +96,7 @@ const getInternAbrechnung: StaffRequestHandler = async (request, _context, princ
     costUnit: report.costUnit,
     persons: kjrPersons(persons, event.start_date),
     ich: await ich,
+    login: principal.userDetails.toLowerCase(),
     bilanz: summarizeEntries(report.entries),
     nachweise: toNachweise(report.entries),
     exportedAt: validTimestamp(report.exportedAt),

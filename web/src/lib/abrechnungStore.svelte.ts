@@ -15,6 +15,7 @@ import {
 import type { AbrechnungAblage, EingabenIo, EingabenRegistry } from './abrechnungEingaben';
 import { localDate } from './dateUtils';
 import { fetchApi, sendApi } from './api';
+import { vomKonto } from './ichStore.svelte';
 import { createResource } from './resource.svelte';
 import { createResourceMap } from './resourceMap.svelte';
 import { emptySession } from '../../../api/lib/abrechnung-session';
@@ -64,7 +65,8 @@ export function loadedAbrechnungen(): Abrechnung[] {
  * Loads the overview of an Aktion; cached per Aktion and Kostenstelle unless `force` is set.
  * `refresh` also has the Einzelnachweise exported from CampFlow again instead of the last export.
  * A call with `force` or `refresh` never joins a running load, which may have read older data;
- * it starts its own, and only the newest load of a key sets the store.
+ * it starts its own, and only the newest load of a key sets the store. Data loaded for another
+ * account counts as outdated: the server matched that one's own registrations.
  */
 export async function fetchAbrechnung(
   id: string,
@@ -72,7 +74,11 @@ export async function fetchAbrechnung(
   { force = false, refresh = false }: { force?: boolean; refresh?: boolean } = {}
 ): Promise<void> {
   const request = { id, kostenstelle };
-  await (refresh ? abrechnungen.refresh(request) : abrechnungen.load(request, { force }));
+  const shown = abrechnungStore[abrechnungKey(id, kostenstelle)];
+  const foreign = !!shown?.data && !shown.loading && !vomKonto(shown.data);
+  await (refresh
+    ? abrechnungen.refresh(request)
+    : abrechnungen.load(request, { force: force || foreign }));
   const state = abrechnungStore[abrechnungKey(id, kostenstelle)];
   if (state?.errorCode === 'KOSTENSTELLE_NOT_FOUND') void fetchKostenstellen();
 }

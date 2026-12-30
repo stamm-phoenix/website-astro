@@ -30,7 +30,7 @@
   } from '../lib/aktionBeitraege';
   import { statusLabel } from '../lib/beitraege';
   import { aktionenPflege } from '../lib/pflegeStore.svelte';
-  import { isIchCampflow, ladeIch } from '../lib/ichStore.svelte';
+  import { eigeneVon, isIchCampflow, ladeIch } from '../lib/ichStore.svelte';
   import { formatDateTime, formatEuro } from '../lib/format';
   import type { CampflowPerson } from '../../../api/lib/campflow';
   import CampflowPersonDetails from './CampflowPersonDetails.svelte';
@@ -446,7 +446,7 @@
                             />
                           {:else if column.key === 'name'}
                             <span class="font-semibold text-brand-900">{column.text(person)}</span>
-                            {#if isIchCampflow(person, detail.ich)}
+                            {#if isIchCampflow(person, eigeneVon(detail))}
                               <span class="text-neutral-700">(ich)</span>
                             {/if}
                           {:else if column.key === 'beitrag'}
@@ -504,7 +504,7 @@
                       <span>
                         <span class="font-semibold text-brand-900 group-hover:underline">
                           {formatName(person)}
-                        </span>{#if isIchCampflow(person, detail.ich)}
+                        </span>{#if isIchCampflow(person, eigeneVon(detail))}
                           <span class="text-neutral-700">(ich)</span>{/if}
                       </span>
                       <span class="text-sm">
@@ -549,7 +549,7 @@
         {event}
         columns={detail.columns}
         beitraege={selected ? beitraegeOf(beitraegeDaten, selected) : undefined}
-        eigene={detail.ich}
+        eigene={eigeneVon(detail)}
         onclose={() => (selected = null)}
       />
     {/snippet}

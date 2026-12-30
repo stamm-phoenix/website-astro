@@ -1,3 +1,4 @@
+import { vomKonto } from './ichStore.svelte';
 import { createResource } from './resource.svelte';
 import { createResourceMap } from './resourceMap.svelte';
 import type { AktionBeitraegeData, CampflowEvent, CampflowEventDetail } from './types/aktionen';
@@ -27,7 +28,10 @@ export function fetchCampflowEvents({ force = false }: { force?: boolean } = {})
 
 const details = createResourceMap<CampflowEventDetail>(
   (id) => `/intern/aktionen/${encodeURIComponent(id)}`,
-  { loadError: LOAD_ERROR, initialUrl: /^\/api\/intern\/aktionen\/([^/?]+)$/ }
+  {
+    loadError: LOAD_ERROR,
+    initialUrl: /^\/api\/intern\/aktionen\/([^/?]+)$/,
+  }
 );
 /** The event asked for last: the one a page shows, whose loading and error count. */
 let shownId = $state<string | null>(null);
@@ -49,14 +53,19 @@ export const campflowDetailStore = {
   },
 };
 
-/** Loads one event with its participants; cached per event id unless `force` is set. */
+/**
+ * Loads one event with its participants; cached per event id unless `force` is set or another
+ * account is logged in meanwhile, whose own registrations are others.
+ */
 export function fetchCampflowEvent(
   id: string,
   { force = false }: { force?: boolean } = {}
 ): Promise<void> {
   shownId = id;
+  const shown = details.state[id];
+  const outdated = force || (!!shown?.data && !vomKonto(shown.data));
   // A forced load joins a request that is already running instead of cancelling it
-  return details.load(id, { force: force && !details.state[id]?.loading });
+  return details.load(id, { force: outdated && !shown?.loading });
 }
 
 /** Loads events or one event ahead of the page that shows them, see `Resource.prefetch`. */
