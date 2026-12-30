@@ -211,6 +211,9 @@
         );
       } else if (message?.type === 'ende') {
         lastDirect = 0;
+        // The last server event may have arrived while the writing tab had priority.
+        missed = true;
+        void check();
       }
     });
     // A writing tab of this browser answers with its current version
