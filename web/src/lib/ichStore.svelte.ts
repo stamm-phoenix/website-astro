@@ -13,14 +13,23 @@ import type { Ich } from '../../../api/lib/personen-model';
  * (`docs/personen.md`), to mark own entries with „(ich)“. Loaded once per page, on the first
  * question; until then, and without a link, the name from the Microsoft account decides.
  */
-const state = $state<{ ich: Ich | null }>({ ich: null });
+const state = $state<{ ich: Ich | null; account: string | null }>({ ich: null, account: null });
 
-export const ichStore = withInitial(state, () => {
+const account = (): string | null => authStore.principal?.userId ?? null;
+
+const loaded = withInitial(state, () => {
   const answer = initialAnswer('/api/intern/ich')?.data as Ich | undefined;
-  return answer && { ich: answer };
+  return answer && { ich: answer, account: account() };
 });
 
-/** A running request for the person. */
+export const ichStore = {
+  /** `null` while unknown, also when the last answer was for another account. */
+  get ich(): Ich | null {
+    return ofOtherAccount(loaded) ? null : loaded.ich;
+  },
+};
+
+/** A request for the person, running or answered. */
 interface Loading {
   controller: AbortController;
   /** The account it was asked for; `null` while the login is not known yet. */
@@ -29,26 +38,26 @@ interface Loading {
   page: number;
 }
 
-/** This page has asked already. */
-let started = false;
+/** `pagesLeft()` of the page that has asked already; `null` for none. */
+let askedOn: number | null = null;
 let running: Loading | null = null;
+let last: Loading | null = null;
 
-const account = (): string | null => authStore.principal?.userId ?? null;
-
-function ofOtherAccount(loading: Loading): boolean {
-  return loading.account !== null && loading.account !== account();
+function ofOtherAccount(of: { account: string | null }): boolean {
+  return of.account !== null && of.account !== account();
 }
 
 /**
- * Starts loading, unless this page did already or the page before still waits for the answer.
- * Templates ask through `isIch`, so it changes state only after an `await`; a page that marks own
- * entries calls it on opening, so the answer does not have to wait for its list.
+ * Starts loading, unless this page did already for this account or the page before still waits for
+ * the answer. Templates ask through `isIch`, so it changes state only after an `await`; a page that
+ * marks own entries calls it on opening, so the answer does not have to wait for its list.
  */
 export function ladeIch(): void {
   if (typeof window === 'undefined') return;
-  if (running) running.page = pagesLeft();
-  if (started) return;
-  started = true;
+  const page = pagesLeft();
+  if (running) running.page = page;
+  if (askedOn === page && !(last && ofOtherAccount(last))) return;
+  askedOn = page;
   if (!running || ofOtherAccount(running)) void load();
 }
 
@@ -59,23 +68,23 @@ async function load(): Promise<void> {
     account: account(),
     page: pagesLeft(),
   };
-  running = mine;
+  running = last = mine;
   await Promise.resolve();
-  void fetchPrincipal().then(() => (mine.account ??= account()));
-  let again = false;
+  void fetchPrincipal().then(() => {
+    mine.account ??= account();
+    if (last === mine && running === null && state.ich) state.account ??= mine.account;
+  });
+  let again: boolean;
   try {
     const ich = await fetchApi<Ich>('/intern/ich', mine.controller.signal);
     if (running !== mine) return;
     again = ofOtherAccount(mine);
-    if (!again) ichStore.ich = ich;
+    if (!again) Object.assign(state, { ich, account: mine.account });
   } catch (error: unknown) {
     if (running !== mine) return;
     /* Without the link the names from the Microsoft account still mark own entries. */
-    if (isAbort(error)) {
-      // Ended with the page that was left (`leaveEarlyAnswers`): only the next one may ask again
-      again = mine.page === pagesLeft();
-      started = again;
-    }
+    // Ended with the page that was left (`leaveEarlyAnswers`): only the next one may ask again
+    again = isAbort(error) && mine.page === pagesLeft();
   }
   running = null;
   if (again) void load();
@@ -83,7 +92,7 @@ async function load(): Promise<void> {
 
 /** Loads the link again, e.g. after it was saved in the module „Personen“. */
 export function reloadIch(): void {
-  started = true;
+  askedOn = pagesLeft();
   void load();
 }
 
@@ -91,7 +100,7 @@ export function reloadIch(): void {
 // page may ask before the event after it
 if (typeof document !== 'undefined') {
   document.addEventListener('astro:before-preparation', () => {
-    started = false;
+    askedOn = null;
   });
 }
 

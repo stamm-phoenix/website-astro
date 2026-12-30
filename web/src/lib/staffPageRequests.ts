@@ -188,7 +188,9 @@ const PAGES: Record<string, Load[] | ((url: PageAddress) => Load[])> = {
       'ich',
     ]),
   '/leitendenbereich/aktionen/fahrten': (url) =>
-    url.searchParams.get('id') ? mitId(url, EVENT, (value) => [['aktion', value]]) : ['aktionen'],
+    url.searchParams.get('id')
+      ? mitId(url, EVENT, (value) => [['aktion', value], 'ich'])
+      : ['aktionen'],
   '/leitendenbereich/fotos': ['fotos'],
   '/leitendenbereich/reisetagebuch': ['reisetagebuecher'],
   '/leitendenbereich/reisetagebuch/tagebuch': (url) =>
@@ -207,10 +209,7 @@ const PAGES: Record<string, Load[] | ((url: PageAddress) => Load[])> = {
     const event = lastSegment(url);
     const kostenstelle = url.searchParams.get('kostenstelle')?.trim() ?? '';
     if (!EVENT.test(event)) return [];
-    return [
-      ['abrechnung', `${event}|${kostenstelle}`],
-      ['abrechnungEingaben', event],
-    ];
+    return [['abrechnung', `${event}|${kostenstelle}`], ['abrechnungEingaben', event], 'ich'];
   },
   '/leitendenbereich/beitraege': ['beitraege', 'ich'],
   '/leitendenbereich/kostenstellen': ['kostenstellen'],

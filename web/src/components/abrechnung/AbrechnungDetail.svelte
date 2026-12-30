@@ -28,6 +28,7 @@
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { authStore, fetchPrincipal } from '../../lib/authStore.svelte';
   import { setRescueContext } from '../../lib/geretteteEingaben';
+  import { ladeIch } from '../../lib/ichStore.svelte';
   import { formatEuro, todayIso } from '../../lib/format';
   import { formatDate, formatEventRange } from '../../lib/campflowFields';
   import { kjrAbgabefrist, kjrFristStand, kjrRestzeit } from '../../lib/kjrFristen';
@@ -177,7 +178,10 @@
     }
   );
   onMount(() => {
-    if (eventId) void fetchAbrechnung(eventId, kostenstelle);
+    if (eventId) {
+      void fetchAbrechnung(eventId, kostenstelle);
+      ladeIch();
+    }
     // The account the drafts of the Abrechnung are saved for
     void fetchPrincipal();
     if (!session) return;
