@@ -6,7 +6,8 @@
   import CopyCode from './ui/CopyCode.svelte';
   import MessageText from './ui/MessageText.svelte';
   import LoadState from './ui/LoadState.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { pageSearch } from '../lib/pageSearch';
   import {
     aktionBeitraegeStore,
     campflowDetailStore,
@@ -40,13 +41,19 @@
   import AktionKalendereintrag from './aktionen/AktionKalendereintrag.svelte';
   import PdfDownloadButton from './ui/PdfDownloadButton.svelte';
 
+  interface Props {
+    /** The query of the address the server renders for (`pageSearch.ts`). */
+    search?: string;
+  }
+  let { search: rendered }: Props = $props();
+
   const STATUS_TONE: Record<PersonStatus, StatusTone> = {
     confirmed: 'success',
     registered: 'neutral',
     cancelled: 'danger',
   };
 
-  let id = $state('');
+  const id = untrack(() => pageSearch(rendered).get('id') ?? '');
   let statuses = $state<PersonStatus[]>(['confirmed', 'registered']);
   let search = $state('');
   let sortKey = $state('name');
@@ -127,7 +134,6 @@
   }
 
   onMount(() => {
-    id = new URLSearchParams(window.location.search).get('id') ?? '';
     if (!id) return;
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(storageKey()) ?? 'null');

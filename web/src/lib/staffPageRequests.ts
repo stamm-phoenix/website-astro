@@ -1,4 +1,5 @@
 import { findPostfach, postfachRoles } from '../../../api/lib/postfach-liste';
+import { comesWithPage } from './earlyRequests';
 import { postfachAusAdresse } from './postfaecher';
 
 /**
@@ -243,8 +244,16 @@ export interface StaffRequestOptions {
   pointedAt?: boolean;
 }
 
-/** What the page `path` of the registry asks for when it opens under `url`. */
-export function staffPageRequests(
+/**
+ * What a page being rendered still has to ask for itself: without the answers the server puts
+ * into its HTML or sends after it. Everywhere else it is the same as `allPageRequests`.
+ */
+export function staffPageRequests(...page: Parameters<typeof allPageRequests>): StaffRequest[] {
+  return allPageRequests(...page).filter(({ url }) => !comesWithPage(url));
+}
+
+/** Everything the page `path` of the registry asks for when it opens under `url`. */
+export function allPageRequests(
   path: string,
   url: PageAddress,
   { bare = false, roles = STAFF_ROLES, pointedAt = false }: StaffRequestOptions = {}

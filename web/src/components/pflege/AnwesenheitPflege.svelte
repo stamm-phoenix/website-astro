@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { confirmAction } from '../../lib/confirm';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { fetchApi } from '../../lib/api';
@@ -25,8 +25,12 @@
   let current = $state(false);
   const today = $derived((current && overview?.today) || todayIso());
   let view = $state<View>('erfassen');
-  let slug = $state('');
-  let date = $state('');
+  /** The own Stufe, or the first one. */
+  const ersteStufe = (data: AnwesenheitOverview): AnwesenheitOverview['stufen'][number] =>
+    data.stufen.find((s) => data.ownStufen.includes(s.stufe)) ?? data.stufen[0];
+  const anfangs = untrack(() => store.data && ersteStufe(store.data));
+  let slug = $state(anfangs?.slug ?? '');
+  let date = $state(anfangs ? suggestedDate(anfangs.weekday, todayIso()) : '');
   let dirty = $state(false);
   onMount(() => guardUnsavedChanges(() => dirty));
   async function mayChange(): Promise<boolean> {
@@ -45,12 +49,11 @@
   const selected = $derived(overview?.stufen.find((s) => s.slug === slug));
   const loaded = $derived(overview && selected ? { overview, selected } : null);
 
-  /** Selects the own Stufe (or the first one) once the Stufen are there. */
+  /** Selects a Stufe once the Stufen are there. */
   function selectInitialStufe(): void {
     const data = store.data;
     if (slug || !data) return;
-    const own = data.stufen.find((s) => data.ownStufen.includes(s.stufe));
-    void selectStufe((own ?? data.stufen[0]).slug);
+    void selectStufe(ersteStufe(data).slug);
   }
 
   async function loadOverview(options: { force: true } | { visit: true }): Promise<void> {

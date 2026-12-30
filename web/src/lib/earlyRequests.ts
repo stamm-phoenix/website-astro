@@ -1,5 +1,6 @@
 import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
 import { dropInitialAnswers, initialAnswer, takeInitialAnswer } from './initialAnswers';
+import { arrivesLate, scriptJson } from './lateAnswers';
 import type { StaffRequest } from './staffPageRequests';
 
 /**
@@ -40,19 +41,21 @@ p.catch(function(){});
 e[r[0]]={response:p,staleOk:!!r[1],at:Date.now(),controller:c}})})()`;
 }
 
+/** Whether the answer is in the HTML or follows in the same response, so nobody asks for it. */
+export function comesWithPage(url: string): boolean {
+  return initialAnswer(url) !== undefined || arrivesLate(url);
+}
+
 /** The script element for the head of the page; empty without requests. */
 export function earlyRequestScript(requests: readonly StaffRequest[]): string {
-  // What the HTML already holds is not asked for again
-  const missing = requests.filter(({ url }) => !initialAnswer(url));
-  if (missing.length === 0) return '';
-  const list = missing.map(({ url, staleOk, withoutHash }) => [
+  if (requests.length === 0) return '';
+  const list = requests.map(({ url, staleOk, withoutHash }) => [
     url,
     staleOk ? 1 : 0,
     withoutHash ? 1 : 0,
   ]);
   // Addresses carry IDs from the address bar: none of them may end the script element
-  const json = JSON.stringify(list).replace(/</g, '\\u003c');
-  return `<script>${script(json)}</` + 'script>';
+  return `<script>${script(scriptJson(list))}</` + 'script>';
 }
 
 function answers(): Record<string, EarlyAnswer> | undefined {
@@ -70,6 +73,19 @@ function drop(url: string): void {
 export function dropEarlyAnswers(): void {
   dropInitialAnswers();
   for (const url of Object.keys(answers() ?? {})) drop(url);
+}
+
+/** Late answers a load of the page took over and still waits for, by address. */
+const awaited = new Map<string, AbortController>();
+
+/**
+ * Called when another page really opens (a page kept by its unsaved input stays as it is): what
+ * only the old page waits for ends, so nothing is asked for it if the answer never comes. The
+ * new page joins the loads of what it asks for itself (`needed`).
+ */
+export function leaveEarlyAnswers(needed: readonly StaffRequest[]): void {
+  for (const [url, controller] of awaited)
+    if (!needed.some((request) => request.url === url)) controller.abort();
 }
 
 /** Called once the page works: what is not taken over shortly after belongs to no request. */
@@ -111,6 +127,14 @@ export function takeEarlyAnswer(url: string, init: RequestInit = {}): Promise<Re
     return null;
   }
   delete answers()?.[url];
+  if (arrivesLate(url)) {
+    const { controller } = early;
+    const settled = (): void => {
+      if (awaited.get(url) === controller) awaited.delete(url);
+    };
+    awaited.set(url, controller);
+    early.response.then(settled, settled);
+  }
   const { signal } = init;
   const abort = (): void => early.controller.abort(signal?.reason);
   if (signal?.aborted) abort();

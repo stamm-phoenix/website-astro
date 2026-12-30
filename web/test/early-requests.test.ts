@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { ApiError, SESSION_EXPIRED_MESSAGE, fetchApi, postApi, sendApi } from '../src/lib/api';
+import { getLastApiFailure } from '../src/lib/apiRequest';
 import { authStore, fetchPrincipal } from '../src/lib/authStore.svelte';
 import {
+  comesWithPage,
   dropEarlyAnswers,
   earlyRequestScript,
+  leaveEarlyAnswers,
   takeEarlyAnswer,
   writesSent,
 } from '../src/lib/earlyRequests';
+import { awaitLateAnswers, deliverLateAnswer } from '../src/lib/lateAnswers';
 import { createResource } from '../src/lib/resource.svelte';
 import type { StaffRequest } from '../src/lib/staffPageRequests';
 import { gate, json } from './fixtures/fetch-stub';
@@ -16,7 +20,13 @@ import { gate, json } from './fixtures/fetch-stub';
 
 const realFetch = globalThis.fetch;
 const realNow = Date.now;
-const scope = globalThis as unknown as { window?: unknown; location?: unknown };
+const scope = globalThis as unknown as {
+  window?: unknown;
+  document?: unknown;
+  location?: unknown;
+  phoenixLate?: unknown;
+};
+const realDocument = scope.document;
 let sent: { url: string; init: RequestInit }[] = [];
 let answer: (url: string, init: RequestInit) => Response | Promise<Response>;
 
@@ -44,6 +54,8 @@ afterEach(() => {
   globalThis.fetch = realFetch;
   Date.now = realNow;
   delete scope.window;
+  delete scope.phoenixLate;
+  scope.document = realDocument;
   delete scope.location;
 });
 
@@ -193,4 +205,94 @@ test('the script leaves out what a fragment changes, and an ID cannot end it', (
     assert.equal(script.slice('<script>'.length, -'</script>'.length).includes('<'), false);
   }
   assert.equal(earlyRequestScript([]), '');
+});
+
+/** Runs the scripts of a page whose answers follow; returns what the end of the HTML does. */
+function openLate(...urls: string[]): () => void {
+  let end: () => void = () => {};
+  scope.document = {
+    getElementById: () => null,
+    addEventListener: (_: string, then: () => void) => (end = then),
+  };
+  new Function(awaitLateAnswers(urls.map((url) => ({ url, staleOk: true }))))();
+  scope.phoenixLate = (scope.window as Window).phoenixLate;
+  return () => end();
+}
+const deliver = (url: string, data?: unknown): void =>
+  new Function(deliverLateAnswer(url, data === undefined ? data : { data, outdated: false }))();
+
+test('a page waits for the answer that follows the HTML instead of asking again', async () => {
+  const end = openLate('/api/intern/x');
+  assert.ok(comesWithPage('/api/intern/x'));
+  const resource = createResource<{ n: string }>('/intern/x');
+  const loading = resource.load();
+  assert.equal(resource.state.loading, true);
+  deliver('/api/intern/x', { n: '</script>' });
+  end();
+  await loading;
+  assert.equal(resource.state.data?.n, '</script>');
+  assert.equal(sent.length, 0);
+});
+
+test('the page asks itself when an answer failed or the connection ended', async () => {
+  const end = openLate('/api/intern/a', '/api/intern/b', '/api/intern/c');
+  const [a, b] = ['a', 'b'].map((name) => createResource(`/intern/${name}`).load());
+  deliver('/api/intern/a');
+  await a;
+  assert.deepEqual(
+    sent.map(({ url }) => url),
+    ['/api/intern/a']
+  );
+  assert.equal(new Headers(sent[0].init.headers).get('x-stale-ok'), '1');
+  // The page is still open: it asks for what it took over, and only for that
+  dropEarlyAnswers();
+  end();
+  await b;
+  assert.deepEqual(
+    sent.map(({ url }) => url),
+    ['/api/intern/a', '/api/intern/b']
+  );
+});
+
+for (const [name, fallback] of [
+  ['the server says it failed', () => deliver('/api/intern/b')],
+  ['the HTML ends without it', () => {}],
+] as const) {
+  test(`a page that was left never asks again, although ${name}`, async () => {
+    const failure = getLastApiFailure();
+    const end = openLate('/api/intern/a', '/api/intern/b', '/api/intern/c');
+    const [stays, left] = ['a', 'b'].map((of) => createResource<{ n: string }>(`/intern/${of}`));
+    const loads = [stays.load(), left.load()];
+    // `c` was never taken; the next page asks for `a` too and joins the running load
+    dropEarlyAnswers();
+    leaveEarlyAnswers([request('/api/intern/a')]);
+    const joined = stays.load({ visit: true });
+    fallback();
+    end();
+    await Promise.all([...loads, joined]);
+    assert.deepEqual(
+      sent.map(({ url }) => url),
+      ['/api/intern/a']
+    );
+    assert.equal(stays.state.loading, false);
+    // Not an error: nobody waits for it, and the next visit asks as usual
+    assert.equal(left.state.loading, false);
+    assert.equal(left.state.error, null);
+    assert.equal(getLastApiFailure(), failure);
+    await left.load({ visit: true });
+    assert.equal(sent.at(-1)?.url, '/api/intern/b');
+    assert.equal(sent.length, 2);
+  });
+}
+
+test('an answer that arrived before the page was left stays', async () => {
+  const end = openLate('/api/intern/a');
+  const resource = createResource<{ n: string }>('/intern/a');
+  const loading = resource.load();
+  deliver('/api/intern/a', { n: 'da' });
+  leaveEarlyAnswers([]);
+  end();
+  await loading;
+  assert.equal(resource.state.data?.n, 'da');
+  assert.equal(sent.length, 0);
 });

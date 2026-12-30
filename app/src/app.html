@@ -46,6 +46,33 @@
         }
       })();
     </script>
+    <script nonce="%sveltekit.nonce%">
+      // Until the page works (data-ready, set by the staff layout) a control would only change how
+      // it looks and save nothing. app.css keeps taps off; this covers keyboard and screen reader.
+      (() => {
+        const fields =
+          'select, input:is([type="checkbox"], [type="radio"], [type="date"], [type="file"])';
+        const early = (event, controls) =>
+          !document.documentElement.hasAttribute('data-ready') &&
+          event.target.closest('.staff-page') &&
+          event.target.closest(controls);
+        const block = (type, blocked) =>
+          document.addEventListener(
+            type,
+            (event) => blocked(event) && event.preventDefault(),
+            true
+          );
+        block('click', (event) => early(event, `button, label, ${fields}`));
+        block('submit', (event) => early(event, 'form'));
+        // Keys that change a field; moving on with Tab and shortcuts keep working
+        block(
+          'keydown',
+          (event) =>
+            !(event.key === 'Tab' || event.ctrlKey || event.metaKey || /^F\d/.test(event.key)) &&
+            early(event, fields)
+        );
+      })();
+    </script>
   </head>
   <body class="relative overflow-x-hidden" data-sveltekit-preload-data="hover">
     <div style="display: contents">%sveltekit.body%</div>

@@ -5,12 +5,14 @@ import { STALE_HEADER, STALE_OK_HEADER } from '../../api/lib/external-copy-heade
 import type { ClientPrincipal } from '../../api/lib/staff-principal-model';
 import { initialAnswer } from '../../web/src/lib/initialAnswers';
 import { staffPageRequests } from '../../web/src/lib/staffPageRequests';
+import { arrivesLate } from '../../web/src/lib/lateAnswers';
 import {
   initialRequests,
   loadInitialAnswers,
   renderWith,
-  withInitialAnswers,
+  respondWith,
 } from '../src/lib/server/initialAnswers';
+import { earlyStaffRequests, openingRequests } from '../src/lib/earlyStaffRequests';
 import { DETAIL_PAGES, MOVED_PAGES } from '../src/lib/staffPages';
 
 const principal = {
@@ -20,23 +22,27 @@ const principal = {
 } as unknown as ClientPrincipal;
 const url = new URL('https://example.org/leitendenbereich');
 
-function eventOf(path: string, method = 'GET'): Parameters<typeof initialRequests>[0] {
+function eventOf(
+  path: string,
+  method = 'GET',
+  headers: Record<string, string> = {}
+): Parameters<typeof initialRequests>[0] {
   const address = new URL(path, url);
   return {
     url: address,
-    request: new Request(address, { method }),
+    request: new Request(address, { method, headers }),
     route: { id: path },
   } as unknown as Parameters<typeof initialRequests>[0];
 }
 
-test('the HTML waits only for answers in time and leaves the rest to the browser', async () => {
+test('the HTML waits only for answers in time; the rest is asked once and follows', async () => {
   const requests = staffPageRequests('/leitendenbereich', url);
   const asked: [string, Record<string, string>][] = [];
   let answerLate: () => void = () => {};
   const late = new Promise<Response>((resolve) => {
     answerLate = () => resolve(Response.json({ late: true }));
   });
-  const answers = await loadInitialAnswers(
+  const { answers, late: following } = await loadInitialAnswers(
     requests,
     principal,
     (path, headers) => {
@@ -60,27 +66,40 @@ test('the HTML waits only for answers in time and leaves the rest to the browser
   expect(asked.find(([path]) => path.endsWith('/aufgaben'))?.[1]).toEqual({
     [STALE_OK_HEADER]: '1',
   });
+  // A failed request is not waited for: the page asks itself
+  expect(following.map(({ url }) => url)).toEqual(['/api/intern/pflege/belege']);
   answerLate();
-  await new Promise((resolve) => setTimeout(resolve));
+  expect(await following[0].answer).toEqual({ data: { late: true }, outdated: false });
   expect(Object.keys(answers)).toHaveLength(3);
+  expect(asked.filter(([path]) => path.endsWith('/belege'))).toHaveLength(1);
 });
 
-test('only pages rendered with data ask ahead, and nothing that writes along the way', () => {
-  const sources = (path: string, method?: string): string[] =>
-    initialRequests(eventOf(path, method), ['team_leitende']).map(({ source }) => source);
+test('only pages rendered with data ask ahead, a prefetch nothing that writes', () => {
+  const sources = (...of: Parameters<typeof eventOf>): string[] =>
+    initialRequests(eventOf(...of), ['team_leitende']).map(({ source }) => source);
   expect(sources('/leitendenbereich/blog')).toContain('blog');
-  expect(sources('/leitendenbereich')).not.toContain('essensplanungMeine');
+  expect(sources('/leitendenbereich')).toContain('essensplanungMeine');
+  expect(sources('/leitendenbereich', 'GET', { 'sec-purpose': 'prefetch' })).not.toContain(
+    'essensplanungMeine'
+  );
   expect(sources('/leitendenbereich/kostenstellen')).not.toContain('kostenstellen');
   expect(sources('/leitendenbereich/blog', 'HEAD')).toEqual([]);
-  expect(sources('/leitendenbereich/anwesenheit')).toEqual([]);
+  expect(sources('/leitendenbereich/protokolle/protokoll?id=1')).toEqual([]);
 });
 
-test.each(['', ' nonce="nonce123"'])(
-  'the data stands before the app and cannot end its element (script attributes %j)',
-  (attributes) => {
-    const html = `<body><div>Seite<script${attributes}>\n\t\t{\n\t\t\t__sveltekit_1ab = {};</script></div></body>`;
-    const data = { text: '</script><script>alert(1)</script> $& $1' };
-    const page = withInitialAnswers(html, { '/api/x': { data, outdated: false } });
+const PAGE =
+  '<body><div>Seite<script nonce="abc">\n\t\t{\n\t\t\t__sveltekit_1ab = {};</script></div></body>';
+type Load = Parameters<typeof renderWith>[0];
+const rendered =
+  (html: string): Parameters<typeof respondWith>[1] =>
+  (transform) =>
+    new Response(transform({ html }), { headers: { etag: 'x' } });
+
+test('the data stands before the start of the app and cannot end its element', async () => {
+  const data = { text: '</script><script>alert(1)</script> $& $1' };
+  for (const html of [PAGE, PAGE.replace(' nonce="abc"', '')]) {
+    const load: Load = { answers: { '/api/x': { data, outdated: false } }, late: [] };
+    const page = await (await respondWith(load, rendered(html))).text();
     const [, json] = /<script type="application\/json" id="phoenix-initial">(.*?)<\/script>/.exec(
       page
     )!;
@@ -88,19 +107,64 @@ test.each(['', ' nonce="nonce123"'])(
     expect(page.indexOf('phoenix-initial')).toBeLessThan(page.indexOf('__sveltekit_1ab'));
     expect(page.replace(/<script type="application\/json".*?<\/script>/, '')).toBe(html);
   }
-);
+});
+
+test('the page is sent at once and a late answer follows with the nonce of the page', async () => {
+  let arrive: (data: unknown) => void = () => {};
+  const answer = new Promise<{ data: unknown; outdated: boolean }>(
+    (resolve) => (arrive = (data) => resolve({ data, outdated: true }))
+  );
+  const load: Load = {
+    answers: {},
+    late: [
+      { url: '/api/x', staleOk: true, answer },
+      { url: '/api/failed', staleOk: false, answer: Promise.resolve(undefined) },
+    ],
+  };
+  const response = await respondWith(load, rendered(PAGE));
+  expect(response.headers.has('etag')).toBe(false);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let page = '';
+  while (!page.includes('phoenixLate["/api/failed"]()')) page += (await reader.read()).value;
+  expect(page).toContain('Seite');
+  expect(page).not.toContain('phoenixLate["/api/x"](');
+  arrive('</script>$&');
+  for (let part = await reader.read(); !part.done; part = await reader.read()) page += part.value;
+  expect(page).toEndWith(
+    '<script nonce="abc">phoenixLate["/api/x"]({"data":"\\u003c/script>$&","outdated":true})</script>'
+  );
+  expect(page.match(/<script(?! nonce="abc"| type="application\/json")/g)).toBeNull();
+});
+
+test('nothing follows a response without the app, and leaving the page ends the waiting', async () => {
+  const late = [{ url: '/api/x', staleOk: true, answer: new Promise<undefined>(() => {}) }];
+  const error = await respondWith({ answers: {}, late }, rendered('Fehler'));
+  expect(await error.text()).toBe('Fehler');
+  const reader = (await respondWith({ answers: {}, late }, rendered(PAGE))).body!.getReader();
+  await reader.read();
+  await reader.cancel();
+  expect((await reader.read()).done).toBe(true);
+});
 
 test('the answers are visible only inside the render they belong to', async () => {
   const seen = await Promise.all(
-    ['a', 'b'].map((name) =>
-      renderWith({ '/api/x': { data: name, outdated: false } }, async () => {
-        await new Promise((resolve) => setTimeout(resolve, 2));
-        return initialAnswer('/api/x')?.data;
-      })
-    )
+    ['a', 'b'].map((name) => {
+      const late = [{ url: `/api/${name}`, staleOk: true, answer: Promise.resolve(undefined) }];
+      return renderWith(
+        { answers: { '/api/x': { data: name, outdated: false } }, late },
+        async () => {
+          await new Promise((resolve) => setTimeout(resolve, 2));
+          return [initialAnswer('/api/x')?.data, arrivesLate('/api/a'), arrivesLate('/api/b')];
+        }
+      );
+    })
   );
-  expect(seen).toEqual(['a', 'b']);
+  expect(seen).toEqual([
+    ['a', true, false],
+    ['b', false, true],
+  ]);
   expect(initialAnswer('/api/x')).toBeUndefined();
+  expect(arrivesLate('/api/a')).toBe(false);
 });
 
 test('a page rendered with data shows its content on the server', () => {
@@ -113,4 +177,47 @@ test('a page rendered with data shows its content on the server', () => {
     );
     if (initialData) expect(source, path).not.toContain('ClientOnly');
   }
+});
+
+test('a rendered page asks itself only for what does not come with it', () => {
+  const page = new URL('/leitendenbereich/aufgaben', url);
+  const open = (): string[] => earlyStaffRequests(page).map((request) => request.url);
+  const all = open();
+  const [inHtml, later, ...rest] = all;
+  const load = {
+    answers: { [inHtml]: { data: {}, outdated: false } },
+    // Still on its way: it follows in the same response, so the meta tag must not name it either
+    late: [{ url: later, staleOk: true, answer: Promise.resolve(undefined) }],
+  };
+  expect(rest.length).toBeGreaterThan(0);
+  expect(renderWith(load, open)).toEqual(rest);
+  // Outside of a page being rendered, e.g. for the next request, nothing is left out
+  expect(open()).toEqual(all);
+  const layout = readFileSync(
+    join(import.meta.dir, '../src/routes/leitendenbereich/+layout.svelte'),
+    'utf8'
+  );
+  expect(layout).toContain('earlyRequests = earlyStaffRequests(page.url)');
+  // Once another page really opens, the old one no longer waits for its answers
+  expect(layout).toMatch(
+    /onNavigate\(\(\{ to \}\) =>\s*leaveEarlyAnswers\(to \? openingRequests\(/
+  );
+});
+
+test('a page keeps what the next one asks for, and a bare one has no frame that asks', () => {
+  const needed = (path: string, roles?: string[]): string[] =>
+    openingRequests(new URL(path, url), roles).map((request) => request.url);
+  const status = '/api/intern/nikolaus/status';
+  expect(needed('/leitendenbereich/reisetagebuch/tagebuch?id=3')).toContain(status);
+  // The presentation shows neither header nor menu, only the diary itself
+  for (const [path, own] of [
+    ['reisetagebuch/praesentation', '/api/intern/reisetagebuch/3'],
+    ['protokolle/praesentation', '/api/intern/protokoll-editor/3'],
+  ])
+    expect(needed(`/leitendenbereich/${path}?id=3`)).toEqual([own]);
+  // What only some teams may see stays needed for them; a page elsewhere needs nothing
+  const summen = '/api/intern/kostenstellen/summen';
+  expect(needed('/leitendenbereich/kostenstellen', ['team_kasse'])).toContain(summen);
+  expect(needed('/leitendenbereich/kostenstellen')).not.toContain(summen);
+  expect(needed('/')).toEqual([]);
 });

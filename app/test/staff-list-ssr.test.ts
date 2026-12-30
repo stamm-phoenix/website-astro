@@ -51,7 +51,7 @@ async function listHtml(path: string, search: string, answers: InitialAnswers): 
   page.url = new URL(path + search, 'https://example.org');
   const { default: List } = await server.ssrLoadModule(`/src/routes${path}/+page.svelte`);
   const { renderWith } = await server.ssrLoadModule('/src/lib/server/initialAnswers.ts');
-  return renderWith(answers, () => render(List).body);
+  return renderWith({ answers, late: [] }, () => render(List).body);
 }
 
 test('the first render lists only archived campaigns for an archive link', async () => {

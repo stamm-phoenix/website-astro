@@ -1,4 +1,4 @@
-import { staffPageRequests } from '../../../web/src/lib/staffPageRequests';
+import { allPageRequests } from '../../../web/src/lib/staffPageRequests';
 import type { StaffRequest } from '../../../web/src/lib/staffPageRequests';
 import { MOVED_PAGES, staffRegistryPath } from './staffPages';
 
@@ -37,7 +37,7 @@ export function createStaffPrefetch({ loadAhead, current, roles }: PrefetchOptio
     const page = staffRegistryPath(url.pathname);
     // The stores of the page shown now hold its own data, e.g. the open mailbox
     if (page === staffRegistryPath(current().pathname)) return [];
-    return staffPageRequests(page, url, {
+    return allPageRequests(page, url, {
       bare: MOVED_PAGES[page]?.bare,
       roles: roles?.(),
       pointedAt,

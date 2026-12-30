@@ -23,6 +23,7 @@ export const postfachListe = createResource<PostfachAnsicht, string>(
   (id) => `/intern/postfach/${encodeURIComponent(id)}`,
   {
     idle: true,
+    initialUrl: /^\/api\/intern\/postfach\/[^/?]+$/,
     loadError:
       'Die E-Mails konnten nicht geladen werden. Prüfe deine Internetverbindung und tippe auf „Erneut versuchen“.',
   }

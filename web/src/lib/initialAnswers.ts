@@ -54,8 +54,15 @@ export function initialAnswer(url: string): InitialAnswer | undefined {
   return old ? { ...answer, outdated: true } : answer;
 }
 
+/** The address among the answers that fits, for a store whose address depends on the page. */
+export function initialUrlLike(pattern: RegExp | undefined): string | undefined {
+  return pattern && Object.keys(current() ?? {}).find((url) => pattern.test(url));
+}
+
 /** `initialAnswer` for a store that shows it from now on: the next request is sent. */
 export function useInitialAnswer(url: string): InitialAnswer | undefined {
+  // The first request may be what loads the store on the server, and the store outlives it
+  if (typeof window === 'undefined') return undefined;
   const answer = initialAnswer(url);
   if (answer && !answer.outdated) used.add(url);
   return answer;
@@ -100,6 +107,8 @@ export function withInitial<T extends object>(state: T, view: () => Partial<T> |
       const shown = shownOf();
       return Reflect.getOwnPropertyDescriptor(Object.hasOwn(shown, key) ? shown : target, key);
     },
+    // For a state with one entry per key
+    ownKeys: (target) => [...new Set([...Reflect.ownKeys(target), ...Reflect.ownKeys(shownOf())])],
     // Rendering must not change what the next request sees
     set: (target, key, value) => (current() ? true : Reflect.set(target, key, value)),
   });
