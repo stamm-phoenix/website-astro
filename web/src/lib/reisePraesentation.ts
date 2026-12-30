@@ -51,3 +51,17 @@ export function folienDauer(folie: Folie): number {
   }
   return folie.art === 'foto' ? 5 : 4;
 }
+
+/** The slide `nummer` within the ones there are; the first one while the diary is loading. */
+export function folienPlatz(nummer: number, anzahl: number): number {
+  return Math.max(0, Math.min(anzahl - 1, nummer));
+}
+
+/** The slide a key leads to; `null` for a key that means nothing here. */
+export function folieNachTaste(taste: string, nummer: number, anzahl: number): number | null {
+  if (['ArrowRight', 'PageDown', ' '].includes(taste)) return folienPlatz(nummer + 1, anzahl);
+  if (['ArrowLeft', 'PageUp'].includes(taste)) return folienPlatz(nummer - 1, anzahl);
+  if (taste === 'Home') return 0;
+  if (taste === 'End') return folienPlatz(anzahl - 1, anzahl);
+  return null;
+}
