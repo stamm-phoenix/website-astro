@@ -4,5 +4,5 @@ import LeitendePflege from '../../components/pflege/LeitendePflege.svelte';
 ---
 
 <StaffLayout>
-  <LeitendePflege client:only="svelte" />
+  <LeitendePflege client:only="svelte" initialTeam={Astro.url.searchParams.get('team')} />
 </StaffLayout>

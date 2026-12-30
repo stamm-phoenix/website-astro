@@ -7,7 +7,7 @@
     name: string;
     hasImage: boolean;
     /** Changes after an upload so the browser loads the new image. */
-    version: number;
+    version: number | null;
     photoBusy: boolean;
     busy: boolean;
     /** Result of the last photo action, shown right under its buttons. */

@@ -2,7 +2,7 @@
   import LeitendeListe from './LeitendeListe.svelte';
   import LeitendeNameField from './LeitendeNameField.svelte';
   import { toSquareJpeg } from '../../lib/image';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { sendApi } from '../../lib/api';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
   import { createDialogForm } from '../../lib/dialogForm.svelte';
@@ -14,6 +14,12 @@
   import LeitendeFoto from './LeitendeFoto.svelte';
   import LeitendeTeams from './LeitendeTeams.svelte';
   import { confirmAction } from '../../lib/confirm';
+
+  interface Props {
+    initialTeam?: string | null;
+  }
+
+  let { initialTeam = null }: Props = $props();
 
   interface Form {
     id: string | null;
@@ -32,7 +38,7 @@
   const VORSTAND = 'Vorstand';
   const store = leitendePflege.state;
 
-  let filter = $state(ALL);
+  let filter = $state(untrack(() => initialTeam || ALL));
   let form = $state<Form | null>(null);
   const dialog = createDialogForm();
   const actions = createActionRunner();
@@ -44,7 +50,7 @@
   let photoInput = $state<HTMLInputElement | null>(null);
   let editDialog = $state<EditDialog | null>(null);
   /** Changes after a photo upload so the browser loads the new image. */
-  let photoVersion = $state(Date.now());
+  let photoVersion = $state<number | null>(null);
   /** Whether the person had contact details when the dialog was opened. */
   let hadContactDetails = $state(false);
 
@@ -52,6 +58,7 @@
 
   const teams = $derived(store.data?.teams ?? []);
   onMount(() => {
+    photoVersion = Date.now();
     leitendePflege.load();
   });
 

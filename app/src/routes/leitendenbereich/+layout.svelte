@@ -20,7 +20,7 @@
   import { authStore } from '../../../../web/src/lib/authStore.svelte';
   import { STALE_OK_HEADER } from '../../../../api/lib/external-copy-headers';
   import { dropEarlyAnswers, expireEarlyAnswers } from '../../../../web/src/lib/earlyRequests';
-  import { staffPageRequests } from '../../../../web/src/lib/staffPageRequests';
+  import { earlyStaffRequests } from '#lib/earlyStaffRequests';
   import ClientOnly from '#lib/components/ClientOnly.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import StaffFooter from '#lib/components/StaffFooter.svelte';
@@ -59,15 +59,7 @@
   const HeaderContent = $derived(PAGE_HEADER_CONTENT[path]);
 
   // Only for the page the browser loaded: read once, the same on the server and on hydration
-  const earlyRequests = (() => {
-    const opened = staffRegistryPath(page.url.pathname);
-    const { bare } = MOVED_PAGES[opened] ?? {};
-    return staffPageRequests(opened, page.url, { bare }).map(({ url, staleOk, withoutHash }) => ({
-      url,
-      staleOk,
-      withoutHash,
-    }));
-  })();
+  const earlyRequests = earlyStaffRequests(page.url);
   onMount(expireEarlyAnswers);
   beforeNavigate(dropEarlyAnswers);
 
@@ -126,7 +118,11 @@
 
     <!-- „Zum Inhalt springen“ leads here, past the sidebar -->
     <div id="staff-content" tabindex="-1" class="min-w-0 flex-1">
-      {#if !bare}<ClientOnly><GeretteteEingaben /></ClientOnly>{/if}
+      {#if !bare}
+        {#key page.url.pathname + page.url.search}
+          <ClientOnly><GeretteteEingaben /></ClientOnly>
+        {/key}
+      {/if}
       {#if !bare && options.offlineNotice !== false}<OfflineNotice
           text={options.offlineText}
         />{/if}

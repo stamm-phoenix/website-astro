@@ -17,9 +17,12 @@ const { area = 'aufgaben' } = Astro.props;
     ) : area === 'vorlagen' ? (
       <AufgabenVorlagen client:only="svelte" />
     ) : area === 'vorschlag' ? (
-      <AufgabenVorschlaege client:only="svelte" />
+      <AufgabenVorschlaege
+        client:only="svelte"
+        initialProtocol={Astro.url.searchParams.get('protokoll')}
+      />
     ) : (
-      <Aufgaben client:only="svelte" />
+      <Aufgaben client:only="svelte" initialAction={Astro.url.searchParams.get('aktion')} />
     )}
   </div>
 </StaffLayout>

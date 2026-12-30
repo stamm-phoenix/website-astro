@@ -34,6 +34,8 @@
 <EditDialog
   open={rejecting !== null}
   title="Protokoll zurückgeben"
+  rescueKey={rejecting ? `protokoll-datei-hinweis:${rejecting.protokoll.id}` : undefined}
+  rescueVersion={rejecting?.protokoll.etag}
   busy={busyId !== null && busyId === rejecting?.protokoll.id}
   error={rejectError}
   submitLabel="Zurückgeben"

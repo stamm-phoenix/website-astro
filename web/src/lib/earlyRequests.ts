@@ -1,4 +1,5 @@
-import { STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
+import { STALE_HEADER, STALE_OK_HEADER } from '../../../api/lib/external-copy-headers';
+import { dropInitialAnswers, initialAnswer, takeInitialAnswer } from './initialAnswers';
 import type { StaffRequest } from './staffPageRequests';
 
 /**
@@ -41,8 +42,10 @@ e[r[0]]={response:p,staleOk:!!r[1],at:Date.now(),controller:c}})})()`;
 
 /** The script element for the head of the page; empty without requests. */
 export function earlyRequestScript(requests: readonly StaffRequest[]): string {
-  if (requests.length === 0) return '';
-  const list = requests.map(({ url, staleOk, withoutHash }) => [
+  // What the HTML already holds is not asked for again
+  const missing = requests.filter(({ url }) => !initialAnswer(url));
+  if (missing.length === 0) return '';
+  const list = missing.map(({ url, staleOk, withoutHash }) => [
     url,
     staleOk ? 1 : 0,
     withoutHash ? 1 : 0,
@@ -65,12 +68,13 @@ function drop(url: string): void {
 
 /** Ends and forgets all early requests nobody took over. */
 export function dropEarlyAnswers(): void {
+  dropInitialAnswers();
   for (const url of Object.keys(answers() ?? {})) drop(url);
 }
 
 /** Called once the page works: what is not taken over shortly after belongs to no request. */
 export function expireEarlyAnswers(): void {
-  if (answers()) setTimeout(dropEarlyAnswers, EARLY_KEEP_MS);
+  setTimeout(dropEarlyAnswers, EARLY_KEEP_MS);
 }
 
 /** Which kind of answer the headers ask for; `null` for headers no early request sends. */
@@ -82,13 +86,25 @@ function asksStaleOk(init: HeadersInit | undefined): boolean | null {
     : null;
 }
 
+function fromHtml(url: string, init: RequestInit): Promise<Response> | null {
+  const staleOk = asksStaleOk(init.headers);
+  const known = initialAnswer(url);
+  if (!known || staleOk === null || (known.outdated && !staleOk)) return null;
+  const answer = takeInitialAnswer(url);
+  if (!answer) return null;
+  const headers: HeadersInit = answer.outdated ? { [STALE_HEADER]: '1' } : {};
+  return Promise.resolve(Response.json(answer.data, { headers }));
+}
+
 /**
  * The running early request for `url`, once; `null` if there is none that was sent with the same
- * headers. Aborting `init.signal` ends it like a request of one's own.
+ * headers. Aborting `init.signal` ends it like a request of one's own. An answer that came with
+ * the HTML counts like one that has just arrived.
  */
 export function takeEarlyAnswer(url: string, init: RequestInit = {}): Promise<Response> | null {
+  if ((init.method ?? 'GET') !== 'GET') return null;
   const early = answers()?.[url];
-  if (!early || (init.method ?? 'GET') !== 'GET') return null;
+  if (!early) return fromHtml(url, init);
   if (asksStaleOk(init.headers) !== early.staleOk) return null;
   if (Date.now() - early.at > EARLY_MAX_AGE_MS) {
     drop(url);
@@ -119,6 +135,7 @@ export function writesSent(): number {
 export function noteWrite(url: string): void {
   if (COUNTERS.includes(url)) {
     drop(url);
+    dropInitialAnswers(url);
     return;
   }
   writes++;

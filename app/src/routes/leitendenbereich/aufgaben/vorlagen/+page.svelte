@@ -1,10 +1,9 @@
 <script lang="ts">
   import AufgabenVorlagen from '../../../../../../web/src/components/aufgaben/AufgabenVorlagen.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
 </script>
 
 <div class="task-page mt-1 min-h-[70dvh]">
-  <ClientOnly><AufgabenVorlagen /></ClientOnly>
+  <AufgabenVorlagen />
 </div>
 
 <style>

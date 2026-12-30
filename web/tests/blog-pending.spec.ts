@@ -5,25 +5,40 @@ for (const status of [500, 401]) {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+    });
+    let approved = false;
+    let publishRequest: unknown;
+    let saveRequest: unknown;
+    let editing = false;
     let release = (): void => {};
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
     await page.route('**/api/intern/pflege/blog/700', async (route) => {
       if (route.request().method() === 'PATCH') {
-        await pending;
-        await route.fulfill({ status, json: {} });
+        if (editing) {
+          saveRequest = route.request().postDataJSON();
+          await route.fulfill({ status: approved ? 409 : 401, json: {} });
+        } else if (approved) {
+          publishRequest = route.request().postDataJSON();
+          await route.fulfill({ json: { etag: '3', workflow: { state: 'published' } } });
+        } else {
+          await pending;
+          await route.fulfill({ status, json: {} });
+        }
       } else {
         await route.fulfill({
           json: {
             id: '700',
-            etag: '1',
-            title: 'Prüfung',
+            etag: approved ? '2' : '1',
+            title: approved ? 'Titel vom Server' : 'Prüfung',
             date: '2026-08-14',
-            content: '<p>Bericht</p>',
+            content: approved ? '<p>Neuer Servertext</p>' : '<p>Bericht</p>',
             images: [],
             published: false,
-            workflow: { state: 'review' },
+            workflow: { state: approved ? 'approved' : 'review' },
           },
         });
       }
@@ -67,5 +82,48 @@ for (const status of [500, 401]) {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Weiter bearbeiten', exact: true }).click();
     await expect(page.getByLabel('Was fehlt noch?')).toHaveValue('Bitte Datum prüfen.');
+
+    if (status === 401) {
+      // Another reviewer approved the post before the login completed.
+      approved = true;
+      await page.getByRole('alert').getByRole('link', { name: 'Neu anmelden' }).click();
+      await expect(page.getByText('Freigegeben', { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toHaveValue(
+        'Titel vom Server'
+      );
+      await expect(page.getByText('Neuer Servertext', { exact: true })).toBeVisible();
+      const reply = page.getByRole('textbox', { name: 'Ungesendete Rückmeldung' });
+      await expect(reply).toHaveValue('Bitte Datum prüfen.');
+      await expect(reply).toHaveAttribute('readonly', '');
+      await expect(page.getByRole('button', { name: 'Zurückgeben', exact: true })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Veröffentlichen', exact: true }).click();
+      await expect(page.getByText('Beitrag veröffentlicht.', { exact: true })).toBeVisible();
+      expect(publishRequest).toEqual({ action: 'publish', etag: '2' });
+    } else {
+      editing = true;
+      const title = page.getByRole('textbox', { name: 'Titel', exact: true });
+      await title.fill('Ungespeicherter lokaler Titel');
+      const save = page.getByRole('button', { name: 'Als Entwurf speichern', exact: true });
+      await save.click();
+      const login = page.getByRole('status').getByRole('link', { name: 'Neu anmelden' });
+      await expect(login).toBeVisible();
+      approved = true;
+      await login.click();
+      await expect(title).toHaveValue('Ungespeicherter lokaler Titel', { timeout: 15_000 });
+      await expect(
+        page.getByRole('button', { name: 'Veröffentlichen', exact: true })
+      ).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'den aktuellen Stand lädst' })).toBeVisible();
+      const refused = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/intern/pflege/blog/700' &&
+          response.status() === 409
+      );
+      await save.click();
+      await refused;
+      expect(saveRequest).toMatchObject({ title: 'Ungespeicherter lokaler Titel', etag: '1' });
+    }
   });
 }

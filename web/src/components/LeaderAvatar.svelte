@@ -7,7 +7,8 @@
     name: string;
     hasImage: boolean;
     size?: 'sm' | 'md' | 'lg' | 'xl';
-    version?: number;
+    /** `null` while it is not known yet, e.g. in the HTML of the server: the photo waits for it. */
+    version?: number | null;
     decorative?: boolean;
   }
 
@@ -47,19 +48,19 @@
   aria-hidden={decorative ? 'true' : undefined}
 >
   {#if !showFallback}
-    <img
-      src={imageUrl}
-      alt={decorative ? '' : name}
-      width="96"
-      height="96"
-      class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
-      class:opacity-0={!imageLoaded}
-      class:opacity-100={imageLoaded}
-      onerror={handleImageError}
-      onload={handleImageLoad}
-      loading="lazy"
-      decoding="async"
-    />
+    {#if version !== null}<img
+        src={imageUrl}
+        alt={decorative ? '' : name}
+        width="96"
+        height="96"
+        class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
+        class:opacity-0={!imageLoaded}
+        class:opacity-100={imageLoaded}
+        onerror={handleImageError}
+        onload={handleImageLoad}
+        loading="lazy"
+        decoding="async"
+      />{/if}
     {#if !imageLoaded}
       <div class="absolute inset-0 skeleton-element"></div>
     {/if}

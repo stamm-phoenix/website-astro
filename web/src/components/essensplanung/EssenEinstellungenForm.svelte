@@ -9,10 +9,12 @@
   import { ApiError, errorMessage, sendApi } from '../../lib/api';
   import { confirmAction } from '../../lib/confirm';
   import { essensplanungSteuerung } from '../../lib/pflegeStore.svelte';
-  import { findRescue, forgetRescue, rescueValues } from '../../lib/geretteteEingaben';
+  import { awaitRescueAccount, rescueValues } from '../../lib/geretteteEingaben';
+  import { readRescueValue } from '../../lib/rettungsSpeicher';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
   import { formatDateTime } from '../../lib/format';
   import {
+    einstellungenAusText,
     fromEinstellungenForm,
     newRowKey,
     toEinstellungenForm,
@@ -48,7 +50,7 @@
     untrack(() => {
       if (!form) {
         fill(current);
-        restoreRescue();
+        void restoreRescue();
       } else if (!dirty) fill(current);
     });
   });
@@ -77,44 +79,21 @@
    * Puts back settings kept before a new login. They stay unsaved; if someone saved in between,
    * the form shows the conflict and keeps them.
    */
-  function restoreRescue(): void {
-    const kept = findRescue(RESCUE_RECORD, null, Date.now())?.find(
-      (value) => value.key === RESCUE_FIELD
+  async function restoreRescue(): Promise<void> {
+    await awaitRescueAccount();
+    if (dirty) return;
+    const kept = readRescueValue(
+      RESCUE_RECORD,
+      null,
+      Date.now(),
+      RESCUE_FIELD,
+      einstellungenAusText
     );
     if (!kept) return;
-    forgetRescue(RESCUE_RECORD);
-    try {
-      const parsed = JSON.parse(kept.value) as { etag?: unknown; form?: EinstellungenForm };
-      const f = parsed.form;
-      if (
-        typeof parsed.etag !== 'string' ||
-        !f ||
-        typeof f.whitelist !== 'string' ||
-        typeof f.aufbewahrungMonate !== 'string' ||
-        !Array.isArray(f.vorlageGruppen) ||
-        !Array.isArray(f.vorlageMahlzeiten)
-      )
-        return;
-      etag = parsed.etag;
-      form = {
-        anlegenExtern: f.anlegenExtern === true,
-        whitelist: f.whitelist,
-        aufbewahrungMonate: f.aufbewahrungMonate,
-        wartung: f.wartung === true,
-        vorlageGruppen: f.vorlageGruppen.map((gruppe) => ({
-          key: newRowKey(),
-          name: String(gruppe?.name ?? ''),
-          faktor: String(gruppe?.faktor ?? ''),
-        })),
-        vorlageMahlzeiten: f.vorlageMahlzeiten.map((mahlzeit) => ({
-          key: newRowKey(),
-          name: String(mahlzeit?.name ?? ''),
-        })),
-      };
-      onnotice('Deine ungespeicherten Einstellungen sind wieder da.');
-    } catch {
-      // Unreadable: the saved settings stay
-    }
+    etag = kept.value.etag;
+    form = kept.value.form;
+    kept.consume();
+    onnotice('Deine ungespeicherten Einstellungen sind wieder da.');
   }
 
   function fill(current: StaffEssenSteuerung): void {

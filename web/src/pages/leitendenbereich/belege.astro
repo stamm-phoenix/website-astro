@@ -4,5 +4,8 @@ import BelegePflege from '../../components/pflege/BelegePflege.svelte';
 ---
 
 <StaffLayout header="none">
-  <BelegePflege client:only="svelte" />
+  <BelegePflege
+    client:only="svelte"
+    initialGallery={Astro.url.searchParams.get('ansicht') === 'galerie'}
+  />
 </StaffLayout>

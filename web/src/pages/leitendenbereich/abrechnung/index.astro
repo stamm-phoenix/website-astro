@@ -4,5 +4,8 @@ import AbrechnungList from '../../../components/abrechnung/AbrechnungList.svelte
 ---
 
 <StaffLayout>
-  <AbrechnungList client:only="svelte" />
+  <AbrechnungList
+    client:only="svelte"
+    initialArchive={Astro.url.searchParams.get('archiv') === '1'}
+  />
 </StaffLayout>

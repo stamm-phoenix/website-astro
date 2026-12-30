@@ -10,6 +10,7 @@
   import {
     fillDialog,
     setRescueContext,
+    awaitRescueAccount,
     forgetRescue,
     shownValues,
     withoutEditedField,
@@ -68,6 +69,8 @@
     onreload?: () => Promise<boolean>;
     onsubmit: () => void;
     onclose: () => void;
+    /** Runs only after the person confirms discarding unsaved changes. */
+    ondiscard?: () => void;
     /**
      * „Abbrechen“ in the footer runs this instead of closing, e.g. to leave editing and show the
      * record again; it asks first like closing. The close button still closes.
@@ -112,6 +115,7 @@
     onreload,
     onsubmit,
     onclose,
+    ondiscard,
     oncancel,
     hideSubmit = false,
     children,
@@ -239,7 +243,13 @@
         .filter(({ el }) => !(el instanceof HTMLInputElement && el.type === 'hidden'))
         .map((entry) => entry.value)
     );
-    const kept = keptOnOpening(opening, Date.now(), rescueDependencyVersion);
+    if (record !== undefined) void restoreOpening(opening);
+  }
+
+  async function restoreOpening(baseline: typeof opening): Promise<void> {
+    await awaitRescueAccount();
+    if (!open || baseline !== opening || edited || dirty) return;
+    const kept = keptOnOpening(baseline, Date.now(), rescueDependencyVersion);
     if (kept && !kept.conflict) void restore(kept.values);
     else if (kept) {
       pending = kept.values;
@@ -441,6 +451,7 @@
     } else {
       discarded = true;
       if (record !== undefined) forgetRescue(record);
+      ondiscard?.();
       if (cancelling) {
         cancelling = false;
         discarded = false;

@@ -12,11 +12,19 @@ import { protectedCacheControl } from '#lib/server/cacheControl';
 import { warmUpPage } from '#lib/server/pageWarmUp';
 import { startWarmUp } from '#lib/server/warmUp';
 import { handleApiRequest } from '#lib/server/functions/router';
+import {
+  initialRequests,
+  loadInitialAnswers,
+  renderWith,
+  withInitialAnswers,
+} from '#lib/server/initialAnswers';
+import type { Ask } from '#lib/server/initialAnswers';
 import { principalHeader, principalOf } from '#lib/server/principal';
 import { readSession } from '#lib/server/session';
 import { env, matchesDeployment } from '#lib/server/env';
 import { STAFF_ROLE, routeAccess } from '#lib/server/access';
 import { MOVED_PAGES, staffRegistryPath } from '#lib/staffPages';
+import type { ClientPrincipal } from '../../api/lib/staff-principal-model';
 import { DEV_HOST } from '../../api/lib/dev-deployment';
 
 const PRINCIPAL_HEADER = 'x-ms-client-principal';
@@ -41,6 +49,57 @@ async function forwardToApi(event: RequestEvent): Promise<Response> {
     duplex: 'half',
   });
   return handleApiRequest(forwarded);
+}
+
+/** The page with the data of its first view (`initialAnswers.ts`), asked for as `principal`. */
+async function resolveWithData(
+  event: RequestEvent,
+  resolve: Parameters<Handle>[0]['resolve'],
+  principal: ClientPrincipal,
+  ask: Ask,
+  waitMs?: number
+): Promise<Response> {
+  const requests = initialRequests(event, principal.userRoles);
+  if (requests.length === 0) return resolve(event);
+  const answers = await loadInitialAnswers(requests, principal, ask, waitMs);
+  return renderWith(answers, () =>
+    resolve(event, { transformPageChunk: ({ html }) => withInitialAnswers(html, answers) })
+  );
+}
+
+/** Asks the API in this process, with a span of its own like a request of the browser. */
+function askApi({ url }: RequestEvent, principal: ClientPrincipal): Ask {
+  return (path, headers) =>
+    monitor(
+      'GET initial',
+      () =>
+        handleApiRequest(
+          new Request(new URL(path, url), {
+            headers: { ...headers, [PRINCIPAL_HEADER]: principalHeader(principal) },
+          })
+        ),
+      (response) => response.status
+    );
+}
+
+/** The demo API delays its answers on purpose (`READ_DELAY_MS` in web/dev/mockApi.ts). */
+const MOCK_WAIT_MS = 1000;
+
+/** The demo API answers in front of this server (`scripts/mock.mjs`), so it is asked over HTTP. */
+async function resolveMock(
+  event: RequestEvent,
+  resolve: Parameters<Handle>[0]['resolve']
+): Promise<Response> {
+  const mockOrigin = process.env.MOCK_API_ORIGIN;
+  if (!mockOrigin || !event.route.id?.startsWith('/leitendenbereich')) return resolve(event);
+  const cookie = event.request.headers.get('cookie') ?? '';
+  const ask: Ask = (path, headers) =>
+    fetch(new URL(path, mockOrigin), { headers: { ...headers, cookie } });
+  const me = (await (await ask('/.auth/me', {})).json()) as {
+    clientPrincipal: ClientPrincipal | null;
+  };
+  if (!me.clientPrincipal) return resolve(event);
+  return resolveWithData(event, resolve, me.clientPrincipal, ask, MOCK_WAIT_MS);
 }
 
 function isDevAsset(pathname: string): boolean {
@@ -97,6 +156,10 @@ const handleRequest: Handle = async ({ event, resolve }): Promise<Response> => {
   if (pathname.startsWith('/api/')) return forwardToApi(event);
   if (event.request.method === 'GET' && event.route.id && event.locals.principal)
     warmUpPage(event.url, event.locals.principal);
+  if (event.locals.principal) {
+    const { principal } = event.locals;
+    return resolveWithData(event, resolve, principal, askApi(event, principal));
+  }
   return resolve(event);
 };
 
@@ -129,7 +192,9 @@ const serve: Handle = async (input) => {
   let response: Response;
   try {
     response =
-      env.mockApi && !env.inAzure ? await resolve(event) : await handleRequest({ event, resolve });
+      env.mockApi && !env.inAzure
+        ? await resolveMock(event, resolve)
+        : await handleRequest({ event, resolve });
   } catch (reason) {
     if (!isRedirect(reason)) throw reason;
     response = new Response(null, {

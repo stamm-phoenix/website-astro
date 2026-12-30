@@ -41,6 +41,7 @@
 <EditDialog
   open
   title="Checkliste aus Vorlage"
+  rescueKey="checkliste:neu"
   {busy}
   error={form.state.error}
   onedit={form.changed}

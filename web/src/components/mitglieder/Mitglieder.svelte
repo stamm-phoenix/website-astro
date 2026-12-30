@@ -1,6 +1,6 @@
 <script lang="ts">
   import FilterReset from '../ui/FilterReset.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import ReloadAction from '../ui/ReloadAction.svelte';
@@ -31,23 +31,26 @@
   const store = mitgliederStore.state;
   let today = $state(todayIso());
 
-  let ansicht = $state<MitgliederAnsicht>('alle');
+  interface Props {
+    initialGruppe?: string | null;
+  }
+
+  let { initialGruppe = null }: Props = $props();
+  let ansicht = $state(untrack(() => ansichtFor(initialGruppe)));
   let search = $state('');
   let shown = $state(PAGE);
   /** ID of the member whose details are open; resolved in the current data, so a reload updates them. */
   let selectedId = $state<string | null>(null);
   let refreshed = $state('');
 
-  function readUrl(): void {
-    const gruppe = new URLSearchParams(window.location.search).get('gruppe');
-    ansicht =
-      gruppe === 'ohne'
-        ? 'ohne-gruppe'
-        : gruppe === 'ausgetreten'
-          ? 'ausgetreten'
-          : gruppe
-            ? `gruppe:${gruppe}`
-            : 'alle';
+  function ansichtFor(gruppe: string | null): MitgliederAnsicht {
+    return gruppe === 'ohne'
+      ? 'ohne-gruppe'
+      : gruppe === 'ausgetreten'
+        ? 'ausgetreten'
+        : gruppe
+          ? `gruppe:${gruppe}`
+          : 'alle';
   }
 
   /** Keeps the tab in the address, so a reload or a shared link opens the same group. */
@@ -69,7 +72,7 @@
   }
 
   onMount(() => {
-    readUrl();
+    ansicht = ansichtFor(new URLSearchParams(window.location.search).get('gruppe'));
     ladeIch();
     // The store outlives a change of page; a list older than the server's shared minute is
     // asked for again and stays shown until the answer is there

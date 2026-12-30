@@ -146,7 +146,7 @@ test('the input is kept only on its own page and for one hour', () => {
   assert.ok(findRescue('gruppenstunde:12', 'v1', NOW + 60 * 60 * 1000));
   assert.equal(findRescue('gruppenstunde:12', 'v1', NOW + 60 * 60 * 1000 + 60_000), null);
   // Expired input is deleted, not only hidden
-  assert.equal(storage.getItem(RESCUE_KEY), null);
+  assert.equal(storage.length, 0);
 });
 
 test('a different starting version is not filled in, but can be shown as a conflict', () => {

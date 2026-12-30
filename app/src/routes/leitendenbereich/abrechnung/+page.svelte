@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import AbrechnungList from '../../../../../web/src/components/abrechnung/AbrechnungList.svelte';
-  import ClientOnly from '#lib/components/ClientOnly.svelte';
 </script>
 
-<ClientOnly><AbrechnungList /></ClientOnly>
+<AbrechnungList initialArchive={page.url.searchParams.get('archiv') === '1'} />

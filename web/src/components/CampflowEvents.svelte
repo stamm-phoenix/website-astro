@@ -3,7 +3,7 @@
   import FilterTabs from './ui/FilterTabs.svelte';
   import ActionButton from './ui/ActionButton.svelte';
   import LoadState from './ui/LoadState.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { campflowEventsStore, fetchCampflowEvents } from '../lib/campflowStore.svelte';
   import { localDate } from '../lib/dateUtils';
   import { buildAktionRows } from '../lib/aktionRows';
@@ -20,6 +20,12 @@
   import AktionenFilter from './aktionen/AktionenFilter.svelte';
   import AktionZeile from './aktionen/AktionZeile.svelte';
 
+  interface Props {
+    initialSearch?: string;
+  }
+
+  let { initialSearch = '' }: Props = $props();
+
   type View = 'liste' | 'monat';
   /** Real Aktionen, or the events that only use CampFlow for orders and registrations. */
   type Art = 'aktionen' | 'sonstiges';
@@ -30,11 +36,26 @@
   const currentMonth = today.slice(0, 7);
   const calendar = aktionenPflege.state;
 
-  let view = $state<View>('liste');
-  let art = $state<Art>('aktionen');
+  function selection(search: string): { view: View; art: Art; month: string; year: string } {
+    const params = new URLSearchParams(search);
+    const year = params.get('jahr');
+    const month = params.get('monat');
+    const view = params.get('ansicht') === 'monat' ? 'monat' : 'liste';
+    return {
+      view,
+      art: params.get('art') === 'sonstiges' ? 'sonstiges' : 'aktionen',
+      month:
+        view === 'monat' && month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : currentMonth,
+      year: year && (year === ALL || /^\d{4}$/.test(year)) ? year : currentYear,
+    };
+  }
+
+  const initial = untrack(() => selection(initialSearch));
+  let view = $state(initial.view);
+  let art = $state(initial.art);
   /** Month of the grid view as `YYYY-MM`. */
-  let month = $state(currentMonth);
-  let year = $state(currentYear);
+  let month = $state(initial.month);
+  let year = $state(initial.year);
   let folder = $state(ALL);
   let search = $state('');
   let target = $state<AktionTarget | null>(null);
@@ -70,6 +91,7 @@
   }
 
   const events = $derived(campflowEventsStore.data ?? []);
+  const waitingForSonstiges = $derived(art === 'sonstiges' && campflowEventsStore.data === null);
   const loaded = $derived(campflowEventsStore.data !== null || calendar.data !== null);
 
   // Without CampFlow data linked entries cannot be matched; show them on their own meanwhile
@@ -149,15 +171,7 @@
   });
 
   onMount(() => {
-    const params = new URLSearchParams(window.location.search);
-    const param = params.get('jahr');
-    if (param && (param === ALL || /^\d{4}$/.test(param))) year = param;
-    const monthParam = params.get('monat');
-    if (params.get('art') === 'sonstiges') art = 'sonstiges';
-    if (params.get('ansicht') === 'monat') {
-      view = 'monat';
-      if (monthParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)) month = monthParam;
-    }
+    ({ view, art, month, year } = selection(window.location.search));
     fetchCampflowEvents();
     aktionenPflege.load();
   });
@@ -287,7 +301,11 @@
           label="Art"
           options={[
             { value: 'aktionen', label: 'Aktionen', count: rows.length - sonstigeCount },
-            { value: 'sonstiges', label: 'Bestellungen und Sonstiges', count: sonstigeCount },
+            {
+              value: 'sonstiges',
+              label: 'Bestellungen und Sonstiges',
+              count: campflowEventsStore.data === null ? undefined : sonstigeCount,
+            },
           ]}
           value={art}
           onselect={selectArt}
@@ -299,19 +317,25 @@
       </div>
     {/if}
 
-    <AktionenFilter
-      list={view === 'liste'}
-      {year}
-      {currentYear}
-      {years}
-      {folders}
-      bind:folder
-      bind:search
-      onyear={selectYear}
-      otherYears={filtered.length - visible.length}
-    />
+    {#if !waitingForSonstiges}
+      <AktionenFilter
+        list={view === 'liste'}
+        {year}
+        {currentYear}
+        {years}
+        {folders}
+        bind:folder
+        bind:search
+        onyear={selectYear}
+        otherYears={filtered.length - visible.length}
+      />
+    {/if}
 
-    {#if view === 'monat'}
+    {#if waitingForSonstiges}
+      {#if campflowEventsStore.loading || !campflowEventsStore.error}
+        <p role="status">Bestellungen und sonstige Einträge werden aus CampFlow geladen …</p>
+      {/if}
+    {:else if view === 'monat'}
       <MonthGrid rows={filtered} {month} onmonth={selectMonth} {card} {barClass} {legend} />
     {:else}
       <p class="text-sm text-neutral-700" aria-live="polite">

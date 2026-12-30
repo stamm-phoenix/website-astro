@@ -18,7 +18,7 @@
   import { ladeVorschau } from '../../lib/belegVorschau';
   import { pruefHinweise } from '../../lib/belegPruefHinweise';
   import { confirmAction } from '../../lib/confirm';
-  import { findRescue } from '../../lib/geretteteEingaben';
+  import { awaitRescueAccount, findRescue } from '../../lib/geretteteEingaben';
   import BelegAnsicht from './BelegAnsicht.svelte';
   import BelegCampflowDialog from './BelegCampflowDialog.svelte';
   import BelegUebersicht from './BelegUebersicht.svelte';
@@ -60,6 +60,12 @@
   import StatusNotice from './StatusNotice.svelte';
   import { createActionRunner } from '../../lib/actionRunner.svelte';
 
+  interface Props {
+    initialGallery?: boolean;
+  }
+
+  let { initialGallery = false }: Props = $props();
+
   type Ansicht = 'liste' | 'galerie';
 
   const store = belegePflege.state;
@@ -79,7 +85,7 @@
   /** The filters fold away on a phone, so the receipts come first. */
   let filtersOpen = $state(false);
   /** List or gallery, kept in the address so a reload or a shared link keeps it. */
-  let ansicht = $state<Ansicht>('liste');
+  let ansicht = $state<Ansicht>(untrack(() => (initialGallery ? 'galerie' : 'liste')));
   /** Member of the Kasse: sees all receipts and accepts or rejects them. */
   let reviewer = $state(false);
   /** Settled once the role is known; a receipt opens only then, so its buttons do not change. */
@@ -138,13 +144,6 @@
     }
     if (categoryId && !kategorien.some((c) => c.id === categoryId)) categoryId = '';
   });
-
-  function readAnsicht(): void {
-    ansicht =
-      new URLSearchParams(window.location.search).get('ansicht') === 'galerie'
-        ? 'galerie'
-        : 'liste';
-  }
 
   function selectAnsicht(next: Ansicht): void {
     ansicht = next;
@@ -217,7 +216,10 @@
     void belegePflege.load().finally(() => fetchKostenstellen());
     void campflowBelegeStore.load();
     ladeIch();
-    readAnsicht();
+    ansicht =
+      new URLSearchParams(window.location.search).get('ansicht') === 'galerie'
+        ? 'galerie'
+        : 'liste';
     filtersOpen = window.matchMedia('(min-width: 640px)').matches;
     fetchPrincipal();
     rolle = ladeKassenRolle().then((kasse) => {
@@ -316,14 +318,21 @@
 
   function edit(beleg: StaffBeleg): void {
     resetDialog();
-    // Input kept over a new login in the iPhone app goes back into the fields: open them
-    bearbeiten = !!beleg.editable && !!findRescue(`beleg:${beleg.id}`, null, Date.now());
     form = {
       ...beleg,
       amount: centToInput(beleg.amountCent),
       // Income has no Auslage to choose
       zahlung: beleg.art === 'Einnahme' ? null : zahlungOf(beleg),
     };
+    // Open the editable fields before the dialog restores its contents.
+    const rescued = (): boolean => !!findRescue(`beleg:${beleg.id}`, null, Date.now());
+    bearbeiten = !!beleg.editable && rescued();
+    const opened = form;
+    if (beleg.editable && !bearbeiten) {
+      void awaitRescueAccount().then(() => {
+        if (form === opened && rescued()) bearbeiten = true;
+      });
+    }
   }
 
   /**

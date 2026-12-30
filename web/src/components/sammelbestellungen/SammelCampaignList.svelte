@@ -8,7 +8,7 @@
   import ActionButton from '../ui/ActionButton.svelte';
   import LoadState from '../ui/LoadState.svelte';
   import FilterTabs from '../ui/FilterTabs.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { navigate } from 'astro:transitions/client';
   import FormField from '../pflege/FormField.svelte';
   import EditDialog from '../pflege/EditDialog.svelte';
@@ -33,7 +33,12 @@
   const campaigns = $derived(store.data);
   const loading = $derived(store.loading);
   const loadError = $derived(store.error);
-  let showArchive = $state(false);
+  interface Props {
+    initialArchive?: boolean;
+  }
+
+  let { initialArchive = false }: Props = $props();
+  let showArchive = $state(untrack(() => initialArchive));
   let busy = $state(false);
   let error = $state<string | null>(null);
   let dialogError = $state<string | null>(null);
@@ -301,6 +306,7 @@
 <EditDialog
   open={createOpen}
   title="Neue Sammelbestellung"
+  rescueKey="sammelbestellung:neu"
   {busy}
   error={dialogError}
   onsubmit={() => void create()}

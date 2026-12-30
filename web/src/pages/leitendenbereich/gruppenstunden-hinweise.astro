@@ -4,5 +4,5 @@ import GruppenstundenHinweise from '../../components/pflege/GruppenstundenHinwei
 ---
 
 <StaffLayout header="none">
-  <GruppenstundenHinweise client:only="svelte" />
+  <GruppenstundenHinweise client:only="svelte" initialStufe={Astro.url.searchParams.get('stufe')} />
 </StaffLayout>

@@ -17,12 +17,8 @@
   import { confirmAction } from '../../lib/confirm';
   import { formatDateTime } from '../../lib/format';
   import { guardUnsavedChanges } from '../../lib/unsavedChanges';
-  import {
-    findRescue,
-    forgetRescue,
-    rescueValues,
-    setRescueContext,
-  } from '../../lib/geretteteEingaben';
+  import { awaitRescueAccount, rescueValues, setRescueContext } from '../../lib/geretteteEingaben';
+  import { readRescueValue } from '../../lib/rettungsSpeicher';
   import type {
     AbstimmungDetail,
     AbstimmungTeilnahme,
@@ -93,13 +89,16 @@
   });
 
   /** Puts back a kept answer, without options that are gone; it stays unsaved. */
-  function restoreAnswer(): void {
-    if (!data) return;
-    const kept = findRescue(rescueRecord(), '', Date.now())?.find((v) => v.key === RESCUE_FIELD);
+  async function restoreAnswer(): Promise<void> {
+    await awaitRescueAccount();
+    if (!data || dirty) return;
+    const options = new Set(data.optionen.map((option) => option.id));
+    const kept = readRescueValue(rescueRecord(), '', Date.now(), RESCUE_FIELD, (value) =>
+      wahlAusText(value, options)
+    );
     if (!kept) return;
-    forgetRescue(rescueRecord());
-    const gerettet = wahlAusText(kept.value, new Set(data.optionen.map((option) => option.id)));
-    if (gerettet) wahl = gerettet;
+    wahl = kept.value;
+    kept.consume();
   }
 
   onMount(() => {

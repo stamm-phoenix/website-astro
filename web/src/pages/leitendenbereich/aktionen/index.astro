@@ -6,5 +6,5 @@ import AktionenKalender from '../../../components/aktionen/AktionenKalender.svel
 
 <StaffLayout>
   <AktionenKalender slot="header" client:load />
-  <CampflowEvents client:only="svelte" />
+  <CampflowEvents client:only="svelte" initialSearch={Astro.url.search} />
 </StaffLayout>
