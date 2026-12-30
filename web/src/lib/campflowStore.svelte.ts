@@ -71,7 +71,7 @@ export function halteAktionAktuell(id: string): () => void {
     invalidate: () => details.invalidate(id),
     isCurrent: () => details.isCurrent(id),
     settled: () => details.settled(id),
-    asked: () => details.asked(id),
+    failures: () => details.failures(id),
   });
 }
 

@@ -67,7 +67,7 @@ const nachAntwort = new Set<() => void>();
 
 /** One loaded answer with own entries, as its store sees it. */
 interface Geladenes {
-  state: () => { data: MitEigenen | null; loading: boolean; error: string | null } | undefined;
+  state: () => { data: MitEigenen | null; error: string | null } | undefined;
   /** Loads it like a visit, which asks for data that was invalidated. */
   load: () => Promise<void>;
   invalidate: () => void;
@@ -75,8 +75,8 @@ interface Geladenes {
   isCurrent: () => boolean;
   /** Waits for a running load without starting one. */
   settled: () => Promise<void>;
-  /** Grows with each load. */
-  asked: () => number;
+  /** Grows each time it could not be loaded. */
+  failures: () => number;
 }
 
 /**
@@ -86,20 +86,21 @@ interface Geladenes {
  * to stop, when the page closes.
  */
 export function beiAnderemKonto(geladenes: Geladenes): () => void {
-  const { state, load, invalidate, isCurrent, settled, asked } = geladenes;
+  const { state, load, invalidate, isCurrent, settled, failures } = geladenes;
   const fremd = (): boolean => {
     const data = state()?.data;
     return !!data && !vomKonto(data);
   };
   let offen = true;
-  const beimOeffnen = asked();
+  const beimOeffnen = failures();
   const pruefe = async (): Promise<void> => {
-    // A running load may be of either account: its answer tells
-    if (state()?.loading) await settled();
+    // A running load may be of either account: its answer tells. Not only while `loading`, which
+    // is off once an outdated copy shows and the new answer is on its way
+    await settled();
     if (!offen || !fremd()) return;
-    // This page has asked already and that failed: by itself for data that was invalidated, or
-    // with „Neu laden“. The error alone does not tell, it may be from the time of the old account
-    if (!isCurrent() || (state()?.error && asked() !== beimOeffnen)) return;
+    // Asking failed since this page opened: by itself for data that was invalidated or an outdated
+    // copy, or with „Neu laden“. The error alone may be from the time of the old account
+    if (!isCurrent() || (state()?.error && failures() !== beimOeffnen)) return;
     invalidate();
     await load();
   };
