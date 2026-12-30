@@ -4,5 +4,5 @@ import Mitglieder from '../../components/mitglieder/Mitglieder.svelte';
 ---
 
 <StaffLayout>
-  <Mitglieder client:only="svelte" />
+  <Mitglieder client:only="svelte" initialGruppe={Astro.url.searchParams.get('gruppe')} />
 </StaffLayout>

@@ -4,5 +4,5 @@ import SammelCampaignList from '../../../components/sammelbestellungen/SammelCam
 ---
 
 <StaffLayout header="none">
-  <SammelCampaignList client:load />
+  <SammelCampaignList client:load initialArchive={Astro.url.searchParams.get('archiv') === '1'} />
 </StaffLayout>
