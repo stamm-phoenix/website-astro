@@ -42,6 +42,7 @@ const getInternAktion: StaffRequestHandler = async (request, _context, principal
         persons: persons.map(sanitizePerson),
         // Own registrations, matched by address on the server for „(ich)“ (docs/personen.md)
         ich: await eigeneAnmeldungen(principal.userDetails, persons),
+        login: principal.userDetails.toLowerCase(),
       },
     };
   } catch (error: unknown) {

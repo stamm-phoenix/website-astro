@@ -40,7 +40,7 @@
   } from '../lib/fahrtenUrl';
   import { GROUP_CONFIG, STUFE_TO_KEY } from '../lib/types/stufen';
   import { confirmAction } from '../lib/confirm';
-  import { isIchCampflow, ladeIch } from '../lib/ichStore.svelte';
+  import { eigeneVon, isIchCampflow, ladeIch } from '../lib/ichStore.svelte';
 
   interface Props {
     /** The query of the address the server renders for (`pageSearch.ts`). */
@@ -68,7 +68,7 @@
   const ichIds = $derived(
     new Set(
       (detail?.persons ?? [])
-        .filter((person) => isIchCampflow(person, detail?.ich))
+        .filter((person) => isIchCampflow(person, eigeneVon(detail)))
         .map((p) => p.id)
     )
   );

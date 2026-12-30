@@ -41,6 +41,8 @@ export interface CampflowEventDetail {
    * when it could not compare, then the names decide.
    */
   ich?: string[] | null;
+  /** The login `ich` is for, so a page never marks them for another account. */
+  login?: string;
 }
 
 /**

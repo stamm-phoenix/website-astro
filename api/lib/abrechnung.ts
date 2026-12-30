@@ -252,6 +252,8 @@ export interface Abrechnung {
    * when nothing could be compared, then the page goes by the names.
    */
   ich: string[] | null;
+  /** The login `ich` is for, so a page never marks them for another account. */
+  login?: string;
   bilanz: Bilanz;
   nachweise: Nachweis[];
   /** When the Einzelnachweise were exported from CampFlow (ISO 8601), if the API reports it. */
