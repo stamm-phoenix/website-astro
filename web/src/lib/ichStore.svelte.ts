@@ -67,7 +67,7 @@ const nachAntwort = new Set<() => void>();
 
 /** One loaded answer with own entries, as its store sees it. */
 interface Geladenes {
-  state: () => { data: MitEigenen | null; loading: boolean } | undefined;
+  state: () => { data: MitEigenen | null; loading: boolean; error: string | null } | undefined;
   /** Loads it like a visit: joins a running load and does nothing while the data is current. */
   load: () => Promise<void>;
   invalidate: () => void;
@@ -86,8 +86,12 @@ export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => v
   };
   let offen = true;
   const pruefe = async (): Promise<void> => {
-    // A running load may have been asked for either account
-    if (state()?.loading) await load();
+    if (state()?.loading) {
+      // Asked for either account: only an answer can be of the wrong one. After a failure the old
+      // data is still there, and asking at once again would only repeat it
+      await load();
+      if (state()?.error) return;
+    }
     if (!offen || !fremd()) return;
     invalidate();
     await load();
