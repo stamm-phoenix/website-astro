@@ -19,6 +19,7 @@ const {
   fetchAbrechnung,
   forgetAbrechnungen,
   halteAbrechnungAktuell,
+  kostenstellenStore,
 } = await import('../src/lib/abrechnungStore.svelte');
 const { campflowDetailStore, fetchCampflowEvent, forgetCampflowEvents, halteAktionAktuell } =
   await import('../src/lib/campflowStore.svelte');
@@ -37,6 +38,8 @@ let cookie: 'lea' | 'kim' = 'lea';
 /** Requests held back, by whether they ask who one is or for the data; each opens in its turn. */
 let held: { ich: Gate[]; data: Gate[] } | null = null;
 let fails = false;
+/** The address of an Abrechnung whose Kostenstelle CampFlow does not know (any more). */
+let missing = '';
 let stub: ReturnType<typeof stubFetch>;
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 2));
 const nextPage = (): void => leaveEarlyAnswers([] as StaffRequest[]);
@@ -45,6 +48,7 @@ beforeEach(async () => {
   cookie = 'lea';
   held = null;
   fails = false;
+  missing = '';
   scope.window = {};
   forgetCampflowEvents();
   forgetAbrechnungen();
@@ -67,6 +71,9 @@ beforeEach(async () => {
         login: `${login}@example.org`,
         campflow: { id: `per_${login}`, firstName: login, lastName: 'Muster' },
       });
+    if (path === '/intern/kostenstellen') return json([{ id: 'cun_1', name: 'Lager' }]);
+    if (path === missing)
+      return json({ code: 'KOSTENSTELLE_NOT_FOUND', message: 'Unbekannt' }, 404);
     if (failed) return json({ code: 'X', message: 'CampFlow fehlt' }, 502);
     return json({
       event: { id: EVENT },
@@ -231,3 +238,85 @@ for (const [name, { keep, load, answer }] of Object.entries(sources)) {
     close();
   });
 }
+
+const zweite = `/intern/abrechnung/${EVENT}?kostenstelle=Zweite`;
+const askedFor = (path: string): number => stub.calls.filter((call) => call.path === path).length;
+const markedIn = (kostenstelle: string): string[] => eigeneVon(shownIn(kostenstelle).data) ?? [];
+const shownIn = (kostenstelle: string): (typeof abrechnungStore)[string] =>
+  abrechnungStore[abrechnungKey(EVENT, kostenstelle)];
+/** As the page does: the choice loads, and its effect watches the chosen Kostenstelle. */
+function choose(kostenstelle: string, stop?: () => void): () => void {
+  void fetchAbrechnung(EVENT, kostenstelle);
+  stop?.();
+  return halteAbrechnungAktuell(EVENT, kostenstelle);
+}
+
+test('a Kostenstelle kept from the old account is loaded again when it is chosen later', async () => {
+  let stop = choose('Zweite');
+  await settle();
+  assert.deepEqual(markedIn('Zweite'), ['reg_lea']);
+  stop();
+
+  // The page opens as Kim with the first Kostenstelle; only after that the second is chosen
+  cookie = 'kim';
+  nextPage();
+  stop = choose('');
+  ladeIch();
+  await settle();
+  assert.deepEqual(markedIn(''), ['reg_kim']);
+  assert.equal(askedFor(zweite), 1);
+  stop = choose('Zweite', stop);
+  assert.deepEqual(markedIn('Zweite'), []);
+  await settle();
+  assert.deepEqual(markedIn('Zweite'), ['reg_kim']);
+  assert.equal(askedFor(zweite), 2);
+  // Back and forth: both are of the current account now
+  stop = choose('', stop);
+  stop = choose('Zweite', stop);
+  await settle();
+  assert.equal(askedFor(zweite), 2);
+  assert.equal(askedFor(`/intern/abrechnung/${EVENT}`), 1);
+  stop();
+});
+
+test('a Kostenstelle chosen before the answer who one is waits for it', async () => {
+  choose('Zweite')();
+  await settle();
+  cookie = 'kim';
+  held = { ich: [], data: [] };
+  nextPage();
+  let stop = choose('');
+  ladeIch();
+  await settle();
+  held.data[0].open();
+  await settle();
+  // The answer of an earlier page about Lea is no reason to load anything
+  stop = choose('Zweite', stop);
+  await settle();
+  assert.equal(askedFor(zweite), 1);
+  assert.equal(askedFor(`/intern/abrechnung/${EVENT}`), 1);
+  held.ich[0].open();
+  await settle();
+  held.data[1].open();
+  await settle();
+  assert.equal(askedFor(zweite), 2);
+  assert.deepEqual(markedIn('Zweite'), ['reg_kim']);
+  stop();
+});
+
+test('a Kostenstelle that is gone at the reload offers the others to choose from', async () => {
+  choose('Zweite')();
+  await settle();
+  assert.equal(kostenstellenStore.data, null);
+  cookie = 'kim';
+  missing = zweite;
+  nextPage();
+  const stop = choose('Zweite');
+  ladeIch();
+  await settle();
+  assert.equal(shownIn('Zweite').errorCode, 'KOSTENSTELLE_NOT_FOUND');
+  assert.deepEqual(kostenstellenStore.data, [{ id: 'cun_1', name: 'Lager' }]);
+  assert.equal(askedFor('/intern/kostenstellen'), 1);
+  assert.equal(askedFor(zweite), 2);
+  stop();
+});

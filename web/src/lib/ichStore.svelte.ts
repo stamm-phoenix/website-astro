@@ -74,7 +74,7 @@ interface Geladenes {
 
 /**
  * Loads the shown answer again when the server turns out to know another account than the one it
- * was for. Checked once per answer about the person, so an answer that still differs, e.g.
+ * was for. Checked once per answer about the person, and at once if this page has it, so an answer that still differs, e.g.
  * because the account changed again, starts no loop. Returns how to stop, when the page closes.
  */
 export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => void {
@@ -92,6 +92,9 @@ export function beiAnderemKonto({ state, load, invalidate }: Geladenes): () => v
   };
   const antwort = (): void => void pruefe();
   nachAntwort.add(antwort);
+  // Chosen on a page that knows already, e.g. another Kostenstelle: no further answer will come.
+  // Before that the known person may be the one of an earlier page
+  if (knownOn === pagesLeft() && !running) antwort();
   return () => {
     offen = false;
     nachAntwort.delete(antwort);
@@ -109,6 +112,8 @@ interface Loading {
 
 /** `pagesLeft()` of the page that has asked already; `null` for none. */
 let askedOn: number | null = null;
+/** `pagesLeft()` when the server last said who one is; `null` before that. */
+let knownOn: number | null = null;
 let running: Loading | null = null;
 let last: Loading | null = null;
 
@@ -150,6 +155,7 @@ async function load(): Promise<void> {
     again = ofOtherAccount(mine);
     if (!again) {
       Object.assign(state, { ich, account: mine.account });
+      knownOn = pagesLeft();
       for (const antwort of nachAntwort) antwort();
     }
   } catch (error: unknown) {
@@ -173,7 +179,7 @@ export function reloadIch(): void {
 // still keep it at `astro:before-preparation`
 if (typeof document !== 'undefined') {
   document.addEventListener('astro:before-swap', () => {
-    askedOn = null;
+    askedOn = knownOn = null;
   });
 }
 
