@@ -1,7 +1,7 @@
 // Reads the Zeitplan of the Kurzbeschreibung from a file or a description: photos and PDF pages
-// go to the API as JPEGs (scans and handwriting included), Excel and CSV files and descriptions
-// as they are. The API asks the
-// model of the receipt check and answers with days and blocks, nothing is stored.
+// go to the API as JPEGs (scans and handwriting included) and CSV files as UTF-8. Excel files
+// and descriptions are sent as they are. The API uses the receipt-check model to extract days
+// and blocks without storing the source.
 import { sendApi } from './api';
 import { drawPdfPages } from './downloadPreview';
 import type { NeuerBlock } from './kurzbeschreibung';
@@ -73,13 +73,22 @@ async function drawPhoto(file: File): Promise<HTMLCanvasElement> {
   }
 }
 
-function base64(bytes: ArrayBuffer): string {
+function base64(bytes: Uint8Array): string {
   let binary = '';
-  const view = new Uint8Array(bytes);
-  for (let index = 0; index < view.length; index += 0x8000) {
-    binary += String.fromCharCode(...view.subarray(index, index + 0x8000));
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
   }
   return btoa(binary);
+}
+
+function csvAsUtf8(bytes: Uint8Array): Uint8Array {
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return bytes;
+  } catch {
+    // Older German Excel exports use Windows-1252. The API decodes CSV as UTF-8.
+    return new TextEncoder().encode(new TextDecoder('windows-1252').decode(bytes));
+  }
 }
 
 /** The body for the API; throws `ZeitplanDateiError` for files it cannot read. */
@@ -92,7 +101,9 @@ async function requestBody(file: File): Promise<object> {
       throw new ZeitplanDateiError(
         'Die Tabelle ist zu groß (höchstens 2 MB). Speichere nur das Blatt mit dem Zeitplan.'
       );
-    return { tabelle: { name: file.name, data: base64(await file.arrayBuffer()) } };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const data = name.endsWith('.csv') ? csvAsUtf8(bytes) : bytes;
+    return { tabelle: { name: file.name, data: base64(data) } };
   }
   if (name.endsWith('.xls') || name.endsWith('.ods') || name.endsWith('.numbers'))
     throw new ZeitplanDateiError(
