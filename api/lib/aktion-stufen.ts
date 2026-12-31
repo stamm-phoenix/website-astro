@@ -19,6 +19,10 @@ interface WithStufen {
   stufen: readonly string[];
 }
 
+export function isLeitendeOnly(aktion: WithStufen): boolean {
+  return aktion.stufen.length === 1 && aktion.stufen.every((s) => s === 'Leitende');
+}
+
 /**
  * Whether an Aktion belongs in the feed of a Stufe: it lists that Stufe (the filter of the
  * calendar page), or it names no Stufe and is meant for everyone. Entries only for Leitende

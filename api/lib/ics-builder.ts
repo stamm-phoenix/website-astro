@@ -1,3 +1,4 @@
+import { isLeitendeOnly } from './aktion-stufen';
 import type { Aktion } from './aktionen-list';
 
 function formatDateToICS(dateStr: string): string {
@@ -6,7 +7,11 @@ function formatDateToICS(dateStr: string): string {
 
 function escapeICS(str: string | undefined): string {
   if (!str) return '';
-  return str.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  return str
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n?|\n/g, '\\n');
 }
 
 function foldContentLine(line: string): string {
@@ -44,7 +49,7 @@ export function buildIcs(aktionen: Aktion[], calendarName: string): string {
 
     // ICS all-day events: DTEND is exclusive (day after the last day)
     const endDate = new Date(aktion.end);
-    endDate.setDate(endDate.getDate() + 1);
+    endDate.setUTCDate(endDate.getUTCDate() + 1);
     const end = endDate.toISOString().split('T')[0].replace(/-/g, '');
 
     ICS_CONTENT.push('BEGIN:VEVENT');
@@ -53,6 +58,11 @@ export function buildIcs(aktionen: Aktion[], calendarName: string): string {
     ICS_CONTENT.push(`DTSTART;VALUE=DATE:${start}`);
     ICS_CONTENT.push(`DTEND;VALUE=DATE:${end}`);
     ICS_CONTENT.push(`SUMMARY:${escapeICS(aktion.title)}`);
+
+    // The staff calendar is also accessible without signing in.
+    if (aktion.meetingPoint && !isLeitendeOnly(aktion)) {
+      ICS_CONTENT.push(`LOCATION:${escapeICS(aktion.meetingPoint)}`);
+    }
 
     if (aktion.campflow_link) {
       ICS_CONTENT.push(`URL:${aktion.campflow_link}`);

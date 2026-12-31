@@ -40,9 +40,7 @@ export interface CampflowOwnedFields {
 const EVENT_CACHE_TTL_MS = 5 * 60 * 1000;
 const EVENT_RETRY_AFTER_MS = 60 * 1000;
 
-export function isLeitendeOnly(aktion: Aktion): boolean {
-  return aktion.stufen.length === 1 && aktion.stufen.every((s) => s === 'Leitende');
-}
+export { isLeitendeOnly } from './aktion-stufen';
 
 const BERLIN_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin',

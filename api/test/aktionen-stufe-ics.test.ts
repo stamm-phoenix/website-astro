@@ -3,6 +3,8 @@ import test from 'node:test';
 import { HttpRequest } from '@azure/functions';
 import { aktionInStufeFeed, isStufeKey, STUFE_KEYS } from '../lib/aktion-stufen';
 import * as aktionenList from '../lib/aktionen-list';
+import { GetLeitendeIcsEndpoint } from '../endpoints/leitende-ics';
+import { GetAktionenIcsEndpoint } from '../endpoints/aktionen-ics';
 import { GetAktionenStufeIcsEndpoint } from '../endpoints/aktionen-stufe-ics';
 
 function aktion(id: string, stufen: string[]): aktionenList.Aktion {
@@ -29,7 +31,7 @@ async function getFeed(
   stufe: string
 ): Promise<Awaited<ReturnType<typeof GetAktionenStufeIcsEndpoint>>> {
   t.mock.method(aktionenList, 'getAktionen', async () => [
-    aktion('wo', ['Wölflinge']),
+    { ...aktion('wo', ['Wölflinge']), meetingPoint: 'Park' },
     aktion('alle', []),
     aktion('rover', ['Rover']),
     aktion('leitende', ['Leitende']),
@@ -48,6 +50,7 @@ test('the feed of a Stufe is a calendar with the matching Aktionen', async (t) =
   const body = String(response.body);
   assert.match(body, /X-WR-CALNAME:DPSG Stamm Phoenix - Wölflinge/);
   assert.match(body, /UID:wo@/);
+  assert.match(body, /LOCATION:Park/);
   assert.match(body, /UID:alle@/);
   assert.doesNotMatch(body, /UID:rover@/);
   assert.doesNotMatch(body, /UID:leitende@/);
@@ -60,4 +63,17 @@ test('the feed of a Stufe is a calendar with the matching Aktionen', async (t) =
 test('an unknown Stufe gives 404', async (t) => {
   const response = await getFeed(t, 'leitende');
   assert.equal(response.status, 404);
+});
+
+test('anonymous feeds only show meeting points of public events', async (t) => {
+  t.mock.method(aktionenList, 'getAktionen', async () => [
+    { ...aktion('public', []), meetingPoint: 'Bahnhof' },
+    { ...aktion('staff', ['Leitende']), meetingPoint: 'Privat' },
+  ]);
+  const staff = String((await GetLeitendeIcsEndpoint()).body);
+  assert.match(staff, /UID:staff@/);
+  assert.doesNotMatch(staff, /LOCATION:|Privat/);
+  const visitors = String((await GetAktionenIcsEndpoint()).body);
+  assert.match(visitors, /LOCATION:Bahnhof/);
+  assert.doesNotMatch(visitors, /Privat/);
 });
