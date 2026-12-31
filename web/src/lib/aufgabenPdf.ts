@@ -74,13 +74,16 @@ export function aufgabenPdfReport(auswahl: AufgabenPdfAuswahl, today = taskToday
     auswahl.ownOnly && 'Nur mir zugewiesen',
     auswahl.search && `Suche: ${auswahl.search}`,
   ].filter(Boolean);
+  const tasksByProject = new Map<number | null, Task[]>(projects.map((p) => [p.id, []]));
+  const unassignedTasks: Task[] = [];
+  for (const task of tasks) {
+    const group = tasksByProject.get(task.projectId) ?? unassignedTasks;
+    group.push(task);
+  }
   // Projects in the order of the project list, tasks without one last
   const groups = [
-    ...projects.map((p) => ({ title: p.title, tasks: tasks.filter((t) => t.projectId === p.id) })),
-    {
-      title: OHNE_PROJEKT,
-      tasks: tasks.filter((t) => !projects.some((p) => p.id === t.projectId)),
-    },
+    ...projects.map((p) => ({ title: p.title, tasks: tasksByProject.get(p.id) ?? [] })),
+    { title: OHNE_PROJEKT, tasks: unassignedTasks },
   ].filter((group) => group.tasks.length > 0);
   const table = (list: Task[]): Pick<PdfSection, 'columns' | 'rows' | 'widths'> => ({
     columns: ['Aufgabe', 'Zuständig', 'Frist', 'Stand'],

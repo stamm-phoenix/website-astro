@@ -84,6 +84,37 @@ describe('aufgabenPdfReport', () => {
     assert.equal(report.fileName, `Aufgaben Herbstlager ${TODAY}.pdf`);
   });
 
+  test('keeps project and task order, skipping empty projects and grouping missing projects last', () => {
+    const report = aufgabenPdfReport(
+      {
+        tasks: [
+          task(5, { projectId: 99 }),
+          task(4),
+          task(3, { projectId: 2 }),
+          task(2, { projectId: null }),
+          task(1),
+        ],
+        projects: [
+          projects[1],
+          { id: 3, etag: 'e', title: 'Sommerlager', campflowId: '' },
+          projects[0],
+        ],
+        status: 'alle',
+        project: 'alle',
+        ownOnly: false,
+      },
+      TODAY
+    );
+    assert.deepEqual(
+      report.sections.map(({ heading, rows }) => [heading, rows?.map(([title]) => title)]),
+      [
+        ['Nikolaus · 1 Aufgabe', ['Aufgabe 3']],
+        ['Herbstlager · 2 Aufgaben', ['Aufgabe 4', 'Aufgabe 1']],
+        ['Ohne Projekt · 2 Aufgaben', ['Aufgabe 5', 'Aufgabe 2']],
+      ]
+    );
+  });
+
   test('an empty selection says so', () => {
     const report = aufgabenPdfReport(
       { tasks: [], projects, status: 'erledigt', project: '', ownOnly: false },
