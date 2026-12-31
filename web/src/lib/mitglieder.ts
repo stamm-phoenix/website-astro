@@ -55,28 +55,12 @@ export function gruppen(persons: CampflowPerson[]): string[] {
   );
 }
 
-/** Whether a person belongs in the tab; groups and „Alle“ show only current members. */
-export function inAnsicht(
-  person: CampflowPerson,
-  ansicht: MitgliederAnsicht,
-  today: string
-): boolean {
-  const ausgetreten = mitgliedStatus(person, today) === 'ausgetreten';
-  if (ansicht === 'ausgetreten') return ausgetreten;
-  if (ausgetreten) return false;
-  if (ansicht === 'alle') return true;
-  const groups = personGroups(person);
-  if (ansicht === 'ohne-gruppe') return groups.length === 0;
-  return groups.includes(ansicht.slice('gruppe:'.length));
-}
-
 function normalize(value: string): string {
   return value.toLocaleLowerCase('de').normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 /** Whether every word of the search appears in the name, member number or an e-mail address. */
-export function matchesSearch(person: CampflowPerson, search: string): boolean {
-  const words = normalize(search).split(/\s+/).filter(Boolean);
+function matchesSearch(person: CampflowPerson, words: string[]): boolean {
   if (words.length === 0) return true;
   const haystack = normalize(
     [
@@ -93,6 +77,34 @@ function sortName(person: CampflowPerson): string {
   const name = person.name && typeof person.name === 'object' ? person.name : {};
   const { first_name: first, last_name: last } = name as Record<string, unknown>;
   return `${text(last)} ${text(first)}`;
+}
+
+/** Search results by tab, in the original person order. */
+export function mitgliederNachAnsicht(
+  persons: CampflowPerson[],
+  search: string,
+  today: string
+): Map<MitgliederAnsicht, CampflowPerson[]> {
+  const words = normalize(search).split(/\s+/).filter(Boolean);
+  const results = new Map<MitgliederAnsicht, CampflowPerson[]>();
+  function add(view: MitgliederAnsicht, person: CampflowPerson): void {
+    const list = results.get(view);
+    if (list) list.push(person);
+    else results.set(view, [person]);
+  }
+
+  for (const person of persons) {
+    if (!matchesSearch(person, words)) continue;
+    if (mitgliedStatus(person, today) === 'ausgetreten') {
+      add('ausgetreten', person);
+      continue;
+    }
+    add('alle', person);
+    const groups = personGroups(person);
+    if (!groups.length) add('ohne-gruppe', person);
+    for (const group of groups) add(`gruppe:${group}`, person);
+  }
+  return results;
 }
 
 /** Persons by last name, then first name. */

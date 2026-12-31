@@ -13,15 +13,13 @@
   import { isIch, ladeIch } from '../../lib/ichStore.svelte';
   import {
     gruppen,
-    inAnsicht,
-    matchesSearch,
+    mitgliederNachAnsicht,
     mitgliedStatus,
     personGroups,
     sortMitglieder,
     type MitgliederAnsicht,
   } from '../../lib/mitglieder';
   import { mitgliederStore } from '../../lib/pflegeStore.svelte';
-  import type { CampflowPerson } from '../../../../api/lib/campflow';
   import type { MitgliederData } from '../../lib/types/aktionen';
 
   const CAMPFLOW_URL = 'https://my.campflow.de/dpsg-stamm-phoenix-5629/members';
@@ -89,12 +87,15 @@
     };
   });
 
-  function tabs(data: MitgliederData) {
-    const count = (value: MitgliederAnsicht) =>
-      data.persons.filter((p) => inAnsicht(p, value, today) && matchesSearch(p, search)).length;
+  const allGroups = $derived(gruppen(store.data?.persons ?? []));
+  const results = $derived(mitgliederNachAnsicht(store.data?.persons ?? [], search, today));
+  const list = $derived(sortMitglieder(results.get(ansicht) ?? []));
+
+  function tabs() {
+    const count = (value: MitgliederAnsicht) => results.get(value)?.length ?? 0;
     const options: { value: MitgliederAnsicht; label: string; count: number }[] = [
       { value: 'alle', label: 'Alle', count: count('alle') },
-      ...gruppen(data.persons).map((gruppe) => ({
+      ...allGroups.map((gruppe) => ({
         value: `gruppe:${gruppe}` as const,
         label: groupDisplayName(gruppe),
         count: count(`gruppe:${gruppe}`),
@@ -111,12 +112,6 @@
       });
     }
     return options;
-  }
-
-  function visible(data: MitgliederData): CampflowPerson[] {
-    return sortMitglieder(
-      data.persons.filter((p) => inAnsicht(p, ansicht, today) && matchesSearch(p, search))
-    );
   }
 
   $effect(() => {
@@ -161,8 +156,7 @@
     onretry={() => mitgliederStore.load({ force: true })}
   >
     {#snippet children(data: MitgliederData)}
-      {@const list = visible(data)}
-      {@const options = tabs(data)}
+      {@const options = tabs()}
       <section aria-labelledby="mitglieder-liste" class="space-y-4">
         <h2 id="mitglieder-liste" class="sr-only">Mitglieder</h2>
         <label class="block w-full text-sm sm:w-80">
