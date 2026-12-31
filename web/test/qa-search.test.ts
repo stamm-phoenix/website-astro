@@ -58,3 +58,12 @@ describe('contact suggestions', () => {
     assert.deepEqual(suggestQuestions(index, ''), []);
   });
 });
+
+test('finds FAQ entries with German spellings in categories and answers', () => {
+  assert.deepEqual(ids(searchQuestions(index, 'AUSRUESTUNG kluft')), ['2']);
+  assert.deepEqual(ids(searchQuestions(index, 'ermaessigung moglich')), ['3']);
+  assert.deepEqual(ids(suggestQuestions(index, 'Ist eine Ermaessigung moeglich?')), ['3']);
+  const common = createQuestionIndex([{ ...questions[0], question: 'Können wir helfen?' }]);
+  assert.deepEqual(suggestQuestions(common, 'Was koennen wir fuer euch tun?'), []);
+  assert.deepEqual(searchQuestions(index, 'ermae kostenlos'), []);
+});

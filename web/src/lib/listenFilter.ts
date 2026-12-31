@@ -15,3 +15,20 @@ export function listenFilter(query: string): (text: string) => boolean {
     return words.every((word) => value.includes(word));
   };
 }
+
+export interface SearchText {
+  plain: string;
+  expanded?: string;
+}
+
+/** Expand only real umlauts so the ue in „Steuerung“ stays literal. */
+export function searchText(text: string): SearchText {
+  const composed = text.normalize('NFC');
+  const expanded = composed.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue');
+  const plain = normalize(composed);
+  return expanded === composed ? { plain } : { plain, expanded: normalize(expanded) };
+}
+
+export function includesWord(text: SearchText, word: string): boolean {
+  return text.plain.includes(word) || (/[aou]e/.test(word) && !!text.expanded?.includes(word));
+}

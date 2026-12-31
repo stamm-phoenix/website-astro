@@ -32,3 +32,19 @@ test('a topic narrows the list and combines with the search', () => {
   );
   assert.equal(filterDownloads([{ fileName: 'a.pdf', category: '' }], '', 'Allgemein').length, 1);
 });
+
+test('search combines file name and topic, respecting the chosen tab and original order', () => {
+  assert.deepEqual(filterDownloads(FILES, 'anmeldung pdf', ''), [FILES[1], FILES[3]]);
+  assert.deepEqual(filterDownloads(FILES, 'anmeldung pdf', 'Lager'), []);
+  assert.deepEqual(filterDownloads(FILES, 'dpsg anmeldung', 'Anmeldung'), [FILES[1]]);
+  const other = { fileName: 'Lieder.pdf', category: '' };
+  assert.deepEqual(filterDownloads([other], 'allgemein', ''), [other]);
+});
+
+test('accepts German spellings without collapsing literal ue in file names', () => {
+  const file = { fileName: 'Größe Aufna\u0308her.pdf', category: 'Ausrüstung' };
+  const literal = { fileName: 'Steuerung.pdf', category: 'Info' };
+  assert.deepEqual(filterDownloads([file], 'groesse ausrustung Aufnaeher', ''), [file]);
+  assert.deepEqual(filterDownloads([literal], 'steurung', ''), []);
+  assert.deepEqual(filterDownloads([literal], 'steuerung', ''), [literal]);
+});
