@@ -9,6 +9,21 @@ function escapeICS(str: string | undefined): string {
   return str.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 }
 
+function foldContentLine(line: string): string {
+  let folded = '';
+  let bytes = 0;
+  for (const character of line) {
+    const characterBytes = Buffer.byteLength(character, 'utf8');
+    if (bytes + characterBytes > 75) {
+      folded += '\r\n ';
+      bytes = 1; // The leading space counts toward the continuation line's limit.
+    }
+    folded += character;
+    bytes += characterBytes;
+  }
+  return folded;
+}
+
 export function buildIcs(aktionen: Aktion[], calendarName: string): string {
   const ICS_CONTENT = [
     'BEGIN:VCALENDAR',
@@ -48,5 +63,5 @@ export function buildIcs(aktionen: Aktion[], calendarName: string): string {
 
   ICS_CONTENT.push('END:VCALENDAR');
 
-  return ICS_CONTENT.join('\r\n');
+  return `${ICS_CONTENT.map(foldContentLine).join('\r\n')}\r\n`;
 }
