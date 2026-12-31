@@ -10,15 +10,7 @@ import type { BlogImage, StaffBlogListItem, StaffBlogPost } from '../../src/lib/
 import type { StaffDownload } from '../../src/lib/types/staff';
 import type { StaffQuestionAndAnswer } from '../../../api/lib/qa-model';
 import { campflowEvents } from './campflow';
-import {
-  MOCK_NOW,
-  AKTION_DATES,
-  dayFromToday,
-  isoFromNow,
-  newEtag,
-  plainText,
-  plusDays,
-} from './util';
+import { AKTION_DATES, dayFromToday, isoFromNow, newEtag, plainText, plusDays } from './util';
 
 // ---------------------------------------------------------------------------------------------
 // Aktionen
@@ -150,51 +142,6 @@ export function calendarAktionen(): Aktion[] {
 
 export function publicAktionen(): Aktion[] {
   return calendarAktionen().filter((a) => !(a.stufen.length === 1 && a.stufen[0] === 'Leitende'));
-}
-
-function icsEscape(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\n/g, '\\n');
-}
-
-function icsDate(date: string, plusDays = 0): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + plusDays);
-  return d.toISOString().slice(0, 10).replace(/-/g, '');
-}
-
-/** iCalendar file with all-day events, like `api/lib/ics-builder.ts` (plus descriptions). */
-export function buildIcs(list: Aktion[], calendarName: string): string {
-  const stamp = new Date(MOCK_NOW).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//DPSG Stamm Phoenix//Mock API//DE',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    `X-WR-CALNAME:${calendarName}`,
-    'X-WR-TIMEZONE:Europe/Berlin',
-  ];
-  for (const aktion of list) {
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${aktion.id}@dpsg-phoenix.de`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${icsDate(aktion.start)}`,
-      `DTEND;VALUE=DATE:${icsDate(aktion.end, 1)}`,
-      `SUMMARY:${icsEscape(aktion.title)}`,
-      `CATEGORIES:${aktion.stufen.map(icsEscape).join(',')}`
-    );
-    const description = plainText(aktion.description ?? '');
-    if (description) lines.push(`DESCRIPTION:${icsEscape(description)}`);
-    if (aktion.campflow_link) lines.push(`URL:${aktion.campflow_link}`);
-    lines.push('END:VEVENT');
-  }
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
 }
 
 // ---------------------------------------------------------------------------------------------

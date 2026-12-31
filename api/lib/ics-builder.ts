@@ -1,5 +1,5 @@
 import { isLeitendeOnly } from './aktion-stufen';
-import type { Aktion } from './aktionen-list';
+import type { Aktion } from './aktionen-model';
 
 function formatDateToICS(dateStr: string): string {
   return dateStr.replace(/-/g, '');
@@ -29,7 +29,7 @@ function foldContentLine(line: string): string {
   return folded;
 }
 
-export function buildIcs(aktionen: Aktion[], calendarName: string): string {
+export function buildIcs(aktionen: Aktion[], calendarName: string, timestamp = Date.now()): string {
   const ICS_CONTENT = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -40,7 +40,7 @@ export function buildIcs(aktionen: Aktion[], calendarName: string): string {
     'X-WR-TIMEZONE:Europe/Berlin',
   ];
 
-  const now = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const now = new Date(timestamp).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
   for (const aktion of aktionen) {
     if (!aktion.start || !aktion.end) continue;

@@ -2,7 +2,6 @@
 import {
   blogEntries,
   blogUploads,
-  buildIcs,
   calendarAktionen,
   downloads,
   instagramPosts,
@@ -13,7 +12,7 @@ import {
   publicDownloads,
   questions,
 } from './mock-data/content';
-import { stufeFeed } from './mock-data/aktionenFeeds';
+import { buildIcs, stufeFeed } from './mock-data/aktionenFeeds';
 import { leitende, leitendePhotos, publicVorstand } from './mock-data/people';
 import { avatarSvg, documentPreviewSvg, pickColor, sceneSvg, STUFE_COLORS } from './mock-data/svg';
 import { error, jpeg, json, notFound, route, svg } from './mockCore';
