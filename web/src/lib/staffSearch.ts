@@ -8,18 +8,50 @@ export interface StaffModuleGroup {
   modules: StaffModule[];
 }
 
+interface SearchWord {
+  text: string;
+  useUmlautSpelling: boolean;
+}
+
+interface SearchText {
+  plain: string;
+  umlautSpelling?: string;
+}
+
+function searchText(text: string, useUmlautSpelling: boolean): SearchText {
+  const plain = normalize(text);
+  if (!useUmlautSpelling) return { plain };
+
+  // Expand actual umlauts in the catalog so literal digraphs like the ue in Steuerung survive.
+  const composed = text.normalize('NFC');
+  const expanded = composed.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue');
+  return expanded === composed ? { plain } : { plain, umlautSpelling: normalize(expanded) };
+}
+
+function matches(text: SearchText, word: SearchWord, method: 'startsWith' | 'includes'): boolean {
+  return (
+    text.plain[method](word.text) ||
+    (word.useUmlautSpelling && (text.umlautSpelling?.[method](word.text) ?? false))
+  );
+}
+
 /** Scores a module for every word of the query; 0 if a word matches nothing. */
-function score(module: StaffModule, group: StaffModuleGroup, words: string[]): number {
-  const title = normalize(module.title);
-  const keywords = (module.keywords ?? []).map(normalize);
-  const rest = normalize(`${module.description} ${group.title}`);
+function score(
+  module: StaffModule,
+  group: StaffModuleGroup,
+  words: SearchWord[],
+  useUmlautSpelling: boolean
+): number {
+  const title = searchText(module.title, useUmlautSpelling);
+  const keywords = (module.keywords ?? []).map((keyword) => searchText(keyword, useUmlautSpelling));
+  const rest = searchText(`${module.description} ${group.title}`, useUmlautSpelling);
   let total = 0;
   for (const word of words) {
-    if (title.startsWith(word)) total += 8;
-    else if (title.includes(word)) total += 5;
-    else if (keywords.some((keyword) => keyword.startsWith(word))) total += 4;
-    else if (keywords.some((keyword) => keyword.includes(word))) total += 2;
-    else if (rest.includes(word)) total += 1;
+    if (matches(title, word, 'startsWith')) total += 8;
+    else if (matches(title, word, 'includes')) total += 5;
+    else if (keywords.some((keyword) => matches(keyword, word, 'startsWith'))) total += 4;
+    else if (keywords.some((keyword) => matches(keyword, word, 'includes'))) total += 2;
+    else if (matches(rest, word, 'includes')) total += 1;
     else return 0;
   }
   return total;
@@ -32,14 +64,18 @@ function score(module: StaffModule, group: StaffModuleGroup, words: string[]): n
  * appears only in the first.
  */
 export function searchStaffModules(query: string, groups: StaffModuleGroup[]): StaffModuleGroup[] {
-  const words = normalize(query).split(/\s+/).filter(Boolean);
+  const words = normalize(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((text) => ({ text, useUmlautSpelling: /ae|oe|ue/.test(text) }));
   if (words.length === 0) return groups;
+  const useUmlautSpelling = words.some((word) => word.useUmlautSpelling);
   const seen = new Set<string>();
   return groups
     .map((group) => {
       const scored = group.modules
         .filter((module) => !seen.has(module.href))
-        .map((module) => ({ module, score: score(module, group, words) }))
+        .map((module) => ({ module, score: score(module, group, words, useUmlautSpelling) }))
         .filter((entry) => entry.score > 0)
         .sort((a, b) => b.score - a.score);
       for (const entry of scored) seen.add(entry.module.href);

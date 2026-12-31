@@ -23,6 +23,27 @@ test('the search finds modules by title, other words and without umlauts', () =>
   assert.deepEqual(titles('gibt es nicht'), []);
 });
 
+test('German umlaut spellings find the same modules with the same ranking', () => {
+  assert.equal(titles('Ruesthaus')[0], 'Sammelbestellungen');
+  assert.equal(titles('BEITRAEGE')[0], 'Beiträge');
+  assert.equal(titles('Kueche')[0], 'Meine Planungen');
+  assert.deepEqual(titles('Ruesthaus'), titles('Ru\u0308sthaus'));
+  assert.deepEqual(titles('Beitraege'), titles('Beitrage'));
+  assert.deepEqual(titles('Kueche'), titles('Küche'));
+});
+
+test('each search word can match a different field and use a different spelling', () => {
+  assert.equal(titles('Kasse Beitraege')[0], 'Beiträge');
+  assert.deepEqual(titles('Kueche öffnen'), ['Meine Planungen']);
+  assert.deepEqual(titles('Kueche loeschen'), ['Steuerung']);
+  assert.deepEqual(titles('Beitraege schreiben'), ['Blog']);
+});
+
+test('literal ue in a module title stays searchable without creating a new spelling', () => {
+  assert.equal(titles('Steuerung')[0], 'Steuerung');
+  assert.deepEqual(titles('Steurung'), []);
+});
+
 test('the best match comes first, also across the groups', () => {
   assert.equal(titles('fo')[0], 'Fotos');
   assert.equal(titles('blog')[0], 'Blog');
