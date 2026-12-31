@@ -34,7 +34,6 @@ export type DownloadFile = PublicDownload;
 export interface BuildInfo {
   commit: string | null;
   shortCommit: string | null;
-  commitUrl: string | null;
   builtAt: string;
 }
 
