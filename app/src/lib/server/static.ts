@@ -43,28 +43,32 @@ export function serveAstro(
   const path = decodeURIComponent(new URL(request.url).pathname);
   const isFile = (file: string): boolean =>
     statSync(file, { throwIfNoEntry: false })?.isFile() === true;
-  // Scripts and styles of the live pages come from a build of their own (livePages.ts)
-  const locate = (file: string): string => {
+  const locate = (file: string): string | undefined => {
     const baked = resolve(root, file);
-    return file.startsWith('_astro/') && !isFile(baked) ? resolve(LIVE_CLIENT, file) : baked;
+    if (isFile(baked)) return baked;
+    // Scripts and styles of the live pages come from a build of their own (livePages.ts)
+    if (!file.startsWith('_astro/')) return undefined;
+    const live = resolve(LIVE_CLIENT, file);
+    return isFile(live) ? live : undefined;
   };
-  const result = resolveBuilt(
-    routes,
-    path,
-    (file) => file !== 'staticwebapp.config.json' && !isHidden(file) && isFile(locate(file))
-  );
+  // resolveBuilt stops at the first successful candidate. Keep its absolute path for the stream.
+  let filePath: string | undefined;
+  const result = resolveBuilt(routes, path, (file) => {
+    if (file === 'staticwebapp.config.json' || isHidden(file)) return false;
+    filePath = locate(file);
+    return filePath !== undefined;
+  });
   const { status, headers } = result;
   if (result.kind === 'redirect')
     return new Response(null, { status, headers: { ...headers, location: result.location } });
   if (result.kind === 'empty') return new Response(null, { status, headers });
+  if (filePath === undefined) throw new Error(`Missing resolved path for ${result.file}`);
   const mime = contentType(routes, result.file);
   if (mime.startsWith('text/html')) headers[CSP_HEADER] = astroPolicy(root);
   const body =
     request.method === 'HEAD'
       ? null
-      : (Readable.toWeb(
-          createReadStream(locate(result.file))
-        ) as unknown as ReadableStream<Uint8Array>);
+      : (Readable.toWeb(createReadStream(filePath)) as unknown as ReadableStream<Uint8Array>);
   return new Response(body, {
     status,
     headers: { ...headers, 'content-type': mime },
