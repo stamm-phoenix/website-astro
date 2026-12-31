@@ -9,9 +9,12 @@ az() {
   [[ $* == *' -n stamm-phoenix-dev '* ]] || exit 2
   case "$*" in
     'containerapp show '*)
-      local ready=r2
+      local ready=r2 current_image=$IMAGE
       if [[ $delay == forever || ( $delay == once && ! -e $RUNNER_TEMP/waited ) ]]; then ready=r1; fi
-      jq -n --arg ready "$ready" --arg image "$IMAGE" --arg db "$database" '{
+      if [[ $delay == old-image-forever || ( $delay == old-image-once && ! -e $RUNNER_TEMP/waited ) ]]; then
+        current_image=${IMAGE%1}2
+      fi
+      jq -n --arg ready "$ready" --arg image "$current_image" --arg db "$database" '{
         properties:{latestRevisionName:"r2",latestReadyRevisionName:$ready,
         configuration:{ingress:{fqdn:"stamm-phoenix-dev.proudfield-37525178.germanywestcentral.azurecontainerapps.io"}},
         template:{containers:[{image:$image,env:[
@@ -50,4 +53,14 @@ delay=once
 "$script"
 [[ -e $RUNNER_TEMP/waited ]]
 jq -e --arg image "$IMAGE" --arg sha "$GITHUB_SHA" '.image==$image and .commit==$sha' "$RUNNER_TEMP/candidate.json" >/dev/null
+rm "$RUNNER_TEMP/waited" "$RUNNER_TEMP/candidate.json"
+delay=old-image-once
+"$script"
+[[ -e $RUNNER_TEMP/waited ]]
+jq -e --arg image "$IMAGE" --arg sha "$GITHUB_SHA" '.image==$image and .commit==$sha' "$RUNNER_TEMP/candidate.json" >/dev/null
+rm "$RUNNER_TEMP/candidate.json"
+delay=old-image-forever
+if "$script" 2>"$RUNNER_TEMP/error"; then exit 1; fi
+grep -q 'not ready' "$RUNNER_TEMP/error"
+[[ ! -e $RUNNER_TEMP/candidate.json ]]
 echo 'Dev data and authentication guard checks passed'

@@ -11,15 +11,13 @@ az containerapp update "${args[@]}" --image "$IMAGE" -o none
 for attempt in {1..60}; do
   app=$(az containerapp show "${args[@]}" -o json)
   verify <<<"$app"
-  if ! jq -e --arg image "$IMAGE" '.properties.template.containers[0].image==$image' <<<"$app" >/dev/null; then
-    echo "Unexpected Dev image after update" >&2
-    exit 1
-  fi
-  if jq -e '.properties | (.latestRevisionName | length) > 0 and .latestRevisionName==.latestReadyRevisionName' <<<"$app" >/dev/null; then
+  # A snapshot can still show the previous ready revision after update.
+  if jq -e --arg image "$IMAGE" '.properties | .template.containers[0].image==$image and
+    (.latestRevisionName | length) > 0 and .latestRevisionName==.latestReadyRevisionName' <<<"$app" >/dev/null; then
     break
   fi
   if (( attempt == 60 )); then
-    echo "Dev revision not ready after $attempt checks" >&2
+    echo "Dev revision with the requested image not ready after $attempt checks" >&2
     exit 1
   fi
   sleep 5
