@@ -66,18 +66,19 @@ function textDatei(name: string, text: string, modified: Date): ZipFile {
 }
 
 function dateienPassenZuBeitraegen(tagebuch: ReiseTagebuch, dateien: ReiseExportDatei[]): boolean {
-  const beitragJeFoto = new Map<number, number>();
+  // The API numbers files in timeline order. The tables use the order shown in the diary.
+  const gesehen = new Set<number>();
+  let index = 0;
   for (const beitrag of tagebuch.beitraege) {
     for (const foto of beitrag.fotos) {
-      if (beitragJeFoto.has(foto.id)) return false;
-      beitragJeFoto.set(foto.id, beitrag.id);
+      const datei = dateien[index++];
+      if (datei?.fotoId !== foto.id || datei.beitragId !== beitrag.id || gesehen.has(foto.id)) {
+        return false;
+      }
+      gesehen.add(foto.id);
     }
   }
-  for (const { fotoId, beitragId } of dateien) {
-    if (beitragJeFoto.get(fotoId) !== beitragId) return false;
-    beitragJeFoto.delete(fotoId);
-  }
-  return beitragJeFoto.size === 0;
+  return index === dateien.length;
 }
 
 /**

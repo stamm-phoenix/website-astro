@@ -120,6 +120,8 @@ test('the raw data carry the posts and their files, without logins', () => {
 });
 
 const abweichungen = [
+  { name: 'reordered photos', dateien: [dateien[1], dateien[0], dateien[2]], mitVideos: true },
+  { name: 'reordered posts', dateien: [dateien[2], dateien[0], dateien[1]], mitVideos: false },
   { name: 'added photo', dateien: [...dateien, { ...dateien[0], fotoId: 13 }], mitVideos: true },
   { name: 'removed photo', dateien: dateien.slice(1), mitVideos: true },
   {
@@ -170,13 +172,13 @@ test('a matching plan downloads the photos when videos are left out', async (t) 
   try {
     await exportiereReisetagebuch(
       tagebuch,
-      { dateien: [dateien[2], dateien[1], dateien[0]], bytes: 30, bytesOhneVideos: 20 },
+      { dateien, bytes: 30, bytesOhneVideos: 20 },
       false,
       () => {}
     );
     assert.deepEqual(urls, [
-      '/api/intern/reisetagebuch/1/fotos/11?groesse=original',
       '/api/intern/reisetagebuch/1/fotos/10?groesse=original',
+      '/api/intern/reisetagebuch/1/fotos/11?groesse=original',
     ]);
     assert.equal(dateiname, 'Reisetagebuch Sommerlager Schweden Norwegen.zip');
   } finally {
