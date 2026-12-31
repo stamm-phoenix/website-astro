@@ -52,10 +52,17 @@ interface TableState {
 
 /**
  * Elements whose content is not text of the document: the fallback that repeats the preferred
- * `<mc:Choice>`, deleted text of tracked changes, field codes and paragraph properties (their
+ * `<mc:Choice>`, old locations of moved text, deletions, field codes and paragraph properties (their
  * `<w:tab>` elements are tab stops, not tabs).
  */
-const SKIPPED_ELEMENTS = new Set(['mc:Fallback', 'w:del', 'w:delText', 'w:instrText', 'w:pPr']);
+const SKIPPED_ELEMENTS = new Set([
+  'mc:Fallback',
+  'w:del',
+  'w:moveFrom',
+  'w:delText',
+  'w:instrText',
+  'w:pPr',
+]);
 
 const TOKEN =
   /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([\w.:-]+)[^>]*?(\/?)>|([^<]+)/g;
