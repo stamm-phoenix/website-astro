@@ -82,6 +82,10 @@ function base64(bytes: Uint8Array): string {
 }
 
 function csvAsUtf8(bytes: Uint8Array): Uint8Array {
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
+    const encoding = bytes[0] === 0xff ? 'utf-16le' : 'utf-16be';
+    return new TextEncoder().encode(new TextDecoder(encoding).decode(bytes));
+  }
   try {
     new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return bytes;
@@ -91,18 +95,23 @@ function csvAsUtf8(bytes: Uint8Array): Uint8Array {
   }
 }
 
+function checkTableSize(size: number): void {
+  if (size > MAX_TABLE_BYTES)
+    throw new ZeitplanDateiError(
+      'Die Tabelle ist zu groß (höchstens 2 MB). Speichere nur das Blatt mit dem Zeitplan.'
+    );
+}
+
 /** The body for the API; throws `ZeitplanDateiError` for files it cannot read. */
 async function requestBody(file: File): Promise<object> {
   const name = file.name.toLowerCase();
   if (file.size > MAX_SOURCE_BYTES)
     throw new ZeitplanDateiError('Die Datei ist zu groß (höchstens 30 MB).');
   if (name.endsWith('.xlsx') || name.endsWith('.csv')) {
-    if (file.size > MAX_TABLE_BYTES)
-      throw new ZeitplanDateiError(
-        'Die Tabelle ist zu groß (höchstens 2 MB). Speichere nur das Blatt mit dem Zeitplan.'
-      );
+    checkTableSize(file.size);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const data = name.endsWith('.csv') ? csvAsUtf8(bytes) : bytes;
+    checkTableSize(data.byteLength);
     return { tabelle: { name: file.name, data: base64(data) } };
   }
   if (name.endsWith('.xls') || name.endsWith('.ods') || name.endsWith('.numbers'))
