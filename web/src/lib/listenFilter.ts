@@ -1,10 +1,10 @@
+function decompose(text: string): string {
+  return text.toLocaleLowerCase('de').replace(/ß/g, 'ss').normalize('NFD');
+}
+
 /** Lower case without accents, so „Rüsthaus“ is found with „rusthaus“ and „rüst“ alike. */
 export function normalize(text: string): string {
-  return text
-    .toLocaleLowerCase('de')
-    .replace(/ß/g, 'ss')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+  return decompose(text).replace(/[\u0300-\u036f]/g, '');
 }
 
 export function listenFilter(query: string): (text: string) => boolean {
@@ -16,19 +16,24 @@ export function listenFilter(query: string): (text: string) => boolean {
   };
 }
 
-export interface SearchText {
-  plain: string;
-  expanded?: string;
+/** Keep actual umlauts distinct from literal digraphs such as the ue in „Steuerung“. */
+export function searchText(text: string): string {
+  return decompose(text)
+    .replace(/[aou]\u0308/g, (letter) => letter.normalize('NFC'))
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
-/** Expand only real umlauts so the ue in „Steuerung“ stays literal. */
-export function searchText(text: string): SearchText {
-  const composed = text.normalize('NFC');
-  const expanded = composed.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue');
-  const plain = normalize(composed);
-  return expanded === composed ? { plain } : { plain, expanded: normalize(expanded) };
-}
+const SPELLINGS: Record<string, string> = {
+  a: '[aä]',
+  o: '[oö]',
+  u: '[uü]',
+  ae: '(?:ae|äe?)',
+  oe: '(?:oe|öe?)',
+  ue: '(?:ue|üe?)',
+};
 
-export function includesWord(text: SearchText, word: string): boolean {
-  return text.plain.includes(word) || (/[aou]e/.test(word) && !!text.expanded?.includes(word));
+/** Match each umlaut independently, including mixed forms like „Türschloesser“. */
+export function searchPattern(word: string): RegExp {
+  const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(literal.replace(/[aou]e?/g, (letters) => SPELLINGS[letters]));
 }

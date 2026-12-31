@@ -1,10 +1,10 @@
-import { includesWord, normalize, searchText, type SearchText } from './listenFilter';
+import { normalize, searchPattern, searchText } from './listenFilter';
 import { parseHtml } from './html';
 import type { QuestionAndAnswer } from '../../../api/lib/qa-model';
 
 export interface QuestionSearchEntry {
   item: QuestionAndAnswer;
-  text: SearchText;
+  text: string;
 }
 
 /** Index only visible text, keeping words in adjacent paragraphs separate. */
@@ -26,10 +26,8 @@ function terms(query: string): string[] {
 
 /** Explicit search requires every word; an empty query restores the list. */
 export function searchQuestions(index: QuestionSearchEntry[], query: string): QuestionAndAnswer[] {
-  const words = terms(query);
-  return index
-    .filter(({ text }) => words.every((word) => includesWord(text, word)))
-    .map(({ item }) => item);
+  const words = terms(query).map(searchPattern);
+  return index.filter(({ text }) => words.every((word) => word.test(text))).map(({ item }) => item);
 }
 
 const COMMON_WORDS = new Set(
@@ -44,13 +42,20 @@ export function suggestQuestions(
   message: string,
   limit = 3
 ): QuestionAndAnswer[] {
-  const words = terms(message).filter((word) => word.length >= 4 && !COMMON_WORDS.has(word));
+  const words = terms(message)
+    .filter((word) => word.length >= 4 && !COMMON_WORDS.has(word))
+    .map(searchPattern);
   if (!words.length) return [];
   return index
-    .map((entry) => ({
-      ...entry,
-      score: words.filter((word) => includesWord(entry.text, word)).length,
-    }))
+    .map(({ item, text }) => {
+      // „Ausrüstung“ and „Ausruestung“ count once when both find the same text.
+      const matches = new Set<string>();
+      for (const word of words) {
+        const match = word.exec(text);
+        if (match) matches.add(normalize(match[0]));
+      }
+      return { item, score: matches.size };
+    })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

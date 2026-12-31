@@ -67,3 +67,15 @@ test('finds FAQ entries with German spellings in categories and answers', () => 
   assert.deepEqual(suggestQuestions(common, 'Was koennen wir fuer euch tun?'), []);
   assert.deepEqual(searchQuestions(index, 'ermae kostenlos'), []);
 });
+
+test('contact suggestions count different spellings of the same match once', () => {
+  const entries = createQuestionIndex([{ ...questions[0], question: 'Zuschüsse' }, questions[1]]);
+  for (const message of [
+    'Zuschüsse Ausrüstung',
+    'Zuschüsse Ausrüstung Ausruestung',
+    'Zuschuesse Ausruestung Ausrüstung',
+  ]) {
+    assert.deepEqual(ids(suggestQuestions(entries, message)), ['1', '2']);
+  }
+  assert.deepEqual(ids(suggestQuestions(entries, 'Zuschüsse Ausruestung Kluft')), ['2', '1']);
+});

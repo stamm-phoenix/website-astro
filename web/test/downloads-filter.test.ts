@@ -48,3 +48,16 @@ test('accepts German spellings without collapsing literal ue in file names', () 
   assert.deepEqual(filterDownloads([literal], 'steurung', ''), []);
   assert.deepEqual(filterDownloads([literal], 'steuerung', ''), [literal]);
 });
+
+test('accepts mixed spellings within one word and preserves literal digraphs', () => {
+  const file = { fileName: 'Türschlösser.pdf', category: 'Material' };
+  const compound = { fileName: 'Feuerwehrtüren.pdf', category: 'Material' };
+  for (const query of ['Türschloesser', 'Tuerschlösser', 'Turschloesser', 'tuerschloesser']) {
+    assert.deepEqual(filterDownloads([file], query, ''), [file]);
+  }
+  assert.deepEqual(filterDownloads([compound], 'Feuerwehrtueren', ''), [compound]);
+  assert.deepEqual(filterDownloads([compound], 'Feurwehrtueren', ''), []);
+  assert.deepEqual(filterDownloads([file], 'tuerschloesser.pdf', ''), [file]);
+  assert.deepEqual(filterDownloads([file], 'tuerschloesser.p.f', ''), []);
+  assert.deepEqual(filterDownloads([file], '[', ''), []);
+});

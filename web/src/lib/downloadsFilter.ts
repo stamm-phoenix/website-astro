@@ -1,4 +1,4 @@
-import { includesWord, normalize, searchText } from './listenFilter';
+import { normalize, searchPattern, searchText } from './listenFilter';
 import type { DownloadFile } from './types/oeffentlich';
 
 /** Topic of a file without an own one. */
@@ -20,12 +20,12 @@ export function filterDownloads<T extends Pick<DownloadFile, 'fileName' | 'categ
   search: string,
   category: string
 ): T[] {
-  const words = normalize(search).split(/\s+/).filter(Boolean);
+  const words = normalize(search).split(/\s+/).filter(Boolean).map(searchPattern);
   return files.filter((file) => {
     const topic = file.category || DEFAULT_DOWNLOAD_CATEGORY;
     if (category && topic !== category) return false;
     if (!words.length) return true;
     const text = searchText(`${file.fileName} ${topic}`);
-    return words.every((word) => includesWord(text, word));
+    return words.every((word) => word.test(text));
   });
 }
