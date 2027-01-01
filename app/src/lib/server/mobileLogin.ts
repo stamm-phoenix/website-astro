@@ -71,11 +71,13 @@ async function start(url: URL): Promise<Response> {
       url.host,
       APP_CONFIG.session.loginMaxAgeSeconds
     );
-  const target = await authorizationUrl(url, challenge, state, nonce);
-  if (new URL(target).origin !== 'https://login.microsoftonline.com') return failure(502);
+  const target = new URL(await authorizationUrl(url, challenge, state, nonce));
+  if (target.origin !== 'https://login.microsoftonline.com') return failure(502);
+  // Signing out of the app does not clear the system browser's Microsoft session.
+  target.searchParams.set('prompt', 'login');
   // A separate writing-tab ID for the protocol editor. Never reuse PKCE or session secrets.
   const editorId = crypto.createNewGuid();
-  return Response.json({ url: target, verifier, state, editorId }, { headers: HEADERS });
+  return Response.json({ url: target.href, verifier, state, editorId }, { headers: HEADERS });
 }
 
 async function exchange(url: URL, body: unknown): Promise<Response> {

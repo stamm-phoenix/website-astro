@@ -29,9 +29,10 @@ test('separates planning tokens from staff sessions, rejects unrelated destinati
   bindSession('test', () => expired++);
   globalThis.fetch = async (_, options) => {
     const headers = new Headers(options.headers);
-    expect(headers.get('cookie')).toBe(calls === 0 ? null : 'lw_session=test');
-    expect(headers.get('x-essensplanung-token')).toBe(calls === 0 ? 'plan' : null);
+    expect(headers.get('cookie')).toBe(calls === 1 ? null : 'lw_session=test');
+    expect(headers.get('x-essensplanung-token')).toBe(calls === 1 ? 'plan' : null);
     calls++;
+    if (calls === 1) return Response.json({ planungen: [{ token: 'plan' }] });
     return new Response(null, { status: 401 });
   };
   await expect(request('/api/intern/../logout')).rejects.toThrow();
@@ -41,7 +42,7 @@ test('separates planning tokens from staff sessions, rejects unrelated destinati
   expect(expired).toBe(0);
   await expect(request('/.auth/me')).rejects.toThrow();
   expect(expired).toBe(1);
-  expect(calls).toBe(2);
+  expect(calls).toBe(3);
 });
 
 test('a later session cannot receive an earlier account response', async () => {
@@ -59,4 +60,19 @@ test('a PR build can only reach the preview of that PR', async () => {
   const { previewNumber } = await import('../../../api/lib/preview-config');
   if (pr === undefined) expect(origin).toBe('https://www.stamm-phoenix.de');
   else expect(previewNumber(new URL(origin).host)).toBe(pr);
+});
+
+test('an open plan cannot write once the staff session or its grant is gone', async () => {
+  for (const status of [200, 401, 403]) {
+    const calls: string[] = [];
+    bindSession('test', null);
+    globalThis.fetch = async (url) => {
+      calls.push(new URL(String(url)).pathname);
+      return Response.json({ planungen: [{ token: 'different' }] }, { status });
+    };
+    await expect(essensplanungRequest('/api/essensplanung/planung/tage', 'old', {
+      method: 'POST', body: { datum: '2027-01-01' },
+    })).rejects.toThrow();
+    expect(calls).toEqual(['/api/intern/essensplanung/meine']);
+  }
 });

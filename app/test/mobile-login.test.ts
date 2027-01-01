@@ -124,6 +124,7 @@ test('the mobile handoff keeps the verifier local and returns only a fresh seale
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   expect(url).not.toContain(verifier);
   expect(params.get('redirectUri')).toBe(origin + callback);
+  expect(params.get('prompt')).toBe('login');
   expect(params.get('codeChallengeMethod')).toBe('S256');
   expect(params.get('codeChallenge')).toBe(challenge);
   expect(params.get('state')).toBe(state);

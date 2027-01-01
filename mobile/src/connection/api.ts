@@ -67,5 +67,14 @@ export async function essensplanungRequest<T>(path: string, token: string, optio
   if (!token || !safePath(path) || !/^\/api\/essensplanung\/planung(?:\/|\?|$)/.test(path)) {
     throw new Error('Ungültige Planung.');
   }
+  // The token alone can outlive a login or team membership. Check the current
+  // account's grant before each call, including reads of an already open plan.
+  const credential = session;
+  const { planungen } = await request<{ planungen: { token: string }[] }>('/api/intern/essensplanung/meine', {
+    signal: options.signal,
+  });
+  if (session !== credential || !planungen.some((plan) => plan.token === token)) {
+    throw new Error('Diese Planung ist für dein Konto nicht mehr verfügbar.');
+  }
   return send<T>(path, options, token);
 }
