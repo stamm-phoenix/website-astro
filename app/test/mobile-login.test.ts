@@ -81,6 +81,7 @@ afterAll(() => {
 });
 
 interface MobileStart {
+  editorId: string;
   url: string;
   state: string;
   verifier: string;
@@ -114,7 +115,10 @@ async function start(): Promise<MobileStart> {
 test('the mobile handoff keeps the verifier local and returns only a fresh sealed session', async () => {
   for (const path of ['/.auth/mobile/start', '/.auth/mobile/exchange'])
     expect(routeAccess('POST', path)).toBe('public');
-  const { url, state, verifier } = await start();
+  const { url, state, verifier, editorId } = await start();
+  expect(editorId).toMatch(/^[a-f0-9-]{36}$/i);
+  expect(url).not.toContain(editorId);
+  expect((await start()).editorId).not.toBe(editorId);
   const params = new URL(url).searchParams;
   const nonce = params.get('nonce');
   const challenge = createHash('sha256').update(verifier).digest('base64url');

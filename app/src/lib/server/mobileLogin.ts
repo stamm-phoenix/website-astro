@@ -73,7 +73,9 @@ async function start(url: URL): Promise<Response> {
     );
   const target = await authorizationUrl(url, challenge, state, nonce);
   if (new URL(target).origin !== 'https://login.microsoftonline.com') return failure(502);
-  return Response.json({ url: target, verifier, state }, { headers: HEADERS });
+  // A separate writing-tab ID for the protocol editor. Never reuse PKCE or session secrets.
+  const editorId = crypto.createNewGuid();
+  return Response.json({ url: target, verifier, state, editorId }, { headers: HEADERS });
 }
 
 async function exchange(url: URL, body: unknown): Promise<Response> {
