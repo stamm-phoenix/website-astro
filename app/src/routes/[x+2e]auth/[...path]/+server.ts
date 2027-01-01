@@ -1,5 +1,6 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { finishLogin, safeReturnPath, startLogin } from '#lib/server/login';
+import { mobileCallback, mobileLogin } from '#lib/server/mobileLogin';
 import { principalOf } from '#lib/server/principal';
 import { clearSession, readSession } from '#lib/server/session';
 
@@ -9,7 +10,8 @@ export const GET: RequestHandler = async (event) => {
   const { url, cookies, setHeaders } = event;
   const { pathname } = url;
   if (pathname === '/.auth/login/aad') return startLogin(url, cookies);
-  if (pathname === '/.auth/login/aad/callback') return finishLogin(url, cookies);
+  if (pathname === '/.auth/login/aad/callback')
+    return mobileCallback(url) ?? finishLogin(url, cookies);
   if (pathname === '/.auth/logout') {
     clearSession(cookies, url.protocol === 'https:');
     // The browser may keep private photos (cacheControl.ts), but not for the next person
@@ -26,3 +28,5 @@ export const GET: RequestHandler = async (event) => {
   }
   return new Response(null, { status: 404 });
 };
+
+export const POST: RequestHandler = ({ url, request }) => mobileLogin(url, request);

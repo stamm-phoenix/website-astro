@@ -36,11 +36,15 @@ export function readSession(cookies: Cookies, host: string): Session | undefined
   return mayLogInHere(parsed.data.login) ? parsed.data : undefined;
 }
 
+export function sessionValue(session: Session, host: string): string {
+  return seal(session, env.sessionSecret, PURPOSE, host, APP_CONFIG.session.maxAgeSeconds);
+}
+
 export function writeSession(cookies: Cookies, session: Session, url: URL): void {
   const { maxAgeSeconds } = APP_CONFIG.session;
   cookies.set(
     APP_CONFIG.session.cookie,
-    seal(session, env.sessionSecret, PURPOSE, url.host, maxAgeSeconds),
+    sessionValue(session, url.host),
     cookieOptions(url.protocol === 'https:', maxAgeSeconds)
   );
 }
