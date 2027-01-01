@@ -1,5 +1,5 @@
-import { searchStaffModules } from '../../../web/src/lib/staffSearch';
-import groups from './links.json';
+import { searchStaffModules } from './generated/staffSearch';
+import groups from './generated/links.json';
 
 export interface StaffLink {
   title: string;

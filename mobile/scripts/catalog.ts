@@ -20,4 +20,11 @@ const groups = [
     })),
 }));
 
-await Bun.write(new URL('../src/modules/links.json', import.meta.url), JSON.stringify(groups));
+// NitroUI resolves tsconfig for every source directory. Keep the shared search
+// under the mobile config so native builds need no Astro installation.
+const generated = new URL('../src/modules/generated/', import.meta.url);
+await Bun.write(new URL('links.json', generated), JSON.stringify(groups));
+for (const name of ['staffSearch.ts', 'staffModuleTypes.ts', 'listenFilter.ts']) {
+  const source = new URL(`../../web/src/lib/${name}`, import.meta.url);
+  await Bun.write(new URL(name, generated), Bun.file(source));
+}
