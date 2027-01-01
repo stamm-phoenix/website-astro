@@ -5,7 +5,9 @@ export interface FeatureTarget {
 }
 
 // Die Navigation erwartet Typen mit impliziter Indexsignatur.
-export type TabRoutes = {
+export type QuickTab = `Quick:${string}`;
+
+export type TabRoutes = Record<QuickTab, undefined> & {
   StartTab: undefined;
   ModulesTab: undefined;
 };
@@ -17,6 +19,7 @@ export type LoginRoutes = Pick<StackRoutes, 'Root' | 'Appearance'>;
 export type StackRoutes = {
   Root: undefined;
   Feature: FeatureTarget;
+  Favorites: undefined;
   /** Gestaltung, nur auf Android erreichbar. */
   Appearance: undefined;
 };

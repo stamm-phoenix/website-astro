@@ -6,6 +6,9 @@ import {
   NavigationContainer,
   type TabNavigationOptions,
 } from 'nitro-ui-navigation';
+import tabIcons from '../modules/generated/tabIcons';
+import { FavoritesProvider, useFavorites } from './favorites';
+import { FavoritesScreen } from './FavoritesScreen';
 import { useSession } from '../connection/session';
 import { FeatureScreen } from '../features/FeatureScreen';
 import { AccountContext, useAccount, type Account } from './account';
@@ -24,12 +27,12 @@ const LoginStack = createStackNavigator<LoginRoutes>();
 const appearanceOptions = { title: 'Darstellung' };
 
 const startOptions = {
-  title: 'Start',
+  title: 'Übersicht',
   tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' } as const, android: overviewIcon }),
 };
 const modulesOptions = {
-  title: 'Bereiche',
-  tabBarIcon: Platform.select({ ios: { sfSymbol: 'square.grid.2x2' } as const, android: modulesIcon }),
+  title: 'Menü',
+  tabBarIcon: Platform.select({ ios: { sfSymbol: 'line.3.horizontal' } as const, android: modulesIcon }),
 };
 
 // Auf iOS bleibt die Fläche der Leiste beim System. Nur so zeigt iOS 26 dort Liquid Glass.
@@ -67,6 +70,7 @@ function StaffStack({ title, root }: StaffStackProps): ReactNode {
         component={FeatureRoute}
         options={({ route }) => ({ title: route.params.title })}
       />
+      <Stack.Screen name="Favorites" component={FavoritesScreen} options={{ title: 'Favoriten' }} />
       <Stack.Screen name="Appearance" component={AppearanceScreen} options={appearanceOptions} />
     </Stack.Navigator>
   );
@@ -80,12 +84,27 @@ function ModulesTab(): ReactNode {
   return <StaffStack title={modulesOptions.title} root={ModulesScreen} />;
 }
 
+function QuickStack({ title, path }: FeatureTarget): ReactNode {
+  const theme = useTheme();
+  return (
+    <Stack.Navigator screenOptions={{ headerTintColor: Platform.OS === 'android' ? theme.text : undefined }}>
+      <Stack.Screen name="Feature" component={FeatureRoute} initialParams={{ title, path }} options={{ title }} />
+    </Stack.Navigator>
+  );
+}
+
 function StaffTabs(): ReactNode {
+  const { tabs } = useFavorites();
   const theme = useTheme();
   return (
     <NavigationContainer>
       <Tab.Navigator screenOptions={tabBarColors(theme)}>
         <Tab.Screen name="StartTab" component={StartTab} options={startOptions} />
+        {tabs.map(({ url, title, label }) => (
+          <Tab.Screen key={url} name={`Quick:${url}`} options={{ title: label, tabBarIcon: tabIcons[url] }}>
+            {() => <QuickStack title={title} path={url} />}
+          </Tab.Screen>
+        ))}
         <Tab.Screen name="ModulesTab" component={ModulesTab} options={modulesOptions} />
       </Tab.Navigator>
     </NavigationContainer>
@@ -122,7 +141,7 @@ export function App(): ReactNode {
   return (
     <AccountContext.Provider value={account}>
       {/* Ein anderes Konto beginnt ohne die geöffneten Bereiche des vorherigen. */}
-      <StaffTabs key={account.user.userId} />
+      <FavoritesProvider key={account.user.userId}><StaffTabs /></FavoritesProvider>
     </AccountContext.Provider>
   );
 }

@@ -1,4 +1,5 @@
 import { searchStaffModules } from './generated/staffSearch';
+import type { StaffModuleGroup } from './generated/staffSearch';
 import groups from './generated/links.json';
 
 export interface StaffLink {
@@ -15,16 +16,19 @@ const descriptions: Record<string, string> = {
   '/leitendenbereich/fotos': 'Ordner und Fotos ansehen',
 };
 
-export function searchModules(query: string, roles: readonly string[]): StaffLink[] {
+export function visibleGroups(roles: readonly string[]): StaffModuleGroup[] {
   if (!roles.includes('team_leitende')) return [];
-  const visible = groups.map((group) => ({
+  return groups.map((group) => ({
     ...group,
     modules: group.modules.filter(({ roles: required, seasonal }) =>
       (!seasonal || roles.includes('nikolaus-active')) &&
       (!required.length || required.some((role) => roles.includes(role)))
     ),
   }));
-  return searchStaffModules(query, visible).flatMap(({ modules }) =>
+}
+
+export function searchModules(query: string, roles: readonly string[]): StaffLink[] {
+  return searchStaffModules(query, visibleGroups(roles)).flatMap(({ modules }) =>
     modules.map(({ title, description, href }) => ({ title, description: descriptions[href] ?? description, url: href }))
   );
 }

@@ -6,61 +6,19 @@ import {
   ScrollViewContent,
   useSafeAreaInsets,
   View,
-  type ImageProps,
 } from 'nitro-ui-renderer';
-import { searchModules, type StaffLink } from '../modules/catalog';
+import tabIcons from '../modules/generated/tabIcons';
+import { useFavorites } from './favorites';
 import { useAccount } from './account';
 import { useAppearanceLabel } from './AppearanceScreen';
 import { Button, Column, Copy, ErrorNotice } from './controls';
 import { useDesign } from './design';
 import { GroupItem, ListRow, SectionHeading } from './Group';
 import { Hero } from './Hero';
-import eventsIcon from './icons/events.svg';
-import minutesIcon from './icons/minutes.svg';
-import receiptsIcon from './icons/receipts.svg';
-import tasksIcon from './icons/tasks.svg';
 import { ModuleRow } from './ModuleRow';
 import type { StackRoutes } from './routes';
 import { useTheme } from './theme';
 import { useOpenFeature } from './useOpenFeature';
-
-interface Shortcut {
-  path: string;
-  icon: ImageProps['image'];
-}
-
-const shortcuts: Shortcut[] = [
-  {
-    path: '/leitendenbereich/aufgaben',
-    icon: Platform.select({ ios: { sfSymbol: 'checklist' } as const, android: tasksIcon }),
-  },
-  {
-    path: '/leitendenbereich/aktionen',
-    icon: Platform.select({ ios: { sfSymbol: 'calendar' } as const, android: eventsIcon }),
-  },
-  {
-    path: '/leitendenbereich/belege',
-    icon: Platform.select({ ios: { sfSymbol: 'eurosign.circle' } as const, android: receiptsIcon }),
-  },
-  {
-    path: '/leitendenbereich/protokolle',
-    icon: Platform.select({ ios: { sfSymbol: 'doc.text' } as const, android: minutesIcon }),
-  },
-];
-
-interface QuickLink {
-  link: StaffLink;
-  icon: Shortcut['icon'];
-}
-
-// Titel, Beschreibung und Sichtbarkeit kommen aus dem Katalog für die aktuellen Rollen.
-function quickLinks(roles: string[]): QuickLink[] {
-  const catalog = searchModules('', roles);
-  return shortcuts.flatMap(({ path, icon }) => {
-    const link = catalog.find((entry) => entry.url === path);
-    return link === undefined ? [] : [{ link, icon }];
-  });
-}
 
 function AccountSection(): ReactNode {
   const design = useDesign();
@@ -95,16 +53,17 @@ function AccountSection(): ReactNode {
 function SettingsSection(): ReactNode {
   const navigation = useNavigation<StackNavigationProp<StackRoutes, 'Root'>>();
   const label = useAppearanceLabel();
+  const { status, tabs } = useFavorites();
   return (
     <View>
       <SectionHeading>Einstellungen</SectionHeading>
-      <ListRow
-        title="Darstellung"
-        description={label}
-        isFirst
-        isLast
-        onPress={() => navigation.navigate('Appearance')}
-      />
+      <ListRow title="Favoriten" isFirst isLast={Platform.OS !== 'android'}
+        description={status === 'error' ? 'Favoriten neu laden' : tabs.map((tab) => tab.label).join(' · ')}
+        onPress={() => navigation.navigate('Favorites')} />
+      {Platform.OS === 'android' && (
+        <ListRow title="Darstellung" description={label} isFirst={false} isLast
+          onPress={() => navigation.navigate('Appearance')} />
+      )}
     </View>
   );
 }
@@ -113,9 +72,12 @@ export function StartScreen(): ReactNode {
   const theme = useTheme();
   const design = useDesign();
   const insets = useSafeAreaInsets();
-  const { roles } = useAccount().user;
+  const { choices, selected, tabs } = useFavorites();
   const openFeature = useOpenFeature();
-  const links = useMemo(() => quickLinks(roles), [roles]);
+  const links = useMemo(() => {
+    const favorites = choices.filter((link) => selected.includes(link.url));
+    return favorites.length ? favorites : tabs;
+  }, [choices, selected, tabs]);
 
   return (
     <View layout={{ flex: 1, paddingTop: insets.top }} style={{ background: theme.page }}>
@@ -131,17 +93,17 @@ export function StartScreen(): ReactNode {
           <Column>
             <Hero />
             {links.length > 0 && <SectionHeading>Schnellzugriff</SectionHeading>}
-            {links.map(({ link, icon }, index) => (
+            {links.map((link, index) => (
               <ModuleRow
                 key={link.url}
                 link={link}
-                icon={icon}
+                icon={tabIcons[link.url]}
                 isFirst={index === 0}
                 isLast={index === links.length - 1}
                 onOpen={openFeature}
               />
             ))}
-            {Platform.OS === 'android' && <SettingsSection />}
+            <SettingsSection />
             <AccountSection />
           </Column>
         </ScrollViewContent>

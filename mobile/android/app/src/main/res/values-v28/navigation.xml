@@ -1,0 +1,7 @@
+<resources>
+  <!-- Material ships its own API 28 variant with transparent shadows. -->
+  <style name="Widget.Material3.BottomNavigationView" parent="PhoenixBottomNavigation">
+    <item name="android:outlineAmbientShadowColor">@android:color/transparent</item>
+    <item name="android:outlineSpotShadowColor">@android:color/transparent</item>
+  </style>
+</resources>
