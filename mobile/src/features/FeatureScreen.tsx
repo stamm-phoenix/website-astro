@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Keyboard, ScrollView, ScrollViewContent, View, useKeyboardInset, useSafeAreaInsets } from 'nitro-ui-renderer';
 import { ImageLoader } from 'nitro-ui-renderer/hybrids';
 import { Button, Column, Copy, ErrorNotice } from '../ui/controls';
+import { useDesign } from '../ui/design';
+import { GroupItem } from '../ui/Group';
 import { useTheme } from '../ui/theme';
 import { useBack } from '../ui/useBack';
 import { useTap } from '../ui/useTap';
@@ -39,10 +41,10 @@ function Actions({ actions, choose, title }: {
 }
 
 function Item({ row, open, choose }: { row: Row; open: (page: Page) => void; choose: (d: Decision) => void }): ReactNode {
-  const theme = useTheme();
+  const design = useDesign();
   const tap = useTap(() => { if (row.open) open({ load: row.open, title: row.title }); });
   return (
-    <View layout={{ paddingHorizontal: 16, paddingTop: 14, gap: 6 }}>
+    <View layout={{ paddingHorizontal: design.rowInset, paddingVertical: 14, gap: 6 }}>
       <View gestureRecognizers={row.open ? tap : undefined}
         layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: row.open ? 50 : 0 }}>
         <View layout={{ flex: 1, gap: 4 }}>
@@ -54,18 +56,17 @@ function Item({ row, open, choose }: { row: Row; open: (page: Page) => void; cho
         {row.open && <Copy kind="heading" color="tint">›</Copy>}
       </View>
       <Actions actions={row.actions} choose={choose} title={row.title} />
-      <View layout={{ marginTop: 7, height: 1 }} style={{ background: theme.line }} />
     </View>
   );
 }
 
 function Details({ data, choose, open }: { data: Section; choose: (d: Decision) => void; open: (page: Page) => void }): ReactNode {
-  const theme = useTheme();
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(pageSize);
   const term = query.trim().toLowerCase();
   const rows = term ? data.rows.filter(({ title, subtitle, detail }) =>
     [title, subtitle, detail].some((text) => text?.toLowerCase().includes(term))) : data.rows;
+  const visible = rows.slice(0, limit);
   return (
     <View layout={{ gap: 12 }}>
       {!!data.title && <Copy kind="heading">{data.title}</Copy>}
@@ -76,8 +77,12 @@ function Details({ data, choose, open }: { data: Section; choose: (d: Decision) 
           value={query} change={(q) => { setQuery(q); setLimit(pageSize); }} />
       )}
       {!rows.length && data.empty !== '' && <Copy kind="meta">{term ? 'Keine Treffer' : data.empty ?? 'Keine Einträge'}</Copy>}
-      <View style={{ background: theme.card, cornerRadius: 22 }}>
-        {rows.slice(0, limit).map((row, i) => <Item key={i} row={row} open={open} choose={choose} />)}
+      <View>
+        {visible.map((row, i) => (
+          <GroupItem key={i} isFirst={i === 0} isLast={i === visible.length - 1}>
+            <Item row={row} open={open} choose={choose} />
+          </GroupItem>
+        ))}
       </View>
       {rows.length > limit && <Button label={`Weitere anzeigen · ${limit} von ${rows.length}`}
         onPress={() => setLimit(limit + pageSize)} />}
@@ -87,6 +92,7 @@ function Details({ data, choose, open }: { data: Section; choose: (d: Decision) 
 
 function Workspace({ load }: { load: Load }): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const [stack, setStack] = useState<Page[]>([{ load }]);
@@ -147,7 +153,7 @@ function Workspace({ load }: { load: Load }): ReactNode {
     <View layout={{ flex: 1 }} style={{ background: theme.page }}>
       <ScrollView key={decision ? 'form' : String(stack.length)} contentInsetAdjustmentBehavior="never">
         <ScrollViewContent layout={{
-          paddingTop: 12 + (decision || stack.length > 1 ? insets.top : 0), paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right,
+          paddingTop: 12 + (decision || stack.length > 1 ? insets.top : 0), paddingLeft: design.gutter + insets.left, paddingRight: design.gutter + insets.right,
           paddingBottom: 32 + keyboard + insets.bottom,
         }}>
           <Column>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Image, Text, View } from 'nitro-ui-renderer';
 import lily from './images/lilie.png';
+import { useDesign } from './design';
 import { useTheme } from './theme';
 
 interface HeroProps {
@@ -12,17 +13,20 @@ interface HeroProps {
 
 export function Hero({ children, fill = false }: HeroProps): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   return (
     <View
       layout={{
         flexGrow: fill ? 1 : 0,
-        justifyContent: 'space-between',
+        minHeight: design.heroMinHeight,
+        // Ohne Aktionen steht der Inhalt unten, wenn die Gestaltung eine höhere Fläche vorsieht.
+        justifyContent: children === undefined ? 'flex-end' : 'space-between',
         gap: 28,
         paddingHorizontal: 24,
         paddingTop: 28,
         paddingBottom: children === undefined ? 28 : 24,
       }}
-      style={{ background: theme.hero, cornerRadius: 36, cornerCurve: 'continuous' }}
+      style={{ background: theme.hero, cornerRadius: design.heroRadius, cornerCurve: 'continuous' }}
     >
       <View layout={fill ? { flexGrow: 1, justifyContent: 'center', alignItems: 'center' } : undefined}>
         <Image image={lily} resizeMode="contain" layout={fill ? { width: 134, height: 172 } : { width: 87, height: 112 }} />

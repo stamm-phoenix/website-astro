@@ -4,11 +4,13 @@ import { ImageLoader } from 'nitro-ui-renderer/hybrids';
 import { toByteArray } from 'base64-js';
 import qrcode from 'qrcode-generator';
 import { Button, Column, Copy, ErrorNotice } from '../ui/controls';
+import { useDesign } from '../ui/design';
 import { useTheme } from '../ui/theme';
 import { Input } from './ActionForm';
 
 export function QrScreen(): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   const [value, setValue] = useState('');
   const [image, setImage] = useState<ImageLoader>();
   const [error, setError] = useState('');
@@ -31,7 +33,7 @@ export function QrScreen(): ReactNode {
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.page }}>
       <ScrollView contentInsetAdjustmentBehavior="never">
-        <ScrollViewContent layout={{ padding: 20 }}>
+        <ScrollViewContent layout={{ paddingHorizontal: design.gutter, paddingVertical: 20 }}>
           <Column>
             <View layout={{ gap: 18 }}>
               <Input field={{ key: 'url', label: 'Link', placeholder: 'https://' }} value={value}

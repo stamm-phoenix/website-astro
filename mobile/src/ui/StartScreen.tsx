@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
+import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation';
 import {
   ScrollView,
   ScrollViewContent,
@@ -9,13 +10,17 @@ import {
 } from 'nitro-ui-renderer';
 import { searchModules, type StaffLink } from '../modules/catalog';
 import { useAccount } from './account';
+import { useAppearanceLabel } from './AppearanceScreen';
 import { Button, Column, Copy, ErrorNotice } from './controls';
+import { useDesign } from './design';
+import { GroupItem, ListRow, SectionHeading } from './Group';
 import { Hero } from './Hero';
 import eventsIcon from './icons/events.svg';
 import minutesIcon from './icons/minutes.svg';
 import receiptsIcon from './icons/receipts.svg';
 import tasksIcon from './icons/tasks.svg';
 import { ModuleRow } from './ModuleRow';
+import type { StackRoutes } from './routes';
 import { useTheme } from './theme';
 import { useOpenFeature } from './useOpenFeature';
 
@@ -57,45 +62,56 @@ function quickLinks(roles: string[]): QuickLink[] {
   });
 }
 
-function SectionHeading({ children }: { children: string }): ReactNode {
-  return (
-    <View layout={{ paddingHorizontal: 20, marginTop: 28, marginBottom: 12 }}>
-      <Copy kind="heading">{children}</Copy>
-    </View>
-  );
-}
-
 function AccountSection(): ReactNode {
-  const theme = useTheme();
+  const design = useDesign();
   const { user, busy, error, signOut } = useAccount();
   return (
     <View>
       <SectionHeading>Konto</SectionHeading>
-      <View
-        layout={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          minHeight: 64,
-          paddingLeft: 20,
-          paddingRight: 8,
-          paddingVertical: 8,
-        }}
-        style={{ background: theme.card, cornerRadius: 26, cornerCurve: 'continuous' }}
-      >
-        <View layout={{ flex: 1 }}>
-          <Copy kind="strong">{user.name}</Copy>
-          {busy && <Copy kind="meta" marginTop={2}>Wird abgemeldet …</Copy>}
+      <GroupItem isFirst isLast>
+        <View
+          layout={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: design.rowMinHeight,
+            paddingLeft: design.rowInset,
+            paddingRight: 8,
+            paddingVertical: 8,
+          }}
+        >
+          <View layout={{ flex: 1 }}>
+            <Copy kind="strong">{user.name}</Copy>
+            {busy && <Copy kind="meta" marginTop={2}>Wird abgemeldet …</Copy>}
+          </View>
+          {!busy && <Button label="Abmelden" variant="text" onPress={signOut} />}
         </View>
-        {!busy && <Button label="Abmelden" variant="text" onPress={signOut} />}
-      </View>
+      </GroupItem>
       {error !== null && <ErrorNotice message={error} />}
+    </View>
+  );
+}
+
+function SettingsSection(): ReactNode {
+  const navigation = useNavigation<StackNavigationProp<StackRoutes, 'Root'>>();
+  const label = useAppearanceLabel();
+  return (
+    <View>
+      <SectionHeading>Einstellungen</SectionHeading>
+      <ListRow
+        title="Darstellung"
+        description={label}
+        isFirst
+        isLast
+        onPress={() => navigation.navigate('Appearance')}
+      />
     </View>
   );
 }
 
 export function StartScreen(): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   const insets = useSafeAreaInsets();
   const { roles } = useAccount().user;
   const openFeature = useOpenFeature();
@@ -108,8 +124,8 @@ export function StartScreen(): ReactNode {
           layout={{
             paddingTop: 12,
             paddingBottom: insets.bottom + 24,
-            paddingLeft: insets.left + 16,
-            paddingRight: insets.right + 16,
+            paddingLeft: insets.left + design.gutter,
+            paddingRight: insets.right + design.gutter,
           }}
         >
           <Column>
@@ -125,6 +141,7 @@ export function StartScreen(): ReactNode {
                 onOpen={openFeature}
               />
             ))}
+            {Platform.OS === 'android' && <SettingsSection />}
             <AccountSection />
           </Column>
         </ScrollViewContent>

@@ -1,19 +1,10 @@
 import type { ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
-import { Image, View, type Corner, type ImageProps } from 'nitro-ui-renderer';
+import { Image, type ImageProps } from 'nitro-ui-renderer';
 import type { StaffLink } from '../modules/catalog';
-import { Copy } from './controls';
+import { ListRow } from './Group';
 import type { FeatureTarget } from './routes';
 import { useTheme } from './theme';
-import { useTap } from './useTap';
-
-const isIOS = Platform.OS === 'ios';
-
-function groupCorners(isFirst: boolean, isLast: boolean): Corner[] {
-  const top: Corner[] = isFirst ? ['topLeft', 'topRight'] : [];
-  const bottom: Corner[] = isLast ? ['bottomLeft', 'bottomRight'] : [];
-  return [...top, ...bottom];
-}
 
 interface ModuleRowProps {
   link: StaffLink;
@@ -23,57 +14,32 @@ interface ModuleRowProps {
   icon?: ImageProps['image'];
 }
 
-/** Ein Eintrag einer gruppierten Liste. Nur der erste und der letzte Eintrag sind abgerundet. */
+/** Ein Bereich als Eintrag einer gruppierten Liste. */
 export function ModuleRow({ link, isFirst, isLast, onOpen, icon }: ModuleRowProps): ReactNode {
   const theme = useTheme();
-  const gestures = useTap(() => onOpen({ title: link.title, path: link.url }));
   return (
-    <View
-      style={{
-        background: theme.card,
-        cornerRadius: 26,
-        cornerCurve: 'continuous',
-        maskedCorners: groupCorners(isFirst, isLast),
-      }}
-    >
-      <View
-        gestureRecognizers={gestures}
-        layout={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 16,
-          minHeight: isIOS ? 64 : 72,
-          paddingHorizontal: 20,
-          paddingVertical: 12,
-        }}
-      >
-        {icon !== undefined && (
-          <Image
-            image={icon}
-            resizeMode="contain"
-            layout={{ width: 24, height: 24, flexShrink: 0 }}
-            style={{ tintColor: theme.tint }}
-          />
-        )}
-        <View layout={{ flex: 1 }}>
-          <Copy kind="strong">{link.title}</Copy>
-          <Copy kind="meta" marginTop={2}>{link.description}</Copy>
-        </View>
-        {isIOS && (
-          <Image
-            image={{ sfSymbol: 'chevron.right', weight: 'semibold' }}
-            resizeMode="contain"
-            layout={{ width: 8, height: 14, flexShrink: 0 }}
-            style={{ tintColor: theme.muted }}
-          />
-        )}
-      </View>
-      {!isLast && (
-        <View
-          layout={{ height: 1, marginLeft: icon === undefined ? 20 : 60, marginRight: 20 }}
-          style={{ background: theme.line }}
+    <ListRow
+      title={link.title}
+      description={link.description}
+      isFirst={isFirst}
+      isLast={isLast}
+      onPress={() => onOpen({ title: link.title, path: link.url })}
+      leading={icon === undefined ? undefined : (
+        <Image
+          image={icon}
+          resizeMode="contain"
+          layout={{ width: 24, height: 24 }}
+          style={{ tintColor: theme.tint }}
         />
       )}
-    </View>
+      trailing={Platform.OS === 'ios' && (
+        <Image
+          image={{ sfSymbol: 'chevron.right', weight: 'semibold' }}
+          resizeMode="contain"
+          layout={{ width: 8, height: 14, flexShrink: 0 }}
+          style={{ tintColor: theme.muted }}
+        />
+      )}
+    />
   );
 }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, ScrollViewContent, View, useKeyboardInset, useSafeAreaInsets } from 'nitro-ui-renderer';
 import { request } from '../../connection/api';
 import { Button, Column, Copy } from '../../ui/controls';
+import { useDesign } from '../../ui/design';
+import { GroupItem } from '../../ui/Group';
 import { useTheme } from '../../ui/theme';
 import { TaskEditor } from './TaskEditor';
 import {
@@ -26,11 +28,11 @@ function TaskRow({ task, project, busy, onEdit, onToggle }: {
   onEdit: () => void;
   onToggle: () => void;
 }): ReactNode {
-  const theme = useTheme();
+  const design = useDesign();
   const due = task.dueDate ? deadlineLabel(task.dueDate, task.state === 'erledigt') : null;
   const detail = [project, peopleFor(task).map((person) => person.name).join(', ')].filter(Boolean).join(' · ');
   return (
-    <View layout={{ gap: 6, paddingVertical: 14, paddingHorizontal: 16 }}>
+    <View layout={{ gap: 6, paddingVertical: 14, paddingHorizontal: design.rowInset }}>
       <Copy kind="strong" color={task.state === 'erledigt' ? 'muted' : 'text'}>{task.title}</Copy>
       {detail !== '' && <Copy kind="meta">{detail}</Copy>}
       {due && <Copy kind="meta" color={due.endsWith('überfällig') ? 'danger' : 'muted'}>{due}</Copy>}
@@ -40,13 +42,13 @@ function TaskRow({ task, project, busy, onEdit, onToggle }: {
           <Button label="Bearbeiten" variant="text" onPress={onEdit} />
         </View>
       )}
-      <View layout={{ height: 1 }} style={{ background: theme.line }} />
     </View>
   );
 }
 
 function Tasks({ userId }: { userId: string }): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -169,8 +171,8 @@ function Tasks({ userId }: { userId: string }): ReactNode {
         <ScrollViewContent layout={{
           paddingTop: 16 + (editor ? insets.top : 0),
           paddingBottom: 24 + insets.bottom + (editor ? keyboard : 0),
-          paddingLeft: 16 + insets.left,
-          paddingRight: 16 + insets.right,
+          paddingLeft: design.gutter + insets.left,
+          paddingRight: design.gutter + insets.right,
         }}>
           <Column>
             {editor && overview ? (
@@ -222,10 +224,12 @@ function Tasks({ userId }: { userId: string }): ReactNode {
                     status === 'erledigt' ? 'Keine erledigten Aufgaben in dieser Auswahl.' : 'Keine Aufgaben in dieser Auswahl.'}</Copy>
                 )}
                 {tasks.length > 0 && (
-                  <View style={{ background: theme.card, cornerRadius: 16 }}>
-                    {tasks.map((task) => (
-                      <TaskRow key={task.id} task={task} project={overview?.projects.find((item) => item.id === task.projectId)?.title}
-                        busy={busy || loading} onEdit={() => openEditor(task)} onToggle={() => toggle(task)} />
+                  <View>
+                    {tasks.map((task, index) => (
+                      <GroupItem key={task.id} isFirst={index === 0} isLast={index === tasks.length - 1}>
+                        <TaskRow task={task} project={overview?.projects.find((item) => item.id === task.projectId)?.title}
+                          busy={busy || loading} onEdit={() => openEditor(task)} onToggle={() => toggle(task)} />
+                      </GroupItem>
                     ))}
                   </View>
                 )}

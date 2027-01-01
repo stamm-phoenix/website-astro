@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, TextInput, View, useColorScheme } from 'nitro-ui-renderer';
+import { Keyboard, View } from 'nitro-ui-renderer';
 import { request } from '../../connection/api';
 import { Button, Copy } from '../../ui/controls';
 import { useBack } from '../../ui/useBack';
-import { useTheme } from '../../ui/theme';
+import { FormField } from '../FormField';
 import {
   dateText, matchingPeople, parseDate, peopleFor, samePerson, taskPath,
   type Person, type Project, type Task, type TaskInput,
@@ -25,20 +25,10 @@ function Field({ label, placeholder, text, multiline, onChange }: {
   multiline?: boolean;
   onChange: (value: string) => void;
 }): ReactNode {
-  const theme = useTheme();
-  const scheme = useColorScheme();
   return (
     <View layout={{ gap: 6 }}>
       <Copy kind="meta">{label}</Copy>
-      <TextInput
-        key={scheme}
-        defaultValue={text}
-        placeholder={placeholder ?? label}
-        multiline={multiline}
-        onTextChanged={(event) => onChange(event.text)}
-        layout={{ minHeight: 48, paddingHorizontal: 12 }}
-        style={{ background: theme.field, cornerRadius: 12 }}
-      />
+      <FormField value={text} placeholder={placeholder ?? label} multiline={multiline} onChange={onChange} />
     </View>
   );
 }

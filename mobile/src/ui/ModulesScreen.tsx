@@ -16,6 +16,8 @@ import {
 import { searchModules, type StaffLink } from '../modules/catalog';
 import { useAccount } from './account';
 import { Button, Column, Copy } from './controls';
+import { useDesign } from './design';
+import { GlassSurface, hasGlass } from './GlassSurface';
 import searchIcon from './icons/search.svg';
 import { ModuleRow } from './ModuleRow';
 import type { FeatureTarget } from './routes';
@@ -68,6 +70,7 @@ interface ModuleListProps {
 
 // Eigene Komponenten, damit die Tastaturanimation nicht den ganzen Bildschirm neu rendert.
 function ModuleList({ source, onOpen }: ModuleListProps): ReactNode {
+  const design = useDesign();
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
   const renderers = useMemo<ListRenderers<Rows>>(
@@ -84,23 +87,31 @@ function ModuleList({ source, onOpen }: ModuleListProps): ReactNode {
     <List
       dataSource={source}
       renderers={renderers}
-      estimatedItemSize={72}
+      estimatedItemSize={design.rowMinHeight}
       contentPadding={{
-        left: insets.left + 16,
-        right: insets.right + 16,
+        left: insets.left + design.gutter,
+        right: insets.right + design.gutter,
         bottom: insets.bottom + keyboardInset + 24,
       }}
     />
   );
 }
 
+/** Die freie Fläche über dem Titel weicht der Tastatur. */
+function HeaderSpace(): ReactNode {
+  const { headerSpace } = useDesign();
+  const keyboardInset = useKeyboardInset();
+  return <View layout={{ height: Math.max(0, headerSpace - keyboardInset) }} />;
+}
+
 function KeyboardDoneButton(): ReactNode {
   if (useKeyboardInset() === 0) return null;
-  return <Button label="Fertig" variant="text" onPress={() => void Keyboard.dismiss()} />;
+  return <Button label="Fertig" variant="tonal" onPress={() => void Keyboard.dismiss()} />;
 }
 
 export function ModulesScreen(): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const { roles } = useAccount().user;
@@ -122,22 +133,25 @@ export function ModulesScreen(): ReactNode {
 
   return (
     <View layout={{ flex: 1, paddingTop: insets.top + 12 }} style={{ background: theme.page }}>
-      <View layout={{ paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
+      <View layout={{ paddingLeft: insets.left + design.gutter, paddingRight: insets.right + design.gutter }}>
         <Column>
-          <View layout={{ paddingHorizontal: 4 }}>
+          <HeaderSpace />
+          <View layout={{ paddingHorizontal: design.style === 'one-ui' ? design.rowInset : 4 }}>
             <Copy kind="title">Bereiche</Copy>
           </View>
-          <View
+          <GlassSurface
+            interactive
+            cornerRadius={design.fieldRadius}
+            fallback={theme.field}
             layout={{
               flexDirection: 'row',
               alignItems: 'center',
               gap: 12,
-              minHeight: Platform.select({ ios: 48, android: 56 }),
+              minHeight: design.fieldMinHeight,
               marginTop: 16,
               paddingLeft: 20,
               paddingRight: 18,
             }}
-            style={{ background: theme.field, cornerRadius: Platform.select({ ios: 24, android: 28 }) }}
           >
             <Image
               image={searchSymbol}
@@ -154,10 +168,10 @@ export function ModulesScreen(): ReactNode {
               onTextChanged={(change) => setQuery(change.text)}
               layout={{ flex: 1, minHeight: 48 }}
               // Ohne eigene Fläche zeichnet Android den Unterstrich eines EditText.
-              style={{ background: theme.field }}
+              style={{ background: hasGlass ? undefined : theme.field }}
             />
             {query !== '' && <Button label="Leeren" variant="text" onPress={clear} />}
-          </View>
+          </GlassSurface>
           <View layout={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: 20 }}>
             <View layout={{ flex: 1 }}>
               <Copy kind="meta">{count === 1 ? '1 Bereich' : `${count} Bereiche`}</Copy>
@@ -167,7 +181,7 @@ export function ModulesScreen(): ReactNode {
         </Column>
       </View>
       {count === 0 ? (
-        <View layout={{ paddingLeft: insets.left + 36, paddingRight: insets.right + 36 }}>
+        <View layout={{ paddingLeft: insets.left + design.gutter + design.rowInset, paddingRight: insets.right + design.gutter + design.rowInset }}>
           <Column>
             <Copy>{query === '' ? 'Keine Bereiche verfügbar.' : `Kein Bereich passt zu „${query}“.`}</Copy>
           </Column>

@@ -2,14 +2,29 @@ import server from '../modules/generated/server.json';
 import type { ReactNode } from 'react';
 import { ScrollView, ScrollViewContent, Text, useSafeAreaInsets, View } from 'nitro-ui-renderer';
 import type { Session } from './account';
+import { useAppearanceLabel } from './AppearanceScreen';
 import { Button, Column, ErrorNotice } from './controls';
+import { useDesign } from './design';
 import { Hero } from './Hero';
 import { useTheme } from './theme';
 
-type LoginScreenProps = Pick<Session, 'busy' | 'error' | 'signIn' | 'cancel'>;
+export interface LoginScreenProps extends Pick<Session, 'busy' | 'error' | 'signIn' | 'cancel'> {
+  /** Öffnet die Wahl der Gestaltung. Fehlt auf iOS. */
+  openAppearance?: () => void;
+}
 
-export function LoginScreen({ busy, error, signIn, cancel }: LoginScreenProps): ReactNode {
+function AppearanceLink({ open }: { open: () => void }): ReactNode {
+  const label = useAppearanceLabel();
+  return (
+    <View layout={{ marginTop: 8, alignItems: 'center' }}>
+      <Button label={`Darstellung: ${label}`} variant="text" onPress={open} />
+    </View>
+  );
+}
+
+export function LoginScreen({ busy, error, signIn, cancel, openAppearance }: LoginScreenProps): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   const insets = useSafeAreaInsets();
   return (
     <View layout={{ flex: 1, paddingTop: insets.top }} style={{ background: theme.page }}>
@@ -19,8 +34,8 @@ export function LoginScreen({ busy, error, signIn, cancel }: LoginScreenProps): 
             flexGrow: 1,
             paddingTop: 12,
             paddingBottom: insets.bottom + 16,
-            paddingLeft: insets.left + 16,
-            paddingRight: insets.right + 16,
+            paddingLeft: insets.left + design.gutter,
+            paddingRight: insets.right + design.gutter,
           }}
         >
           <Column fill>
@@ -50,6 +65,7 @@ export function LoginScreen({ busy, error, signIn, cancel }: LoginScreenProps): 
               )}
             </Hero>
             {error !== null && <ErrorNotice message={error} />}
+            {!busy && openAppearance !== undefined && <AppearanceLink open={openAppearance} />}
           </Column>
         </ScrollViewContent>
       </ScrollView>

@@ -10,6 +10,10 @@ export default {
       href: '/leitendenbereich',
     },
     {
+      text: 'Auf Android folgt die App dem Gerät. Unter „Darstellung“ kannst du selbst zwischen One UI und Material wechseln. Auf dem iPhone verwenden die Bedienelemente ab iOS 26 Liquid Glass.',
+      href: '/leitendenbereich',
+    },
+    {
       text: 'Du kannst unterwegs Aufgaben anlegen, Zuständige auswählen und Aufgaben als erledigt markieren oder wieder öffnen.',
       href: '/leitendenbereich/aufgaben',
     },

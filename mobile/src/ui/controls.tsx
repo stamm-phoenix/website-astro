@@ -1,26 +1,13 @@
 import type { ReactNode } from 'react';
-import { Platform } from 'nitro-ui-core';
-import { Text, View, type FontWeight, type LayoutLength } from 'nitro-ui-renderer';
+import { Text, View, type LayoutLength, type ViewProps } from 'nitro-ui-renderer';
+import { useDesign, type CopyKind } from './design';
+import { GlassSurface, hasGlass } from './GlassSurface';
 import { useTheme, type Theme } from './theme';
 import { useTap } from './useTap';
 
-// iOS setzt Titel fett, Material und One UI groß und in normaler Stärke.
-const titleStyle = Platform.select({
-  ios: { fontSize: 34, fontWeight: 'bold', color: 'text' } as const,
-  android: { fontSize: 32, fontWeight: 'regular', color: 'text' } as const,
-});
-
-const copyStyles = {
-  title: titleStyle,
-  heading: { fontSize: 20, fontWeight: 'semibold', color: 'text' },
-  strong: { fontSize: 17, fontWeight: 'medium', color: 'text' },
-  body: { fontSize: 17, fontWeight: 'regular', color: 'text' },
-  meta: { fontSize: 15, fontWeight: 'regular', color: 'muted' },
-} satisfies Record<string, { fontSize: number; fontWeight: FontWeight; color: keyof Theme }>;
-
 interface CopyProps {
   children: string;
-  kind?: keyof typeof copyStyles;
+  kind?: CopyKind;
   color?: keyof Theme;
   marginTop?: LayoutLength;
 }
@@ -28,7 +15,7 @@ interface CopyProps {
 /** Text, der bei schmalen Displays und großer Schrift umbricht. */
 export function Copy({ children, kind = 'body', color, marginTop }: CopyProps): ReactNode {
   const theme = useTheme();
-  const style = copyStyles[kind];
+  const style = useDesign().copy[kind];
   return (
     <Text
       fontSize={style.fontSize}
@@ -45,41 +32,61 @@ export function Copy({ children, kind = 'body', color, marginTop }: CopyProps): 
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'hero' | 'heroText' | 'filled' | 'text';
+  /** `tonal` ist eine eigenständige Nebenaktion, `text` eine Aktion innerhalb einer Karte oder Glasfläche. */
+  variant?: 'hero' | 'heroText' | 'filled' | 'tonal' | 'text';
 }
 
-export function Button({ label, onPress, variant = 'filled' }: ButtonProps): ReactNode {
+export function Button({ variant = 'filled', ...props }: ButtonProps): ReactNode {
+  const isSurface = variant === 'hero' || variant === 'filled' || variant === 'tonal';
+  // Beim Wechsel zwischen Glas und reinem Text entsteht eine neue Ansicht mit eigenem Recognizer.
+  return <ButtonView key={isSurface ? 'surface' : 'plain'} {...props} variant={variant} />;
+}
+
+function ButtonView({ label, onPress, variant }: Required<ButtonProps>): ReactNode {
   const theme = useTheme();
-  const gestures = useTap(onPress);
-  const colors = {
+  const design = useDesign();
+  const colors: { background?: number; text: number } = {
     hero: { background: theme.heroAction, text: theme.onHeroAction },
-    heroText: { background: undefined, text: theme.onHero },
+    heroText: { text: theme.onHero },
     filled: { background: theme.action, text: theme.onAction },
-    text: { background: undefined, text: theme.tint },
+    tonal: { background: theme.field, text: theme.tint },
+    text: { text: theme.tint },
   }[variant];
-  return (
-    <View
-      gestureRecognizers={gestures}
-      layout={{
-        minHeight: variant === 'hero' ? 56 : 48,
-        minWidth: 48,
-        paddingHorizontal: variant === 'text' ? 12 : 24,
-        paddingVertical: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-      style={{ background: colors.background, cornerRadius: variant === 'hero' ? 28 : 24 }}
+  // Transparenz würde das Glas ausschalten. Es zeigt die Berührung selbst.
+  const gestures = useTap(onPress, !(hasGlass && colors.background !== undefined));
+  const layout: ViewProps['layout'] = {
+    minHeight: variant === 'hero' ? 56 : 48,
+    minWidth: 48,
+    paddingHorizontal: variant === 'text' ? 12 : 24,
+    paddingVertical: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  };
+  const text = (
+    <Text
+      fontSize={variant === 'hero' ? 17 : design.buttonFontSize}
+      fontWeight={design.buttonFontWeight}
+      textAlign="center"
+      color={colors.text}
+      iosRenderer="label"
     >
-      <Text
-        fontSize={17}
-        fontWeight="semibold"
-        textAlign="center"
-        color={colors.text}
-        iosRenderer="label"
-      >
-        {label}
-      </Text>
-    </View>
+      {label}
+    </Text>
+  );
+  if (colors.background === undefined) {
+    return <View gestureRecognizers={gestures} layout={layout}>{text}</View>;
+  }
+  return (
+    <GlassSurface
+      interactive
+      cornerRadius={variant === 'hero' ? 28 : design.buttonRadius}
+      fallback={colors.background}
+      tint={variant === 'tonal' ? undefined : colors.background}
+      gestureRecognizers={gestures}
+      layout={layout}
+    >
+      {text}
+    </GlassSurface>
   );
 }
 
@@ -99,10 +106,11 @@ export function Column({ children, fill = false }: ColumnProps): ReactNode {
 
 export function ErrorNotice({ message }: { message: string }): ReactNode {
   const theme = useTheme();
+  const design = useDesign();
   return (
     <View
       layout={{ marginTop: 16, padding: 16 }}
-      style={{ background: theme.dangerSoft, cornerRadius: 24, cornerCurve: 'continuous' }}
+      style={{ background: theme.dangerSoft, cornerRadius: design.cardRadius, cornerCurve: 'continuous' }}
     >
       <Copy kind="strong" color="danger">{message}</Copy>
     </View>

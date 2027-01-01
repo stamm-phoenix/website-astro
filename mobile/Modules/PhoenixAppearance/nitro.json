@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "phoenixappearance"
+  ],
+  "apple": {
+    "moduleName": "PhoenixAppearance"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "phoenixappearance"
+    ],
+    "cxxLibName": "PhoenixAppearance"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

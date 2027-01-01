@@ -9,16 +9,19 @@ import {
 import { useSession } from '../connection/session';
 import { FeatureScreen } from '../features/FeatureScreen';
 import { AccountContext, useAccount, type Account } from './account';
+import { AppearanceScreen } from './AppearanceScreen';
 import modulesIcon from './icons/modules.svg';
 import overviewIcon from './icons/overview.svg';
-import { LoginScreen } from './LoginScreen';
+import { LoginScreen, type LoginScreenProps } from './LoginScreen';
 import { ModulesScreen } from './ModulesScreen';
-import type { FeatureTarget, StackRoutes, TabRoutes } from './routes';
+import type { FeatureTarget, LoginRoutes, StackRoutes, TabRoutes } from './routes';
 import { StartScreen } from './StartScreen';
 import { useTheme, type Theme } from './theme';
 
 const Tab = createBottomTabNavigator<TabRoutes>();
 const Stack = createStackNavigator<StackRoutes>();
+const LoginStack = createStackNavigator<LoginRoutes>();
+const appearanceOptions = { title: 'Darstellung' };
 
 const startOptions = {
   title: 'Start',
@@ -54,14 +57,17 @@ interface StaffStackProps {
 }
 
 function StaffStack({ title, root }: StaffStackProps): ReactNode {
+  const theme = useTheme();
+  const headerTintColor = Platform.select({ ios: undefined, android: theme.text });
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{ headerTintColor }}>
       <Stack.Screen name="Root" component={root} options={{ title, headerShown: false }} />
       <Stack.Screen
         name="Feature"
         component={FeatureRoute}
         options={({ route }) => ({ title: route.params.title })}
       />
+      <Stack.Screen name="Appearance" component={AppearanceScreen} options={appearanceOptions} />
     </Stack.Navigator>
   );
 }
@@ -86,6 +92,24 @@ function StaffTabs(): ReactNode {
   );
 }
 
+/** Auf Android ist die Gestaltung schon vor der Anmeldung wählbar, mit nativem Zurück. */
+function SignedOut(props: LoginScreenProps): ReactNode {
+  const theme = useTheme();
+  if (Platform.OS !== 'android') return <LoginScreen {...props} />;
+  return (
+    <NavigationContainer>
+      <LoginStack.Navigator screenOptions={{ headerTintColor: theme.text }}>
+        <LoginStack.Screen name="Root" options={{ title: 'Anmelden', headerShown: false }}>
+          {({ navigation }) => (
+            <LoginScreen {...props} openAppearance={() => navigation.navigate('Appearance')} />
+          )}
+        </LoginStack.Screen>
+        <LoginStack.Screen name="Appearance" component={AppearanceScreen} options={appearanceOptions} />
+      </LoginStack.Navigator>
+    </NavigationContainer>
+  );
+}
+
 export function App(): ReactNode {
   const { user, busy, error, signIn, signOut, cancel } = useSession();
   const account = useMemo<Account | null>(
@@ -93,7 +117,7 @@ export function App(): ReactNode {
     [user, busy, error, signOut],
   );
   if (account === null) {
-    return <LoginScreen busy={busy} error={error} signIn={signIn} cancel={cancel} />;
+    return <SignedOut busy={busy} error={error} signIn={signIn} cancel={cancel} />;
   }
   return (
     <AccountContext.Provider value={account}>

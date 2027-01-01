@@ -11,11 +11,13 @@
     "test": "bun test src"
   },
   "dependencies": {
+    "app-phoenixappearance": "workspace:*",
     "base64-js": "1.5.1",
     "htmlparser2": "10.0.0",
     "nitro-links": "0.8.0",
     "nitro-ui-cli": "0.8.0",
     "nitro-ui-core": "0.8.0",
+    "nitro-ui-glass": "0.8.0",
     "nitro-ui-navigation": "0.8.0",
     "nitro-ui-renderer": "0.8.0",
     "qrcode-generator": "2.0.4",
@@ -25,5 +27,8 @@
     "@types/react": "19.3.0",
     "typescript": "7.0.2",
     "zod": "4.6.7"
-  }
+  },
+  "workspaces": [
+    "Modules/*"
+  ]
 }

@@ -5,11 +5,13 @@
     "": {
       "name": "phoenix-leitende",
       "dependencies": {
+        "app-phoenixappearance": "workspace:*",
         "base64-js": "1.5.1",
         "htmlparser2": "10.0.0",
         "nitro-links": "0.8.0",
         "nitro-ui-cli": "0.8.0",
         "nitro-ui-core": "0.8.0",
+        "nitro-ui-glass": "0.8.0",
         "nitro-ui-navigation": "0.8.0",
         "nitro-ui-renderer": "0.8.0",
         "qrcode-generator": "2.0.4",
@@ -19,6 +21,13 @@
         "@types/react": "19.3.0",
         "typescript": "7.0.2",
         "zod": "4.6.7",
+      },
+    },
+    "Modules/PhoenixAppearance": {
+      "name": "app-phoenixappearance",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
   },
@@ -177,6 +186,8 @@
 
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
 
+    "app-phoenixappearance": ["app-phoenixappearance@workspace:Modules/PhoenixAppearance"],
+
     "balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 
     "base64-js": ["base64-js@1.5.1", "", {}, "sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA=="],
@@ -280,6 +291,8 @@
     "nitro-ui-core": ["nitro-ui-core@0.8.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-a+5oKN2YZkVwGRI1L6/Tw8Olo4GfmpH7ZHQdTfb0qMlqpsZVRquM4g7u1mFO0gW7mizwb8H4KmwxXhjWOLg0gA=="],
 
     "nitro-ui-dev": ["nitro-ui-dev@0.8.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-0NAsEIwtBZVOkO5DA6JvxYlyl76MTNQWDk1WhQzumfUNDH+R2PRrmVLdZtwgtDwMyus1SCC4y9gHGCBwnYjqtg=="],
+
+    "nitro-ui-glass": ["nitro-ui-glass@0.8.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-renderer": "0.8.0", "react": "19.3.0" } }, "sha512-WIPFR8zHWGDsd0ZOXBG5t/9fGhmdbK3G625NEDSC4bX7diKgbNQL43g+KwhR7wyL6TMmH2J0xm2D+7XTdCNWpQ=="],
 
     "nitro-ui-harness": ["nitro-ui-harness@0.8.0", "", { "dependencies": { "nitro-networking": "0.8.0", "nitro-ui-bundler": "0.8.0", "nitro-ui-core": "0.8.0", "nitro-ui-dev": "0.8.0", "nitro-ui-renderer": "0.8.0", "nitro-ui-runtime": "0.8.0", "react": "19.3.0", "rolldown": "1.4.0", "zod": "4.6.7" } }, "sha512-uOcMajS/aY3HxOIrOX0WmjgcxFHFRPOUv3e0K5Y7V45cUXqojZr3+IEOdBmzqvtpnuGhfzwN6dDCQh43fzgdiw=="],
 

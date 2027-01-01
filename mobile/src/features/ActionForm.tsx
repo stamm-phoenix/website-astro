@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { TextInput, View } from 'nitro-ui-renderer';
+import { View } from 'nitro-ui-renderer';
 import { Button, Copy, ErrorNotice } from '../ui/controls';
 import { useBack } from '../ui/useBack';
-import { useTheme } from '../ui/theme';
+import { FormField } from './FormField';
 import type { Action, Field } from './model';
 
 interface Props {
@@ -21,7 +21,6 @@ interface InputProps {
 }
 
 export function Input({ field, value, change }: InputProps): ReactNode {
-  const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(12);
@@ -31,18 +30,16 @@ export function Input({ field, value, change }: InputProps): ReactNode {
   return (
     <View layout={{ gap: 6 }}>
       <Copy kind="meta">{field.label + (field.required ? ' *' : '')}</Copy>
-      {options && <View style={{ background: theme.field, cornerRadius: 16 }}>
-        <Button label={selected?.label || field.placeholder || 'Auswählen'} variant="text"
+      {options && (
+        <Button label={selected?.label || field.placeholder || 'Auswählen'} variant="tonal"
           onPress={() => setExpanded(!expanded)} />
-      </View>}
+      )}
       {(!options || (expanded && options.length > 10)) && (
-        <TextInput
-          defaultValue={options ? filter : value}
+        <FormField
+          value={options ? filter : value}
           placeholder={options ? 'Auswahl durchsuchen' : field.placeholder ?? field.label}
-          multiline={field.multiline ?? false}
-          onTextChanged={({ text }) => options ? setFilter(text) : change(text)}
-          layout={{ minHeight: field.multiline ? 112 : 50, paddingHorizontal: 14, paddingVertical: 10 }}
-          style={{ background: theme.field, cornerRadius: 16 }}
+          multiline={field.multiline}
+          onChange={options ? setFilter : change}
         />
       )}
       {expanded && visible && (
