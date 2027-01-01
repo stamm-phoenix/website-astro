@@ -3,8 +3,8 @@ import { Platform } from 'nitro-ui-core';
 import { Image, View, type Corner, type ImageProps } from 'nitro-ui-renderer';
 import type { StaffLink } from '../modules/catalog';
 import { Copy } from './controls';
+import type { FeatureTarget } from './routes';
 import { useTheme } from './theme';
-import type { StaffTarget } from './useOpenStaff';
 import { useTap } from './useTap';
 
 const isIOS = Platform.OS === 'ios';
@@ -19,7 +19,7 @@ interface ModuleRowProps {
   link: StaffLink;
   isFirst: boolean;
   isLast: boolean;
-  onOpen: (target: StaffTarget) => void;
+  onOpen: (target: FeatureTarget) => void;
   icon?: ImageProps['image'];
 }
 

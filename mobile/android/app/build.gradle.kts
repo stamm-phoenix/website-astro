@@ -29,6 +29,4 @@ android {
 dependencies {
   val runtime = project(":runtime")
   implementation(runtime)
-  implementation("androidx.activity:activity:1.10.1")
-  implementation("com.google.android.material:material:1.14.0")
 }

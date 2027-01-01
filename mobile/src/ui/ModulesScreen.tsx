@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
 import {
   Image,
@@ -14,13 +14,14 @@ import {
   type TextInputRef,
 } from 'nitro-ui-renderer';
 import { searchModules, type StaffLink } from '../modules/catalog';
-import { Button, Column, Copy, OpenFailure } from './controls';
+import { useAccount } from './account';
+import { Button, Column, Copy } from './controls';
 import searchIcon from './icons/search.svg';
 import { ModuleRow } from './ModuleRow';
+import type { FeatureTarget } from './routes';
 import { useTheme } from './theme';
-import { useOpenStaff, type StaffTarget } from './useOpenStaff';
+import { useOpenFeature } from './useOpenFeature';
 
-const overview: StaffTarget = { title: 'Übersicht' };
 const searchSymbol = Platform.select({
   ios: { sfSymbol: 'magnifyingglass', weight: 'medium' } as const,
   android: searchIcon,
@@ -44,7 +45,7 @@ function toRows(links: StaffLink[]): { type: 'link'; key: string; data: RowData 
   }));
 }
 
-function createSource(): ListDataSource<Rows> {
+function createSource(links: StaffLink[]): ListDataSource<Rows> {
   const source = new ListDataSource<Rows>({
     // Beim Tippen bleiben die Zellen der weiter passenden Bereiche unverändert.
     isContentEqualByType: {
@@ -56,13 +57,13 @@ function createSource(): ListDataSource<Rows> {
         before.link.url === after.link.url,
     },
   });
-  source.replaceData(toRows(searchModules('')));
+  source.replaceData(toRows(links));
   return source;
 }
 
 interface ModuleListProps {
   source: ListDataSource<Rows>;
-  onOpen: (target: StaffTarget) => void;
+  onOpen: (target: FeatureTarget) => void;
 }
 
 // Eigene Komponenten, damit die Tastaturanimation nicht den ganzen Bildschirm neu rendert.
@@ -102,32 +103,21 @@ export function ModulesScreen(): ReactNode {
   const theme = useTheme();
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
-  const opener = useOpenStaff();
+  const { roles } = useAccount().user;
+  const openFeature = useOpenFeature();
   const input = useRef<TextInputRef>(null);
-  const [source] = useState(createSource);
   const [query, setQuery] = useState('');
-  const [count, setCount] = useState(source.itemCount);
-  const { open } = opener;
+  const links = useMemo(() => searchModules(query, roles), [query, roles]);
+  const [source] = useState(() => createSource(links));
+  const count = links.length;
 
-  const openModule = useMemo(
-    () => (target: StaffTarget) => {
-      void Keyboard.dismiss();
-      open(target);
-    },
-    [open],
-  );
-
-  function search(text: string): void {
-    const results = searchModules(text);
-    source.replaceData(toRows(results));
-    setQuery(text);
-    setCount(results.length);
-  }
+  // Auch geänderte Rollen müssen die Liste erreichen, nicht nur eine neue Suche.
+  useLayoutEffect(() => source.replaceData(toRows(links)), [source, links]);
 
   function clear(): void {
     // setText löst onTextChanged nicht aus.
     input.current?.setText('');
-    search('');
+    setQuery('');
   }
 
   return (
@@ -145,7 +135,7 @@ export function ModulesScreen(): ReactNode {
               minHeight: Platform.select({ ios: 48, android: 56 }),
               marginTop: 16,
               paddingLeft: 20,
-              paddingRight: 8,
+              paddingRight: 18,
             }}
             style={{ background: theme.field, cornerRadius: Platform.select({ ios: 24, android: 28 }) }}
           >
@@ -161,7 +151,7 @@ export function ModulesScreen(): ReactNode {
               ref={input}
               defaultValue={query}
               placeholder="Bereich suchen"
-              onTextChanged={(change) => search(change.text)}
+              onTextChanged={(change) => setQuery(change.text)}
               layout={{ flex: 1, minHeight: 48 }}
               // Ohne eigene Fläche zeichnet Android den Unterstrich eines EditText.
               style={{ background: theme.field }}
@@ -174,20 +164,16 @@ export function ModulesScreen(): ReactNode {
             </View>
             <KeyboardDoneButton />
           </View>
-          <OpenFailure opener={opener} />
         </Column>
       </View>
       {count === 0 ? (
         <View layout={{ paddingLeft: insets.left + 36, paddingRight: insets.right + 36 }}>
           <Column>
-            <Copy>{`Kein Bereich passt zu „${query}“.`}</Copy>
-            <View layout={{ alignItems: 'flex-start', marginTop: 16 }}>
-              <Button label="Übersicht öffnen" onPress={() => openModule(overview)} />
-            </View>
+            <Copy>{query === '' ? 'Keine Bereiche verfügbar.' : `Kein Bereich passt zu „${query}“.`}</Copy>
           </Column>
         </View>
       ) : (
-        <ModuleList source={source} onOpen={openModule} />
+        <ModuleList source={source} onOpen={openFeature} />
       )}
     </View>
   );

@@ -1,26 +1,23 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
 import {
-  Image,
   ScrollView,
   ScrollViewContent,
-  Text,
   useSafeAreaInsets,
   View,
   type ImageProps,
 } from 'nitro-ui-renderer';
-import { searchModules } from '../modules/catalog';
-import { Button, Column, Copy, OpenFailure } from './controls';
+import { searchModules, type StaffLink } from '../modules/catalog';
+import { useAccount } from './account';
+import { Button, Column, Copy, ErrorNotice } from './controls';
+import { Hero } from './Hero';
 import eventsIcon from './icons/events.svg';
 import minutesIcon from './icons/minutes.svg';
 import receiptsIcon from './icons/receipts.svg';
 import tasksIcon from './icons/tasks.svg';
-import lily from './images/lilie.png';
 import { ModuleRow } from './ModuleRow';
 import { useTheme } from './theme';
-import { useOpenStaff, type StaffOpener, type StaffTarget } from './useOpenStaff';
-
-const overview: StaffTarget = { title: 'Leitendenbereich' };
+import { useOpenFeature } from './useOpenFeature';
 
 interface Shortcut {
   path: string;
@@ -46,44 +43,53 @@ const shortcuts: Shortcut[] = [
   },
 ];
 
-const catalog = searchModules('');
-// Titel und Beschreibung kommen aus dem Katalog. Ein dort entfernter Bereich verschwindet auch hier.
-const quickAccess = shortcuts.flatMap(({ path, icon }) => {
-  const link = catalog.find((entry) => entry.url === path);
-  return link === undefined ? [] : [{ link, icon }];
-});
+interface QuickLink {
+  link: StaffLink;
+  icon: Shortcut['icon'];
+}
 
-function Hero({ opener }: { opener: StaffOpener }): ReactNode {
-  const theme = useTheme();
-  const isOpening = opener.opening === overview;
+// Titel, Beschreibung und Sichtbarkeit kommen aus dem Katalog für die aktuellen Rollen.
+function quickLinks(roles: string[]): QuickLink[] {
+  const catalog = searchModules('', roles);
+  return shortcuts.flatMap(({ path, icon }) => {
+    const link = catalog.find((entry) => entry.url === path);
+    return link === undefined ? [] : [{ link, icon }];
+  });
+}
+
+function SectionHeading({ children }: { children: string }): ReactNode {
   return (
-    <View
-      layout={{ paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 }}
-      style={{ background: theme.hero, cornerRadius: 36, cornerCurve: 'continuous' }}
-    >
-      <Image image={lily} resizeMode="contain" layout={{ width: 87, height: 112 }} />
-      <Text
-        fontSize={32}
-        fontWeight="bold"
-        color={theme.onHero}
-        iosRenderer="label"
-        layout={{ marginTop: 24 }}
+    <View layout={{ paddingHorizontal: 20, marginTop: 28, marginBottom: 12 }}>
+      <Copy kind="heading">{children}</Copy>
+    </View>
+  );
+}
+
+function AccountSection(): ReactNode {
+  const theme = useTheme();
+  const { user, busy, error, signOut } = useAccount();
+  return (
+    <View>
+      <SectionHeading>Konto</SectionHeading>
+      <View
+        layout={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          minHeight: 64,
+          paddingLeft: 20,
+          paddingRight: 8,
+          paddingVertical: 8,
+        }}
+        style={{ background: theme.card, cornerRadius: 26, cornerCurve: 'continuous' }}
       >
-        Leitendenbereich
-      </Text>
-      <Text
-        fontSize={17}
-        color={theme.onHeroMuted}
-        iosRenderer="label"
-        layout={{ marginTop: 4, marginBottom: 28 }}
-      >
-        Stamm Phoenix
-      </Text>
-      <Button
-        label={isOpening ? 'Wird geöffnet …' : 'Anmelden oder fortfahren'}
-        variant="hero"
-        onPress={() => opener.open(overview)}
-      />
+        <View layout={{ flex: 1 }}>
+          <Copy kind="strong">{user.name}</Copy>
+          {busy && <Copy kind="meta" marginTop={2}>Wird abgemeldet …</Copy>}
+        </View>
+        {!busy && <Button label="Abmelden" variant="text" onPress={signOut} />}
+      </View>
+      {error !== null && <ErrorNotice message={error} />}
     </View>
   );
 }
@@ -91,7 +97,9 @@ function Hero({ opener }: { opener: StaffOpener }): ReactNode {
 export function StartScreen(): ReactNode {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const opener = useOpenStaff();
+  const { roles } = useAccount().user;
+  const openFeature = useOpenFeature();
+  const links = useMemo(() => quickLinks(roles), [roles]);
 
   return (
     <View layout={{ flex: 1, paddingTop: insets.top }} style={{ background: theme.page }}>
@@ -105,21 +113,19 @@ export function StartScreen(): ReactNode {
           }}
         >
           <Column>
-            <Hero opener={opener} />
-            <OpenFailure opener={opener} />
-            <View layout={{ paddingHorizontal: 20, marginTop: 28, marginBottom: 12 }}>
-              <Copy kind="heading">Schnellzugriff</Copy>
-            </View>
-            {quickAccess.map(({ link, icon }, index) => (
+            <Hero />
+            {links.length > 0 && <SectionHeading>Schnellzugriff</SectionHeading>}
+            {links.map(({ link, icon }, index) => (
               <ModuleRow
                 key={link.url}
                 link={link}
                 icon={icon}
                 isFirst={index === 0}
-                isLast={index === quickAccess.length - 1}
-                onOpen={opener.open}
+                isLast={index === links.length - 1}
+                onOpen={openFeature}
               />
             ))}
+            <AccountSection />
           </Column>
         </ScrollViewContent>
       </ScrollView>

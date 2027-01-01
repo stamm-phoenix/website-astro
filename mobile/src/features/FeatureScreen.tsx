@@ -1,0 +1,186 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Image, Keyboard, ScrollView, ScrollViewContent, View, useKeyboardInset, useSafeAreaInsets } from 'nitro-ui-renderer';
+import { ImageLoader } from 'nitro-ui-renderer/hybrids';
+import { Button, Column, Copy, ErrorNotice } from '../ui/controls';
+import { useTheme } from '../ui/theme';
+import { useBack } from '../ui/useBack';
+import { useTap } from '../ui/useTap';
+import { useAccount } from '../ui/account';
+import { ActionForm, Input } from './ActionForm';
+import type { Action, Load, Row, Section } from './model';
+import { modules } from './modules';
+import { QrScreen } from './QrScreen';
+import { TasksScreen } from './tasks/TasksScreen';
+
+interface Decision { action: Action; title?: string }
+interface Page { load: Load; title?: string }
+const pageSize = 25;
+
+function Photo({ url }: { url: string }): ReactNode {
+  const loader = useMemo(() => new ImageLoader(async () => {
+    const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw new Error('Das Foto ist nicht verfügbar.');
+    return response.arrayBuffer();
+  }, { allowCaching: false }), [url]);
+  return <Image image={loader} resizeMode="contain" layout={{ height: 240, width: '100%' }} />;
+}
+
+function Actions({ actions, choose, title }: {
+  actions?: Action[]; choose: (decision: Decision) => void; title?: string;
+}): ReactNode {
+  if (!actions?.length) return null;
+  return (
+    <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+      {actions.map((action, index) => (
+        <Button key={index} label={action.label} variant="text" onPress={() => choose({ action, title })} />
+      ))}
+    </View>
+  );
+}
+
+function Item({ row, open, choose }: { row: Row; open: (page: Page) => void; choose: (d: Decision) => void }): ReactNode {
+  const theme = useTheme();
+  const tap = useTap(() => { if (row.open) open({ load: row.open, title: row.title }); });
+  return (
+    <View layout={{ paddingHorizontal: 16, paddingTop: 14, gap: 6 }}>
+      <View gestureRecognizers={row.open ? tap : undefined}
+        layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: row.open ? 50 : 0 }}>
+        <View layout={{ flex: 1, gap: 4 }}>
+          <Copy kind="strong">{row.title}</Copy>
+          {!!row.subtitle && <Copy kind="meta">{row.subtitle}</Copy>}
+          {!!row.detail && <Copy>{row.detail}</Copy>}
+          {row.imageUrl?.startsWith('https://') && <Photo url={row.imageUrl} />}
+        </View>
+        {row.open && <Copy kind="heading" color="tint">›</Copy>}
+      </View>
+      <Actions actions={row.actions} choose={choose} title={row.title} />
+      <View layout={{ marginTop: 7, height: 1 }} style={{ background: theme.line }} />
+    </View>
+  );
+}
+
+function Details({ data, choose, open }: { data: Section; choose: (d: Decision) => void; open: (page: Page) => void }): ReactNode {
+  const theme = useTheme();
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(pageSize);
+  const term = query.trim().toLowerCase();
+  const rows = term ? data.rows.filter(({ title, subtitle, detail }) =>
+    [title, subtitle, detail].some((text) => text?.toLowerCase().includes(term))) : data.rows;
+  return (
+    <View layout={{ gap: 12 }}>
+      {!!data.title && <Copy kind="heading">{data.title}</Copy>}
+      {!!data.description && <Copy>{data.description}</Copy>}
+      <Actions actions={data.actions} choose={choose} title={data.title} />
+      {data.rows.length > 8 && (
+        <Input field={{ key: 'query', label: 'Suchen', placeholder: 'Liste durchsuchen' }}
+          value={query} change={(q) => { setQuery(q); setLimit(pageSize); }} />
+      )}
+      {!rows.length && data.empty !== '' && <Copy kind="meta">{term ? 'Keine Treffer' : data.empty ?? 'Keine Einträge'}</Copy>}
+      <View style={{ background: theme.card, cornerRadius: 22 }}>
+        {rows.slice(0, limit).map((row, i) => <Item key={i} row={row} open={open} choose={choose} />)}
+      </View>
+      {rows.length > limit && <Button label={`Weitere anzeigen · ${limit} von ${rows.length}`}
+        onPress={() => setLimit(limit + pageSize)} />}
+    </View>
+  );
+}
+
+function Workspace({ load }: { load: Load }): ReactNode {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
+  const [stack, setStack] = useState<Page[]>([{ load }]);
+  const page = stack[stack.length - 1];
+  const [data, setData] = useState<Section>();
+  const [decision, setDecision] = useState<Decision>();
+  const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
+  const locked = useRef(false);
+  const sequence = useRef(0);
+
+  useBack(!decision && stack.length > 1, () => show(stack.slice(0, -1)));
+
+  function show(next: Page[], message = ''): void {
+    void Keyboard.dismiss();
+    setNotice(message);
+    setError(undefined);
+    setDecision(undefined);
+    setData(undefined);
+    setStack(next);
+  }
+  useEffect(() => {
+    const current = ++sequence.current;
+    page.load().then((result) => {
+      if (current === sequence.current) setData(result);
+    }).catch((reason: unknown) => {
+      if (current === sequence.current) setError(problem(reason));
+    });
+    return () => { sequence.current++; };
+  }, [page]);
+  function reload(message = ''): void {
+    show([...stack.slice(0, -1), { ...page, load: data?.reload ?? page.load }], message);
+  }
+  async function submit(values: Record<string, string>): Promise<void> {
+    if (!decision || locked.current) return;
+    locked.current = true;
+    const current = sequence.current;
+    void Keyboard.dismiss();
+    setSaving(true);
+    setError(undefined);
+    try {
+      const result = await decision.action.run(values);
+      if (sequence.current !== current) return;
+      if (typeof result === 'string') reload(result);
+      else {
+        // Refresh from a read-only loader on later visits, never replay a write.
+        show([...stack, { load: result.reload ?? (async () => result), title: result.title }]);
+      }
+    } catch (reason) {
+      setError(problem(reason));
+    } finally {
+      setSaving(false);
+      locked.current = false;
+    }
+  }
+  return (
+    <View layout={{ flex: 1 }} style={{ background: theme.page }}>
+      <ScrollView key={decision ? 'form' : String(stack.length)} contentInsetAdjustmentBehavior="never">
+        <ScrollViewContent layout={{
+          paddingTop: 12 + (decision || stack.length > 1 ? insets.top : 0), paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right,
+          paddingBottom: 32 + keyboard + insets.bottom,
+        }}>
+          <Column>
+            {decision ? <ActionForm {...decision} submit={submit} saving={saving} error={error}
+              cancel={() => { setError(undefined); setDecision(undefined); }} /> : (
+              <View layout={{ gap: 12 }}>
+                {stack.length > 1 && <View layout={{ alignItems: 'flex-start' }}>
+                  <Button label="‹ Zurück" variant="text" onPress={() => show(stack.slice(0, -1))} />
+                </View>}
+                {!!notice && <Copy kind="strong" color="tint">{notice}</Copy>}
+                {error && <ErrorNotice message={error} />}
+                {data ? <Details data={data} choose={(d) => { void Keyboard.dismiss(); setDecision(d); }}
+                  open={(next) => show([...stack, next])} /> : !error && <Copy>Daten werden geladen …</Copy>}
+                {(data || error) && <Button label={error ? 'Erneut versuchen' : 'Aktualisieren'}
+                  variant="text" onPress={() => reload()} />}
+              </View>
+            )}
+          </Column>
+        </ScrollViewContent>
+      </ScrollView>
+    </View>
+  );
+}
+
+function problem(reason: unknown): string {
+  return reason instanceof Error ? reason.message : 'Die Anfrage ist fehlgeschlagen.';
+}
+
+export function FeatureScreen({ path, userId }: { path: string; userId: string }): ReactNode {
+  const { user } = useAccount();
+  const views = useMemo(() => modules(userId, user.login), [userId, user.login]);
+  const slug = path.replace(/^\/leitendenbereich\//, '');
+  if (slug === 'aufgaben') return <TasksScreen userId={userId} />;
+  if (slug === 'qr-code') return <QrScreen />;
+  return <Workspace key={path} load={views[slug]} />;
+}

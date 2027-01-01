@@ -1,0 +1,52 @@
+import { origin } from './api';
+
+export interface Login {
+  editorId: string;
+  url: string;
+  verifier: string;
+  state: string;
+}
+
+export interface User {
+  name: string;
+  login: string;
+  roles: string[];
+  userId: string;
+}
+
+export interface Identity {
+  clientPrincipal: {
+    userId: string;
+    userDetails: string;
+    userRoles: string[];
+    claims?: { typ: string; val: string }[];
+  } | null;
+}
+
+export function staffUser({ clientPrincipal: person }: Identity): User {
+  if (!person?.userId || !person.userRoles.includes('team_leitende')) {
+    throw new Error('Dieses Konto hat keinen Zugang zum Leitendenbereich.');
+  }
+  return {
+    name: person.claims?.find(({ typ }) => typ === 'name')?.val || person.userDetails,
+    userId: person.userId, roles: person.userRoles, login: person.userDetails,
+  };
+}
+
+export function loginCode(link: string, state: string): string | null {
+  if (!state || !link.startsWith('de.stammphoenix.leitende://login?')) return null;
+  const query = new URLSearchParams(link.slice(link.indexOf('?') + 1));
+  if (query.getAll('state').length !== 1 || query.get('state') !== state) return null;
+  if (query.has('error') || query.getAll('code').length !== 1) return '';
+  return query.get('code') ?? '';
+}
+
+export async function authenticate<T>(step: 'start' | 'exchange', body: object): Promise<T> {
+  const response = await fetch(origin + '/.auth/mobile/' + step, {
+    method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(30000),
+  });
+  if (response.status === 403) throw new Error('Dieses Konto hat keinen Zugang zum Leitendenbereich.');
+  if (!response.ok || response.redirected) throw new Error('Die Anmeldung ist gerade nicht verfügbar.');
+  return await response.json() as T;
+}

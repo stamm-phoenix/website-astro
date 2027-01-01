@@ -1,0 +1,43 @@
+/** A module supplies only the information the signed-in person should see. */
+export interface Section {
+  reload?: Load;
+  title?: string;
+  description?: string;
+  rows: Row[];
+  actions?: Action[];
+  empty?: string;
+}
+
+export interface Row {
+  title: string;
+  subtitle?: string;
+  imageUrl?: string;
+  detail?: string;
+  /** A local detail page, optionally loading more data on entry. */
+  open?: Load;
+  actions?: Action[];
+}
+
+export type Load = () => Promise<Section>;
+
+export interface Field {
+  key: string;
+  label: string;
+  initial?: string;
+  placeholder?: string;
+  required?: boolean;
+  multiline?: boolean;
+  choices?: { label: string; value: string }[];
+}
+
+export interface Action {
+  label: string;
+  /** Show the decision before a write. */
+  confirm?: string;
+  fields?: Field[];
+  /** A write returns a short message. Read-only actions can instead return a detail page. */
+  run: (values: Record<string, string>) => Promise<string | Section>;
+}
+
+/** Keys are module slugs without the /leitendenbereich/ prefix. */
+export type Modules = Record<string, Load>;

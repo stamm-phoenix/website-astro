@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
 import { Text, View, type FontWeight, type LayoutLength } from 'nitro-ui-renderer';
 import { useTheme, type Theme } from './theme';
-import type { StaffOpener } from './useOpenStaff';
 import { useTap } from './useTap';
 
 // iOS setzt Titel fett, Material und One UI groß und in normaler Stärke.
@@ -46,7 +45,7 @@ export function Copy({ children, kind = 'body', color, marginTop }: CopyProps): 
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'hero' | 'filled' | 'text';
+  variant?: 'hero' | 'heroText' | 'filled' | 'text';
 }
 
 export function Button({ label, onPress, variant = 'filled' }: ButtonProps): ReactNode {
@@ -54,6 +53,7 @@ export function Button({ label, onPress, variant = 'filled' }: ButtonProps): Rea
   const gestures = useTap(onPress);
   const colors = {
     hero: { background: theme.heroAction, text: theme.onHeroAction },
+    heroText: { background: undefined, text: theme.onHero },
     filled: { background: theme.action, text: theme.onAction },
     text: { background: undefined, text: theme.tint },
   }[variant];
@@ -83,25 +83,28 @@ export function Button({ label, onPress, variant = 'filled' }: ButtonProps): Rea
   );
 }
 
-/** Begrenzt die Zeilenlänge auf Tablets und im Querformat. */
-export function Column({ children }: { children: ReactNode }): ReactNode {
-  return <View layout={{ width: '100%', maxWidth: 640, alignSelf: 'center' }}>{children}</View>;
+interface ColumnProps {
+  children: ReactNode;
+  fill?: boolean;
 }
 
-export function OpenFailure({ opener }: { opener: StaffOpener }): ReactNode {
+/** Begrenzt die Zeilenlänge auf Tablets und im Querformat. */
+export function Column({ children, fill = false }: ColumnProps): ReactNode {
+  return (
+    <View layout={{ width: '100%', maxWidth: 640, alignSelf: 'center', flexGrow: fill ? 1 : 0 }}>
+      {children}
+    </View>
+  );
+}
+
+export function ErrorNotice({ message }: { message: string }): ReactNode {
   const theme = useTheme();
-  const { failed, open, dismiss } = opener;
-  if (failed === undefined) return null;
   return (
     <View
       layout={{ marginTop: 16, padding: 16 }}
       style={{ background: theme.dangerSoft, cornerRadius: 24, cornerCurve: 'continuous' }}
     >
-      <Copy kind="strong" color="danger">{`„${failed.title}“ konnte nicht geöffnet werden.`}</Copy>
-      <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-        <Button label="Erneut versuchen" onPress={() => open(failed)} />
-        <Button label="Schließen" variant="text" onPress={dismiss} />
-      </View>
+      <Copy kind="strong" color="danger">{message}</Copy>
     </View>
   );
 }

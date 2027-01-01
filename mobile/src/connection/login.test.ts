@@ -1,0 +1,54 @@
+import { afterEach, expect, test } from 'bun:test';
+import { loginCode, staffUser } from './login';
+import { bindSession, essensplanungRequest, request } from './api';
+
+const original = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = original;
+  bindSession(null, null);
+});
+
+test('accepts a code once the callback and unique state match', () => {
+  const base = 'de.stammphoenix.leitende://login?state=active';
+  expect(loginCode(base + '&code=a%2Bb', 'active')).toBe('a+b');
+  expect(loginCode(base + '&code=1', 'other')).toBeNull();
+  expect(loginCode(base + '&state=active&code=x', 'active')).toBeNull();
+  expect(loginCode(base.replace('login', 'login.example') + '&code=x', 'active')).toBeNull();
+  expect(loginCode(base + '&code=1&code=2', 'active')).toBe('');
+  expect(loginCode(base + '&code=1&error=1', 'active')).toBe('');
+});
+
+test('requires a staff membership', () => {
+  expect(() => staffUser({ clientPrincipal: null })).toThrow();
+  expect(() => staffUser({ clientPrincipal: { userRoles: ['team_admin'], userId: '1', userDetails: 'Lee' } })).toThrow();
+});
+
+test('separates planning tokens from staff sessions, rejects unrelated destinations', async () => {
+  let expired = 0;
+  let calls = 0;
+  bindSession('test', () => expired++);
+  globalThis.fetch = async (_, options) => {
+    const headers = new Headers(options.headers);
+    expect(headers.get('cookie')).toBe(calls === 0 ? null : 'lw_session=test');
+    expect(headers.get('x-essensplanung-token')).toBe(calls === 0 ? 'plan' : null);
+    calls++;
+    return new Response(null, { status: 401 });
+  };
+  await expect(request('/api/intern/../logout')).rejects.toThrow();
+  await expect(request('https://example.test/')).rejects.toThrow();
+  await expect(essensplanungRequest('/api/intern/users', 'plan')).rejects.toThrow();
+  await expect(essensplanungRequest('/api/essensplanung/planung', 'plan')).rejects.toThrow();
+  expect(expired).toBe(0);
+  await expect(request('/.auth/me')).rejects.toThrow();
+  expect(expired).toBe(1);
+  expect(calls).toBe(2);
+});
+
+test('a later session cannot receive an earlier account response', async () => {
+  bindSession('first', null);
+  globalThis.fetch = async () => {
+    bindSession('second', null);
+    return Response.json({ value: 'old' });
+  };
+  await expect(request('/api/intern/aktionen')).rejects.toThrow('Konto');
+});

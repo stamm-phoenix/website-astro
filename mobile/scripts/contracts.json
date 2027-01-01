@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "noCheck": true,
+    "strict": true, "paths": { "zod": ["../node_modules/zod"] },
+    "types": [],
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "../..",
+    "outDir": "../src/modules/generated"
+  },
+  "include": ["../../api/lib/**/*.ts", "../../web/src/lib/**/*.ts"]
+}

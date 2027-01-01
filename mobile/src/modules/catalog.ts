@@ -7,19 +7,24 @@ export interface StaffLink {
   url: string;
 }
 
-export const overviewPath = '/leitendenbereich';
+const descriptions: Record<string, string> = {
+  '/leitendenbereich/belege': 'Belege prüfen und ergänzen',
+  '/leitendenbereich/eigenbeleg': 'Eigenbeleg vorbereiten',
+  '/leitendenbereich/qr-code': 'QR-Code für einen Link erstellen',
+  '/leitendenbereich/downloads': 'Veröffentlichte Dateien ansehen',
+  '/leitendenbereich/fotos': 'Ordner und Fotos ansehen',
+};
 
-// Only public shortcut metadata travels through the OS. The signed-in workspace
-// gets its own permissions, seasonal availability and navigation from the server.
-const shortcuts = new Set(groups.flatMap((group) => group.modules.map(({ href }) => href)));
-
-export function workspaceURL(path = overviewPath): string {
-  if (path !== overviewPath && !shortcuts.has(path)) throw new Error('Unbekannter Bereich');
-  return `phoenix-leitende://app${path}`;
-}
-
-export function searchModules(query: string): StaffLink[] {
-  return searchStaffModules(query, groups).flatMap(({ modules }) =>
-    modules.map(({ title, description, href }) => ({ title, description, url: href }))
+export function searchModules(query: string, roles: readonly string[]): StaffLink[] {
+  if (!roles.includes('team_leitende')) return [];
+  const visible = groups.map((group) => ({
+    ...group,
+    modules: group.modules.filter(({ roles: required, seasonal }) =>
+      (!seasonal || roles.includes('nikolaus-active')) &&
+      (!required.length || required.some((role) => roles.includes(role)))
+    ),
+  }));
+  return searchStaffModules(query, visible).flatMap(({ modules }) =>
+    modules.map(({ title, description, href }) => ({ title, description: descriptions[href] ?? description, url: href }))
   );
 }

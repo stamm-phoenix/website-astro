@@ -3,23 +3,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "bun scripts/catalog.ts && bun scripts/workspace.ts && nitro-ui prepare",
+    "postinstall": "bun scripts/catalog.ts && nitro-ui prepare",
     "start": "nitro-ui start",
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p scripts/contracts.json && tsc --noEmit",
     "test": "bun test src"
   },
   "dependencies": {
+    "base64-js": "1.5.1",
     "nitro-links": "0.8.0",
     "nitro-ui-cli": "0.8.0",
     "nitro-ui-core": "0.8.0",
     "nitro-ui-navigation": "0.8.0",
     "nitro-ui-renderer": "0.8.0",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
   }
 }

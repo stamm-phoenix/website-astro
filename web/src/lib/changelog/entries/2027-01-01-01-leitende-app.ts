@@ -1,0 +1,17 @@
+import type { ChangelogEntry } from '../../changelog';
+
+export default {
+  id: '2027-01-01-01-leitende-app',
+  date: '2027-01-01',
+  title: 'Leitendenbereich für Android und iPhone testen',
+  changes: [
+    {
+      text: 'In der Testversion der App meldest du dich mit deinem Microsoft-Konto an und kannst nach den Bereichen suchen, die für dich freigeschaltet sind.',
+      href: '/leitendenbereich',
+    },
+    {
+      text: 'Du kannst unterwegs Aufgaben anlegen, Zuständige auswählen und Aufgaben als erledigt markieren oder wieder öffnen.',
+      href: '/leitendenbereich/aufgaben',
+    },
+  ],
+} satisfies ChangelogEntry;
