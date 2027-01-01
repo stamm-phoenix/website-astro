@@ -52,3 +52,11 @@ test('a later session cannot receive an earlier account response', async () => {
   };
   await expect(request('/api/intern/aktionen')).rejects.toThrow('Konto');
 });
+
+test('a PR build can only reach the preview of that PR', async () => {
+  const { origin } = await import('./api');
+  const pr = Bun.env.PHOENIX_PREVIEW_PR;
+  const { previewNumber } = await import('../../../api/lib/preview-config');
+  if (pr === undefined) expect(origin).toBe('https://www.stamm-phoenix.de');
+  else expect(previewNumber(new URL(origin).host)).toBe(pr);
+});

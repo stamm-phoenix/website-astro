@@ -4,9 +4,14 @@ on:
   pull_request:
     paths:
       - mobile/**
-      - api/lib/**
-      - web/src/lib/**
+      - api/lib/preview-config.ts
+      - web/src/lib/staff*.ts
+      - web/src/lib/fahrten*.ts
+      - web/src/lib/postfaecher.ts
       - .github/workflows/mobile.yml
+
+env:
+  PHOENIX_PREVIEW_PR: ${{ github.event.pull_request.number }}
 
 permissions:
   contents: read

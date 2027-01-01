@@ -1,3 +1,4 @@
+import { PREVIEW_DOMAIN, previewNumber } from '../../api/lib/preview-config';
 import { STAFF_MODULE_SECTIONS } from '../../web/src/lib/staffSections';
 import { NIKOLAUS_CONTROL_MODULE, NIKOLAUS_MODULES } from '../../web/src/lib/staffModulesNikolaus';
 
@@ -21,6 +22,11 @@ const groups = [
 // NitroUI resolves tsconfig for each source directory. Use the same search and
 // planner without requiring an Astro installation or importing server code.
 const generated = new URL('../src/modules/generated/', import.meta.url);
+// PR artifacts must never fall back to the production API when a preview is offline.
+const pr = Bun.env.PHOENIX_PREVIEW_PR;
+const host = pr === undefined ? 'www.stamm-phoenix.de' : `stamm-phoenix-pr-${pr}.${PREVIEW_DOMAIN}`;
+if (pr !== undefined && previewNumber(host) !== pr) throw new Error('Invalid preview number');
+await Bun.write(new URL('server.json', generated), JSON.stringify({ origin: 'https://' + host, pr: pr ?? '' }));
 await Bun.write(new URL('links.json', generated), JSON.stringify(groups));
 for (const name of ['staffSearch', 'staffModuleTypes', 'listenFilter']) {
   await Bun.write(new URL(name + '.ts', generated), Bun.file(`../web/src/lib/${name}.ts`));

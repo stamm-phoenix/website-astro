@@ -1,3 +1,5 @@
+import server from '../modules/generated/server.json';
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -5,7 +7,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export const origin = 'https://www.stamm-phoenix.de';
+export const origin = server.origin;
 let session: string | null = null;
 let editorId: string | undefined;
 let expired: (() => void) | null = null;

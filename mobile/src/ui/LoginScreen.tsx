@@ -1,3 +1,4 @@
+import server from '../modules/generated/server.json';
 import type { ReactNode } from 'react';
 import { ScrollView, ScrollViewContent, Text, useSafeAreaInsets, View } from 'nitro-ui-renderer';
 import type { Session } from './account';
@@ -38,7 +39,14 @@ export function LoginScreen({ busy, error, signIn, cancel }: LoginScreenProps): 
                   <Button label="Abbrechen" variant="heroText" onPress={cancel} />
                 </View>
               ) : (
-                <Button label="Mit Microsoft anmelden" variant="hero" onPress={signIn} />
+                <View layout={{ gap: 14 }}>
+                  {!!server.pr && (
+                    <Text textAlign="center" fontSize={15} color={theme.onHeroMuted} iosRenderer="label">
+                      {`Testversion · PR #${server.pr}`}
+                    </Text>
+                  )}
+                  <Button label="Mit Microsoft anmelden" variant="hero" onPress={signIn} />
+                </View>
               )}
             </Hero>
             {error !== null && <ErrorNotice message={error} />}
