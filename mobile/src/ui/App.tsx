@@ -1,49 +1,49 @@
 import type { ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
-import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation';
+import {
+  createBottomTabNavigator,
+  NavigationContainer,
+  type TabNavigationOptions,
+} from 'nitro-ui-navigation';
 import modulesIcon from './icons/modules.svg';
 import overviewIcon from './icons/overview.svg';
-import tasksIcon from './icons/tasks.svg';
 import { ModulesScreen } from './ModulesScreen';
-import { OverviewScreen } from './OverviewScreen';
 import type { Routes } from './routes';
-import { TaskProvider } from './TaskStore';
-import { TasksScreen } from './TasksScreen';
-import { useTheme } from './theme';
+import { StartScreen } from './StartScreen';
+import { useTheme, type Theme } from './theme';
 
 const Tab = createBottomTabNavigator<Routes>();
 
-const overviewOptions = {
-  title: 'Übersicht',
+const startOptions = {
+  title: 'Start',
   tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' } as const, android: overviewIcon }),
-};
-const tasksOptions = {
-  title: 'Aufgaben',
-  tabBarIcon: Platform.select({ ios: { sfSymbol: 'checkmark.square' } as const, android: tasksIcon }),
 };
 const modulesOptions = {
   title: 'Bereiche',
   tabBarIcon: Platform.select({ ios: { sfSymbol: 'square.grid.2x2' } as const, android: modulesIcon }),
 };
 
+// Auf iOS bleibt die Fläche der Leiste beim System. Nur so zeigt iOS 26 dort Liquid Glass.
+function tabBarColors(theme: Theme): TabNavigationOptions {
+  return Platform.select<TabNavigationOptions, TabNavigationOptions>({
+    ios: { tabBarActiveTintColor: theme.tint },
+    android: {
+      tabBarActiveTintColor: theme.tint,
+      tabBarInactiveTintColor: theme.muted,
+      tabBarBackgroundColor: theme.card,
+      tabBarActiveIndicatorColor: theme.indicator,
+    },
+  });
+}
+
 export function App(): ReactNode {
   const theme = useTheme();
   return (
-    <TaskProvider>
-      <NavigationContainer>
-        <Tab.Navigator
-          screenOptions={{
-            tabBarActiveTintColor: theme.heading,
-            tabBarInactiveTintColor: theme.muted,
-            tabBarBackgroundColor: theme.surface,
-            tabBarActiveIndicatorColor: theme.line,
-          }}
-        >
-          <Tab.Screen name="Overview" component={OverviewScreen} options={overviewOptions} />
-          <Tab.Screen name="Tasks" component={TasksScreen} options={tasksOptions} />
-          <Tab.Screen name="Modules" component={ModulesScreen} options={modulesOptions} />
-        </Tab.Navigator>
-      </NavigationContainer>
-    </TaskProvider>
+    <NavigationContainer>
+      <Tab.Navigator screenOptions={tabBarColors(theme)}>
+        <Tab.Screen name="Start" component={StartScreen} options={startOptions} />
+        <Tab.Screen name="Modules" component={ModulesScreen} options={modulesOptions} />
+      </Tab.Navigator>
+    </NavigationContainer>
   );
 }

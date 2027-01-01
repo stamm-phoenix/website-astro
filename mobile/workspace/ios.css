@@ -1,0 +1,33 @@
+:root {
+  --font-sans: -apple-system, system-ui, sans-serif;
+  --app-button-radius: 14px;
+  --app-control-height: 44px;
+}
+@supports (color: light-dark(white, black)) {
+  :root:root {
+    --color-neutral-50: light-dark(#f2f2f7, #000);
+    --color-neutral-100: light-dark(#e9e9ef, #29292e);
+    --color-neutral-200: light-dark(#d9d9df, #38383a);
+    --color-field: light-dark(#e3e3e9, #29292e);
+    --color-surface: light-dark(#fff, #1c1c1e);
+  }
+}
+input.form-input, select.form-input, textarea.form-input {
+  font-size: max(1rem, 16px);
+}
+.staff-bottom-bar {
+  background: var(--color-surface);
+  border-color: var(--color-neutral-200);
+}
+.staff-bottom-bar .staff-bar-item:is([aria-current], [aria-expanded="true"]) {
+  color: var(--color-link);
+}
+@supports (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .staff-bottom-bar {
+      background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+      -webkit-backdrop-filter: saturate(160%) blur(20px);
+      backdrop-filter: saturate(160%) blur(20px);
+    }
+  }
+}

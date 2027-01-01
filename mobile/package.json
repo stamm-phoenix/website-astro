@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "bun scripts/catalog.ts && nitro-ui prepare",
+    "postinstall": "bun scripts/catalog.ts && bun scripts/workspace.ts && nitro-ui prepare",
     "start": "nitro-ui start",
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",

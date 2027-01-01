@@ -1,0 +1,31 @@
+:root {
+  --font-sans: Roboto, system-ui, sans-serif;
+  --app-button-radius: 24px;
+  --app-control-height: 48px;
+}
+@supports (color: light-dark(white, black)) {
+  :root:root {
+    --color-neutral-50: light-dark(#f1f4f9, #0c1218);
+    --color-neutral-100: light-dark(#e7eef6, #243240);
+    --color-neutral-200: light-dark(#d3dee9, #3b4854);
+    --color-field: light-dark(#e1e8f0, #243240);
+    --color-surface: light-dark(#fff, #1a232c);
+  }
+}
+.staff-bottom-bar {
+  border: none;
+  background: var(--color-surface);
+  box-shadow: 0 -2px 12px rgb(0 26 48 / 0.06);
+}
+.staff-bottom-bar .staff-bar-item svg {
+  box-sizing: content-box;
+  padding: 4px min(4vw, 1.25rem);
+  border-radius: 24px;
+}
+.staff-bottom-bar :not(.sheet-open) > [aria-current] svg,
+.staff-bottom-bar [aria-expanded="true"] svg {
+  background: var(--color-brand-100);
+}
+.staff-bottom-bar .staff-bar-item {
+  min-height: 76px;
+}

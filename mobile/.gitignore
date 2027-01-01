@@ -14,3 +14,7 @@ android/**/.cxx/
 *.jks
 src/modules/generated/
 Leitende.zip
+
+# Generated from workspace/ at install time
+ios/NitroUI/app.css
+android/app/src/main/assets/app.css

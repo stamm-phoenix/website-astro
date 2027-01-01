@@ -5,7 +5,26 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>
-	<string>Leitende Demo</string>
+	<string>Leitende</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>phoenix-leitende</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Mit der Kamera kannst du QR-Codes scannen und Fotos für Belege aufnehmen.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Das Mikrofon nimmt den Ton für deine Videos im Reisetagebuch auf.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Wähle Fotos und Videos zum Hochladen aus.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Zeige deinen Standort auf der Nikolausroute oder übernimm ihn ins Reisetagebuch.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

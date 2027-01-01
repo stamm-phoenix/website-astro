@@ -1,4 +1,4 @@
-name: Leitende Demo
+name: Leitende
 
 on:
   pull_request:
@@ -52,6 +52,10 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - name: Check allowed workspace and sign-in URLs
+        run: |
+          swiftc ios/NitroUI/WorkspaceURLs.swift ios/Tests/WorkspaceURLsTest.swift -o "$RUNNER_TEMP/workspace-urls"
+          "$RUNNER_TEMP/workspace-urls"
       - run: bun run ios --build-only --release
       - name: Preserve the simulator app's executable and symlinks
         run: ditto -c -k --keepParent .nitro/build/Build/Products/Release-iphonesimulator/*.app Leitende.zip

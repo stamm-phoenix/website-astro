@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform } from 'nitro-ui-core';
 import {
+  Image,
   Keyboard,
   List,
   ListDataSource,
-  Text,
   TextInput,
   useColorScheme,
   useKeyboardInset,
@@ -13,61 +14,69 @@ import {
   type TextInputRef,
 } from 'nitro-ui-renderer';
 import { searchModules, type StaffLink } from '../modules/catalog';
-import { Button, Column, Copy, Screen } from './controls';
+import { Button, Column, Copy, OpenFailure } from './controls';
+import searchIcon from './icons/search.svg';
+import { ModuleRow } from './ModuleRow';
 import { useTheme } from './theme';
-import { useTap } from './useTap';
-import { HandoffFailure, useWebHandoff, type WebTarget } from './webHandoff';
+import { useOpenStaff, type StaffTarget } from './useOpenStaff';
 
-interface Rows {
+const overview: StaffTarget = { title: 'Übersicht' };
+const searchSymbol = Platform.select({
+  ios: { sfSymbol: 'magnifyingglass', weight: 'medium' } as const,
+  android: searchIcon,
+});
+
+interface RowData {
   link: StaffLink;
+  isFirst: boolean;
+  isLast: boolean;
 }
 
-function toRows(links: StaffLink[]): { type: 'link'; key: string; data: StaffLink }[] {
-  return links.map((link) => ({ type: 'link', key: `${link.title} ${link.url}`, data: link }));
+interface Rows {
+  link: RowData;
+}
+
+function toRows(links: StaffLink[]): { type: 'link'; key: string; data: RowData }[] {
+  return links.map((link, index) => ({
+    type: 'link',
+    key: `${link.title} ${link.url}`,
+    data: { link, isFirst: index === 0, isLast: index === links.length - 1 },
+  }));
 }
 
 function createSource(): ListDataSource<Rows> {
   const source = new ListDataSource<Rows>({
     // Beim Tippen bleiben die Zellen der weiter passenden Bereiche unverändert.
     isContentEqualByType: {
-      link: (before, after) =>
-        before.data.title === after.data.title &&
-        before.data.description === after.data.description &&
-        before.data.url === after.data.url,
+      link: ({ data: before }, { data: after }) =>
+        before.isFirst === after.isFirst &&
+        before.isLast === after.isLast &&
+        before.link.title === after.link.title &&
+        before.link.description === after.link.description &&
+        before.link.url === after.link.url,
     },
   });
   source.replaceData(toRows(searchModules('')));
   return source;
 }
 
-function LinkRow({ link, onOpen }: { link: StaffLink; onOpen: (target: WebTarget) => void }): ReactNode {
-  const theme = useTheme();
-  const gestures = useTap(() => {
-    void Keyboard.dismiss();
-    onOpen(link);
-  });
-  return (
-    <View gestureRecognizers={gestures}>
-      <Column>
-        <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 }}>
-          <View layout={{ flex: 1 }}>
-            <Copy kind="strong" color="link">{link.title}</Copy>
-            <Copy kind="meta" marginTop={2}>{link.description}</Copy>
-          </View>
-          <Text fontSize={18} color={theme.muted} numberOfLines={1} iosRenderer="core-text">↗</Text>
-        </View>
-        <View layout={{ height: 1 }} style={{ background: theme.line }} />
-      </Column>
-    </View>
-  );
+interface ModuleListProps {
+  source: ListDataSource<Rows>;
+  onOpen: (target: StaffTarget) => void;
 }
 
 // Eigene Komponenten, damit die Tastaturanimation nicht den ganzen Bildschirm neu rendert.
-function ModuleList({ source, onOpen }: { source: ListDataSource<Rows>; onOpen: (target: WebTarget) => void }): ReactNode {
+function ModuleList({ source, onOpen }: ModuleListProps): ReactNode {
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
   const renderers = useMemo<ListRenderers<Rows>>(
-    () => ({ link: ({ item }) => <LinkRow link={item.data} onOpen={onOpen} /> }),
+    () => ({
+      link: ({ item }) => (
+        <Column>
+          <ModuleRow {...item.data} onOpen={onOpen} />
+        </Column>
+      ),
+    }),
     [onOpen],
   );
   return (
@@ -75,7 +84,11 @@ function ModuleList({ source, onOpen }: { source: ListDataSource<Rows>; onOpen: 
       dataSource={source}
       renderers={renderers}
       estimatedItemSize={72}
-      contentPadding={{ bottom: insets.bottom + keyboardInset + 24 }}
+      contentPadding={{
+        left: insets.left + 16,
+        right: insets.right + 16,
+        bottom: insets.bottom + keyboardInset + 24,
+      }}
     />
   );
 }
@@ -88,11 +101,21 @@ function KeyboardDoneButton(): ReactNode {
 export function ModulesScreen(): ReactNode {
   const theme = useTheme();
   const colorScheme = useColorScheme();
-  const handoff = useWebHandoff();
+  const insets = useSafeAreaInsets();
+  const opener = useOpenStaff();
   const input = useRef<TextInputRef>(null);
   const [source] = useState(createSource);
   const [query, setQuery] = useState('');
   const [count, setCount] = useState(source.itemCount);
+  const { open } = opener;
+
+  const openModule = useMemo(
+    () => (target: StaffTarget) => {
+      void Keyboard.dismiss();
+      open(target);
+    },
+    [open],
+  );
 
   function search(text: string): void {
     const results = searchModules(text);
@@ -108,35 +131,64 @@ export function ModulesScreen(): ReactNode {
   }
 
   return (
-    <Screen title="Bereiche">
-      <Column>
-        <Copy kind="meta" marginTop={12}>Die Bereiche öffnen sich im Browser.</Copy>
-        <TextInput
-          // Android übernimmt die Textfarbe beim Erzeugen, deshalb braucht ein Themenwechsel ein neues Feld.
-          key={colorScheme}
-          ref={input}
-          defaultValue={query}
-          placeholder="Bereich suchen"
-          onTextChanged={(change) => search(change.text)}
-          layout={{ marginTop: 12, minHeight: 48, height: 48, paddingHorizontal: 12, borderWidth: 1 }}
-          style={{ background: theme.field, borderColor: theme.heading, cornerRadius: 2 }}
-        />
-        <View layout={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-          <View layout={{ flex: 1 }}>
-            <Copy kind="meta">{count === 1 ? '1 Bereich' : `${count} Bereiche`}</Copy>
-          </View>
-          {query !== '' && <Button label="Suche leeren" variant="text" onPress={clear} />}
-          <KeyboardDoneButton />
-        </View>
-        <HandoffFailure handoff={handoff} />
-      </Column>
-      {count === 0 ? (
+    <View layout={{ flex: 1, paddingTop: insets.top + 12 }} style={{ background: theme.page }}>
+      <View layout={{ paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
         <Column>
-          <Copy marginTop={12}>{`Kein Bereich gefunden.`}</Copy>
+          <View layout={{ paddingHorizontal: 4 }}>
+            <Copy kind="title">Bereiche</Copy>
+          </View>
+          <View
+            layout={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              minHeight: Platform.select({ ios: 48, android: 56 }),
+              marginTop: 16,
+              paddingLeft: 20,
+              paddingRight: 8,
+            }}
+            style={{ background: theme.field, cornerRadius: Platform.select({ ios: 24, android: 28 }) }}
+          >
+            <Image
+              image={searchSymbol}
+              resizeMode="contain"
+              layout={{ width: 20, height: 20, flexShrink: 0 }}
+              style={{ tintColor: theme.muted }}
+            />
+            <TextInput
+              // Android übernimmt die Textfarbe beim Erzeugen, deshalb braucht ein Themenwechsel ein neues Feld.
+              key={colorScheme}
+              ref={input}
+              defaultValue={query}
+              placeholder="Bereich suchen"
+              onTextChanged={(change) => search(change.text)}
+              layout={{ flex: 1, minHeight: 48 }}
+              // Ohne eigene Fläche zeichnet Android den Unterstrich eines EditText.
+              style={{ background: theme.field }}
+            />
+            {query !== '' && <Button label="Leeren" variant="text" onPress={clear} />}
+          </View>
+          <View layout={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: 20 }}>
+            <View layout={{ flex: 1 }}>
+              <Copy kind="meta">{count === 1 ? '1 Bereich' : `${count} Bereiche`}</Copy>
+            </View>
+            <KeyboardDoneButton />
+          </View>
+          <OpenFailure opener={opener} />
         </Column>
+      </View>
+      {count === 0 ? (
+        <View layout={{ paddingLeft: insets.left + 36, paddingRight: insets.right + 36 }}>
+          <Column>
+            <Copy>{`Kein Bereich passt zu „${query}“.`}</Copy>
+            <View layout={{ alignItems: 'flex-start', marginTop: 16 }}>
+              <Button label="Übersicht öffnen" onPress={() => openModule(overview)} />
+            </View>
+          </Column>
+        </View>
       ) : (
-        <ModuleList source={source} onOpen={handoff.open} />
+        <ModuleList source={source} onOpen={openModule} />
       )}
-    </Screen>
+    </View>
   );
 }

@@ -1,13 +1,21 @@
 import type { ReactNode } from 'react';
-import { Text, useSafeAreaInsets, View, type FontWeight, type LayoutLength } from 'nitro-ui-renderer';
+import { Platform } from 'nitro-ui-core';
+import { Text, View, type FontWeight, type LayoutLength } from 'nitro-ui-renderer';
 import { useTheme, type Theme } from './theme';
+import type { StaffOpener } from './useOpenStaff';
 import { useTap } from './useTap';
 
+// iOS setzt Titel fett, Material und One UI groß und in normaler Stärke.
+const titleStyle = Platform.select({
+  ios: { fontSize: 34, fontWeight: 'bold', color: 'text' } as const,
+  android: { fontSize: 32, fontWeight: 'regular', color: 'text' } as const,
+});
+
 const copyStyles = {
-  title: { fontSize: 28, fontWeight: 'bold', color: 'heading' },
-  heading: { fontSize: 20, fontWeight: 'bold', color: 'heading' },
-  strong: { fontSize: 17, fontWeight: 'semibold', color: 'text' },
-  body: { fontSize: 16, fontWeight: 'regular', color: 'text' },
+  title: titleStyle,
+  heading: { fontSize: 20, fontWeight: 'semibold', color: 'text' },
+  strong: { fontSize: 17, fontWeight: 'medium', color: 'text' },
+  body: { fontSize: 17, fontWeight: 'regular', color: 'text' },
   meta: { fontSize: 15, fontWeight: 'regular', color: 'muted' },
 } satisfies Record<string, { fontSize: number; fontWeight: FontWeight; color: keyof Theme }>;
 
@@ -38,36 +46,35 @@ export function Copy({ children, kind = 'body', color, marginTop }: CopyProps): 
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'text';
+  variant?: 'hero' | 'filled' | 'text';
 }
 
-export function Button({ label, onPress, variant = 'secondary' }: ButtonProps): ReactNode {
+export function Button({ label, onPress, variant = 'filled' }: ButtonProps): ReactNode {
   const theme = useTheme();
   const gestures = useTap(onPress);
-  const primary = variant === 'primary';
+  const colors = {
+    hero: { background: theme.heroAction, text: theme.onHeroAction },
+    filled: { background: theme.action, text: theme.onAction },
+    text: { background: undefined, text: theme.tint },
+  }[variant];
   return (
     <View
       gestureRecognizers={gestures}
       layout={{
-        minHeight: 48,
+        minHeight: variant === 'hero' ? 56 : 48,
         minWidth: 48,
-        paddingHorizontal: variant === 'text' ? 8 : 16,
-        paddingVertical: 10,
+        paddingHorizontal: variant === 'text' ? 12 : 24,
+        paddingVertical: 12,
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: variant === 'secondary' ? 1 : 0,
       }}
-      style={{
-        background: primary ? theme.action : undefined,
-        borderColor: theme.action,
-        cornerRadius: 2,
-      }}
+      style={{ background: colors.background, cornerRadius: variant === 'hero' ? 28 : 24 }}
     >
       <Text
-        fontSize={16}
+        fontSize={17}
         fontWeight="semibold"
         textAlign="center"
-        color={primary ? theme.onAction : theme.link}
+        color={colors.text}
         iosRenderer="label"
       >
         {label}
@@ -81,25 +88,20 @@ export function Column({ children }: { children: ReactNode }): ReactNode {
   return <View layout={{ width: '100%', maxWidth: 640, alignSelf: 'center' }}>{children}</View>;
 }
 
-/** Seitenfläche mit festem Kopf. Den unteren Rand berücksichtigt der jeweilige Inhalt. */
-export function Screen({ title, children }: { title: string; children: ReactNode }): ReactNode {
+export function OpenFailure({ opener }: { opener: StaffOpener }): ReactNode {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const { failed, open, dismiss } = opener;
+  if (failed === undefined) return null;
   return (
     <View
-      layout={{
-        flex: 1,
-        paddingTop: insets.top + 12,
-        paddingLeft: insets.left + 16,
-        paddingRight: insets.right + 16,
-      }}
-      style={{ background: theme.page }}
+      layout={{ marginTop: 16, padding: 16 }}
+      style={{ background: theme.dangerSoft, cornerRadius: 24, cornerCurve: 'continuous' }}
     >
-      <Column>
-        <Copy kind="title">{title}</Copy>
-        <View layout={{ width: 48, height: 3, marginTop: 6 }} style={{ background: theme.accent }} />
-      </Column>
-      {children}
+      <Copy kind="strong" color="danger">{`„${failed.title}“ konnte nicht geöffnet werden.`}</Copy>
+      <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+        <Button label="Erneut versuchen" onPress={() => open(failed)} />
+        <Button label="Schließen" variant="text" onPress={dismiss} />
+      </View>
     </View>
   );
 }
