@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.net.Uri
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
@@ -20,6 +21,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -37,6 +39,8 @@ internal class LoginPage(
 ) : WebViewClient(), DefaultLifecycleObserver {
   private val dialog = Dialog(activity, android.R.style.Theme_Material_Light_NoActionBar)
   private val browser = WebView(activity)
+  private val progress = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal)
+  private val loadTimeout = Runnable { finish(null) }
   private var finished = false
 
   private fun isMicrosoft(uri: Uri): Boolean =
@@ -65,6 +69,9 @@ internal class LoginPage(
       })
     }
     body.addView(header, MATCH_PARENT, WRAP_CONTENT)
+    progress.isIndeterminate = true
+    progress.contentDescription = "Anmeldeseite wird geladen"
+    body.addView(progress, MATCH_PARENT, dp(4))
     body.addView(browser, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     ViewCompat.setOnApplyWindowInsetsListener(body) { view, insets ->
       val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
@@ -92,12 +99,20 @@ internal class LoginPage(
     dialog.setOnCancelListener { finish("") }
     activity.lifecycle.addObserver(this)
     dialog.show()
+    // Include cookie cleanup in the deadline, but never time out someone entering credentials.
+    browser.postDelayed(loadTimeout, 30_000)
     val cookies = CookieManager.getInstance()
     cookies.setAcceptThirdPartyCookies(browser, false)
     cookies.removeAllCookies { if (!finished) browser.loadUrl(url) }
   }
 
   private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density).toInt()
+
+  override fun onPageCommitVisible(view: WebView, url: String) {
+    if (!isMicrosoft(Uri.parse(url))) return
+    browser.removeCallbacks(loadTimeout)
+    progress.visibility = View.GONE
+  }
 
   override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
     if (!request.isForMainFrame) return request.url.scheme != "https"
@@ -132,6 +147,7 @@ internal class LoginPage(
   private fun finish(value: String?) {
     if (finished) return
     finished = true
+    browser.removeCallbacks(loadTimeout)
     activity.lifecycle.removeObserver(this)
     dialog.dismiss()
     (browser.parent as? LinearLayout)?.removeView(browser)

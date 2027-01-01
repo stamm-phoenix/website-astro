@@ -1,4 +1,5 @@
 import { origin } from './api';
+import server from '../modules/generated/server.json';
 
 export interface Login {
   editorId: string;
@@ -34,6 +35,14 @@ export function staffUser({ clientPrincipal: person }: Identity): User {
 }
 
 export const callbackUrl = origin + '/.auth/login/aad/callback';
+
+/** PR containers scale to zero. Wake ours without starting an authentication attempt. */
+export async function warmPreview(): Promise<void> {
+  if (!server.pr) return;
+  await fetch(origin + '/healthz', {
+    credentials: 'omit', signal: AbortSignal.timeout(30000),
+  }).catch(() => undefined);
+}
 
 export function isLoginRequest(login: Login): boolean {
   if (!login.state || !login.verifier || !login.url.startsWith('https://login.microsoftonline.com/')) return false;

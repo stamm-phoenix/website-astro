@@ -1,11 +1,25 @@
 import { afterEach, expect, test } from 'bun:test';
-import { callbackUrl, isLoginRequest, loginCode, staffUser } from './login';
+import { callbackUrl, isLoginRequest, loginCode, staffUser, warmPreview } from './login';
 import { bindSession, essensplanungRequest, request } from './api';
 
 const original = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = original;
   bindSession(null, null);
+});
+
+test('only wakes the PR health endpoint, without auth or blocking login on errors', async () => {
+  const calls: [string, RequestInit | undefined][] = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push([String(url), options]);
+    throw new Error('offline');
+  };
+  await warmPreview();
+  if (!Bun.env.PHOENIX_PREVIEW_PR) return expect(calls).toHaveLength(0);
+  expect(calls).toHaveLength(1);
+  expect(calls[0][0]).toBe(new URL('/healthz', callbackUrl).href);
+  expect(calls[0][1]).toMatchObject({ credentials: 'omit' });
+  expect(calls[0][1]?.body).toBeUndefined();
 });
 
 test('opens only Entra for this build and this pending login', () => {

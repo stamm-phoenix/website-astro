@@ -118,7 +118,10 @@ function SignedOut(props: LoginScreenProps): ReactNode {
   return (
     <NavigationContainer>
       <LoginStack.Navigator screenOptions={{ headerTintColor: theme.text }}>
-        <LoginStack.Screen name="Root" options={{ title: 'Anmelden', headerShown: false }}>
+        <LoginStack.Screen name="Root" options={{
+          title: 'Anmelden', headerShown: false,
+          onAndroidBackPress: props.phase !== 'idle' || props.error ? props.cancel : undefined,
+        }}>
           {({ navigation }) => (
             <LoginScreen {...props} openAppearance={() => navigation.navigate('Appearance')} />
           )}
@@ -130,13 +133,13 @@ function SignedOut(props: LoginScreenProps): ReactNode {
 }
 
 export function App(): ReactNode {
-  const { user, busy, error, signIn, signOut, cancel } = useSession();
+  const { user, busy, phase, error, signIn, signOut, cancel } = useSession();
   const account = useMemo<Account | null>(
     () => (user === null ? null : { user, busy, error, signOut }),
     [user, busy, error, signOut],
   );
   if (account === null) {
-    return <SignedOut busy={busy} error={error} signIn={signIn} cancel={cancel} />;
+    return <SignedOut phase={phase} error={error} signIn={signIn} cancel={cancel} />;
   }
   return (
     <AccountContext.Provider value={account}>

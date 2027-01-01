@@ -6,7 +6,7 @@ export default {
   title: 'Leitendenbereich für Android und iPhone testen',
   changes: [
     {
-      text: 'In der Testversion der App meldest du dich direkt in der App mit deinem Microsoft-Konto an und kannst nach den Bereichen suchen, die für dich freigeschaltet sind.',
+      text: 'In der Testversion der App meldest du dich direkt in der App mit deinem Microsoft-Konto an und kannst nach den Bereichen suchen, die für dich freigeschaltet sind. Wenn die Anmeldung nicht lädt, kannst du sie direkt erneut versuchen.',
       href: '/leitendenbereich',
     },
     {
