@@ -40,25 +40,6 @@ function readPending(url: URL, state: string): z.infer<typeof pendingSchema> | u
   return pendingSchema.safeParse(unseal(sealed, env.sessionSecret, PURPOSE, url.host)).data;
 }
 
-/** Pass only the code back to the app. No browser cookie participates in this flow. */
-export function mobileCallback(url: URL): Response | undefined {
-  const states = url.searchParams.getAll('state');
-  if (!states.some((state) => state.startsWith(PREFIX))) return;
-  const [state] = states;
-  if (states.length !== 1 || !readPending(url, state)) return failure(400);
-
-  const target = new URL('de.stammphoenix.leitende://login');
-  const codes = url.searchParams.getAll('code');
-  const code = codeSchema.safeParse(codes[0]);
-  if (code.success && codes.length === 1 && !url.searchParams.has('error')) {
-    target.searchParams.set('code', code.data);
-  } else {
-    target.searchParams.set('error', 'login_failed');
-  }
-  target.searchParams.set('state', state);
-  return new Response(null, { status: 302, headers: { ...HEADERS, location: target.href } });
-}
-
 async function start(url: URL): Promise<Response> {
   const { verifier, challenge } = await crypto.generatePkceCodes();
   const nonce = crypto.createNewGuid();
@@ -73,7 +54,7 @@ async function start(url: URL): Promise<Response> {
     );
   const target = new URL(await authorizationUrl(url, challenge, state, nonce));
   if (target.origin !== 'https://login.microsoftonline.com') return failure(502);
-  // Signing out of the app does not clear the system browser's Microsoft session.
+  // A new app session always requires an explicit sign-in.
   target.searchParams.set('prompt', 'login');
   // A separate writing-tab ID for the protocol editor. Never reuse PKCE or session secrets.
   const editorId = crypto.createNewGuid();

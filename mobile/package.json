@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "app-phoenixappearance": "workspace:*",
+    "app-phoenixlogin": "workspace:*",
     "base64-js": "1.5.1",
     "htmlparser2": "10.0.0",
-    "nitro-links": "0.8.0",
     "nitro-ui-cli": "0.8.0",
     "nitro-ui-core": "0.8.0",
     "nitro-ui-glass": "0.8.0",

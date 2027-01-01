@@ -33,9 +33,18 @@ export function staffUser({ clientPrincipal: person }: Identity): User {
   };
 }
 
+export const callbackUrl = origin + '/.auth/login/aad/callback';
+
+export function isLoginRequest(login: Login): boolean {
+  if (!login.state || !login.verifier || !login.url.startsWith('https://login.microsoftonline.com/')) return false;
+  const { searchParams } = new URL(login.url);
+  return searchParams.getAll('redirect_uri').length === 1 && searchParams.get('redirect_uri') === callbackUrl &&
+    searchParams.getAll('state').length === 1 && searchParams.get('state') === login.state;
+}
+
 export function loginCode(link: string, state: string): string | null {
-  if (!state || !link.startsWith('de.stammphoenix.leitende://login?')) return null;
-  const query = new URLSearchParams(link.slice(link.indexOf('?') + 1));
+  if (!state || !link.startsWith(callbackUrl + '?')) return null;
+  const query = new URL(link).searchParams;
   if (query.getAll('state').length !== 1 || query.get('state') !== state) return null;
   if (query.has('error') || query.getAll('code').length !== 1) return '';
   return query.get('code') ?? '';
@@ -44,7 +53,7 @@ export function loginCode(link: string, state: string): string | null {
 export async function authenticate<T>(step: 'start' | 'exchange', body: object): Promise<T> {
   const response = await fetch(origin + '/.auth/mobile/' + step, {
     method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(30000),
+    body: JSON.stringify(body), signal: AbortSignal.timeout(step === 'start' ? 90000 : 30000),
   });
   if (response.status === 403) throw new Error('Dieses Konto hat keinen Zugang zum Leitendenbereich.');
   if (!response.ok || response.redirected) throw new Error('Die Anmeldung ist gerade nicht verfügbar.');

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { loginCode, staffUser } from './login';
+import { callbackUrl, isLoginRequest, loginCode, staffUser } from './login';
 import { bindSession, essensplanungRequest, request } from './api';
 
 const original = globalThis.fetch;
@@ -8,9 +8,21 @@ afterEach(() => {
   bindSession(null, null);
 });
 
+test('opens only Entra for this build and this pending login', () => {
+  const params = new URLSearchParams({ redirect_uri: callbackUrl, state: 'current' });
+  const url = 'https://login.microsoftonline.com/tenant/oauth2/v2.0/authorize?' + params;
+  const login = { url, state: 'current', verifier: 'local', editorId: 'draft' };
+  expect(isLoginRequest(login)).toBe(true);
+  expect(isLoginRequest({ ...login, url: url.replace('.com/', '.com.example.org/') })).toBe(false);
+  expect(isLoginRequest({ ...login, url: url + '&redirect_uri=https://example.org/' })).toBe(false);
+  expect(isLoginRequest({ ...login, url: url.replace('callback', 'callback2') })).toBe(false);
+  expect(isLoginRequest({ ...login, state: 'other' })).toBe(false);
+});
+
 test('accepts a code once the callback and unique state match', () => {
-  const base = 'de.stammphoenix.leitende://login?state=active';
+  const base = callbackUrl + '?state=active';
   expect(loginCode(base + '&code=a%2Bb', 'active')).toBe('a+b');
+  expect(loginCode('de.stammphoenix.leitende://login?state=active&code=x', 'active')).toBeNull();
   expect(loginCode(base + '&code=1', 'other')).toBeNull();
   expect(loginCode(base + '&state=active&code=x', 'active')).toBeNull();
   expect(loginCode(base.replace('login', 'login.example') + '&code=x', 'active')).toBeNull();

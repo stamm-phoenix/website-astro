@@ -62,9 +62,8 @@ plugin({
   },
 });
 
-const { GET, POST } = await import('../src/routes/[x+2e]auth/[...path]/+server');
+const { POST } = await import('../src/routes/[x+2e]auth/[...path]/+server');
 const { clearRoleCache, teamRoles } = await import('../src/lib/server/principal');
-const { mobileCallback } = await import('../src/lib/server/mobileLogin');
 
 beforeEach(async () => {
   process.env.SESSION_SECRET = secret;
@@ -134,21 +133,6 @@ test('the mobile handoff keeps the verifier local and returns only a fresh seale
   });
 
   const code = 'x+y=1&state=spoof#fragment';
-  const browser = new URL(callback, origin);
-  browser.search = new URLSearchParams({
-    code,
-    state,
-    redirect_uri: 'https://other.invalid',
-  }).toString();
-  const response = await GET({ url: browser } as RequestEvent);
-  expect(response.status).toBe(302);
-  expect(response.headers.has('set-cookie')).toBe(false);
-  expect(response.headers.get('cache-control')).toBe('no-store');
-  expect(response.headers.get('referrer-policy')).toBe('no-referrer');
-  const target = new URL(response.headers.get('location')!);
-  expect(target.protocol).toBe('de.stammphoenix.leitende:');
-  expect(target.host).toBe('login');
-  expect(Object.fromEntries(target.searchParams)).toEqual({ code, state });
   expect(redeemed).toHaveLength(0);
 
   const result = await post('exchange', { code, state, verifier });
@@ -190,11 +174,6 @@ test('wrong host, tampering, expiry and mixed attempts fail before redemption', 
   );
   expect((await post('exchange', { state, code, verifier }, {}, otherHost)).status).toBe(401);
   expect(redeemed).toHaveLength(0);
-  expect(mobileCallback(new URL(callback + '?state=web-state', origin))).toBeUndefined();
-  expect(mobileCallback(new URL(callback + '?state=' + state, otherHost))?.status).toBe(400);
-  const failure = mobileCallback(new URL(callback + '?error=detail&code=c&state=' + state, origin));
-  const target = new URL(failure!.headers.get('location')!);
-  expect(Object.fromEntries(target.searchParams)).toEqual({ state, error: 'login_failed' });
 });
 
 test('invalid authorizations and accounts without the staff role get no session', async () => {
