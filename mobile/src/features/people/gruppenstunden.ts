@@ -1,3 +1,4 @@
+import { plainHtml as descriptionText } from '../plainText';
 import type { GruppenstundenException } from 'api/lib/gruppenstunden-exception-model';
 import type { StaffGruppenstunde } from 'api/lib/gruppenstunden-model';
 import { request } from '../../connection/api';
@@ -14,24 +15,6 @@ interface Gruppenstunden {
   stufen: string[];
   weekdays: string[];
   items: Gruppenstunde[];
-}
-
-const entities: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-};
-
-export function descriptionText(html: string): string {
-  return html
-    .replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote)>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '• ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (entity, name: string) => entities[name] ?? entity)
-    .trim();
 }
 
 function descriptionHtml(value: string): string {

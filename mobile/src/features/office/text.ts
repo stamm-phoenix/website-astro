@@ -1,23 +1,4 @@
-const entities: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–',
-  mdash: '—', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
-  auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß',
-};
-
-export function plainHtml(html: string): string {
-  return html
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<(?:br\b[^>]*|\/(?:p|div|h[1-6]|li|tr|blockquote))\s*>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '• ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[\da-f]+|#\d+|[\w]+);/gi, (original: string, value: string) => {
-      if (!value.startsWith('#')) return entities[value] ?? original;
-      const code = /^#x/i.test(value) ? parseInt(value.slice(2), 16) : Number(value.slice(1));
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : original;
-    })
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
+export { plainHtml } from '../plainText';
 
 export function asHtml(text: string): string {
   const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
