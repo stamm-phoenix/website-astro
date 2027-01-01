@@ -70,13 +70,16 @@ function calendarDetail(entry: StaffAktion): Section {
 }
 
 export async function aktionen(): Promise<Section> {
-  const [events, calendar] = await Promise.all([
+  const [campflow, calendar] = await Promise.allSettled([
     request<CampflowEvent[]>(path),
     request<{ items: StaffAktion[] }>('/api/intern/pflege/aktionen'),
   ]);
-  const linked = new Set(calendar.items.map((entry) => entry.campflowId));
+  if (campflow.status === 'rejected' && calendar.status === 'rejected') throw calendar.reason;
+  const events = campflow.status === 'fulfilled' ? campflow.value : [];
+  const items = calendar.status === 'fulfilled' ? calendar.value.items : [];
+  const linked = new Set(items.map((entry) => entry.campflowId));
   const rows = [
-    ...calendar.items.map((entry) => ({
+    ...items.map((entry) => ({
       start: entry.start,
       row: {
         title: entry.title,
@@ -93,7 +96,12 @@ export async function aktionen(): Promise<Section> {
       },
     })),
   ].sort((a, b) => b.start.localeCompare(a.start));
-  return { rows: rows.map(({ row }) => row), empty: 'Keine Aktionen' };
+  const unavailable = campflow.status === 'rejected' ? 'CampFlow' : calendar.status === 'rejected' ? 'dem Kalender' : null;
+  return {
+    description: unavailable ? `Termine aus ${unavailable} konnten nicht geladen werden. Tippe auf „Aktualisieren“, um es erneut zu versuchen.` : undefined,
+    rows: rows.map(({ row }) => row),
+    empty: unavailable ? '' : 'Keine Aktionen',
+  };
 }
 
 export async function fahrten(): Promise<Section> {
