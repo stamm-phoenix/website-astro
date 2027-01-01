@@ -61,7 +61,7 @@ export function LoginScreen({ phase, error, signIn, cancel, openAppearance }: Lo
                 {error ? (
                   <View layout={{ gap: 16 }}>
                     <ErrorNotice message={error} />
-                    <Button label="Erneut versuchen" onPress={signIn} />
+                    <Button label="Wiederholen" onPress={signIn} />
                   </View>
                 ) : phase === 'exchange' ? (
                   <Copy color="muted">Dein Zugang wird geprüft …</Copy>
