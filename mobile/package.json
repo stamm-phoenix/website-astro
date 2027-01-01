@@ -1,0 +1,25 @@
+{
+  "name": "phoenix-leitende",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "bun scripts/catalog.ts && nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "nitro-links": "0.8.0",
+    "nitro-ui-cli": "0.8.0",
+    "nitro-ui-core": "0.8.0",
+    "nitro-ui-navigation": "0.8.0",
+    "nitro-ui-renderer": "0.8.0",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
