@@ -1,0 +1,16 @@
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+--- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+@@ -17,5 +17,11 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+     label.measure(widthSpec, heightSpec)
+-    val measuredWidth = label.measuredWidth / density
++    // Fractional dp positions can lose one physical pixel when the layout snaps both
++    // edges. Keep a wrap-content label from moving its last word to a clipped line.
++    val measuredWidth = when (widthMode) {
++      LayoutNode.MEASURE_EXACTLY -> label.measuredWidth / density
++      LayoutNode.MEASURE_AT_MOST -> minOf(width, (label.measuredWidth + 1) / density)
++      else -> (label.measuredWidth + 1) / density
++    }
+     val measuredHeight = label.measuredHeight / density
+     label.setPadding(left, top, right, bottom)
+     LayoutNode.measuredSize(measuredWidth, measuredHeight)

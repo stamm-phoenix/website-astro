@@ -15,7 +15,7 @@ import { APP_CONFIG } from './config';
 import { env } from './env';
 import { mayLogInHere } from './previewLogin';
 import { seal, unseal } from './sealed';
-import { writeSession } from './session';
+import { writeSession, type Session } from './session';
 import { getClientAssertion } from '../../../../api/lib/token';
 
 const SCOPES = ['openid', 'profile', 'email'];
@@ -116,7 +116,17 @@ export async function startLogin(url: URL, cookies: Cookies): Promise<never> {
       maxAge: APP_CONFIG.session.loginMaxAgeSeconds,
     }
   );
-  const target = await getClient().getAuthCodeUrl({
+  const target = await authorizationUrl(url, challenge, state, nonce);
+  redirect(302, target, { external: ['https://login.microsoftonline.com'] });
+}
+
+export function authorizationUrl(
+  url: URL,
+  challenge: string,
+  state: string,
+  nonce: string
+): Promise<string> {
+  return getClient().getAuthCodeUrl({
     scopes: SCOPES,
     redirectUri: callbackUrl(url),
     codeChallenge: challenge,
@@ -125,7 +135,6 @@ export async function startLogin(url: URL, cookies: Cookies): Promise<never> {
     nonce,
     responseMode: 'query',
   });
-  redirect(302, target, { external: ['https://login.microsoftonline.com'] });
 }
 
 function claim(claims: Record<string, unknown>, name: string): string | undefined {
@@ -137,10 +146,10 @@ function claim(claims: Record<string, unknown>, name: string): string | undefine
  * The request that redeems the code. MSAL checks the nonce of the ID token only against the
  * nonce passed here, and rejects every token that has one when none is passed (`nonce_mismatch`).
  */
-export function tokenRequest(
+export function tokenRequest<T extends Pick<LoginState, 'nonce' | 'verifier'>>(
   code: string,
   redirectUri: string,
-  pending: LoginState
+  pending: T
 ): AuthorizationCodeRequest {
   return {
     code,
@@ -174,31 +183,38 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
     failed(returnTo);
   }
 
+  const session = await redeemCode(url, code, pending.data);
+  if (!session) {
+    console.error('[anmeldung] Anmeldung abgelehnt');
+    failed(returnTo);
+  }
+  writeSession(cookies, session, url);
+  redirect(302, returnTo);
+}
+
+/** Both login flows validate the same claims, independently of any existing browser session. */
+export async function redeemCode(
+  url: URL,
+  code: string,
+  pending: Pick<LoginState, 'nonce' | 'verifier'>
+): Promise<Session | undefined> {
   let result: AuthenticationResult;
   try {
-    result = await getClient().acquireTokenByCode(
-      tokenRequest(code, callbackUrl(url), pending.data)
-    );
+    result = await getClient().acquireTokenByCode(tokenRequest(code, callbackUrl(url), pending));
   } catch {
-    console.error('[anmeldung] Code konnte nicht eingelöst werden');
-    failed(returnTo);
+    return undefined;
   }
   // Only the claims are needed; the in-memory token cache would otherwise grow with every login
   if (result.account) await getClient().getTokenCache().removeAccount(result.account);
 
-  const claims = result.idTokenClaims as Record<string, unknown>;
+  const claims = result.idTokenClaims as Record<string, unknown> | undefined;
+  if (!claims || claims.nonce !== pending.nonce) return undefined;
   const oid = claim(claims, 'oid');
   const tid = claim(claims, 'tid');
   const login = claim(claims, 'preferred_username') ?? claim(claims, 'email');
-  if (claims.nonce !== pending.data.nonce || !oid || !login || tid !== APP_CONFIG.azure.tenantId) {
-    console.error('[anmeldung] Anmeldung abgelehnt');
-    failed(returnTo);
-  }
+  if (!oid || !login || tid !== APP_CONFIG.azure.tenantId) return undefined;
   // The test account of PR previews never gets a session elsewhere (previewLogin.ts)
-  if (!mayLogInHere(login)) {
-    console.error('[anmeldung] Testkonto außerhalb einer Vorschau abgelehnt');
-    failed(returnTo);
-  }
+  if (!mayLogInHere(login)) return undefined;
   // Only keep the configured Teams in the cookie. Missing/overage claims grant no roles.
   const groups = claims.groups;
   const previewGroups =
@@ -207,17 +223,12 @@ export async function finishLogin(url: URL, cookies: Cookies): Promise<never> {
           .map((team) => team.groupId)
           .filter((id) => groups.includes(id))
       : undefined;
-  writeSession(
-    cookies,
-    {
-      oid,
-      tid,
-      login,
-      previewGroups,
-      name: claim(claims, 'name'),
-      givenName: claim(claims, 'given_name'),
-    },
-    url
-  );
-  redirect(302, returnTo);
+  return {
+    oid,
+    tid,
+    login,
+    previewGroups,
+    name: claim(claims, 'name'),
+    givenName: claim(claims, 'given_name'),
+  };
 }

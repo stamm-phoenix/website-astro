@@ -1,5 +1,6 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { finishLogin, safeReturnPath, startLogin } from '#lib/server/login';
+import { mobileLogin } from '#lib/server/mobileLogin';
 import { principalOf } from '#lib/server/principal';
 import { clearSession, readSession } from '#lib/server/session';
 
@@ -26,3 +27,5 @@ export const GET: RequestHandler = async (event) => {
   }
   return new Response(null, { status: 404 });
 };
+
+export const POST: RequestHandler = ({ url, request }) => mobileLogin(url, request);

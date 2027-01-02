@@ -1,0 +1,38 @@
+{
+  "name": "phoenix-leitende",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "bun scripts/catalog.ts && nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "tsc -p scripts/contracts.json && tsc --noEmit",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "app-phoenixappearance": "workspace:*",
+    "app-phoenixlogin": "workspace:*",
+    "base64-js": "1.5.1",
+    "htmlparser2": "10.0.0",
+    "nitro-ui-cli": "0.8.0",
+    "nitro-ui-core": "0.8.0",
+    "nitro-ui-glass": "0.8.0",
+    "nitro-ui-navigation": "0.8.0",
+    "nitro-ui-renderer": "0.8.0",
+    "qrcode-generator": "2.0.4",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
+  },
+  "workspaces": [
+    "Modules/*"
+  ],
+  "patchedDependencies": {
+    "nitro-ui-navigation@0.8.0": "patches/nitro-ui-navigation@0.8.0.patch",
+    "nitro-ui-renderer@0.8.0": "patches/nitro-ui-renderer@0.8.0.patch"
+  }
+}

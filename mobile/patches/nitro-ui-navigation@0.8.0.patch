@@ -1,0 +1,83 @@
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
+index 0bf855e..c4952f7 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
+@@ -78,4 +78,5 @@ private constructor(
+       bar.backgroundTintList = null
+     }
+     bar.itemActiveIndicatorColor = tabBarActiveIndicatorColor?.let { ColorStateList.valueOf(ViewState.colorToArgb(it)) } ?: originalIndicator
++    NavigationTabsStyle.restyle?.invoke(bar)
+   }
+@@ -106,5 +107,6 @@ private constructor(
+   init {
+     AndroidHost.register(this)
++    NavigationTabsStyle.register(this)
+     nativeState.bind(this)
+     listenToBar()
+     // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
+@@ -154,8 +156,13 @@ private constructor(
+   // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
+   override fun onActivityAttached(activity: FragmentActivity) {
++    rebuildBar()
++    bindFragment()
++  }
++
++  internal fun rebuildBar() {
+     val replacement = makeBar(AndroidHost.context)
+     container.removeView(bar)
+-    container.addView(replacement, bar.layoutParams)
++    container.addView(replacement, makeBarLayout())
+     bar = replacement
+     originalIconTint = checkNotNull(bar.itemIconTintList)
+     originalTextTint = checkNotNull(bar.itemTextColor)
+@@ -165,5 +172,4 @@ private constructor(
+     updateColors()
+     listenToBar()
+     updateMenu()
+-    bindFragment()
+   }
+@@ -304,13 +310,14 @@ private constructor(
+       val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+       root.addView(content, contentLayout)
+       val bar = makeBar(context)
+-      val barLayout =
+-        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+-      root.addView(bar, barLayout)
++      root.addView(bar, makeBarLayout())
+       val state = ViewState(root)
+       return HybridNavigationTabs(root, content, bar, state)
+     }
+-
++
++    private fun makeBarLayout() =
++      LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
++
+     private fun makeBar(context: Context): BottomNavigationView {
+       val theme = com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar
+       val bar = BottomNavigationView(ContextThemeWrapper(context, theme))
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationTabsStyle.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationTabsStyle.kt
+new file mode 100644
+index 0000000..b8bd9b1
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationTabsStyle.kt
+@@ -0,0 +1,20 @@
++package com.margelo.nitro.navigation
++
++import com.google.android.material.bottomnavigation.BottomNavigationView
++import java.util.WeakHashMap
++
++/** Lets the app restyle the native tab bar. Changing [restyle] rebuilds every bar, so a style never has to undo itself. */
++object NavigationTabsStyle {
++  private val tabs = WeakHashMap<HybridNavigationTabs, Unit>()
++
++  /** Runs after each color update. `null` keeps the Material bar. */
++  var restyle: ((BottomNavigationView) -> Unit)? = null
++    set(value) {
++      field = value
++      for (item in tabs.keys.toList()) item.rebuildBar()
++    }
++
++  internal fun register(item: HybridNavigationTabs) {
++    tabs[item] = Unit
++  }
++}

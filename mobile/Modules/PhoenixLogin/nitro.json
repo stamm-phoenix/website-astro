@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "phoenixlogin"
+  ],
+  "apple": {
+    "moduleName": "PhoenixLogin"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "phoenixlogin"
+    ],
+    "cxxLibName": "PhoenixLogin"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

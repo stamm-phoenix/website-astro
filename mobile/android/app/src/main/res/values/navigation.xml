@@ -1,0 +1,9 @@
+<resources>
+  <!-- NitroUI creates its tab bar with the Material 3 theme directly. Keep all five
+       destinations labeled even when Material would collapse inactive tabs. -->
+  <style name="PhoenixBottomNavigation" parent="Base.Widget.Material3.BottomNavigationView">
+    <item name="labelVisibilityMode">labeled</item>
+    <item name="itemHorizontalTranslationEnabled">false</item>
+  </style>
+  <style name="Widget.Material3.BottomNavigationView" parent="PhoenixBottomNavigation"/>
+</resources>

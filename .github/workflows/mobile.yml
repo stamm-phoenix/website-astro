@@ -1,0 +1,70 @@
+name: Leitende
+
+on:
+  pull_request:
+    paths:
+      - mobile/**
+      - api/lib/preview-config.ts
+      - web/src/lib/staff*.ts
+      - web/src/lib/fahrten*.ts
+      - web/src/lib/postfaecher.ts
+      - .github/workflows/mobile.yml
+
+env:
+  PHOENIX_PREVIEW_PR: ${{ github.event.pull_request.number }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install Android build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run android --build-only --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Leitende-Android
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run ios --build-only --release
+      - name: Preserve the simulator app's executable and symlinks
+        run: ditto -c -k --keepParent .nitro/build/Build/Products/Release-iphonesimulator/*.app Leitende.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Leitende-iOS-Simulator
+          path: mobile/Leitende.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,6 @@
+{
+  "extends": "nitro-ui-cli/tsconfig.json",
+  "compilerOptions": { "paths": { "api/lib/*": ["./src/modules/generated/api/lib/*"] } },
+  "include": ["src", "nitro-env.d.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}
