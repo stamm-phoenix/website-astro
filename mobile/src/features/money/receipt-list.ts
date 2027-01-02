@@ -75,7 +75,7 @@ export function receiptList(
   ];
   const gallery = filters.view === 'gallery';
   return {
-    title: gallery ? 'Beleggalerie' : 'Belege',
+    title: gallery ? 'Beleggalerie' : undefined,
     description: join(campflowStand(campflow?.loadedAt ?? null),
       campflow ? undefined : 'Belege aus CampFlow konnten nicht geladen werden.'),
     rows: visible.map((entry) => gallery ? { ...entry.row, imagePath: entry.image } : entry.row),
@@ -104,6 +104,7 @@ export function receiptList(
       },
       {
         label: gallery ? 'Listenansicht' : 'Galerieansicht',
+        direct: true,
         run: async () => receiptList(local, campflow, localRow, campflowRow, actions, { ...filters, view: gallery ? '' : 'gallery' }),
       },
       pdfAction('Belege als PDF', 'Belege', 'Belege', visible.map(({ row }) => join(row.title, row.subtitle, row.detail))),
