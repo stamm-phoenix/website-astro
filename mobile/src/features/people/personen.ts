@@ -6,6 +6,12 @@ import type {
   PersonInput,
 } from 'api/lib/personen-model';
 import { request } from '../../connection/api';
+import { campflowVorschlaege, mitgliedName } from '../../modules/generated/web/src/lib/personen';
+import {
+  speichereVorschlaege,
+  vorschlagAngebote,
+  vorschlaegeMeldung,
+} from '../../modules/generated/web/src/lib/personenVorschlaege';
 import type { Action, Row, Section } from '../model';
 import { dayLabel, details, matches } from './presentation';
 
@@ -24,7 +30,26 @@ interface PersonContext {
 
 const load = (): Promise<PersonenUebersicht> => request(path);
 const memberName = (member: CampflowMitglied): string =>
-  `${member.firstName} ${member.lastName}`.trim() || 'Ohne Namen';
+  mitgliedName(member) || 'Ohne Namen';
+
+function suggestions(data: PersonenUebersicht): Map<string, CampflowMitglied> {
+  return campflowVorschlaege(data.leitende ?? [], data.personen, data.campflow ?? []);
+}
+
+function applySuggestions(data: PersonenUebersicht): Action[] {
+  const byLogin = new Map(data.personen.map((person) => [person.login, person]));
+  const offers = vorschlagAngebote(data.leitende ?? [], suggestions(data), byLogin);
+  if (offers.length === 0) return [];
+  return [{
+    label: `${offers.length} CampFlow-${offers.length === 1 ? 'Vorschlag übernehmen' : 'Vorschläge übernehmen'}`,
+    confirm: offers.map(({ konto, mitglied }) => `${konto.name} → ${memberName(mitglied)}`).join('\n'),
+    async run() {
+      return vorschlaegeMeldung(await speichereVorschlaege(offers, (method, url, body) =>
+        request(`/api${url}`, { method, body }),
+      ));
+    },
+  }];
+}
 
 function save(context: PersonContext, input: PersonInput): Promise<unknown> {
   const { person } = context;
@@ -86,9 +111,11 @@ function memberCandidates(context: PersonContext, query: string): Section {
 }
 
 function editOther(data: PersonenUebersicht, person?: Person): Action {
+  const allowedGroups: Person['gruppe'][] = person?.gruppe === 'leitende'
+    ? ['leitende', 'altleitende', 'weitere']
+    : ['altleitende', 'weitere'];
   const groupOptions = [
-    { value: 'altleitende', label: groups.altleitende },
-    { value: 'weitere', label: groups.weitere },
+    ...allowedGroups.map((value) => ({ value, label: groups[value] })),
   ];
   return {
     label: person ? 'Person bearbeiten' : 'Person hinzufügen',
@@ -99,7 +126,7 @@ function editOther(data: PersonenUebersicht, person?: Person): Action {
         key: 'gruppe',
         label: 'Gruppe',
         choices: groupOptions,
-        initial: person?.gruppe === 'altleitende' ? 'altleitende' : 'weitere',
+        initial: person?.gruppe ?? 'altleitende',
         required: true,
       },
       {
@@ -114,9 +141,8 @@ function editOther(data: PersonenUebersicht, person?: Person): Action {
       },
     ],
     async run(values) {
-      const gruppe = values.gruppe;
-      if (gruppe !== 'altleitende' && gruppe !== 'weitere')
-        throw new Error('Wähle die Gruppe aus.');
+      const gruppe = allowedGroups.find((group) => group === values.gruppe);
+      if (!gruppe) throw new Error('Wähle die Gruppe aus.');
       const login = values.login?.trim().toLowerCase() ?? '';
       if (login && data.leitende?.some((konto) => konto.login.toLowerCase() === login)) {
         throw new Error(
@@ -144,7 +170,19 @@ function personDetail(context: PersonContext): Section {
   const linked = data.campflow?.find((member) => member.id === person?.campflowPersonId);
   const title = konto?.name ?? person?.name ?? 'Person';
   const actions: Action[] = [];
-  if (data.campflow && (konto || (person && person.gruppe !== 'leitende'))) {
+  const suggestion = konto && suggestions(data).get(konto.login);
+  if (suggestion) {
+    actions.push({
+      label: 'CampFlow-Vorschlag übernehmen',
+      confirm: `${title} mit ${memberName(suggestion)} in CampFlow verknüpfen?`,
+      async run() {
+        await save(context, linkInput(context, suggestion.id));
+        return `Mit ${memberName(suggestion)} verknüpft.`;
+      },
+    });
+  }
+  const canEdit = Boolean(konto || (person && (person.gruppe !== 'leitende' || data.leitende)));
+  if (data.campflow && canEdit) {
     actions.push({
       label: person?.campflowPersonId ? 'CampFlow-Verknüpfung ändern' : 'Mit CampFlow verknüpfen',
       fields: [{ key: 'query', label: 'Name oder Gruppe', required: true }],
@@ -154,7 +192,7 @@ function personDetail(context: PersonContext): Section {
       },
     });
   }
-  if (person?.campflowPersonId && (konto || person.gruppe !== 'leitende')) {
+  if (person?.campflowPersonId && canEdit) {
     actions.push({
       label: 'Verknüpfung lösen',
       confirm: `Die CampFlow-Verknüpfung für ${title} lösen?`,
@@ -164,25 +202,8 @@ function personDetail(context: PersonContext): Section {
       },
     });
   }
-  if (person && !konto && person.gruppe !== 'leitende') actions.unshift(editOther(data, person));
-  if (person && !konto && data.leitende && person.gruppe === 'leitende') {
-    actions.push({
-      label: 'Zu den Altleitenden verschieben',
-      confirm: `${title} zu den Altleitenden verschieben?`,
-      async run() {
-        await save(context, {
-          ...linkInput(context, person.campflowPersonId),
-          gruppe: 'altleitende',
-          aktiv: true,
-        });
-        return 'Zu den Altleitenden verschoben.';
-      },
-    });
-  }
-  if (
-    person &&
-    (!konto ? person.gruppe !== 'leitende' || data.leitende !== null : !person.campflowPersonId)
-  ) {
+  if (person && !konto && canEdit) actions.unshift(editOther(data, person));
+  if (person && canEdit) {
     actions.push({
       label: konto ? 'Verknüpfungseintrag löschen' : 'Person löschen',
       confirm: `Den Eintrag für ${title} endgültig löschen?`,
@@ -194,6 +215,7 @@ function personDetail(context: PersonContext): Section {
   }
   return {
     title,
+    reload: async () => personDetail(findContext(await load(), konto?.login, person?.id)),
     actions,
     rows: details([
       ['Gruppe', konto ? groups.leitende : person && groups[person.gruppe]],
@@ -203,9 +225,10 @@ function personDetail(context: PersonContext): Section {
         linked
           ? memberName(linked)
           : person?.campflowPersonId
-            ? 'Verknüpft · Name nicht verfügbar'
+            ? data.campflow ? 'CampFlow-Person nicht mehr gefunden' : 'Verknüpft · Name nicht verfügbar'
             : 'Nicht verknüpft',
       ],
+      ['Vorschlag', suggestion && memberName(suggestion)],
       [
         'Im Protokoll zur Auswahl',
         konto || person?.gruppe === 'leitende' ? undefined : person?.aktiv ? 'Ja' : 'Nein',
@@ -221,16 +244,17 @@ function findContext(data: PersonenUebersicht, login?: string, id?: number): Per
   return { data, person, konto };
 }
 
-function groupSection(data: PersonenUebersicht, gruppe: Person['gruppe']): Section {
+function groupSection(data: PersonenUebersicht, gruppe: Person['gruppe'], query = ''): Section {
   const activeLogins = new Set((data.leitende ?? []).map((konto) => konto.login));
   const rows: Row[] = [];
   if (gruppe === 'leitende') {
+    const suggested = suggestions(data);
     rows.push(
-      ...(data.leitende ?? []).map((konto): Row => ({
+      ...(data.leitende ?? []).filter((konto) => matches(query, [konto.name, konto.login])).map((konto): Row => ({
         title: konto.name,
         subtitle: findContext(data, konto.login).person?.campflowPersonId
           ? 'Mit CampFlow verknüpft'
-          : 'Nicht verknüpft',
+          : suggested.has(konto.login) ? 'CampFlow-Vorschlag verfügbar' : 'Nicht verknüpft',
         async open() {
           return personDetail(findContext(await load(), konto.login));
         },
@@ -238,7 +262,8 @@ function groupSection(data: PersonenUebersicht, gruppe: Person['gruppe']): Secti
     );
   }
   for (const person of data.personen.filter(
-    (entry) => entry.gruppe === gruppe && !activeLogins.has(entry.login),
+    (entry) => entry.gruppe === gruppe && !activeLogins.has(entry.login) &&
+      matches(query, [entry.name, entry.login]) && (gruppe !== 'leitende' || data.leitende !== null),
   )) {
     rows.push({
       title: person.name,
@@ -255,25 +280,47 @@ function groupSection(data: PersonenUebersicht, gruppe: Person['gruppe']): Secti
       },
     });
   }
-  return { title: groups[gruppe], rows, empty: 'Keine Personen in dieser Gruppe.' };
+  return {
+    title: groups[gruppe],
+    rows,
+    reload: async () => groupSection(await load(), gruppe, query),
+    actions: gruppe === 'leitende' ? applySuggestions(data) : undefined,
+    empty: 'Keine Personen in dieser Gruppe.',
+  };
 }
 
-export async function personen(): Promise<Section> {
-  const data = await load();
+function personList(data: PersonenUebersicht, query = ''): Section {
   const unavailable = [
     !data.leitende && 'Microsoft-Konten',
     !data.campflow && 'CampFlow-Mitglieder',
   ].filter(Boolean);
+  const rows = (Object.keys(groups) as Person['gruppe'][]).flatMap((gruppe): Row[] => {
+    const group = groupSection(data, gruppe, query);
+    if (query && group.rows.length === 0) return [];
+    return [{
+      title: groups[gruppe],
+      subtitle: String(group.rows.length),
+      open: async () => groupSection(await load(), gruppe, query),
+    }];
+  });
   return {
+    title: query ? 'Suchergebnisse' : undefined,
+    reload: async () => personList(await load(), query),
     description: unavailable.length
       ? `Zurzeit nicht verfügbar: ${unavailable.join(', ')}.`
       : undefined,
-    actions: [editOther(data)],
-    rows: (Object.keys(groups) as Person['gruppe'][]).map((gruppe) => ({
-      title: groups[gruppe],
-      async open() {
-        return groupSection(await load(), gruppe);
+    actions: [editOther(data), ...applySuggestions(data), {
+      label: 'Person suchen',
+      fields: [{ key: 'query', label: 'Name oder Microsoft-Konto', initial: query }],
+      async run(values) {
+        return personList(await load(), values.query?.trim());
       },
-    })),
+    }],
+    rows,
+    empty: 'Keine passenden Personen gefunden.',
   };
+}
+
+export async function personen(): Promise<Section> {
+  return personList(await load());
 }

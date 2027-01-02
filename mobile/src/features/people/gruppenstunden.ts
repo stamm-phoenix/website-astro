@@ -3,7 +3,7 @@ import type { GruppenstundenException } from 'api/lib/gruppenstunden-exception-m
 import type { StaffGruppenstunde } from 'api/lib/gruppenstunden-model';
 import { request } from '../../connection/api';
 import type { Action, Row, Section } from '../model';
-import { berlinToday, choices, dayLabel, details, isDay } from './presentation';
+import { berlinToday, choices, dayLabel, details, isDay, stufen } from './presentation';
 
 const path = '/api/intern/pflege/gruppenstunden';
 
@@ -26,11 +26,29 @@ function descriptionHtml(value: string): string {
     .replace(/\r?\n/g, '<br>');
 }
 
+function stageOptions(data: Gruppenstunden, item?: Gruppenstunde): string[] {
+  if (item) return [item.stufe];
+  const taken = new Set(data.items.map(({ stufe }) => stufe));
+  return data.stufen.filter((stufe) => !taken.has(stufe));
+}
+
+function splitTime(time: string): [string, string] {
+  const match = /(\d{1,2}):(\d{2}).*?(\d{1,2}):(\d{2})/.exec(time);
+  if (!match) return ['', ''];
+  return [`${match[1].padStart(2, '0')}:${match[2]}`, `${match[3].padStart(2, '0')}:${match[4]}`];
+}
+
 function schedule(data: Gruppenstunden, item?: Gruppenstunde): Action {
   const title = item ? 'Gruppenstunde bearbeiten' : 'Gruppenstunde anlegen';
   const original = descriptionText(item?.description ?? '');
+  const stages = stageOptions(data, item);
+  const weekday = item?.weekday.trim();
+  const normalWeekday = weekday ? data.weekdays.find((day) =>
+    day.toLowerCase().startsWith(weekday.toLowerCase()),
+  ) ?? weekday : undefined;
+  const [start, end] = splitTime(item?.time ?? '');
   const weekdays = Array.from(
-    new Set([...data.weekdays, ...(item?.weekday ? [item.weekday] : [])]),
+    new Set([...data.weekdays, ...(normalWeekday ? [normalWeekday] : [])]),
   );
   return {
     label: title,
@@ -39,28 +57,36 @@ function schedule(data: Gruppenstunden, item?: Gruppenstunde): Action {
       {
         key: 'stufe',
         label: 'Stufe',
-        choices: choices(data.stufen),
+        choices: choices(stages),
         required: true,
-        initial: item?.stufe,
+        initial: item?.stufe ?? stages[0],
       },
       {
         key: 'weekday',
         label: 'Wochentag',
         choices: choices(weekdays),
         required: true,
-        initial: item?.weekday,
+        initial: normalWeekday,
       },
-      { key: 'time', label: 'Uhrzeit', required: true, initial: item?.time },
+      { key: 'start', label: 'Beginn', required: true, initial: start, placeholder: 'HH:MM' },
+      { key: 'end', label: 'Ende', required: true, initial: end, placeholder: 'HH:MM' },
       { key: 'location', label: 'Treffpunkt', required: true, initial: item?.location },
       { key: 'ageRange', label: 'Alter', initial: item?.ageRange },
       { key: 'description', label: 'Beschreibung (Klartext)', multiline: true, initial: original },
     ],
     async run(values) {
+      const start = values.start?.trim() ?? '';
+      const end = values.end?.trim() ?? '';
+      const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+      if (!timePattern.test(start) || !timePattern.test(end))
+        throw new Error('Gib Beginn und Ende als Uhrzeit ein (HH:MM).');
+      if (end <= start) throw new Error('Das Ende muss nach dem Beginn liegen.');
+      if (!stages.includes(values.stufe)) throw new Error('Wähle eine verfügbare Stufe aus.');
       const description = values.description ?? '';
       const body = {
         stufe: values.stufe,
         weekday: values.weekday,
-        time: values.time?.trim(),
+        time: `${start} – ${end} Uhr`,
         location: values.location?.trim(),
         ageRange: values.ageRange?.trim() ?? '',
         description:
@@ -187,7 +213,11 @@ async function groupDetail(id: string, noticeOnly: boolean): Promise<Section> {
 export async function gruppenstunden(noticeOnly: boolean): Promise<Section> {
   const data = await request<Gruppenstunden>(path);
   const today = berlinToday();
-  const rows: Row[] = data.items.map((item) => ({
+  const stageOrder: string[] = Object.values(stufen);
+  const order = (stage: string): number =>
+    stageOrder.includes(stage) ? stageOrder.indexOf(stage) : stageOrder.length;
+  const items = [...data.items].sort((a, b) => order(a.stufe) - order(b.stufe));
+  const rows: Row[] = items.map((item) => ({
     title: item.stufe,
     subtitle: noticeOnly ? noticeState(item.exception, today) : `${item.weekday} · ${item.time}`,
     detail: noticeOnly ? item.exception?.message : item.location,
@@ -195,7 +225,7 @@ export async function gruppenstunden(noticeOnly: boolean): Promise<Section> {
   }));
   return {
     rows,
-    actions: noticeOnly ? undefined : [schedule(data)],
+    actions: !noticeOnly && stageOptions(data).length ? [schedule(data)] : undefined,
     empty: 'Keine Gruppenstunden angelegt.',
   };
 }

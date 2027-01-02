@@ -9,10 +9,13 @@ interface Month {
   guests: number;
 }
 
-export function attendanceMonths(meetings: AnwesenheitMeeting[], today: string): Row[] {
-  const oldest = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
-  oldest.setUTCMonth(oldest.getUTCMonth() - 11);
-  const minimum = oldest.toISOString().slice(0, 7);
+export function attendanceMonths(meetings: AnwesenheitMeeting[], today?: string): Row[] {
+  let minimum = '';
+  if (today) {
+    const oldest = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    oldest.setUTCMonth(oldest.getUTCMonth() - 11);
+    minimum = oldest.toISOString().slice(0, 7);
+  }
   const months = new Map<string, Month>();
 
   for (const meeting of meetings) {
@@ -29,6 +32,7 @@ export function attendanceMonths(meetings: AnwesenheitMeeting[], today: string):
     months.set(key, month);
   }
 
+  const peak = Math.max(0, ...[...months.values()].map(({ held, members }) => held ? members / held : 0));
   return [...months.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([key, month]) => {
@@ -42,6 +46,7 @@ export function attendanceMonths(meetings: AnwesenheitMeeting[], today: string):
           year: 'numeric',
           timeZone: 'UTC',
         }).format(new Date(`${key}-01T00:00:00Z`)),
+        bar: month.held && peak ? month.members / month.held / peak : 0,
         subtitle: `${month.held} stattgefunden · ${month.cancelled} ausgefallen`,
         detail: `Ø ${average} Kinder · ${month.excused} entschuldigt · ${month.guests} Gäste`,
       };

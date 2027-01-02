@@ -1,6 +1,5 @@
 import type {
   AnwesenheitChild,
-  AnwesenheitMeeting,
   AnwesenheitOverview,
   AnwesenheitStatus,
   AnwesenheitTermin,
@@ -8,12 +7,13 @@ import type {
 } from 'api/lib/anwesenheit-model';
 import { request } from '../../connection/api';
 import type { Action, Row, Section } from '../model';
+import { pdfAction } from '../pdf';
 import { attendanceMonths } from './anwesenheit-statistik';
+import { childName, deleteMeeting, loadHistory, overviewPath, writePath } from './anwesenheit-verlauf';
 import { activeChildrenInOtherGroups } from './mitglieder';
 import { berlinToday, dayLabel, isDay } from './presentation';
 
-const overviewPath = '/api/intern/anwesenheit';
-const writePath = '/api/intern/pflege/anwesenheit';
+export { attendanceSnapshot } from './anwesenheit-verlauf';
 const weekdayNames = [
   'sonntags',
   'montags',
@@ -38,12 +38,10 @@ export function suggestedDate(weekday: string, today: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-function childRow(child: AnwesenheitChild, termin: AnwesenheitTermin, path: string): Row {
-  const title =
-    child.kind === 'unbekannt'
-      ? 'Ehemaliges Mitglied'
-      : `${child.firstName} ${child.lastName}`.trim() || 'Ohne Namen';
-  const subtitle = [statuses[child.status], child.kind === 'besuch' && 'Aus einer anderen Stufe']
+function childRow(child: AnwesenheitChild, termin: AnwesenheitTermin, path: string, unrecorded: boolean): Row {
+  const title = childName(child);
+  const status = unrecorded ? 'Offen' : statuses[child.status];
+  const subtitle = [status, child.kind === 'besuch' && 'Aus einer anderen Stufe']
     .filter(Boolean)
     .join(' · ');
   const row: Row = { title, subtitle };
@@ -70,7 +68,7 @@ function childRow(child: AnwesenheitChild, termin: AnwesenheitTermin, path: stri
           key: 'status',
           label: title,
           required: true,
-          initial: child.status === 'abwesend' ? undefined : child.status,
+          initial: unrecorded ? undefined : child.status,
           choices: Object.entries(statuses).map(([value, label]) => ({ value, label })),
         },
       ],
@@ -94,22 +92,6 @@ export function cancellationEntries(termin: AnwesenheitTermin): number {
     termin.anonymizedExcused +
     termin.anonymizedGuests
   );
-}
-
-/** Canonical attendance state required by DELETE, matching the API's attendance snapshot. */
-export function attendanceSnapshot(termin: AnwesenheitTermin): string {
-  const byId = ([a]: string[], [b]: string[]): number => (a < b ? -1 : a > b ? 1 : 0);
-  return JSON.stringify([
-    termin.children
-      .filter((child) => child.status !== 'abwesend')
-      .map((child) => [child.id, child.status])
-      .sort(byId),
-    termin.guests.map((guest) => [guest.id, guest.name]).sort(byId),
-    termin.markedAbsent,
-    termin.anonymized,
-    termin.anonymizedExcused,
-    termin.anonymizedGuests,
-  ]);
 }
 
 function visitorAction(termin: AnwesenheitTermin, readPath: string, path: string): Action {
@@ -224,21 +206,7 @@ function terminActions(termin: AnwesenheitTermin, path: string): Action[] {
       },
     });
 
-  const etag = termin.etag;
-  if (etag)
-    actions.push({
-      label: 'Erfassten Termin löschen',
-      confirm: 'Den erfassten Termin mit Anwesenheit, Gästen und Inhalt endgültig löschen?',
-      async run() {
-        await request(path, {
-          method: 'DELETE',
-          etag,
-          body: { attendance: attendanceSnapshot(termin) },
-        });
-        return 'Termin gelöscht.';
-      },
-    });
-
+  actions.push(...deleteMeeting(termin, path));
   return actions;
 }
 
@@ -250,7 +218,8 @@ async function loadTermin(slug: StufeSlug, date: string): Promise<Section> {
   const rows: Row[] = [];
   if (termin.notes) rows.push({ title: 'Inhalt', detail: termin.notes });
   if (!termin.cancelled) {
-    rows.push(...termin.children.map((child) => childRow(child, termin, path)));
+    const unrecorded = termin.editable && !termin.markedAbsent && cancellationEntries(termin) === 0;
+    rows.push(...termin.children.map((child) => childRow(child, termin, path, unrecorded)));
     for (const guest of termin.guests) {
       rows.push({
         title: guest.name,
@@ -281,8 +250,24 @@ async function loadTermin(slug: StufeSlug, date: string): Promise<Section> {
   }
   const reload = (): Promise<Section> => loadTermin(slug, date);
   const actions = terminActions(termin, path);
-  if (termin.editable && !termin.cancelled)
+  if (termin.editable && !termin.cancelled) {
     actions.splice(1, 0, visitorAction(termin, readPath, path));
+    const children = termin.children.filter(({ kind }) => kind === 'stufe');
+    if (children.length) actions.push(pdfAction(
+      'Anwesenheitsliste als PDF',
+      `Anwesenheit ${termin.stufe}`,
+      `Anwesenheitsliste ${termin.stufe} ${date}`,
+      [
+        `Gruppenstunde am ${dayLabel(date)}`,
+        '',
+        'Da    Entschuldigt    Name',
+        ...children.map((child) => `[ ]         [ ]         ${childName(child)}`),
+        '',
+        'Gäste',
+        ...Array.from({ length: 6 }, () => '________________________________________'),
+      ],
+    ));
+  }
   return {
     reload,
     title: `${termin.stufe} · ${dayLabel(date)}`,
@@ -297,20 +282,10 @@ async function loadTermin(slug: StufeSlug, date: string): Promise<Section> {
   };
 }
 
-function meetingRow(slug: StufeSlug, meeting: AnwesenheitMeeting): Row {
-  return {
-    title: dayLabel(meeting.date),
-    subtitle: meeting.cancelled
-      ? 'Ausgefallen'
-      : `${meeting.members} anwesend · ${meeting.excused} entschuldigt · ${meeting.guests} Gäste`,
-    detail: meeting.notes || undefined,
-    open: () => loadTermin(slug, meeting.date),
-  };
-}
-
 async function loadStufe(stufe: Stufe): Promise<Section> {
   const overview = await request<AnwesenheitOverview>(overviewPath);
-  const date = suggestedDate(stufe.weekday, overview.today);
+  const current = overview.stufen.find(({ slug }) => slug === stufe.slug) ?? stufe;
+  const date = suggestedDate(current.weekday, overview.today);
   const meetings = overview.meetings
     .filter((meeting) => meeting.stufe === stufe.stufe)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -351,19 +326,9 @@ async function loadStufe(stufe: Stufe): Promise<Section> {
         },
       },
       {
-        title: 'Verlauf',
+        title: 'Verlauf & Statistik',
         subtitle: `${meetings.length} erfasste Termine`,
-        async open() {
-          const fresh = await request<AnwesenheitOverview>(overviewPath);
-          return {
-            title: `Verlauf · ${stufe.stufe}`,
-            empty: 'Noch keine Termine erfasst.',
-            rows: fresh.meetings
-              .filter((meeting) => meeting.stufe === stufe.stufe)
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map((meeting) => meetingRow(stufe.slug, meeting)),
-          };
-        },
+        open: () => loadHistory(stufe, loadTermin),
       },
     ],
   };

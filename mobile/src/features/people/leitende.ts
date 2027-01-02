@@ -1,7 +1,8 @@
 import type { StaffLeitende } from 'api/lib/leitende-model';
-import { request } from '../../connection/api';
+import { origin, request } from '../../connection/api';
+import { pickImage, uploadPhoto } from '../../platform/files';
 import type { Action, Row, Section } from '../model';
-import { details } from './presentation';
+import { details, matches } from './presentation';
 
 const path = '/api/intern/pflege/leitende';
 const board = 'Vorstand';
@@ -11,7 +12,7 @@ interface LeitendeData {
   items: StaffLeitende[];
 }
 
-function edit(teams: string[], item?: StaffLeitende): Action {
+function edit(teams: string[], item?: StaffLeitende, selectedTeam?: string): Action {
   return {
     label: item ? 'Profil bearbeiten' : 'Profil hinzufügen',
     confirm:
@@ -21,7 +22,7 @@ function edit(teams: string[], item?: StaffLeitende): Action {
       ...teams.map((team) => ({
         key: `team:${team}`,
         label: team,
-        initial: item?.teams.includes(team) ? 'ja' : 'nein',
+        initial: (item ? item.teams.includes(team) : team === selectedTeam) ? 'ja' : 'nein',
         choices: [
           { value: 'ja', label: 'Zugeordnet' },
           { value: 'nein', label: 'Nicht zugeordnet' },
@@ -93,6 +94,29 @@ function contact(item: StaffLeitende): Action {
   };
 }
 
+function photoActions(item: StaffLeitende): Action[] {
+  const url = `${path}/${item.id}/foto`;
+  const actions: Action[] = [{
+    label: item.hasImage ? 'Foto ändern' : 'Foto hinzufügen',
+    confirm: `Ein Profilfoto für ${item.name} auswählen und auf der Website veröffentlichen?`,
+    async run() {
+      const base64 = await pickImage();
+      if (!base64) return '';
+      await uploadPhoto(url, base64, item.etag);
+      return 'Foto gespeichert.';
+    },
+  }];
+  if (item.hasImage) actions.push({
+    label: 'Foto entfernen',
+    confirm: `Das Foto von ${item.name} entfernen?`,
+    async run() {
+      await request(url, { method: 'DELETE', etag: item.etag });
+      return 'Foto entfernt.';
+    },
+  });
+  return actions;
+}
+
 async function detail(id: string): Promise<Section> {
   const data = await request<LeitendeData>(path);
   const item = data.items.find((person) => person.id === id);
@@ -100,6 +124,7 @@ async function detail(id: string): Promise<Section> {
   const isBoard = item.teams.includes(board);
   const actions = [edit(data.teams, item)];
   if (isBoard) actions.push(contact(item));
+  actions.push(...photoActions(item));
   actions.push({
     label: 'Profil löschen',
     confirm: `Das Profil von ${item.name} von der Website entfernen?`,
@@ -110,9 +135,13 @@ async function detail(id: string): Promise<Section> {
   });
   return {
     title: item.name,
-    rows: details([
+    rows: [
+      ...(item.hasImage ? [{
+        title: 'Profilfoto',
+        imageUrl: `${origin}/api/leitende/${encodeURIComponent(item.id)}/image?${encodeURIComponent(item.etag)}`,
+      }] : []),
+      ...details([
       ['Teams', item.teams.join(', ') || 'Ohne Team'],
-      ['Foto', item.hasImage ? 'Hinterlegt' : 'Kein Foto hinterlegt'],
       ['Öffentliches Telefon', isBoard ? item.phone : undefined],
       [
         'Öffentliche Adresse',
@@ -122,17 +151,43 @@ async function detail(id: string): Promise<Section> {
               .join(', ')
           : undefined,
       ],
-    ]),
+      ]),
+    ],
     actions,
   };
 }
 
-export async function leitende(): Promise<Section> {
-  const data = await request<LeitendeData>(path);
-  const rows: Row[] = data.items.map((item) => ({
+async function profiles(team?: string, query = ''): Promise<Section> {
+  return profileList(await request<LeitendeData>(path), team, query);
+}
+
+function profileList(data: LeitendeData, team?: string, query = ''): Section {
+  const filtered = data.items.filter((item) => matches(query, [item.name, ...item.teams]));
+  const rows: Row[] = filtered.filter((item) => !team || item.teams.includes(team)).map((item) => ({
     title: item.name,
     subtitle: item.teams.join(' · ') || 'Ohne Team',
     open: () => detail(item.id),
   }));
-  return { rows, actions: [edit(data.teams)], empty: 'Keine Profile angelegt.' };
+  if (!team) {
+    rows.unshift(...data.teams.map((name): Row => ({
+      title: name,
+      subtitle: String(filtered.filter((item) => item.teams.includes(name)).length),
+      open: () => profiles(name, query),
+    })));
+  }
+  return {
+    title: team,
+    reload: () => profiles(team, query),
+    rows,
+    actions: [edit(data.teams, undefined, team), {
+      label: 'Leitende suchen',
+      fields: [{ key: 'query', label: 'Name oder Team', initial: query }],
+      run: ({ query }) => profiles(team, query?.trim()),
+    }],
+    empty: 'Keine passenden Profile gefunden.',
+  };
+}
+
+export async function leitende(): Promise<Section> {
+  return profiles();
 }

@@ -5,26 +5,21 @@ import type {
   NamiAbgleichData,
 } from 'api/lib/nami-abgleich-model';
 import { request } from '../../connection/api';
+import {
+  nachAbweichung,
+  nichtGeladen,
+  personName,
+  unterschiede,
+  unsicher,
+  VERBINDUNG_LABEL,
+} from '../../modules/generated/web/src/lib/namiAbgleich';
 import type { Row, Section } from '../model';
 import { dayLabel, details, matches } from './presentation';
 
 const path = '/api/intern/nami-abgleich';
-const connections: Record<AbgleichPaar['verbindung'], string> = {
-  mitgliedsnummer: 'Über die Mitgliedsnummer gefunden',
-  'name-geburtsdatum': 'Über Name und Geburtsdatum gefunden',
-  geburtsdatum: 'Über Geburtsdatum und einen Namen gefunden · Bitte Zuordnung prüfen',
-  name: 'Über den Namen gefunden · Bitte Zuordnung prüfen',
-};
-
-const name = (person: AbgleichPerson): string =>
-  [person.vorname, person.nachname].filter(Boolean).join(' ') || 'Ohne Namen';
 
 export function needsReview(pair: AbgleichPaar): boolean {
-  return (
-    pair.verbindung === 'name' ||
-    pair.verbindung === 'geburtsdatum' ||
-    pair.felder.some((field) => field.gleich !== true)
-  );
+  return unsicher(pair.verbindung) || unterschiede(pair) > 0 || nichtGeladen(pair) > 0;
 }
 
 function comparisonField(field: AbgleichFeld): Row {
@@ -36,16 +31,27 @@ function comparisonField(field: AbgleichFeld): Row {
         : field.gleich === null
           ? 'Vergleich unvollständig'
           : 'Übereinstimmend',
-    detail: `NaMi · ${field.nami || (field.gleich === null ? 'Nicht geladen' : '–')}\nCampFlow · ${field.campflow || '–'}`,
+    detail: `NaMi · ${field.gleich === null ? 'Nicht geladen' : field.nami || '–'}\nCampFlow · ${field.campflow || '–'}`,
   };
 }
 
 function pairRow(pair: AbgleichPaar): Row {
   const differences = pair.felder.filter((field) => field.gleich !== true);
+  const count = unterschiede(pair);
+  const name = personName(pair.nami);
+  const campflowName = personName(pair.campflow);
+  const status = unsicher(pair.verbindung)
+    ? 'Bitte prüfen, ob es dieselbe Person ist'
+    : count > 0
+      ? `${count} ${count === 1 ? 'Unterschied' : 'Unterschiede'}`
+      : nichtGeladen(pair) > 0 ? 'Adresse aus NaMi nicht geladen' : 'Stimmt überein';
   return {
-    title: name(pair.nami),
-    subtitle: needsReview(pair) ? connections[pair.verbindung] : 'Übereinstimmend',
-    detail: differences.map((field) => field.label).join(', ') || undefined,
+    title: name,
+    subtitle: status,
+    detail: [
+      name !== campflowName ? `In CampFlow: ${campflowName}` : '',
+      differences.map((field) => field.label).join(', '),
+    ].filter(Boolean).join('\n') || undefined,
     async open() {
       const fields = differences.length ? differences : pair.felder;
       const rows = fields.map(comparisonField);
@@ -53,22 +59,22 @@ function pairRow(pair: AbgleichPaar): Row {
         rows.push({
           title: 'Alle Angaben zeigen',
           async open() {
-            return { title: name(pair.nami), rows: pair.felder.map(comparisonField) };
+            return { title: name, rows: pair.felder.map(comparisonField) };
           },
         });
-      return { title: name(pair.nami), description: connections[pair.verbindung], rows };
+      return { title: name, description: VERBINDUNG_LABEL[pair.verbindung], rows };
     },
   };
 }
 
 function singleRow(person: AbgleichPerson, source: string): Row {
   return {
-    title: name(person),
+    title: personName(person),
     subtitle: person.gruppen.join(' · ') || undefined,
     detail: person.aktiv ? undefined : 'Ausgetreten',
     async open() {
       return {
-        title: name(person),
+        title: personName(person),
         description: source,
         rows: details([
           ['Mitgliedsnummer', person.mitgliedsnummer],
@@ -84,15 +90,22 @@ function singleRow(person: AbgleichPerson, source: string): Row {
 function summary(data: NamiAbgleichData, former = false, query = ''): Section {
   const visible = (person: AbgleichPerson): boolean => former || person.aktiv;
   const found = (person: AbgleichPerson): boolean =>
-    matches(query, [name(person), person.mitgliedsnummer]);
+    matches(query, [personName(person), person.mitgliedsnummer]);
   const pairs = data.paare.filter(
     (pair) =>
       (visible(pair.nami) || visible(pair.campflow)) && (found(pair.nami) || found(pair.campflow)),
   );
   const namiOnly = 'Nur in NaMi';
   const campflowOnly = 'Nur in CampFlow';
-  const views: [string, Row[]][] = [
-    ['Mit Unterschieden', pairs.filter(needsReview).map(pairRow)],
+  const review = pairs.filter(needsReview);
+  const views: [string, Row[], number?][] = [
+    ['Mit Unterschieden', nachAbweichung(review).map(({ label, paare }): Row => ({
+      title: label,
+      subtitle: String(paare.length),
+      async open() {
+        return { title: label, rows: paare.map(pairRow) };
+      },
+    })), review.length],
     [
       namiOnly,
       data.nurNami
@@ -117,9 +130,9 @@ function summary(data: NamiAbgleichData, former = false, query = ''): Section {
       .filter(Boolean)
       .join('\n'),
     reload: async () => summary(await request<NamiAbgleichData>(path), former, query),
-    rows: views.map(([title, rows]) => ({
+    rows: views.map(([title, rows, count]) => ({
       title,
-      subtitle: String(rows.length),
+      subtitle: String(count ?? rows.length),
       async open() {
         return { title, rows, empty: 'Keine passenden Einträge.' };
       },

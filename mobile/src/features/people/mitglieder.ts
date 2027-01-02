@@ -1,7 +1,15 @@
 import type { CampflowColumn, CampflowPerson } from 'api/lib/campflow';
+import type { Ich } from 'api/lib/personen-model';
 import { request } from '../../connection/api';
-import type { Row, Section } from '../model';
-import { berlinToday, dayLabel, details, matches, text } from './presentation';
+import {
+  groupDisplayName,
+  mapGroupToStufe,
+  plainGroupName,
+} from '../../modules/generated/web/src/lib/campflowGroups';
+import { ageAt, formatValue, getPersonFields } from '../../modules/generated/web/src/lib/campflowFields';
+import type { Action, Row, Section } from '../model';
+import { pdfAction } from '../pdf';
+import { berlinToday, dayLabel, matches, stufen, text } from './presentation';
 
 interface MitgliederData {
   loadedAt: string;
@@ -10,6 +18,11 @@ interface MitgliederData {
 }
 
 const path = '/api/intern/mitglieder';
+const hiddenFields = new Set([
+  'name', 'age', 'join_date', 'leave_date', 'id', 'external_id', 'creation_date',
+  'bank_account', 'sepa_mandate', 'health', 'intolerances', 'diet', 'notes',
+]);
+const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -46,100 +59,138 @@ function membershipLabel(person: CampflowPerson, today: string): string {
   const status = membershipStatus(person, today);
   if (status === 'former') return `Ausgetreten am ${dayLabel(text(person.leave_date))}`;
   if (status === 'future') return `Tritt am ${dayLabel(text(person.join_date))} ein`;
-  return text(person.join_date) ? `Mitglied seit ${dayLabel(text(person.join_date))}` : 'Mitglied';
-}
-
-function formatValue(value: unknown): string {
-  if (typeof value === 'boolean') return value ? 'Ja' : 'Nein';
-  if (Array.isArray(value)) return value.map(formatValue).filter(Boolean).join(', ');
-  const scalar = text(value);
-  return scalar ? dayLabel(scalar) : '';
-}
-
-function addressValue(value: unknown): string {
-  const address = record(value);
+  const join = text(person.join_date);
+  const leave = text(person.leave_date);
   return [
-    text(address.postal_info),
-    text(address.street),
-    text(address.address_addition),
-    [
-      text(address.postcode ?? address.zip ?? address.postal_code ?? address.zip_code),
-      text(address.city),
-    ]
-      .filter(Boolean)
-      .join(' '),
-  ]
-    .filter(Boolean)
-    .join(', ');
+    join ? `Mitglied seit ${dayLabel(join)}` : 'Mitglied',
+    leave ? `tritt am ${dayLabel(leave)} aus` : '',
+  ].filter(Boolean).join(', ');
 }
 
-function phoneValue(value: unknown): string {
-  if (!Array.isArray(value)) return text(value);
-  return value
-    .map((phone: unknown) => text(phone) || text(record(phone).number))
-    .filter(Boolean)
-    .join(', ');
-}
-
-function memberDetail(person: CampflowPerson, columns: CampflowColumn[], today: string): Section {
+function memberDetail(person: CampflowPerson, columns: CampflowColumn[], today: string, ownId?: string): Section {
+  const age = ageAt(person, today);
+  const rows = getPersonFields(person, columns)
+    .filter(({ key, label, text }) => key !== label && !hiddenFields.has(key) && text)
+    .map(({ key, label, text }): Row => ({
+      title: label,
+      detail: key === 'custom_annuity_amount' && typeof person.custom_annuity_amount === 'number'
+        ? euros.format(person.custom_annuity_amount / 100)
+        : text,
+    }));
   return {
-    title: memberName(person),
-    description: membershipLabel(person, today),
-    rows: details([
-      ['Gruppen', memberGroups(person).join(', ')],
-      ['Mitgliedsnummer', text(person.membership_number)],
-      ['Geburtsdatum', dayLabel(text(person.birthdate))],
-      ['Alter', text(person.age)],
-      ['Eintritt', dayLabel(text(person.join_date))],
-      ['Austritt', dayLabel(text(person.leave_date))],
-      ['E-Mail', text(person.primary_email) || text(person.email)],
-      ['Weitere E-Mail-Adressen', formatValue(person.cc_emails)],
-      ['Telefon', phoneValue(person.phone_numbers)],
-      ['Adresse', addressValue(person.address)],
-      ...columns
-        .filter((column) => /^col_[a-zA-Z0-9_]+$/.test(column.id) && Boolean(column.name.trim()))
-        .map((column): [string, string] => [column.name, formatValue(person[column.id])]),
-    ]),
+    title: `${memberName(person)}${person.id === ownId ? ' (ich)' : ''}`,
+    description: [membershipLabel(person, today), age === null ? '' : `${age} Jahre`].filter(Boolean).join(' · '),
+    rows,
   };
+}
+
+type View = 'all' | 'former' | 'ungrouped' | `group:${string}`;
+
+function visibleMembers(data: MitgliederData, today: string, view: View, query: string): CampflowPerson[] {
+  return data.persons.filter((person) => {
+    const former = membershipStatus(person, today) === 'former';
+    const groups = memberGroups(person);
+    if (view === 'former' ? !former : former) return false;
+    if (view === 'ungrouped' && groups.length !== 0) return false;
+    if (view.startsWith('group:') && !groups.includes(view.slice(6))) return false;
+    return matches(query, [
+      memberName(person),
+      text(person.membership_number),
+      text(person.primary_email),
+      formatValue(person.cc_emails),
+    ]);
+  });
 }
 
 function memberList(
   title: string,
   data: MitgliederData,
-  persons: CampflowPerson[],
+  view: View,
   today: string,
+  query = '',
+  ownId?: string,
 ): Section {
-  const rows: Row[] = [...persons]
-    .sort((a, b) => {
+  const persons = visibleMembers(data, today, view, query).sort((a, b) => {
       const left = names(a);
       const right = names(b);
       return (
         (left.last || memberName(a)).localeCompare(right.last || memberName(b), 'de') ||
         left.first.localeCompare(right.first, 'de')
       );
-    })
-    .map((person) => ({
-      title: memberName(person),
-      subtitle: memberGroups(person).join(' · ') || 'Ohne Gruppe',
+    });
+  const rows: Row[] = persons.map((person) => ({
+      title: `${memberName(person)}${person.id === ownId ? ' (ich)' : ''}`,
+      subtitle: memberGroups(person).map(groupDisplayName).join(' · ') || 'Ohne Gruppe',
       detail: membershipLabel(person, today),
       async open() {
-        return memberDetail(person, data.columns, today);
+        return memberDetail(person, data.columns, today, ownId);
       },
     }));
-  return { title, rows, empty: 'Keine passenden Mitglieder gefunden.' };
+  return {
+    title,
+    rows,
+    actions: [
+      search(data, view, today, query, ownId),
+      ...(persons.length ? [membersPdf(title, data, persons, today, query)] : []),
+    ],
+    async reload() {
+      return memberList(title, await request<MitgliederData>(path), view, berlinToday(), query, ownId);
+    },
+    empty: 'Keine passenden Mitglieder gefunden.',
+  };
 }
 
-export function membersView(data: MitgliederData, today: string): Section {
-  const active = data.persons.filter((person) => membershipStatus(person, today) !== 'former');
-  const former = data.persons.filter((person) => membershipStatus(person, today) === 'former');
-  const groups = [...new Set(active.flatMap(memberGroups))].sort((a, b) =>
-    a.localeCompare(b, 'de'),
+function membersPdf(
+  title: string,
+  data: MitgliederData,
+  persons: CampflowPerson[],
+  today: string,
+  query: string,
+): Action {
+  const exportFields = new Set(['Geburtsdatum', 'Gruppen', 'Telefon', 'E-Mail', 'Weitere E-Mails', 'Adresse']);
+  return pdfAction('Mitgliederliste als PDF', title, `${title} ${today}`, [
+    `Stand ${dayLabel(today)} · ${persons.length} Mitglieder`,
+    ...(query ? [`Suche: ${query}`] : []),
+    '',
+    ...persons.flatMap((person) => {
+      const age = ageAt(person, today);
+      const fields = memberDetail(person, data.columns, today).rows.filter(({ title }) =>
+        exportFields.has(title) || /eltern|erziehungsberechtig|notfall/i.test(title),
+      );
+      return [
+        [memberName(person), age === null ? '' : `${age} Jahre`, membershipLabel(person, today)].filter(Boolean).join(' · '),
+        ...fields.map(({ title, detail }) => `${title}: ${detail}`),
+        '',
+      ];
+    }),
+  ]);
+}
+
+function search(data: MitgliederData, view: View, today: string, query: string, ownId?: string): Action {
+  return {
+    label: 'Mitglied suchen',
+    fields: [{ key: 'query', label: 'Name, Mitgliedsnummer oder E-Mail', initial: query }],
+    async run({ query }) {
+      return memberList(query?.trim() ? 'Suchergebnisse' : 'Mitglieder', data, view, today, query?.trim(), ownId);
+    },
+  };
+}
+
+export function membersView(data: MitgliederData, today: string, ownId?: string): Section {
+  const groups = [...new Set(data.persons.flatMap(memberGroups))];
+  const stageOrder: string[] = Object.values(stufen);
+  const rank = (group: string): number => {
+    const stage = mapGroupToStufe(group);
+    return stage ? stageOrder.indexOf(stage) : stageOrder.length;
+  };
+  groups.sort((a, b) =>
+    rank(a) - rank(b) || plainGroupName(a).localeCompare(plainGroupName(b), 'de'),
   );
-  const groupRow = (title: string, persons: CampflowPerson[]): Row => ({
+  const groupRow = (title: string, view: View): Row => ({
     title,
-    subtitle: String(persons.length),
+    subtitle: String(visibleMembers(data, today, view, '').length),
     async open() {
-      return memberList(title, data, persons, today);
+      return memberList(title, data, view, today, '', ownId);
     },
   });
   return {
@@ -147,40 +198,17 @@ export function membersView(data: MitgliederData, today: string): Section {
     description: data.loadedAt ? `Stand ${dayLabel(data.loadedAt)}` : undefined,
     reload: mitglieder,
     rows: [
-      groupRow('Alle Mitglieder', active),
-      ...groups.map((group) =>
-        groupRow(
-          group,
-          active.filter((person) => memberGroups(person).includes(group)),
-        ),
-      ),
-      groupRow(
-        'Ohne Gruppe',
-        active.filter((person) => memberGroups(person).length === 0),
-      ),
-      groupRow('Ausgetreten', former),
+      groupRow('Alle Mitglieder', 'all'),
+      ...groups.map((group) => groupRow(groupDisplayName(group), `group:${group}`)),
+      groupRow('Ohne Gruppe', 'ungrouped'),
+      groupRow('Ausgetreten', 'former'),
     ],
     actions: [
-      {
-        label: 'Mitglied suchen',
-        fields: [{ key: 'query', label: 'Name, Mitgliedsnummer oder E-Mail', required: true }],
-        async run({ query }) {
-          if (!query?.trim()) throw new Error('Gib einen Suchbegriff ein.');
-          const found = data.persons.filter((person) =>
-            matches(query, [
-              memberName(person),
-              text(person.membership_number),
-              text(person.primary_email),
-              formatValue(person.cc_emails),
-            ]),
-          );
-          return memberList('Suchergebnisse', data, found, today);
-        },
-      },
+      search(data, 'all', today, '', ownId),
       {
         label: 'Neu aus CampFlow laden',
         async run() {
-          return membersView(await request<MitgliederData>(`${path}?refresh=true`), berlinToday());
+          return membersView(await request<MitgliederData>(`${path}?refresh=true`), berlinToday(), ownId);
         },
       },
     ],
@@ -188,7 +216,11 @@ export function membersView(data: MitgliederData, today: string): Section {
 }
 
 export async function mitglieder(): Promise<Section> {
-  return membersView(await request<MitgliederData>(path), berlinToday());
+  const [data, ich] = await Promise.all([
+    request<MitgliederData>(path),
+    request<Ich>('/api/intern/ich').catch(() => undefined),
+  ]);
+  return membersView(data, berlinToday(), ich?.campflow?.id);
 }
 
 export async function activeChildrenInOtherGroups(
@@ -212,22 +244,8 @@ export async function activeChildrenInOtherGroups(
 
 /** CampFlow groups can carry an emoji or one of the stage's common shortened names. */
 export function memberStages(groups: string[]): string[] {
-  const stagePrefixes: [RegExp, string][] = [
-    [/^(wölfling|wös)/, 'Wölflinge'],
-    [/^(jungpfadfinder|jupfi)/, 'Jungpfadfinder'],
-    [/^(pfadfinder|pfadi)/, 'Pfadfinder'],
-    [/^rover/, 'Rover'],
-  ];
-  return [
-    ...new Set(
-      groups.flatMap((group) => {
-        const key = group
-          .replace(/[^\p{L}\s]/gu, '')
-          .trim()
-          .toLowerCase();
-        const stage = stagePrefixes.find(([prefix]) => prefix.test(key));
-        return stage ? [stage[1]] : [];
-      }),
-    ),
-  ];
+  return [...new Set(groups.flatMap((group) => {
+    const stage = mapGroupToStufe(group);
+    return stage ? [stage] : [];
+  }))];
 }
