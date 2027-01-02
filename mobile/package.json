@@ -30,5 +30,8 @@
   },
   "workspaces": [
     "Modules/*"
-  ]
+  ],
+  "patchedDependencies": {
+    "nitro-ui-navigation@0.8.0": "patches/nitro-ui-navigation@0.8.0.patch"
+  }
 }

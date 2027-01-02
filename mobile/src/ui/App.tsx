@@ -19,6 +19,7 @@ import { LoginScreen, type LoginScreenProps } from './LoginScreen';
 import { ModulesScreen } from './ModulesScreen';
 import type { FeatureTarget, LoginRoutes, StackRoutes, TabRoutes } from './routes';
 import { StartScreen } from './StartScreen';
+import { useFloatingTabBar } from './tabBar';
 import { useTheme, type Theme } from './theme';
 
 const Tab = createBottomTabNavigator<TabRoutes>();
@@ -36,13 +37,13 @@ const modulesOptions = {
 };
 
 // Auf iOS bleibt die Fläche der Leiste beim System. Nur so zeigt iOS 26 dort Liquid Glass.
-function tabBarColors(theme: Theme): TabNavigationOptions {
+function tabBarColors(theme: Theme, floating: boolean): TabNavigationOptions {
   return Platform.select<TabNavigationOptions, TabNavigationOptions>({
     ios: { tabBarActiveTintColor: theme.tint },
     android: {
-      tabBarActiveTintColor: theme.tint,
+      tabBarActiveTintColor: floating ? theme.text : theme.tint,
       tabBarInactiveTintColor: theme.muted,
-      tabBarBackgroundColor: theme.card,
+      tabBarBackgroundColor: theme.bar,
       tabBarActiveIndicatorColor: theme.indicator,
     },
   });
@@ -96,9 +97,10 @@ function QuickStack({ title, path }: FeatureTarget): ReactNode {
 function StaffTabs(): ReactNode {
   const { tabs } = useFavorites();
   const theme = useTheme();
+  const floating = useFloatingTabBar();
   return (
     <NavigationContainer>
-      <Tab.Navigator screenOptions={tabBarColors(theme)}>
+      <Tab.Navigator screenOptions={tabBarColors(theme, floating)}>
         <Tab.Screen name="StartTab" component={StartTab} options={startOptions} />
         {tabs.map(({ url, title, label }) => (
           <Tab.Screen key={url} name={`Quick:${url}`} options={{ title: label, tabBarIcon: tabIcons[url] }}>

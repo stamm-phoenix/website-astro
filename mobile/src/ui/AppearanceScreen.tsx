@@ -15,7 +15,7 @@ interface Choice {
 
 const choices: Choice[] = [
   { value: 'auto', title: 'Automatisch', description: 'One UI auf Samsung-Geräten, sonst Material' },
-  { value: 'one-ui', title: 'One UI', description: 'Viel Platz über den Titeln und runde Listen' },
+  { value: 'one-ui', title: 'One UI', description: 'Schwebende Leiste, viel Platz über den Titeln und runde Listen' },
   { value: 'material', title: 'Material', description: 'Kompakte Titel und einzeln abgesetzte Einträge' },
 ];
 

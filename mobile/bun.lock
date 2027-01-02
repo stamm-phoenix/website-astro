@@ -38,6 +38,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "nitro-ui-navigation@0.8.0": "patches/nitro-ui-navigation@0.8.0.patch",
+  },
   "packages": {
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.15", "", {}, "sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg=="],
 
