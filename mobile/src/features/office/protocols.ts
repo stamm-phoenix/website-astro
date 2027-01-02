@@ -4,11 +4,14 @@ import type {
 } from 'api/lib/protokoll-editor-model';
 import type { StaffProtokoll } from 'api/lib/protokolle-model';
 import { protocolEditorId, request } from '../../connection/api';
+import { downloadFile } from '../../platform/files';
 import type { Action, Row, Section } from '../model';
 import { dateInput, day } from './text';
+import {
+  addPoint, changePoint, editMeeting, protocolEditor as editor, protocolMail, protocolPdf,
+  protocolReader as reader, saveProtocol, versions,
+} from './protocol-tools';
 
-const reader = '/api/intern/protokoll-editor';
-const editor = '/api/intern/pflege/protokoll-editor';
 const archive = '/api/intern/pflege/protokolle';
 const statuses: Record<ProtokollEditorStatus, string> = {
   entwurf: 'Entwurf', review: 'Im Review', freigegeben: 'Freigegeben', verschickt: 'Verschickt',
@@ -22,19 +25,12 @@ function editPoint(detail: ProtokollEditorDetail, point: ProtokollPunkt, token: 
       { key: 'text', label: 'Notizen · Markdown', initial: point.text, multiline: true },
     ],
     async run(values) {
-      const path = `${editor}/${detail.id}`;
-      const patchPoint = (item: ProtokollPunkt): ProtokollPunkt => item.id === point.id
-        ? { ...item, titel: values.title.trim(), text: values.text }
-        : { ...item, unterpunkte: item.unterpunkte.map(patchPoint) };
-      await request(path, {
-        method: 'PUT',
-        body: {
-          token, etag: detail.etag, title: detail.title, date: detail.date, aktiverPunkt: point.id,
-          inhalt: { ...detail.inhalt, punkte: detail.inhalt.punkte.map(patchPoint) },
-        },
+      const punkte = changePoint(detail.inhalt.punkte, point.id, (item) => [
+        { ...item, titel: values.title.trim(), text: values.text },
+      ]);
+      await saveProtocol(detail, token, {
+        aktiverPunkt: point.id, inhalt: { ...detail.inhalt, punkte },
       });
-      // A save acquires a short lease. Its expiry also covers a failed release.
-      await request(`${path}/sperre`, { method: 'DELETE', body: { token } }).catch(() => undefined);
       return 'Tagesordnungspunkt gespeichert.';
     },
   };
@@ -67,7 +63,10 @@ function pointDetail(
     },
     title: point.titel,
     description: point.text || undefined,
-    actions: token ? [editPoint(detail, point, token)] : [],
+    actions: token ? [
+      editPoint(detail, point, token),
+      ...(detail.inhalt.punkte.some(({ id }) => id === point.id) ? [addPoint(detail, token, point)] : []),
+    ] : [],
     empty: point.text ? 'Keine Aufgaben oder Unterpunkte.' : 'Keine Notizen.',
     rows: [
       ...point.aufgaben.map((task) => ({
@@ -92,20 +91,19 @@ function pointDetail(
 function reviewActions(detail: ProtokollEditorDetail, login?: string): Action[] {
   const own = !!login && detail.createdBy.trim().toLowerCase() === login.trim().toLowerCase();
   const path = `${editor}/${detail.id}/review`;
-  if (detail.status === 'entwurf' && (!detail.sperre || detail.sperre.expired)) {
-    return [{
+  const draft = detail.status === 'entwurf' && (!detail.sperre || detail.sperre.expired);
+  if (!draft && detail.status !== 'review') return [];
+  return [
+    ...(draft ? [{
       label: 'Zum Review geben',
       confirm: 'Das Protokoll geht ins Review. Bis zur Rückgabe ist der Entwurf gesperrt.',
       async run() {
         await request(path, { method: 'POST', body: { action: 'review', etag: detail.etag } });
         return 'Protokoll ins Review gegeben.';
       },
-    }];
-  }
-  if (detail.status !== 'review') return [];
-  return [
+    }] : []),
     {
-      label: 'Freigeben',
+      label: draft ? 'Ohne Prüfung freigeben' : 'Freigeben',
       confirm: own
         ? 'Du gibst dein eigenes Protokoll ohne zweite Person frei. Vereinbarte Aufgaben werden angelegt.'
         : 'Das Protokoll wird freigegeben. Vereinbarte Aufgaben werden angelegt.',
@@ -116,36 +114,54 @@ function reviewActions(detail: ProtokollEditorDetail, login?: string): Action[] 
         return aufgaben ? `Protokoll freigegeben. Neue Aufgaben: ${aufgaben}.` : 'Protokoll freigegeben.';
       },
     },
-    {
+    ...(draft ? [] : [{
       label: 'Zurückgeben',
       confirm: 'Das Protokoll wird wieder zum Entwurf. Die Rückmeldung kann per E-Mail verschickt werden.',
       fields: [{ key: 'note', label: 'Rückmeldung', required: true, multiline: true }],
-      async run(values) {
+      async run(values: Record<string, string>) {
         const { mailSent } = await request<{ mailSent: boolean }>(path, {
           method: 'POST', body: { action: 'reject', etag: detail.etag, note: values.note.trim() },
         });
         return mailSent ? 'Protokoll zurückgegeben und Rückmeldung verschickt.' : 'Protokoll zurückgegeben. Keine E-Mail verschickt.';
       },
-    },
+    }]),
   ];
 }
 
-async function protocolDetail(id: number, login?: string): Promise<Section> {
+export async function protocolDetail(id: number, login?: string): Promise<Section> {
   const detail = await request<ProtokollEditorDetail>(`${reader}/${id}`);
   const { kopf, naechsteSitzung, punkte } = detail.inhalt;
   const list = (people: { name: string }[]): string => people.map(({ name }) => name).join(', ');
   const locked = !!detail.sperre && !detail.sperre.expired;
   const token = detail.status === 'entwurf' && !locked ? protocolEditorId() : undefined;
+  const reload = (): Promise<Section> => protocolDetail(id, login);
+  const final = detail.status === 'freigegeben' || detail.status === 'verschickt';
   const next = [day(naechsteSitzung.datum), naechsteSitzung.uhrzeit, naechsteSitzung.ort].filter(Boolean);
   return {
-    reload: () => protocolDetail(id, login),
+    reload,
     title: detail.title,
     description: [
       [day(detail.date), statuses[detail.status]].filter(Boolean).join(' · '),
       locked ? `In Bearbeitung: ${detail.sperre?.name}` : '',
       detail.reviewNote ? `Rückmeldung: ${detail.reviewNote}` : '',
+      detail.versand ? `${detail.versand.state === 'sent' ? 'Verschickt' : 'Versand unklar'} · ${day(detail.versand.at)}` : '',
     ].filter(Boolean).join('\n\n'),
-    actions: reviewActions(detail, login),
+    actions: [
+      ...reviewActions(detail, login),
+      ...(token ? [editMeeting(detail, token), addPoint(detail, token)] : []),
+      protocolPdf(`${reader}/${id}/pdf`, detail.ablage?.fileName ?? `${detail.date} ${detail.title}.pdf`,
+        final ? 'PDF herunterladen' : 'PDF-Vorschau speichern'),
+      versions(detail, token),
+      ...(detail.status === 'freigegeben' && detail.sendingConfigured ? [protocolMail(detail, reload)] : []),
+      ...(detail.canDelete && !locked ? [{
+        label: 'Entwurf löschen',
+        confirm: `„${detail.title}“ und alle gesicherten Versionen werden gelöscht.`,
+        async run() {
+          await request(`${editor}/${id}`, { method: 'DELETE' });
+          return { title: detail.title, description: 'Entwurf gelöscht.', rows: [], empty: '' };
+        },
+      }] : []),
+    ],
     rows: [
       {
         title: 'Sitzung',
@@ -187,23 +203,51 @@ function createProtocol(overview: ProtokollEditorOverview): Action {
   };
 }
 
-async function archived(): Promise<Section> {
-  const data = await request<{ items: StaffProtokoll[] }>(archive);
+function createWordProtocol(defaultTitle: string, today: string): Action {
   return {
-    reload: archived,
+    label: 'Word-Datei anlegen',
+    fields: [
+      { key: 'title', label: 'Titel', initial: defaultTitle, required: true },
+      { key: 'date', label: 'Sitzungsdatum · JJJJ-MM-TT', initial: today, required: true },
+    ],
+    async run(values) {
+      const title = values.title.trim().replace(/\s+/g, ' ');
+      if (!title || title.length > 80) throw new Error('Gib einen Titel mit höchstens 80 Zeichen ein.');
+      if (/["*:<>?/\\|#%]/.test(title)) throw new Error('Der Titel enthält ein unzulässiges Zeichen.');
+      await request(archive, {
+        method: 'POST', body: { title, date: dateInput(values.date) },
+      });
+      return `Protokoll „${title}“ angelegt.`;
+    },
+  };
+}
+
+async function archived(today: string): Promise<Section> {
+  const data = await request<{ items: StaffProtokoll[]; configured: boolean; defaultTitle: string }>(archive);
+  return {
+    reload: () => archived(today),
     title: 'Dateiarchiv',
-    empty: 'Keine Protokolldateien.',
+    empty: data.configured ? 'Keine Protokolldateien.' : 'Die Protokoll-Ablage ist nicht erreichbar.',
+    actions: data.configured ? [createWordProtocol(data.defaultTitle, today)] : [],
     rows: data.items.map((item) => ({
       title: item.title,
       subtitle: [day(item.date), item.status].filter(Boolean).join(' · '),
       open: async () => {
-        const text = /\.txt$/i.test(item.fileName)
+        const isText = /\.txt$/i.test(item.fileName);
+        const filePath = `${archive}/${encodeURIComponent(item.id)}/pdf`;
+        const text = isText
           ? (await request<{ text: string }>(`${archive}/${encodeURIComponent(item.id)}/vorschau`)).text
           : undefined;
         const next = item.terminStale ? null : item.termin?.confirmed;
         return {
           title: item.title,
           description: text,
+          actions: isText ? [{
+            label: 'Textdatei speichern',
+            async run() {
+              return await downloadFile(filePath, item.fileName, 'text/plain') ? 'Datei gespeichert.' : 'Speichern abgebrochen.';
+            },
+          }] : [protocolPdf(filePath, item.fileName.replace(/\.docx$/i, '.pdf'), 'PDF herunterladen')],
           rows: [
             { title: item.fileName, subtitle: item.status, detail: item.reviewNote || undefined },
             ...(next ? [{ title: 'Nächste Sitzung', detail: [day(next.date), next.time, next.place].filter(Boolean).join(' · ') }] : []),
@@ -225,7 +269,7 @@ export async function protocols(login?: string): Promise<Section> {
         detail: item.writer ? `In Bearbeitung: ${item.writer}` : undefined,
         open: () => protocolDetail(item.id, login),
       })),
-      { title: 'Dateiarchiv', open: archived },
+      { title: 'Dateiarchiv', open: () => archived(overview.today) },
     ],
   };
 }

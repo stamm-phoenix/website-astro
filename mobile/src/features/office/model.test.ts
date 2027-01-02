@@ -3,7 +3,7 @@ import type { AbstimmungDetail } from 'api/lib/abstimmung-model';
 import { bindSession } from '../../connection/api';
 import { office } from './index';
 import { asHtml, dateInput, plainHtml } from './text';
-import { ballot, newVote, voteRows } from './votes';
+import { ballot, editedVote, newVote, voteRows } from './votes';
 
 function vote(changes: Partial<AbstimmungDetail> = {}): AbstimmungDetail {
   return {
@@ -55,6 +55,15 @@ test('Neue Abstimmungen übernehmen Optionen und die ausdrückliche Sichtbarkeit
     vielleichtErlaubt: true, optionen: [{ text: 'Mo' }, { text: 'Di' }], bekannteStimmen: {},
   });
   expect(() => newVote({ ...values, options: 'Mo\nmo' })).toThrow('nur einmal');
+});
+
+test('Bearbeitete Abstimmungen behalten Options-IDs und melden den gelesenen Stimmenstand', () => {
+  const updated = editedVote(vote(), {
+    title: 'Neuer Titel', description: '', 'option-3': '', 'option-8': 'Di',
+    options: 'Mittwoch', max: '1', visibility: 'geheim', maybe: 'yes',
+  });
+  expect(updated.optionen).toEqual([{ id: 8, text: 'Di' }, { text: 'Mittwoch' }]);
+  expect(updated.bekannteStimmen).toEqual({ 3: 1, 8: 1 });
 });
 
 test('Abstimmungsaktionen verwenden die Live-Berechtigung und die aktuelle Version', async () => {

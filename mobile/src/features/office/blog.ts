@@ -1,7 +1,8 @@
 import type { BlogEntry, BlogListEntry } from 'api/lib/blog-read';
 import type { BlogWorkflow } from 'api/lib/blog-workflow-model';
 import { request } from '../../connection/api';
-import type { Action, Section } from '../model';
+import { pickImage, uploadPhoto } from '../../platform/files';
+import type { Action, Row, Section } from '../model';
 import { asHtml, dateInput, day, plainHtml } from './text';
 
 const base = '/api/intern/pflege/blog';
@@ -53,12 +54,62 @@ function transition(
   };
 }
 
+function imageRows(entry: BlogEntry): Row[] {
+  const path = `${base}/${encodeURIComponent(entry.id)}/bilder`;
+  const canEdit = entry.workflow.state === 'draft';
+  const save = async (images: BlogEntry['images']): Promise<void> => {
+    await request(path, { method: 'PATCH', body: {
+      etag: entry.etag, images: images.map(({ file, alt }) => ({ file, alt })),
+    } });
+  };
+  return entry.images.map((image, index) => {
+    const imagePath = `${path}/${encodeURIComponent(image.file)}`;
+    const actions: Action[] = canEdit ? [{
+      label: 'Bildbeschreibung bearbeiten',
+      fields: [{ key: 'alt', label: 'Bildbeschreibung', initial: image.alt }],
+      async run(values) {
+        await save(entry.images.map((item) => item.file === image.file ? { ...item, alt: values.alt.trim() } : item));
+        return 'Bildbeschreibung gespeichert.';
+      },
+    }, {
+      label: 'Bild löschen',
+      confirm: 'Das Bild wird auch aus dem Beitragstext entfernt.',
+      async run() {
+        await request(imagePath, { method: 'DELETE', etag: entry.etag });
+        return 'Bild gelöscht.';
+      },
+    }] : [];
+    if (canEdit && index) actions.unshift({
+      label: 'Als Titelbild verwenden',
+      async run() {
+        await save([image, ...entry.images.filter((item) => item.file !== image.file)]);
+        return 'Titelbild geändert.';
+      },
+    });
+    return {
+      title: index === 0 ? 'Titelbild' : `Bild ${index + 1}`,
+      detail: image.alt || undefined,
+      imagePath,
+      actions,
+    };
+  });
+}
+
 async function blogDetail(id: string, userId: string): Promise<Section> {
   const entry = await request<BlogEntry>(`${base}/${encodeURIComponent(id)}`);
   const { workflow } = entry;
   const actions: Action[] = [];
   if (workflow.state === 'draft') {
     actions.push(draft(entry), transition(entry, 'submit', 'Zum Review geben', 'Eine andere Person kann den Entwurf anschließend prüfen.', 'Entwurf ins Review gegeben.'));
+    if (entry.images.length < 30) actions.push({
+      label: 'Bild hinzufügen',
+      async run() {
+        const image = await pickImage();
+        if (!image) return 'Auswahl abgebrochen.';
+        await uploadPhoto(`${base}/${encodeURIComponent(id)}/bilder`, image, entry.etag);
+        return 'Bild hinzugefügt.';
+      },
+    });
   } else if (workflow.state === 'review' && workflow.submitted?.by !== userId) {
     actions.push(
       transition(entry, 'approve', 'Freigeben', 'Gib den Beitrag zur Veröffentlichung frei.', 'Beitrag freigegeben.'),
@@ -69,6 +120,14 @@ async function blogDetail(id: string, userId: string): Promise<Section> {
   } else if (workflow.state === 'published') {
     actions.push(transition(entry, 'unpublish', 'Veröffentlichung zurücknehmen', 'Der Beitrag wird auf der Website ausgeblendet und wieder zum Entwurf.', 'Veröffentlichung zurückgenommen.'));
   }
+  actions.push({
+    label: 'Beitrag löschen',
+    confirm: `„${entry.title}“ und alle Bilder dauerhaft löschen?`,
+    async run() {
+      await request(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE', etag: entry.etag });
+      return { title: entry.title, description: 'Beitrag gelöscht.', rows: [], empty: '' };
+    },
+  });
   return {
     reload: () => blogDetail(id, userId),
     title: entry.title,
@@ -79,7 +138,7 @@ async function blogDetail(id: string, userId: string): Promise<Section> {
     actions,
     rows: [
       ...(workflow.feedback ? [{ title: 'Rückmeldung', detail: workflow.feedback }] : []),
-      ...entry.images.map((image, index) => ({ title: index === 0 ? 'Titelbild' : `Bild ${index + 1}`, detail: image.alt || undefined })),
+      ...imageRows(entry),
     ],
   };
 }

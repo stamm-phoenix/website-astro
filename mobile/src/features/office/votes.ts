@@ -2,13 +2,19 @@ import type {
   AbstimmungDetail, AbstimmungEingabe, AbstimmungUebersicht,
 } from 'api/lib/abstimmung-model';
 import { request } from '../../connection/api';
-import type { Action, Row, Section } from '../model';
+import type { Action, Field, Row, Section } from '../model';
 import { day } from './text';
+import { voteMailActions } from './vote-mail';
 
 const path = '/api/intern/pflege/abstimmungen';
 const yes = { label: 'Ja', value: 'yes' };
 const maybe = { label: 'Vielleicht', value: 'maybe' };
 const no = { label: 'Nein', value: 'no' };
+const visibility = [
+  { label: 'Antworten für alle sichtbar', value: 'offen' },
+  { label: 'Nur Namen für alle sichtbar', value: 'anonym' },
+  { label: 'Nur Anzahl für alle sichtbar', value: 'geheim' },
+];
 
 export function ballot(
   vote: Pick<AbstimmungDetail, 'optionen' | 'maxAuswahl' | 'vielleichtErlaubt'>,
@@ -95,8 +101,31 @@ async function voteDetail(id: number): Promise<Section> {
     reload: () => voteDetail(id),
     title: vote.titel,
     description: [summary, vote.beschreibung, vote.zahlenVerborgen ? 'Die Zahlen je Option erscheinen ab drei Antworten.' : ''].filter(Boolean).join('\n\n'),
-    actions: [...(vote.geschlossen ? [] : [answerAction(vote)]), ...(vote.eigene ? [statusAction(vote)] : [])],
-    rows: voteRows(vote),
+    actions: [
+      ...(vote.geschlossen ? [] : [answerAction(vote)]),
+      ...(vote.eigene ? [editVote(vote), statusAction(vote), deleteVote(vote)] : []),
+      ...voteMailActions(`${path}/${id}`, vote),
+    ],
+    rows: [
+      ...voteRows(vote),
+      ...(vote.eigene && vote.teilnahmen ? [{
+        title: 'Teilnehmende',
+        subtitle: `${vote.teilnahmen.length} Personen`,
+        open: async () => ({
+          title: 'Teilnehmende',
+          rows: (vote.teilnahmen ?? []).map((person) => ({
+            title: person.name,
+            subtitle: person.geantwortet ? 'Abgestimmt' : 'Antwort steht aus',
+            detail: [
+              person.email,
+              person.eingeladenAm ? `Eingeladen am ${day(person.eingeladenAm)}` : '',
+              person.erinnertAm ? `Erinnert am ${day(person.erinnertAm)}` : '',
+              person.mailStatus === 'versucht' ? 'Mailversand unklar' : '',
+            ].filter(Boolean).join('\n'),
+          })),
+        }),
+      }] : []),
+    ],
   };
 }
 
@@ -136,11 +165,7 @@ const createVote: Action = {
     { key: 'maybe', label: 'Vielleicht erlauben', initial: 'no', choices: [no, yes] },
     {
       key: 'visibility', label: 'Wer sieht die Antworten?', initial: 'geheim',
-      choices: [
-        { label: 'Antworten für alle sichtbar', value: 'offen' },
-        { label: 'Nur Namen für alle sichtbar', value: 'anonym' },
-        { label: 'Nur Anzahl für alle sichtbar', value: 'geheim' },
-      ],
+      choices: visibility,
     },
   ],
   async run(values) {
@@ -148,6 +173,62 @@ const createVote: Action = {
     return 'Abstimmung angelegt.';
   },
 };
+
+export function editedVote(vote: AbstimmungDetail, values: Record<string, string>): AbstimmungEingabe {
+  const kept = vote.optionen.flatMap(({ id }) => {
+    const text = values[`option-${id}`]?.trim();
+    return text ? [{ id, text }] : [];
+  });
+  const added = values.options.split(/\r?\n/).map((text) => text.trim()).filter(Boolean).map((text) => ({ text }));
+  const optionen = [...kept, ...added];
+  const input = newVote({ ...values, options: optionen.map(({ text }) => text).join('\n') });
+  return {
+    ...input,
+    optionen,
+    bekannteStimmen: Object.fromEntries(vote.optionen.map(({ id, stimmen, vielleicht }) => [id, stimmen + vielleicht])),
+  };
+}
+
+function editVote(vote: AbstimmungDetail): Action {
+  const existing: Field[] = vote.optionen.map(({ id, text, stimmen, vielleicht }, index) => ({
+    key: `option-${id}`,
+    label: `Option ${index + 1}${stimmen + vielleicht ? ` · ${stimmen + vielleicht} Stimmen` : ''}`,
+    initial: text,
+    placeholder: 'Leer lassen, um die Option zu entfernen',
+  }));
+  return {
+    label: 'Abstimmung bearbeiten',
+    confirm: 'Beim Entfernen einer Option gehen ihre Stimmen verloren. Beim Umbenennen bleiben sie erhalten.',
+    fields: [
+      { key: 'title', label: 'Frage', initial: vote.titel, required: true },
+      { key: 'description', label: 'Beschreibung', initial: vote.beschreibung, multiline: true },
+      ...existing,
+      { key: 'options', label: 'Neue Optionen · eine pro Zeile', multiline: true },
+      { key: 'max', label: 'Höchstens so viele Ja-Stimmen pro Person', initial: String(vote.maxAuswahl ?? ''), placeholder: 'Beliebig' },
+      { key: 'maybe', label: 'Vielleicht erlauben', initial: vote.vielleichtErlaubt ? 'yes' : 'no',
+        choices: vote.optionen.some((option) => option.vielleicht > 0) ? [yes] : [no, yes] },
+      { key: 'visibility', label: 'Wer sieht die Antworten?', initial: vote.sichtbarkeit,
+        choices: vote.anzahlAntworten ? visibility.slice(visibility.findIndex(({ value }) => value === vote.sichtbarkeit)) : visibility },
+    ],
+    async run(values) {
+      await request(`${path}/${vote.id}`, {
+        method: 'PATCH', body: { ...editedVote(vote, values), etag: vote.etag },
+      });
+      return 'Abstimmung gespeichert.';
+    },
+  };
+}
+
+function deleteVote(vote: AbstimmungDetail): Action {
+  return {
+    label: 'Abstimmung löschen',
+    confirm: `„${vote.titel}“ und alle Antworten werden dauerhaft gelöscht.`,
+    async run() {
+      await request(`${path}/${vote.id}`, { method: 'DELETE', etag: vote.etag });
+      return { title: vote.titel, description: 'Abstimmung gelöscht.', rows: [], empty: '' };
+    },
+  };
+}
 
 export async function votes(): Promise<Section> {
   const items = await request<AbstimmungUebersicht[]>(path);

@@ -12,12 +12,35 @@ interface ReportList {
   items: StaffProblemMeldung[];
   labels: { id: ProblemLabel; label: string }[];
   maxLength: { title: number; body: number };
+  github?: { unavailable?: 'preview' | 'not-configured' | null };
 }
 
 function reportActions(item: StaffProblemMeldung, config: ReportList): Action[] {
-  if ((item.status !== 'neu' && item.status !== 'in_pruefung') || item.github.number || item.github.pending) return [];
+  if ((item.status !== 'neu' && item.status !== 'in_pruefung') || item.github.number) return [];
   const path = `${base}/${encodeURIComponent(item.id)}`;
+  const forward: Action[] = !config.github?.unavailable &&
+    (item.github.pending || (item.draft.title.trim() && item.draft.body.trim())) ? [{
+    label: item.github.pending ? 'Weitergabe erneut prüfen' : 'An die Technik weitergeben',
+    confirm: item.github.pending
+      ? 'Die API prüft, ob die gespeicherte Meldung bereits weitergegeben wurde.'
+      : 'Der gespeicherte Entwurf wird als GitHub-Issue weitergegeben.',
+    async run() {
+      const { found } = await request<{ found: boolean }>(`${path}/github`, {
+        method: 'POST', body: { etag: item.etag },
+      });
+      return found ? 'Die Meldung wurde bereits weitergegeben.' : 'An die Technik weitergegeben.';
+    },
+  }] : [];
+  if (item.github.pending) return forward;
   return [
+    ...forward,
+    ...(['offen', 'fehler', 'nicht_eingerichtet'].includes(item.ai.status) ? [{
+      label: 'Noch einmal einschätzen',
+      async run() {
+        await request(`${path}/bewerten`, { method: 'POST', body: {} });
+        return 'Einschätzung aktualisiert.';
+      },
+    }] : []),
     {
       label: 'Entwurf bearbeiten',
       fields: [
@@ -60,12 +83,17 @@ function reportDetail(item: StaffProblemMeldung, config: ReportList): Section {
   const rows: Row[] = [{ title: 'Beschreibung', detail: item.description }];
   if (item.steps) rows.push({ title: 'Schritte', detail: item.steps });
   if (item.expected) rows.push({ title: 'Erwartetes Ergebnis', detail: item.expected });
-  if (item.context.page || item.context.errorCode || item.context.httpStatus) {
-    rows.push({
-      title: 'Fehlerangaben',
-      detail: [item.context.page, item.context.errorCode, item.context.httpStatus].filter(Boolean).join(' · '),
-    });
-  }
+  const context = item.context;
+  const technical = [
+    ['Seite', context.page], ['Modul', context.module], ['Fehlercode', context.errorCode],
+    ['HTTP-Status', context.httpStatus], ['Anfrage', context.action], ['Korrelation', context.correlationId],
+    ['Version', context.appVersion], ['Browser', context.browser], ['Fenstergröße', context.viewport],
+  ].filter(([, value]) => value).map(([title, detail]) => ({ title: String(title), detail: String(detail) }));
+  if (technical.length) rows.push({
+    title: 'Technische Angaben',
+    open: async () => ({ title: 'Technische Angaben', rows: technical }),
+  });
+  if (item.contact) rows.push({ title: 'Kontakt für Rückfragen', detail: item.contact });
   if (item.ai.verdict) rows.push({ title: `Einschätzung · ${verdicts[item.ai.verdict]}`, detail: item.ai.reason });
   if (item.draft.title || item.draft.body) rows.push({ title: item.draft.title || 'Entwurf', detail: item.draft.body });
   if (item.discardReason) rows.push({ title: 'Grund', detail: item.discardReason });
@@ -79,11 +107,21 @@ function reportDetail(item: StaffProblemMeldung, config: ReportList): Section {
   };
 }
 
-export async function reports(): Promise<Section> {
+export async function reports(filter = 'alle'): Promise<Section> {
   const data = await request<ReportList>(base);
   return {
+    reload: () => reports(filter),
     empty: 'Keine Problemmeldungen.',
-    rows: data.items.map((item) => ({
+    actions: [{
+      label: 'Meldungen filtern',
+      fields: [{ key: 'status', label: 'Stand', initial: filter, choices: [
+        { label: 'Alle', value: 'alle' }, { label: 'Offen', value: 'offen' },
+        ...Object.entries(statuses).map(([value, label]) => ({ label, value })),
+      ] }],
+      async run(values) { return reports(values.status); },
+    }],
+    rows: data.items.filter((item) => filter === 'alle' || filter === item.status ||
+      (filter === 'offen' && (item.status === 'neu' || item.status === 'in_pruefung'))).map((item) => ({
       title: item.draft.title || `Problemmeldung PM-${item.id}`,
       subtitle: [statuses[item.status], day(item.createdAt)].filter(Boolean).join(' · '),
       detail: item.description.length > 160 ? `${item.description.slice(0, 157)}…` : item.description,
