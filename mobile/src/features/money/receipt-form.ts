@@ -1,4 +1,4 @@
-import type { StaffBeleg, BelegStatus } from 'api/lib/beleg-model';
+import type { BelegArt, StaffBeleg, BelegStatus } from 'api/lib/beleg-model';
 import type { BelegInput } from 'api/lib/validation/beleg';
 import { parseEuroToCent } from '../../modules/generated/web/src/lib/belege';
 import type { Field } from '../model';
@@ -10,18 +10,28 @@ const paymentChoices = [
   { label: 'Umbuchung aufs Sparbuch', value: 'sparbuch' },
 ];
 
-export function receiptFields(receipt: StaffBeleg): Field[] {
+export type ReceiptDetails = Pick<StaffBeleg, 'art' | 'shop' | 'date' | 'amountCent' |
+  'paidBy' | 'payout' | 'aktion' | 'kostenstelle' | 'kategorie' | 'note' | 'reviewNote' | 'etag'>;
+
+export function emptyReceipt(art: BelegArt): ReceiptDetails {
+  return {
+    art, etag: '', shop: '', date: today(), amountCent: 0, paidBy: '', payout: false,
+    aktion: '', kostenstelle: '', kategorie: '', note: '', reviewNote: '',
+  };
+}
+
+export function receiptFields(receipt: ReceiptDetails, create = false): Field[] {
   return [
     { key: 'shop', label: receipt.art === 'Einnahme' ? 'Geld erhalten von' : 'Geschäft', initial: receipt.shop, required: true },
     { key: 'date', label: 'Belegdatum', placeholder: 'JJJJ-MM-TT', initial: receipt.date, required: true },
-    { key: 'amount', label: 'Betrag in €', initial: (receipt.amountCent / 100).toFixed(2).replace('.', ','), required: true },
+    { key: 'amount', label: 'Betrag in €', initial: receipt.amountCent ? (receipt.amountCent / 100).toFixed(2).replace('.', ',') : '', required: true },
     ...(receipt.art === 'Ausgabe' ? [
       {
         key: 'payment',
         label: 'Wie wurde bezahlt?',
         choices: paymentChoices,
         required: true,
-        initial: receipt.payout ? (receipt.paidBy.trim() === 'Sparbuch' ? 'sparbuch' : 'auslage') : 'stamm',
+        initial: create ? '' : receipt.payout ? (receipt.paidBy.trim() === 'Sparbuch' ? 'sparbuch' : 'auslage') : 'stamm',
       },
       { key: 'paidBy', label: 'Ausgelegt von', initial: receipt.paidBy === 'Sparbuch' ? '' : receipt.paidBy },
     ] : []),
@@ -38,7 +48,7 @@ function field(value: string | undefined, label: string, maxLength: number): str
 }
 
 export function receiptPatch(
-  receipt: StaffBeleg,
+  receipt: ReceiptDetails,
   values: Record<string, string>,
   status: BelegStatus,
   lastDay: string = today()
@@ -63,6 +73,8 @@ export function receiptPatch(
   const paidBy = payout ? (values.payment === 'sparbuch' ? 'Sparbuch' : field(values.paidBy, 'Der Name', 100)) : '';
   if (payout && !paidBy) throw new Error('Bitte gib an, wer das Geld ausgelegt hat.');
 
+  const reviewNote = field(values.reviewNote ?? receipt.reviewNote, 'Die Bemerkung der Kasse', 1000);
+  if (status === 'Abgelehnt' && !reviewNote) throw new Error('Bitte begründe, warum der Beleg abgelehnt wird.');
   return {
     art: receipt.art,
     shop,
@@ -74,7 +86,7 @@ export function receiptPatch(
     kategorie,
     note: field(values.note, 'Die Bemerkung', 1000),
     status,
-    reviewNote: receipt.reviewNote,
+    reviewNote,
     etag: receipt.etag,
   };
 }

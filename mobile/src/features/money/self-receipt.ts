@@ -11,6 +11,7 @@ import type { Eigenbeleg } from '../../modules/generated/web/src/lib/eigenbeleg'
 import { parseEuroToCent } from '../../modules/generated/web/src/lib/belege';
 import type { Action, Field, Section } from '../model';
 import { date, euro, today, validDay } from './format';
+import { pdfAction } from '../pdf';
 
 function metadataFields(beleg: Eigenbeleg): Field[] {
   return [
@@ -54,6 +55,20 @@ function preview(beleg: Eigenbeleg): Section {
     actions: [
       ...(beleg.positionen.length < MAX_POSITIONEN ? [editPosition(beleg, beleg.positionen.length)] : []),
       form(beleg, false),
+      pdfAction('Eigenbeleg als PDF', 'Eigenbeleg', `Eigenbeleg-${beleg.datum}`, [
+        'Ersatzbeleg für eine Ausgabe ohne Originalbeleg', '',
+        `Ausgelegt von: ${beleg.aussteller}`, `Bezahlt an: ${beleg.empfaenger}`,
+        `Datum der Zahlung: ${date(beleg.zahlungsdatum)}`,
+        `Zahlungsart: ${ZAHLUNGSARTEN.find(({ id }) => id === beleg.zahlungsart)?.label ?? ''}`,
+        `Aktion / Zweck: ${beleg.anlass}`, '',
+        ...beleg.positionen.map((position) => `${position.beschreibung}  ${euro(parseEuroToCent(position.betrag) ?? 0)}`),
+        `Summe: ${euro(eigenbelegSumme(beleg))}`, '',
+        `Warum gibt es keinen Originalbeleg? ${grundText(beleg)}`, '',
+        `Ich bestätige, dass ich den Betrag von ${euro(eigenbelegSumme(beleg))} für den DPSG Stamm Phoenix bezahlt habe, dass es dafür keinen anderen Beleg gibt und dass ich ihn nicht anderweitig zur Erstattung eingereicht habe.`,
+        `${beleg.ort}, ${date(beleg.datum)}`, '', '', '________________________________________',
+        `Unterschrift ${beleg.aussteller}`, '', '', '________________________________________',
+        'Sachlich richtig: Datum, Unterschrift Kasse oder Vorstand',
+      ]),
     ],
   };
 }

@@ -5,10 +5,12 @@ import type {
   KostenstelleStatistik,
 } from 'api/lib/kostenstellen-model';
 import type { KostenstellenUebersicht } from 'api/lib/kostenstellen';
-import { gesamt, imJahrGesehen, jahre, kategorieName } from '../../modules/generated/web/src/lib/kostenstellen';
+import { gesamt, imJahrGesehen, inAnsicht, jahre, kategorieName, SORTIERUNGEN, sortiere, treffer } from '../../modules/generated/web/src/lib/kostenstellen';
+import type { KostenstellenAnsicht, KostenstellenSortierung } from '../../modules/generated/web/src/lib/kostenstellen';
 import { request } from '../../connection/api';
 import type { Row, Section } from '../model';
 import { campflowStand, euro, join } from './format';
+import { pdfAction } from '../pdf';
 
 const path = '/api/intern/kostenstellen/summen';
 
@@ -43,7 +45,7 @@ function categoryRow(category: KategorieStatistik): Row {
   };
 }
 
-function centreRow(centre: KostenstelleStatistik): Row {
+function centreRow(centre: KostenstelleStatistik, order: KostenstellenSortierung): Row {
   return {
     title: centre.name,
     subtitle: centre.archived ? 'Archiviert' : undefined,
@@ -51,7 +53,7 @@ function centreRow(centre: KostenstelleStatistik): Row {
     open: async () => ({
       title: centre.name,
       description: centre.archived ? 'Archiviert' : undefined,
-      rows: [...amountRows(centre), ...centre.categories.map(categoryRow)],
+      rows: [...amountRows(centre), ...sortiere(centre.categories, order).map(categoryRow)],
     }),
   };
 }
@@ -76,7 +78,7 @@ export function sphereShares(
   });
 }
 
-function sphereRows(centres: KostenstelleStatistik[]): Row[] {
+function sphereRows(centres: KostenstelleStatistik[], order: KostenstellenSortierung): Row[] {
   const spheres = Object.keys(sphereLabels) as (KostenstellenSphaere | 'ohne')[];
   return spheres.flatMap((sphere) => {
     const shares = sphereShares(centres, sphere);
@@ -89,42 +91,66 @@ function sphereRows(centres: KostenstelleStatistik[]): Row[] {
         title: sphereLabels[sphere],
         rows: [
           ...amountRows(sums),
-          ...shares.map(({ centre, categories, sums: subtotal }) => centreRow({ ...centre, ...subtotal, categories })),
+          ...shares.map(({ centre, categories, sums: subtotal }) => centreRow({ ...centre, ...subtotal, categories }, order)),
         ],
       }),
     }];
   });
 }
 
-function reportSection(data: KostenstellenUebersicht, bySphere: boolean, year: number | null): Section {
+interface CostFilters {
+  year: number | null;
+  view: KostenstellenAnsicht;
+  order: KostenstellenSortierung;
+  search: string;
+}
+
+const initialFilters: CostFilters = { year: null, view: 'aktuell', order: 'name', search: '' };
+
+function reportSection(data: KostenstellenUebersicht, bySphere: boolean, filters: CostFilters): Section {
+  const { year, view, order, search } = filters;
   const title = bySphere ? 'Sphären' : 'Kostenstellen';
-  const selected = data.costUnits
-    .filter((centre) => year === null || centre.years.includes(year))
-    .map((centre) => imJahrGesehen(centre, year))
-    .sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name, 'de'));
+  const selected = sortiere(data.costUnits
+    .filter((centre) => inAnsicht(centre, view) && (year === null || centre.years.includes(year)) && treffer(centre, search))
+    .map((centre) => imJahrGesehen(centre, year)), order);
   const years = jahre(data.costUnits);
+  const viewLabel = { aktuell: 'Aktuell', archiviert: 'Archiviert', alle: 'Alle Kostenstellen' }[view];
+  const rows = bySphere ? sphereRows(selected, order) : selected.map((centre) => centreRow(centre, order));
   return {
     title,
-    description: join(year === null ? 'Alle Jahre' : String(year), campflowStand(data.loadedAt)),
-    rows: bySphere ? sphereRows(selected) : selected.map(centreRow),
-    empty: 'Keine Kostenstellen mit Buchungen in diesem Zeitraum.',
+    description: join(viewLabel, year === null ? 'Alle Jahre' : String(year), campflowStand(data.loadedAt)),
+    rows,
+    empty: 'Keine Kostenstellen mit Buchungen für diese Auswahl.',
     actions: [
-      ...(years.length ? [{
-        label: 'Zeitraum wählen',
-        fields: [{
-          key: 'year',
-          label: 'Buchungsjahr',
-          initial: year === null ? 'alle' : String(year),
-          choices: [{ value: 'alle', label: 'Alle Jahre' }, ...years.map((value) => ({ value: String(value), label: String(value) }))],
-        }],
-        run: async ({ year: value }: Record<string, string>) => reportSection(data, bySphere, years.find((option) => String(option) === value) ?? null),
-      }] : []),
-      { label: 'Aus CampFlow neu laden', run: () => costReport(bySphere, true, year) },
+      {
+        label: 'Ansicht und Zeitraum wählen',
+        fields: [
+          { key: 'view', label: 'Ansicht', initial: view, choices: [
+            { value: 'aktuell', label: 'Aktuell' }, { value: 'archiviert', label: 'Archiviert' }, { value: 'alle', label: 'Alle Kostenstellen' },
+          ] },
+          { key: 'year', label: 'Buchungsjahr', initial: year === null ? 'alle' : String(year),
+            choices: [{ value: 'alle', label: 'Alle Jahre' }, ...years.map((value) => ({ value: String(value), label: String(value) }))] },
+          { key: 'order', label: 'Sortierung', initial: order, choices: [...SORTIERUNGEN] },
+          ...(!bySphere ? [{ key: 'search', label: 'Kostenstelle oder Kategorie suchen', initial: search }] : []),
+        ],
+        run: async (values) => reportSection(data, bySphere, {
+          year: years.find((option) => String(option) === values.year) ?? null,
+          view: values.view === 'archiviert' || values.view === 'alle' ? values.view : 'aktuell',
+          order: SORTIERUNGEN.find(({ value }) => value === values.order)?.value ?? 'name',
+          search: values.search?.trim() ?? '',
+        }),
+      },
+      { label: 'Aus CampFlow neu laden', run: () => costReport(bySphere, true, filters) },
+      pdfAction(`${title} als PDF`, title, title, [
+        join(viewLabel, year === null ? 'Alle Jahre' : String(year), campflowStand(data.loadedAt)), '',
+        ...rows.map(({ title, detail }) => join(title, detail)),
+      ]),
     ],
   };
 }
 
-export async function costReport(bySphere: boolean, refresh = false, year: number | null = null): Promise<Section> {
+export async function costReport(bySphere: boolean, refresh = false, filters = initialFilters): Promise<Section> {
   const data = await request<KostenstellenUebersicht>(`${path}${refresh ? '?refresh=true' : ''}`);
-  return reportSection(data, bySphere, year);
+  const year = filters.year !== null && jahre(data.costUnits).includes(filters.year) ? filters.year : null;
+  return reportSection(data, bySphere, { ...filters, year });
 }

@@ -9,6 +9,8 @@ import { money } from './index';
 import { receiptPatch } from './receipt-form';
 import { receiptActions } from './receipts';
 import { editedSession } from './settlement-inputs';
+import { evidenceAmount } from './settlement-bookings';
+import { textPdf } from '../pdf';
 
 const receipt: StaffBeleg = {
   id: '84',
@@ -134,5 +136,45 @@ describe('native Finanzmodule', () => {
       kurzbeschreibung: { ...session.kurzbeschreibung, einleitung: 'Neues Ziel' },
     });
     expect(editedSession(session, { einleitung: 'Neues Ziel' }, false)).toEqual(session);
+  });
+});
+
+describe('Belegprüfung und Abrechnung', () => {
+  test('zeigt Annahme und Ablehnung nur der Kasse', () => {
+    const submitted = { ...receipt, status: 'Eingereicht' } satisfies StaffBeleg;
+    expect(receiptActions(submitted).map(({ label }) => label)).not.toContain('Beleg annehmen');
+    expect(receiptActions(submitted, true).slice(0, 2).map(({ label }) => label))
+      .toEqual(['Beleg annehmen', 'Beleg ablehnen']);
+    expect(receiptActions(submitted, true)[1]?.fields?.[0]?.required).toBe(true);
+    expect(receiptActions({ ...submitted, readOnly: true }, true)).toEqual([]);
+  });
+
+  test('bietet bei angenommenen Belegen nur der Kasse die Übertragung an', () => {
+    const accepted = { ...receipt, status: 'Angenommen', editable: false,
+      kostenstelle: 'Frühlingslager', kategorie: 'Verpflegung' } satisfies StaffBeleg;
+    expect(receiptActions(accepted)).toEqual([]);
+    expect(receiptActions(accepted, true).map(({ label }) => label))
+      .toEqual(['Annahme zurücknehmen', 'Nach CampFlow übertragen', 'Beleg löschen']);
+    expect(receiptActions({ ...accepted, kategorie: '' }, true).map(({ label }) => label))
+      .not.toContain('Nach CampFlow übertragen');
+  });
+
+  test('behält beim Überschreiben des Buchungsbetrags die Art der Buchung', () => {
+    expect(evidenceAmount('12,50', -99)).toBe(-1250);
+    expect(evidenceAmount('12,50', 99)).toBe(1250);
+    expect(evidenceAmount('0,00', -99)).toBe(0);
+    expect(() => evidenceAmount('keine Angabe', 99)).toThrow('Betrag');
+  });
+
+  test('erzeugt ein durchsuchbares PDF mit korrekten Objektpositionen', () => {
+    const pdf = textPdf('Belege', ['Bäckerei (Original) · 1,20 €', ...Array(49).fill('weiter')]);
+    expect(pdf).toContain('/Count 2');
+    expect(pdf).toContain('B\\344ckerei \\(Original\\) \\267 1,20 \\200');
+    const startxref = Number(pdf.match(/startxref\n(\d+)/)?.[1]);
+    expect(pdf.slice(startxref, startxref + 4)).toBe('xref');
+    const objectOffsets = pdf.slice(startxref).split('\n').slice(3, 10);
+    for (const [index, entry] of objectOffsets.entries()) {
+      expect(pdf.slice(Number(entry.slice(0, 10)))).toStartWith(`${index + 1} 0 obj`);
+    }
   });
 });

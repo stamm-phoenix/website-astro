@@ -1,7 +1,10 @@
 import type { Beitrag, BeitragSammlung, Beitraege } from 'api/lib/beitraege-model';
+import { isErledigt, kostenstellen, matchesFilter, matchesSearch, summen } from '../../modules/generated/web/src/lib/beitraege';
+import type { BeitragFilter } from '../../modules/generated/web/src/lib/beitraege';
 import { request } from '../../connection/api';
 import type { Row, Section } from '../model';
 import { campflowStand, date, euro, join } from './format';
+import { pdfAction } from '../pdf';
 
 const path = '/api/intern/beitraege';
 const statusLabels: Record<Beitrag['status'], string> = {
@@ -69,11 +72,44 @@ function groupRow(batch: BeitragSammlung, fees: Beitrag[]): Row {
   return {
     title: batch.name,
     subtitle: join(`${batch.feeCount} ${batch.feeCount === 1 ? 'Beitrag' : 'Beiträge'}`, pending, refund),
-    open: async () => ({
-      title: batch.name,
-      rows: fees.map((fee) => feeRow(fee)),
-      empty: 'Diese Sammlung enthält keine Beiträge.',
-    }),
+    open: async () => feeList(batch.name, fees),
+  };
+}
+
+const paymentFilters: { value: BeitragFilter; label: string }[] = [
+  { value: 'alle', label: 'Alle' }, { value: 'offen', label: 'Noch offen' },
+  { value: 'bezahlt', label: 'Bezahlt' }, { value: 'erstatten', label: 'Zu erstatten' },
+  { value: 'storniert', label: 'Storniert' },
+];
+
+function feeList(title: string, all: Beitrag[], filter: BeitragFilter = 'alle', unit = '', query = ''): Section {
+  const fees = all.filter((fee) => matchesFilter(fee, filter) && matchesSearch(fee, query) &&
+    (!unit || fee.costUnit?.id === unit));
+  const totals = summen(fees);
+  return {
+    title,
+    description: join(`${fees.length} Beiträge`, `${euro(totals.paidCent)} bezahlt`,
+      totals.openCent ? `${euro(totals.openCent)} offen` : undefined,
+      totals.refundCent ? `${euro(totals.refundCent)} zu erstatten` : undefined),
+    rows: fees.map((fee) => feeRow(fee)),
+    empty: 'Keine Beiträge für diese Auswahl.',
+    actions: [
+      {
+        label: 'Beiträge filtern',
+        fields: [
+          { key: 'query', label: 'Name oder Verwendungszweck', initial: query },
+          { key: 'filter', label: 'Zahlungsstand', initial: filter, choices: paymentFilters },
+          { key: 'unit', label: 'Kostenstelle', initial: unit, choices: [
+            { value: '', label: 'Alle Kostenstellen' },
+            ...kostenstellen(all).map(({ id, name }) => ({ value: id, label: name })),
+          ] },
+        ],
+        run: async (values) => feeList(title, all, paymentFilters.find(({ value }) => value === values.filter)?.value,
+          values.unit, values.query),
+      },
+      pdfAction('Beiträge als PDF', 'Beiträge', title,
+        [title, '', ...fees.map((fee) => join(fee.payer, fee.description, euro(fee.amountCent), status(fee)))]),
+    ],
   };
 }
 
@@ -85,13 +121,22 @@ export async function contributions(refresh = false): Promise<Section> {
     (byBatch.get(fee.batchId ?? '') ?? ungrouped).push(fee);
   }
   return {
+    reload: contributions,
     description: campflowStand(data.loadedAt),
     rows: [
       { title: 'Meine offenen Beiträge', open: ownContributions },
-      ...data.batches.map((batch) => groupRow(batch, byBatch.get(batch.id) ?? [])),
+      { title: 'Alle Beiträge', detail: String(data.fees.length), open: async () => feeList('Alle Beiträge', data.fees) },
+      ...data.batches.filter((batch) => !isErledigt(batch)).map((batch) => groupRow(batch, byBatch.get(batch.id) ?? [])),
+      ...(data.batches.some(isErledigt) ? [{
+        title: 'Erledigte Sammlungen',
+        open: async () => ({
+          title: 'Erledigte Sammlungen',
+          rows: data.batches.filter(isErledigt).map((batch) => groupRow(batch, byBatch.get(batch.id) ?? [])),
+        }),
+      }] : []),
       ...(ungrouped.length ? [{
         title: 'Beiträge ohne Sammlung',
-        open: async () => ({ title: 'Beiträge ohne Sammlung', rows: ungrouped.map((fee) => feeRow(fee)) }),
+        open: async () => feeList('Beiträge ohne Sammlung', ungrouped),
       }] : []),
     ],
     actions: [{ label: 'Aus CampFlow neu laden', run: () => contributions(true) }],

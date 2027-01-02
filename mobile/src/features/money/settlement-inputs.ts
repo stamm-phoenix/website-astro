@@ -1,7 +1,8 @@
-import type { AbrechnungEingabe, AbrechnungSession } from 'api/lib/abrechnung-session';
-import { request } from '../../connection/api';
+import type { AbrechnungSession } from 'api/lib/abrechnung-session';
 import type { Action, Field, Section } from '../model';
-import { date, join, today } from './format';
+import { date, join } from './format';
+import { postalCode, sessionEditor, time } from './settlement-session';
+import type { SessionEditor } from './settlement-session';
 
 export function editedSession(
   session: AbrechnungSession,
@@ -26,12 +27,15 @@ export function editedSession(
     kjr: {
       ...session.kjr,
       ort: update('ort', session.kjr.ort),
-      plz: update('plz', session.kjr.plz),
+      plz: values.plz === undefined ? session.kjr.plz : postalCode(values.plz),
+      beginn: values.beginn === undefined ? session.kjr.beginn : time(values.beginn),
+      ende: values.ende === undefined ? session.kjr.ende : time(values.ende),
     },
   };
 }
 
-function editInputs(path: string, saved: AbrechnungEingabe, includeKjr: boolean): Action {
+function editInputs(editor: SessionEditor, includeKjr: boolean): Action {
+  const { saved } = editor;
   const { deckblatt, kjr, kurzbeschreibung } = saved.session;
   const fields: Field[] = [
     { key: 'vorkalkulation', label: 'Vorkalkulation durch', initial: deckblatt.vorkalkulation },
@@ -39,28 +43,25 @@ function editInputs(path: string, saved: AbrechnungEingabe, includeKjr: boolean)
     ...(includeKjr ? [
       { key: 'ort', label: 'Veranstaltungsort', initial: kjr.ort },
       { key: 'plz', label: 'Postleitzahl des Veranstaltungsorts', initial: kjr.plz },
+      { key: 'beginn', label: 'Beginn der Aktion', initial: kjr.beginn, placeholder: 'SS:MM' },
+      { key: 'ende', label: 'Ende der Aktion', initial: kjr.ende, placeholder: 'SS:MM' },
       { key: 'einleitung', label: 'Ziel der Aktion', initial: kurzbeschreibung.einleitung, multiline: true },
     ] : []),
   ];
   return {
     label: 'Eingaben bearbeiten',
     fields,
-    run: async (values) => {
-      const session = editedSession(saved.session, values, includeKjr);
-      if (JSON.stringify(session) === JSON.stringify(saved.session)) return 'Keine Änderungen.';
-      await request<AbrechnungEingabe>(path, { method: 'PUT', body: { session, etag: saved.etag } });
-      return 'Deine Eingaben wurden gespeichert.';
-    },
+    run: (values) => editor.save(editedSession(saved.session, values, includeKjr)),
   };
 }
 
 export async function settlementInputs(eventPath: string, includeKjr: boolean): Promise<Section> {
-  const path = `${eventPath}/eingaben`;
-  const saved = await request<AbrechnungEingabe>(path);
+  const editor = await sessionEditor(eventPath);
+  const { saved } = editor;
   const { deckblatt, kjr, kurzbeschreibung } = saved.session;
   const savedDay = date(saved.savedAt);
   const expiryDay = date(saved.deleteAfter);
-  const canEdit = saved.deleteAfter !== null && saved.deleteAfter >= today();
+  const canEdit = editor.editable;
   return {
     reload: () => settlementInputs(eventPath, includeKjr),
     title: 'Meine Eingaben',
@@ -86,6 +87,18 @@ export async function settlementInputs(eventPath: string, includeKjr: boolean): 
       }] : []),
     ],
     empty: canEdit ? 'Noch keine Angaben für diese Ansicht vorhanden.' : 'Für diese Aktion lassen sich keine Eingaben mehr speichern.',
-    actions: canEdit ? [editInputs(path, saved, includeKjr)] : [],
+    actions: canEdit ? [
+      editInputs(editor, includeKjr),
+      ...(saved.etag ? [{
+        label: 'Meine Eingaben zurücksetzen',
+        confirm: 'Alle persönlichen Ergänzungen für diese Abrechnung entfernen?',
+        run: () => editor.save({
+          zusatztag: false, excluded: {}, extra: [], betreuer: {}, plz: {},
+          kjr: { ort: '', plz: '', beginn: '', ende: '' }, leihgebuehren: {},
+          deckblatt: { vorkalkulation: '', kalkulation: '' }, betraege: {},
+          kurzbeschreibung: { einleitung: '', tage: [] },
+        }),
+      }] : []),
+    ] : [],
   };
 }
