@@ -1,3 +1,5 @@
+import type { Task as ApiTask, TaskProject, TaskTemplate, TemplateItem } from 'api/lib/aufgaben-model';
+
 export const taskPath = '/api/intern/pflege/aufgaben';
 
 export interface Person {
@@ -14,27 +16,30 @@ export interface TaskInput {
   projectId: number | null;
 }
 
-export interface Task extends TaskInput {
+export interface Task extends TaskInput, Partial<Pick<ApiTask, 'sourceId' | 'quote' | 'suggestedProjectTitle' |
+  'suggestedAssigneeName' | 'assignmentResolution' | 'protokollId' | 'protokollPunkt'>> {
   id: number;
   etag: string;
   state: 'offen' | 'erledigt' | 'vorschlag' | 'abgelehnt';
 }
 
-export interface Project {
-  id: number;
-  title: string;
-}
-
 export interface Overview {
   tasks: Task[];
-  projects: Project[];
+  projects: TaskProject[];
+  templates: TaskTemplate[];
   login: string;
+  extractionConfigured: boolean;
 }
 
 export type Status = 'alle' | 'offen' | 'erledigt';
 export type ProjectFilter = 'alle' | number | null;
 
-const berlinDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+let berlinDate: Intl.DateTimeFormat | undefined;
+
+export function taskToday(now = new Date()): string {
+  berlinDate ??= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+  return berlinDate.format(now);
+}
 
 export function dateText(date: string): string {
   const [year, month, day] = date.split('-');
@@ -54,18 +59,23 @@ export function parseDate(value: string): string | null {
 
 export function deadlineLabel(date: string, done: boolean, now = new Date()): string {
   if (done) return dateText(date);
-  const today = berlinDate.format(now);
+  const today = taskToday(now);
   if (date === today) return 'Heute fällig';
   const difference = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
   if (difference < 0) return difference === -1 ? '1 Tag überfällig' : `${-difference} Tage überfällig`;
   return difference === 1 ? 'Morgen fällig' : dateText(date);
 }
 
+export function dueSoon(task: Task, now = new Date()): boolean {
+  return task.state === 'offen' && task.dueDate !== null &&
+    Date.parse(task.dueDate) - Date.parse(taskToday(now)) <= 3 * 86_400_000;
+}
+
 function normalized(value: string): string {
   return value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');
 }
 
-export function peopleFor(task: TaskInput): Person[] {
+export function peopleFor(task: Pick<TaskInput, 'assignee' | 'assignees'>): Person[] {
   if (task.assignees) return task.assignees;
   const name = task.assignee.trim();
   if (!name) return [];
@@ -89,17 +99,55 @@ function matchesLogin(person: Person, login: string): boolean {
 }
 
 export function selectTasks(
-  overview: Overview, status: Status, project: ProjectFilter, own: boolean,
+  overview: Pick<Overview, 'tasks' | 'login'>, status: Status, project: ProjectFilter, own: boolean, search = '',
 ): Task[] {
-  const login = normalized(overview.login);
+  const term = search.trim().toLocaleLowerCase('de');
   return overview.tasks
     .filter((task) => (task.state === 'offen' || task.state === 'erledigt')
       && (status === 'alle' || task.state === status)
-      && (project === 'alle' || task.projectId === project)
-      && (!own || peopleFor(task).some((person) => matchesLogin(person, login))))
+      && matchesFilters(task, project, own, overview.login)
+      && (!term || [task.title, task.description].some((text) => text.toLocaleLowerCase('de').includes(term))))
     .sort((a, b) => Number(a.state === 'erledigt') - Number(b.state === 'erledigt')
       || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
       || a.title.localeCompare(b.title, 'de'));
+}
+
+function matchesFilters(task: Task, project: ProjectFilter, own: boolean, login: string): boolean {
+  return (project === 'alle' || task.projectId === project)
+    && (!own || peopleFor(task).some((person) => matchesLogin(person, normalized(login))));
+}
+
+export function selectSuggestions(
+  overview: Pick<Overview, 'tasks' | 'login'>, sourceId = '', project: ProjectFilter = 'alle', own = false, now = new Date(),
+): Task[] {
+  const today = taskToday(now);
+  return overview.tasks.filter((task) => task.state === 'vorschlag'
+    && (!task.dueDate || task.dueDate >= today) && (!sourceId || task.sourceId === sourceId)
+    && matchesFilters(task, project, own, overview.login))
+    .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.title.localeCompare(b.title, 'de'));
+}
+
+export interface TemplateDraft {
+  key: number;
+  title: string;
+  description: string;
+  people: Person[];
+  days: string;
+}
+
+export function templateItems(drafts: TemplateDraft[]): TemplateItem[] {
+  if (!drafts.length || drafts.length > 50) throw new Error('Bitte gib 1 bis 50 Aufgaben an.');
+  return drafts.map(({ title, description, people, days }, index) => {
+    const daysBefore = Number(days);
+    if (!title.trim() || title.trim().length > 200) throw new Error(`Bitte prüfe den Titel von Aufgabe ${index + 1}.`);
+    if (description.trim().length > 2000) throw new Error(`Die Beschreibung von Aufgabe ${index + 1} ist zu lang.`);
+    if (!/^[+-]?\d+$/.test(days.trim()) || daysBefore < -366 || daysBefore > 366)
+      throw new Error(`Der Abstand von Aufgabe ${index + 1} muss zwischen −366 und 366 Tagen liegen.`);
+    return {
+      title: title.trim(), description: description.trim(), daysBefore,
+      assignee: people[0]?.login || people[0]?.name || '', assignees: people,
+    };
+  });
 }
 
 export function taskUpdate(input: TaskInput, task: Task, done: boolean): TaskInput & { etag: string; done: boolean } {
