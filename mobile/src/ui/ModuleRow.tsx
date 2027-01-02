@@ -1,29 +1,29 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Platform } from 'nitro-ui-core';
 import { Image, type ImageProps } from 'nitro-ui-renderer';
-import type { StaffLink } from '../modules/catalog';
+import type { StaffModule } from '../modules/generated/staffModuleTypes';
 import { ListRow } from './Group';
 import type { FeatureTarget } from './routes';
 import { useTheme } from './theme';
 
 interface ModuleRowProps {
-  link: StaffLink;
+  item: StaffModule;
   isFirst: boolean;
   isLast: boolean;
   onOpen: (target: FeatureTarget) => void;
   icon?: ImageProps['image'];
 }
 
-/** Ein Bereich als Eintrag einer gruppierten Liste. */
-export function ModuleRow({ link, isFirst, isLast, onOpen, icon }: ModuleRowProps): ReactNode {
+/** Ein Bereich als Eintrag einer gruppierten Liste. Bei der Suche rendern nur geänderte Einträge neu. */
+export const ModuleRow = memo(function ModuleRow({ item, isFirst, isLast, onOpen, icon }: ModuleRowProps): ReactNode {
   const theme = useTheme();
   return (
     <ListRow
-      title={link.title}
-      description={link.description}
+      title={item.title}
+      description={item.description}
       isFirst={isFirst}
       isLast={isLast}
-      onPress={() => onOpen({ title: link.title, path: link.url })}
+      onPress={() => onOpen({ title: item.title, path: item.href })}
       leading={icon === undefined ? undefined : (
         <Image
           image={icon}
@@ -42,4 +42,4 @@ export function ModuleRow({ link, isFirst, isLast, onOpen, icon }: ModuleRowProp
       )}
     />
   );
-}
+});

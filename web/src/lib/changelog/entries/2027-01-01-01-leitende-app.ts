@@ -14,12 +14,16 @@ export default {
       href: '/leitendenbereich',
     },
     {
-      text: 'Auf Android folgt die App dem Gerät. Unter „Darstellung“ kannst du selbst zwischen One UI und Material wechseln. Auf dem iPhone verwenden die Bedienelemente ab iOS 26 Liquid Glass.',
+      text: 'Auf Android folgt die App dem Gerät. In One UI schwebt die Navigationsleiste über dem unteren Bildschirmrand. Unter „Darstellung“ kannst du selbst zwischen One UI und Material wechseln. Auf dem iPhone verwenden die Bedienelemente ab iOS 26 Liquid Glass.',
       href: '/leitendenbereich',
     },
     {
-      text: 'Du kannst unterwegs Aufgaben anlegen, Zuständige auswählen und Aufgaben als erledigt markieren oder wieder öffnen.',
+      text: 'Auf der Übersicht siehst du deine offenen Aufgaben, anstehende Aktionen und Fristen. Die Übersicht bleibt beim Suchen geladen.',
       href: '/leitendenbereich/aufgaben',
+    },
+    {
+      text: 'Du kannst ein Belegfoto auswählen und die erkannten Angaben vor dem Einreichen prüfen. Unter „Downloads“ kannst du Dateien bis 10 MB vom Gerät hochladen.',
+      href: '/leitendenbereich/belege',
     },
   ],
 } satisfies ChangelogEntry;
