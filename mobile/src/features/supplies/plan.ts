@@ -2,27 +2,19 @@ import type { LeitungPlanung } from 'api/lib/essen-leitung-model';
 import type { PlanungAnsicht, PlanungMahlzeit, PlanungTag } from 'api/lib/essen-planung-model';
 import type { Gericht } from 'api/lib/essen-gerichte-model';
 import { essensplanungRequest, request } from '../../connection/api';
-import type { Action, Load, Row, Section } from '../model';
+import type { Action, Load, Section } from '../model';
 import { dateValue, day, period, stringValue } from './fields';
 import { packingSection } from './plan-packliste';
+import { canEdit, planItemForm, planPath, removePlanItem, subpage } from './plan-access';
+import { dishSection } from './plan-dishes';
+import { participantSection } from './plan-people';
+import { shoppingSection } from './plan-shopping';
+import { receiptSection } from './plan-receipts';
 
 const staffPath = '/api/intern/essensplanung/meine';
-const planPath = '/api/essensplanung/planung';
 
 interface PlanList {
   planungen: LeitungPlanung[];
-}
-
-function subpage(token: string, map: (view: PlanungAnsicht) => Section): Load {
-  const load: Load = async () => ({
-    ...map(await essensplanungRequest<PlanungAnsicht>(planPath, token)),
-    reload: load,
-  });
-  return load;
-}
-
-function canEdit(view: PlanungAnsicht): boolean {
-  return view.zugang !== 'lesen' && !view.wartung;
 }
 
 function createPlan(): Action {
@@ -49,18 +41,14 @@ function createPlan(): Action {
   };
 }
 
-function addDay(token: string): Action {
-  return {
-    label: 'Tag hinzufügen',
-    fields: [{ key: 'datum', label: 'Datum (JJJJ-MM-TT)', required: true }],
-    async run(values) {
-      await essensplanungRequest(`${planPath}/tage`, token, {
-        method: 'POST',
-        body: { datum: dateValue(values.datum, 'Datum') },
-      });
-      return 'Tag hinzugefügt.';
-    },
-  };
+function editDay(token: string, tag?: PlanungTag): Action {
+  return planItemForm(token, 'tage', tag ? 'Tag verschieben' : 'Tag hinzufügen', [
+    { key: 'datum', label: 'Datum (JJJJ-MM-TT)', required: true, initial: tag?.datum },
+  ], (values) => ({ datum: dateValue(values.datum, 'Datum') }), tag);
+}
+
+function mealVersion(meal: PlanungMahlzeit): string {
+  return [meal.etag, ...meal.einplanungen.map(({ etag }) => etag)].sort().at(-1) ?? meal.etag;
 }
 
 function mealAction(token: string, tag: PlanungTag, meal?: PlanungMahlzeit): Action {
@@ -130,8 +118,12 @@ function mealSection(token: string, dayId: number, mealId: number): Load {
   return subpage(token, (view) => {
     const tag = view.tage.find(({ id }) => id === dayId);
     const meal = tag?.mahlzeiten.find(({ id }) => id === mealId);
-    if (!tag || !meal) throw new Error('Diese Mahlzeit gibt es nicht mehr.');
-    const actions = canEdit(view) ? [addDish(token, meal), mealAction(token, tag, meal)] : [];
+    if (!tag || !meal) return { title: 'Mahlzeit', rows: [], empty: 'Diese Mahlzeit wurde gelöscht.' };
+    const actions = canEdit(view) ? [
+      addDish(token, meal), mealAction(token, tag, meal),
+      removePlanItem(token, `mahlzeiten/${meal.id}`, mealVersion(meal), 'Mahlzeit löschen',
+        `„${meal.name}“ mit ihren Einplanungen löschen?`, 'Mahlzeit gelöscht.'),
+    ] : [];
     if (canEdit(view) && view.gerichte.length)
       actions.unshift(scheduleDish(token, meal, view.gerichte));
     return {
@@ -152,7 +144,7 @@ function mealSection(token: string, dayId: number, mealId: number): Load {
 function daySection(token: string, dayId: number): Load {
   return subpage(token, (view) => {
     const tag = view.tage.find(({ id }) => id === dayId);
-    if (!tag) throw new Error('Diesen Tag gibt es nicht mehr.');
+    if (!tag) return { title: 'Tag', rows: [], empty: 'Dieser Tag wurde gelöscht.' };
     return {
       title: day(tag.datum),
       empty: 'Noch keine Mahlzeiten geplant.',
@@ -165,37 +157,12 @@ function daySection(token: string, dayId: number): Load {
             .join(' · ') || 'Noch keine Gerichte',
         open: mealSection(token, tag.id, meal.id),
       })),
-      actions: canEdit(view) ? [mealAction(token, tag)] : [],
-    };
-  });
-}
-
-function quantity(menge: number | null, einheit: string | null): string | undefined {
-  if (menge === null) return undefined;
-  const unit = einheit === 'stueck' ? 'Stück' : einheit;
-  return [menge.toLocaleString('de-DE'), unit].filter(Boolean).join(' ');
-}
-
-function dishSection(token: string, dishId: number): Load {
-  return subpage(token, (view) => {
-    const dish = view.gerichte.find(({ id }) => id === dishId);
-    if (!dish) throw new Error('Dieses Gericht gibt es nicht mehr.');
-    return {
-      title: dish.name,
-      description: dish.personen === null ? undefined : `Grundrezept für ${dish.personen} Personen`,
-      rows: [
-        ...dish.zutaten.map((item) => ({
-          title: view.zutaten.find(({ id }) => id === item.planungZutatId)?.name ?? 'Zutat',
-          subtitle: item.hinweis || undefined,
-          detail: quantity(item.menge, item.einheit),
-        })),
-        ...(dish.anleitung ? [{ title: 'Zubereitung', subtitle: dish.anleitung }] : []),
-        ...(dish.notiz ? [{ title: 'Notiz', subtitle: dish.notiz }] : []),
-        ...(dish.werkzeuge.length
-          ? [{ title: 'Werkzeug', subtitle: dish.werkzeuge.join(' · ') }]
-          : []),
-      ],
-      empty: 'Noch keine Rezeptangaben.',
+      actions: canEdit(view) ? [
+        mealAction(token, tag),
+        editDay(token, tag),
+        removePlanItem(token, `tage/${tag.id}`, [tag.etag, ...tag.mahlzeiten.map(mealVersion)].sort().at(-1) ?? tag.etag,
+          'Tag löschen', `Den ${day(tag.datum)} mit allen Mahlzeiten löschen?`, 'Tag gelöscht.'),
+      ] : [],
     };
   });
 }
@@ -211,7 +178,7 @@ function planDetails(token: string): Load {
         open: subpage(token, (current) => ({
           title: 'Tage und Mahlzeiten',
           empty: 'Noch keine Tage geplant.',
-          actions: canEdit(current) ? [addDay(token)] : [],
+          actions: canEdit(current) ? [editDay(token)] : [],
           rows: current.tage.map((tag) => ({
             title: day(tag.datum),
             detail: `${tag.mahlzeiten.length} Mahlzeiten`,
@@ -236,82 +203,13 @@ function planDetails(token: string): Load {
       {
         title: 'Teilnehmende',
         detail: String(view.teilnehmende.reduce((sum, group) => sum + group.anzahl, 0)),
-        open: subpage(token, participantSection),
+        open: subpage(token, (current) => participantSection(current, token)),
       },
       { title: 'Packliste', open: subpage(token, (current) => packingSection(current, token)) },
-      { title: 'Einkäufe und Lager', open: subpage(token, shoppingSection) },
-      { title: 'Belege', detail: String(view.belege.length), open: subpage(token, receiptSection) },
+      { title: 'Einkäufe und Lager', open: subpage(token, (current) => shoppingSection(current, token)) },
+      { title: 'Belege', detail: String(view.belege.length), open: subpage(token, (current) => receiptSection(current, token)) },
     ],
   }));
-}
-
-function participantSection(view: PlanungAnsicht): Section {
-  const diet = { alles: 'Ohne besondere Ernährung', vegetarisch: 'Vegetarisch', vegan: 'Vegan' };
-  return {
-    title: 'Teilnehmende',
-    empty: 'Noch keine Teilnehmenden eingetragen.',
-    rows: view.teilnehmende.map((entry) => ({
-      title: view.gruppen.find(({ id }) => id === entry.gruppeId)?.name ?? 'Gruppe',
-      subtitle: [diet[entry.ernaehrung], entry.hinweis].filter(Boolean).join(' · '),
-      detail: String(entry.anzahl),
-    })),
-  };
-}
-
-function shoppingSection(view: PlanungAnsicht): Section {
-  const stock: Row[] = view.bestand.map((item) => ({
-    title: view.zutaten.find(({ id }) => id === item.planungZutatId)?.name ?? 'Zutat',
-    subtitle: item.hinweis || undefined,
-    detail: quantity(item.menge, item.einheit),
-  }));
-  return {
-    title: 'Einkäufe und Lager',
-    empty: 'Noch keine Einkäufe eingetragen.',
-    rows: [
-      {
-        title: 'Lagerbestand',
-        detail: String(stock.length),
-        open: async () => ({
-          title: 'Lagerbestand',
-          rows: stock,
-          empty: 'Noch kein Lagerbestand eingetragen.',
-        }),
-      },
-      ...view.einkaeufe.map((item) => ({
-        title: item.name,
-        subtitle:
-          [
-            item.datum ? day(item.datum) : '',
-            view.geschaefte.find(({ id }) => id === item.geschaeftId)?.name,
-          ]
-            .filter(Boolean)
-            .join(' · ') || undefined,
-        detail: item.abgeschlossen ? 'Abgeschlossen' : 'Offen',
-      })),
-    ],
-  };
-}
-
-function receiptSection(view: PlanungAnsicht): Section {
-  return {
-    title: 'Belege',
-    empty: 'Noch keine Belege erfasst.',
-    rows: view.belege.map((beleg) => ({
-      title: beleg.haendler || 'Beleg',
-      subtitle: [
-        day(beleg.datum),
-        beleg.bezahltVon,
-        beleg.erstattet ? 'Erstattet' : 'Offen',
-        beleg.notiz,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      detail: (beleg.betragCent / 100).toLocaleString('de-DE', {
-        style: 'currency',
-        currency: 'EUR',
-      }),
-    })),
-  };
 }
 
 export async function essensplanungen(): Promise<Section> {

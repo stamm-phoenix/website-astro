@@ -67,3 +67,15 @@ export function newRequestId(): string {
     return (part === 'x' ? random : (random & 3) | 8).toString(16);
   });
 }
+
+export function decimal(
+  value: string | undefined, min: number, max: number, places: number, label: string
+): number {
+  const text = value?.trim().replace(',', '.') ?? '';
+  const amount = Number(text);
+  if (!/^\d+(?:\.\d+)?$/.test(text) || (text.split('.')[1]?.length ?? 0) > places
+    || amount < min || amount > max) {
+    throw new Error(`${label}: Bitte eine Zahl zwischen ${min} und ${max} mit höchstens ${places} Nachkommastellen eingeben.`);
+  }
+  return amount;
+}

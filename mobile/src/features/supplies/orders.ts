@@ -8,6 +8,7 @@ import { sammelInstant } from '../../modules/generated/web/src/lib/sammelbestell
 import { SAMMEL_KATALOG } from '../../modules/generated/web/src/lib/sammelKatalog';
 import { request } from '../../connection/api';
 import type { Action, Field, Row, Section } from '../model';
+import { orderPayment } from './order-payment';
 import { dateTime, dateValue, newRequestId, stringValue, yesNo } from './fields';
 
 const path = '/api/intern/pflege/sammelbestellungen';
@@ -160,6 +161,27 @@ function paymentRows(order: SammelBestellung): Row[] {
   ];
 }
 
+function messageOrder(order: SammelBestellung): Action {
+  return {
+    label: 'Nachricht schreiben',
+    confirm: `Nachricht an ${order.name || order.email} senden?`,
+    fields: [
+      { key: 'subject', label: 'Betreff', required: true },
+      { key: 'message', label: 'Nachricht', required: true, multiline: true },
+    ],
+    async run(values) {
+      const message = stringValue(values.message, 5000, 'Nachricht', true)
+        .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+        .replace(/\r?\n/g, '<br>');
+      await request(`${path}/orders/${encodeURIComponent(order.id)}/message`, {
+        method: 'POST',
+        body: { etag: order.etag, subject: stringValue(values.subject, 150, 'Betreff', true), message },
+      });
+      return 'Nachricht gesendet.';
+    },
+  };
+}
+
 export function orderSection(order: SammelBestellung): Section {
   const itemsEditable = order.submitted && order.status !== 'Storniert' && !order.payment?.locked;
   return {
@@ -181,6 +203,7 @@ export function orderSection(order: SammelBestellung): Section {
             { title: 'Bezahlt', subtitle: order.paid ? 'Ja' : 'Nein' },
             { title: 'Ausgeliefert', subtitle: order.delivered ? 'Ja' : 'Nein' },
             ...paymentRows(order),
+            { title: 'Bezahlung verwalten', open: () => orderPayment(order.id) },
           ]
         : []),
       ...order.items.map((item, index) => ({
@@ -193,7 +216,7 @@ export function orderSection(order: SammelBestellung): Section {
       })),
       ...(order.notes ? [{ title: 'Notizen zur Bestellung', subtitle: order.notes }] : []),
     ],
-    actions: order.submitted ? [editStatus(order)] : [],
+    actions: order.submitted ? [editStatus(order), messageOrder(order)] : [],
   };
 }
 

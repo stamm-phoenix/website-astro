@@ -71,10 +71,13 @@ export function articleInput(
   if (!Object.hasOwn(categories, kategorie) || !Object.hasOwn(states, zustand)) {
     throw new Error('Bitte Kategorie und Zustand auswählen.');
   }
+  const removed = new Set((values.entfernen ?? '').split(',').map((name) => name.trim().toLocaleLowerCase('de')).filter(Boolean));
   const varianten: InventarArtikelInput['varianten'] = article
-    ? article.varianten.map(({ id, bestand }) => ({
+    ? article.varianten.filter(({ bezeichnung }) => !removed.has(bezeichnung.toLocaleLowerCase('de'))).map(({ id, bestand }) => ({
         id,
-        bestand,
+        bestand: values[`edit-bestand-${id}`] === undefined
+          ? bestand
+          : whole(values[`edit-bestand-${id}`], 0, 1_000_000, 'Bestand'),
         bezeichnung: stringValue(values[`variante-${id}`], 100, 'Größe oder Motiv'),
       }))
     : [];
@@ -89,6 +92,7 @@ export function articleInput(
       bestand: 0,
     });
   }
+  if (article && !varianten.length) throw new Error('Bitte behalte mindestens eine Variante.');
   if (!varianten.length) {
     varianten.push({
       id: null,
@@ -140,11 +144,20 @@ function edit(article?: InventarArtikel): Action {
       required: 'required' in options,
       initial: article?.[key],
     })),
-    ...(article?.varianten.map(({ id, bezeichnung }) => ({
-      key: `variante-${id}`,
-      label: bezeichnung ? `Variante „${bezeichnung}“` : 'Größe oder Motiv',
-      initial: bezeichnung,
-    })) ?? [{ key: 'bestand', label: 'Bestand ohne Varianten', placeholder: 'z. B. 0' }]),
+    ...(article?.varianten.flatMap(({ id, bezeichnung, bestand }) => [
+      {
+        key: `variante-${id}`,
+        label: bezeichnung ? `Variante „${bezeichnung}“` : 'Größe oder Motiv',
+        initial: bezeichnung,
+      },
+      {
+        key: `edit-bestand-${id}`,
+        label: bezeichnung ? `Bestand · ${bezeichnung}` : 'Bestand',
+        initial: String(bestand),
+      },
+    ]) ?? [{ key: 'bestand', label: 'Bestand ohne Varianten', placeholder: 'z. B. 0' }]),
+    ...(article?.varianten.some(({ bezeichnung }) => bezeichnung)
+      ? [{ key: 'entfernen', label: 'Varianten entfernen (Namen mit Komma trennen)' }] : []),
     { key: 'varianten', label: 'Neue Größen oder Motive (mit Komma trennen)' },
   ];
   return {
@@ -187,16 +200,60 @@ export function articleSection(article: InventarArtikel): Section {
       })),
       ...notes,
     ],
-    actions: [count(article), edit(article)],
+    actions: [
+      count(article),
+      edit(article),
+      {
+        label: 'Artikel löschen',
+        confirm: `„${article.bezeichnung}“ mit allen Varianten löschen?`,
+        async run() {
+          await request(`${inventurPath}/${article.id}`, { method: 'DELETE', etag: article.etag });
+          return 'Artikel gelöscht.';
+        },
+      },
+    ],
   };
 }
 
-export async function inventur(): Promise<Section> {
+interface InventoryFilter {
+  suche?: string;
+  kategorie?: string;
+  lagerort?: string;
+  zustand?: string;
+}
+
+export function matchesArticle(article: InventarArtikel, filter: InventoryFilter): boolean {
+  const needle = filter.suche?.trim().toLocaleLowerCase('de') ?? '';
+  const conditionMatches = filter.zustand === 'fehlt' ? Boolean(article.fehlend) : !filter.zustand || article.zustand === filter.zustand;
+  return (!filter.kategorie || article.kategorie === filter.kategorie)
+    && (!filter.lagerort || article.lagerort === filter.lagerort)
+    && conditionMatches
+    && [article.bezeichnung, article.lagerort, article.zubehoer, article.fehlend,
+      article.notizen, ...article.varianten.map(({ bezeichnung }) => bezeichnung)]
+      .join(' ').toLocaleLowerCase('de').includes(needle);
+}
+
+async function inventory(filter?: InventoryFilter): Promise<Section> {
   const articles = await request<InventarArtikel[]>(inventurPath);
+  const all = { label: 'Alle', value: '' };
+  const filterAction: Action = {
+    label: 'Material suchen und filtern',
+    fields: [
+      { key: 'suche', label: 'Suche', initial: filter?.suche },
+      { key: 'kategorie', label: 'Kategorie', initial: filter?.kategorie, choices: [all, ...choices(categories)] },
+      { key: 'lagerort', label: 'Lagerort', initial: filter?.lagerort, choices: [all, ...Array.from(new Set(articles.map(({ lagerort }) => lagerort).filter(Boolean))).sort().map((value) => ({ label: value, value }))] },
+      { key: 'zustand', label: 'Zustand', initial: filter?.zustand, choices: [all, ...choices(states), { label: 'Fehlende Teile', value: 'fehlt' }] },
+    ],
+    async run(values) {
+      return inventory(values);
+    },
+  };
   return {
-    empty: 'Noch kein Material eingetragen.',
-    actions: [edit()],
-    rows: articles.map((article) => ({
+    title: filter ? 'Materialsuche' : undefined,
+    reload: () => inventory(filter),
+    empty: filter ? 'Kein Material gefunden.' : 'Noch kein Material eingetragen.',
+    actions: filter ? [] : [edit(), filterAction],
+    rows: articles.filter((article) => !filter || matchesArticle(article, filter)).map((article) => ({
       title: article.bezeichnung,
       subtitle: [categories[article.kategorie], article.lagerort, states[article.zustand]]
         .filter(Boolean)
@@ -206,9 +263,12 @@ export async function inventur(): Promise<Section> {
         const current = (await request<InventarArtikel[]>(inventurPath)).find(
           ({ id }) => id === article.id
         );
-        if (!current) throw new Error('Diesen Artikel gibt es nicht mehr.');
-        return articleSection(current);
+        return current ? articleSection(current) : { title: article.bezeichnung, rows: [], empty: 'Dieser Artikel wurde gelöscht.' };
       },
     })),
   };
+}
+
+export async function inventur(): Promise<Section> {
+  return inventory();
 }

@@ -7,7 +7,7 @@ import type {
 } from 'api/lib/verleih-model';
 import { request } from '../../connection/api';
 import type { Action, Field, Row, Section } from '../model';
-import { dateTime, dateValue, newRequestId, period, stringValue, whole } from './fields';
+import { choices, dateTime, dateValue, newRequestId, period, stringValue, whole } from './fields';
 import { inventurPath } from './inventur';
 
 const path = '/api/intern/pflege/verleih';
@@ -311,9 +311,23 @@ async function newLoan(): Promise<Section> {
   };
 }
 
-export async function verleih(): Promise<Section> {
+const loanFilters = { offen: 'Offen', ueberfaellig: 'Überfällig', verlauf: 'Verlauf', alle: 'Alle' };
+
+export function matchesLoan(
+  loan: VerleihVorgang, filter: string, search: string, now = new Date()
+): boolean {
+  const open = loan.status === 'genehmigt' || loan.status === 'ausgegeben';
+  const matchingStatus = filter === 'alle'
+    || (filter === 'offen' && open)
+    || (filter === 'ueberfaellig' && overdue(loan, now))
+    || (filter === 'verlauf' && ['abgeschlossen', 'abgelehnt', 'zurueckgezogen'].includes(loan.status));
+  return matchingStatus && [loan.entleiher, loan.verantwortlich, ...loan.positionen.map(({ bezeichnung }) => bezeichnung)]
+    .join(' ').toLocaleLowerCase('de').includes(search.trim().toLocaleLowerCase('de'));
+}
+
+async function loans(filter = 'offen', search = '', filtered = false): Promise<Section> {
   const { vorgaenge, darfEinrichten } = await request<VerleihUebersicht>(path);
-  const rows: Row[] = vorgaenge.map((loan) => ({
+  const rows: Row[] = vorgaenge.filter((loan) => matchesLoan(loan, filter, search)).map((loan) => ({
     title: loan.entleiher,
     subtitle: period(loan.von, loan.bis),
     detail: labelFor(loan),
@@ -325,8 +339,26 @@ export async function verleih(): Promise<Section> {
     },
   }));
   return {
-    rows: [...(darfEinrichten ? [{ title: 'Materialwart', open: materialwart }] : []), ...rows],
-    actions: [{ label: 'Ausleihe eintragen', run: newLoan }],
-    empty: 'Noch keine Ausleihen eingetragen.',
+    title: filtered ? 'Ausleihsuche' : undefined,
+    reload: () => loans(filter, search, filtered),
+    rows: [...(!filtered && darfEinrichten ? [{ title: 'Materialwart', open: materialwart }] : []), ...rows],
+    actions: filtered ? [] : [
+      { label: 'Ausleihe eintragen', run: newLoan },
+      {
+        label: 'Ausleihen suchen und filtern',
+        fields: [
+          { key: 'suche', label: 'Person, Gruppe oder Material' },
+          { key: 'status', label: 'Status', initial: filter, choices: choices(loanFilters) },
+        ],
+        async run(values) {
+          return loans(values.status || 'offen', values.suche ?? '', true);
+        },
+      },
+    ],
+    empty: 'Keine passenden Ausleihen.',
   };
+}
+
+export async function verleih(): Promise<Section> {
+  return loans();
 }

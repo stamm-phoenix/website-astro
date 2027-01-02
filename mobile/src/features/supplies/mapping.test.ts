@@ -5,7 +5,7 @@ import type { SammelAktion, SammelBestellung } from 'api/lib/sammelbestellung-mo
 import type { VerleihVorgang } from 'api/lib/verleih-model';
 import { supplies } from './index';
 import { dateValue } from './fields';
-import { articleInput, countedStock } from './inventur';
+import { articleInput, countedStock, matchesArticle } from './inventur';
 import { campaignStatus, euroCents, orderSection, statusUpdate } from './orders';
 import { managedPlanSection } from './steuerung';
 import { returnActions } from './verleih';
@@ -83,6 +83,12 @@ describe('Inventur', () => {
     expect(() => countedStock(article, { 'bestand-9': '1,5', 'bestand-10': '4' })).toThrow();
   });
 
+  test('searches variant names and can filter for missing parts', () => {
+    expect(matchesArticle(article, { suche: ' m ', kategorie: 'kleidung' })).toBe(true);
+    expect(matchesArticle(article, { zustand: 'fehlt' })).toBe(false);
+    expect(matchesArticle({ ...article, fehlend: 'Knopf' }, { zustand: 'fehlt' })).toBe(true);
+  });
+
   test('article edits preserve stock and existing variant IDs', () => {
     const values = {
       bezeichnung: 'Kluft',
@@ -96,6 +102,10 @@ describe('Inventur', () => {
     expect(articleInput(article, values).varianten).toEqual([
       { id: 9, bezeichnung: 'M', bestand: 12 },
       { id: 10, bezeichnung: 'L', bestand: 3 },
+      { id: null, bezeichnung: 'S', bestand: 0 },
+    ]);
+    expect(articleInput(article, { ...values, entfernen: 'L', 'edit-bestand-9': '0' }).varianten).toEqual([
+      { id: 9, bezeichnung: 'M', bestand: 0 },
       { id: null, bezeichnung: 'S', bestand: 0 },
     ]);
     expect(() => articleInput(article, { ...values, varianten: 'm' })).toThrow(
