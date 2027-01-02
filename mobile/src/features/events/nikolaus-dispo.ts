@@ -50,13 +50,26 @@ function teamVisits(data: StaffNikolausDispoData, rows: StaffNikolausDispoRow[])
 }
 
 async function teamDispo(date: string, name: string): Promise<Section> {
-  const data = await getDispo(date);
+  const [data, status] = await Promise.all([getDispo(date), nikolausStatus()]);
   const team = data.teams.find((item) => item.name === name);
   if (!team) throw new Error('Dieses Team ist nicht mehr eingerichtet.');
   return {
     title: teamLabel(team),
     description: day(date),
-    rows: teamVisits(data, data.rows.filter((row) => row.team === name)),
+    rows: [
+      ...(data.members[name] ?? []).map(({ name: member, role }) => ({ title: member, subtitle: role })),
+      ...teamVisits(data, data.rows.filter((row) => row.team === name)),
+    ],
+    actions: status.staffActive && !status.maintenance ? [{
+      label: 'Teamname ändern',
+      fields: [{ key: 'name', label: 'Teamname', initial: team.label ?? '' }],
+      run: async (values) => {
+        await request(`/api/intern/pflege/nikolaus-teamname?date=${encodeURIComponent(date)}`, {
+          method: 'PUT', body: { team: name, name: values.name?.trim() ?? '' },
+        });
+        return 'Teamname gespeichert.';
+      },
+    }] : undefined,
     empty: 'Keine Besuche eingeplant',
   };
 }

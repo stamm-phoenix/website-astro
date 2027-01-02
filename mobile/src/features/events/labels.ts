@@ -36,3 +36,8 @@ export function count(value: number, singular: string, plural: string): string {
 export function teamLabel(team: { name: string; label?: string }): string {
   return team.label ? `Team ${team.name} – ${team.label}` : `Team ${team.name}`;
 }
+
+export function plainTextHtml(value = ''): string {
+  return value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\r?\n/g, '<br>');
+}

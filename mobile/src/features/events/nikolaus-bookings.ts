@@ -2,11 +2,13 @@ import type { StaffBooking } from 'api/lib/nikolaus-api';
 import { request } from '../../connection/api';
 import type { Load, Row, Section } from '../model';
 import { count, day, join } from './labels';
+import { availableSlots, bookingActions, bookingEditor } from './nikolaus-booking-actions';
+import type { BookingSlot } from './nikolaus-booking-actions';
 
 export const nikolausRoot = '/api/intern/nikolaus';
 
 interface BookingOverview {
-  slots: { key: string; date: string; time: string; endTime: string; capacity: number; taken: number }[];
+  slots: BookingSlot[];
   bookings: StaffBooking[];
   lockedDays: string[];
 }
@@ -28,7 +30,11 @@ export function detailRow(title: string, value: string): Row[] {
   return value.trim() ? [{ title, detail: value }] : [];
 }
 
-function bookingDetail(booking: StaffBooking, configured: boolean): Section {
+async function bookingDetail(id: string): Promise<Section> {
+  const [overview, status] = await Promise.all([loadBookings(), nikolausStatus()]);
+  const booking = overview.bookings.find((item) => item.id === id);
+  if (!booking) throw new Error('Diese Anmeldung ist nicht mehr verfügbar.');
+  const configured = overview.slots.some(({ key }) => key === booking.slotKey);
   return {
     title: booking.familyName,
     description: join([
@@ -43,7 +49,10 @@ function bookingDetail(booking: StaffBooking, configured: boolean): Section {
       ...detailRow('Hinweise zur Adresse', booking.addressNotes),
       ...detailRow('Versteck', booking.hidingPlace),
       ...detailRow('Anmerkungen der Familie', booking.notes),
+      ...detailRow('Merkmale für die Einteilung', (booking.internalTags ?? []).join(', ')),
     ],
+    actions: status.staffActive && !status.maintenance
+      ? bookingActions(booking, overview.slots, overview.lockedDays) : undefined,
   };
 }
 
@@ -55,7 +64,7 @@ function bookingRow(booking: StaffBooking, configured: boolean): Row {
       bookingStatuses[booking.status],
       configured ? '' : 'Termin klären',
     ]),
-    open: async () => bookingDetail(booking, configured),
+    open: () => bookingDetail(booking.id),
   };
 }
 
@@ -73,7 +82,8 @@ function dayBookings(date: string, overview: BookingOverview): Section {
         subtitle: `${slot.taken} von ${slot.capacity} Plätzen belegt`,
         open: async () => ({
           title: `${day(date)}, ${slot.time} Uhr`,
-          rows: bookings.filter((booking) => booking.slotKey === slot.key).map((booking) => bookingRow(booking, true)),
+          rows: (await loadBookings()).bookings.filter((booking) => booking.slotKey === slot.key)
+            .map((booking) => bookingRow(booking, true)),
           empty: 'Keine Anmeldungen für diesen Termin',
         }),
       })),
@@ -87,7 +97,8 @@ function loadBookings(): Promise<BookingOverview> {
 }
 
 export async function nikolaus(): Promise<Section> {
-  const data = await loadBookings();
+  const [data, status] = await Promise.all([loadBookings(), nikolausStatus()]);
+  const choices = availableSlots(data.slots, data.lockedDays, new Date());
   const dates = [...new Set([
     ...data.slots.map(({ date }) => date),
     ...data.bookings.map(({ slotKey }) => slotKey.slice(0, 10)),
@@ -102,6 +113,7 @@ export async function nikolaus(): Promise<Section> {
       ]),
       open: async () => dayBookings(date, await loadBookings()),
     })),
+    actions: status.staffActive && !status.maintenance && choices.length ? [bookingEditor(choices)] : undefined,
     empty: 'Keine Nikolaustermine',
   };
 }

@@ -42,8 +42,16 @@ function editProfile(helper?: StaffNikolausHelper): Action {
     fields: [
       { key: 'name', label: 'Name', initial: initial.name, required: true },
       { key: 'notes', label: 'Bemerkungen', initial: initial.notes, multiline: true },
+      { key: 'prefer', label: 'Bevorzugt zu Familien mit (je Merkmal eine Zeile)', initial: initial.positiveTags.join('\n'), multiline: true },
+      { key: 'avoid', label: 'Nicht zu Familien mit (je Merkmal eine Zeile)', initial: initial.negativeTags.join('\n'), multiline: true },
     ],
-    run: ({ name, notes }) => saveHelper({ ...initial, name: name?.trim() ?? '', notes: notes?.trim() ?? '' }, helper),
+    run: ({ name, notes, prefer, avoid }) => {
+      const tags = (value = '') => value.split('\n').map((item) => item.trim()).filter(Boolean);
+      return saveHelper({
+        ...initial, name: name?.trim() ?? '', notes: notes?.trim() ?? '',
+        positiveTags: tags(prefer), negativeTags: tags(avoid),
+      }, helper);
+    },
   };
 }
 
@@ -84,6 +92,7 @@ async function helperDetail(id: string, selectedDate?: string): Promise<Section>
       actions: writable && !locked ? [editAvailability(selectedDate, helper)] : undefined,
     };
   }
+  let deleted = false;
   return {
     title: helper.name,
     description: data.assigned.includes(helper.id) ? 'Eingeteilt' : 'Noch nicht eingeteilt',
@@ -97,7 +106,19 @@ async function helperDetail(id: string, selectedDate?: string): Promise<Section>
       ...detailRow('Bevorzugt zu Familien mit', helper.positiveTags.join(', ')),
       ...detailRow('Nicht zu Familien mit', helper.negativeTags.join(', ')),
     ],
-    actions: writable ? [editProfile(helper)] : undefined,
+    actions: writable ? [
+      editProfile(helper),
+      ...(!data.assigned.includes(helper.id) ? [{
+        label: 'Helfende Person entfernen',
+        confirm: `„${helper.name}“ aus der Liste entfernen?`,
+        run: async () => {
+          await request(`${path}/${encodeURIComponent(helper.id)}`, { method: 'DELETE', etag: helper.etag });
+          deleted = true;
+          return 'Helfende Person entfernt.';
+        },
+      }] : []),
+    ] : undefined,
+    reload: () => deleted ? nikolausHelfende() : helperDetail(id),
     empty: 'Keine Besuchstage eingerichtet',
   };
 }

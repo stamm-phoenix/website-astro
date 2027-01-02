@@ -3,11 +3,13 @@ import type {
   ReiseBeitrag,
   ReiseBeitragArt,
   ReiseBeitragInput,
+  ReiseFoto,
   ReiseTagebuch,
 } from 'api/lib/reisetagebuch-model';
 import { request } from '../../connection/api';
+import { downloadFile, pickImage, uploadPhoto } from '../../platform/files';
 import type { Action, Field, Row, Section } from '../model';
-import { count, day, join, timestamp } from './labels';
+import { day, join, timestamp } from './labels';
 
 const travelModes: Record<ReiseVerkehrsmittel, string> = {
   flugzeug: 'Flugzeug',
@@ -35,6 +37,7 @@ export function postInput(
   art: ReiseBeitragArt,
   values: Record<string, string>,
   post?: ReiseBeitrag,
+  fotoId?: number,
 ): ReiseBeitragInput {
   const datum = values.date?.trim() ?? '';
   const parsed = new Date(datum + 'T00:00:00Z');
@@ -46,6 +49,7 @@ export function postInput(
   const text = values.text?.trim() ?? '';
   const ort = art === 'ort' ? values.place?.trim() ?? '' : '';
   const fotos = post?.fotos.map(({ id }) => id) ?? [];
+  if (fotoId !== undefined) fotos.push(fotoId);
   if (titel.length > 200 || ort.length > 200 || text.length > 10_000) {
     throw new Error('Titel und Ort dürfen je 200 Zeichen lang sein, der Text 10.000.');
   }
@@ -71,6 +75,10 @@ export function postEditor(path: string, art: ReiseBeitragArt, post?: ReiseBeitr
     { key: 'date', label: 'Datum', initial: post?.datum, placeholder: 'JJJJ-MM-TT', required: true },
     { key: 'title', label: 'Titel', initial: post?.titel },
     { key: 'text', label: 'Text', initial: post?.text, multiline: true },
+    ...(post && post.fotos.length >= 100 ? [] : [{
+      key: 'photo', label: 'Foto hinzufügen', initial: 'no',
+      choices: [{ value: 'no', label: 'Nein' }, { value: 'yes', label: 'Ja' }],
+    }]),
   ];
   if (art === 'ort') {
     fields.push({ key: 'place', label: 'Ort', initial: post?.ort });
@@ -85,13 +93,26 @@ export function postEditor(path: string, art: ReiseBeitragArt, post?: ReiseBeitr
     label: post ? 'Beitrag bearbeiten' : art === 'ort' ? 'Beitrag an einem Ort' : 'Beitrag unterwegs',
     fields,
     run: async (values) => {
-      const body = postInput(art, values, post);
-      if (post) {
-        await request(`${path}/beitraege/${post.id}`, { method: 'PATCH', body: { ...body, etag: post.etag } });
-        return 'Beitrag gespeichert.';
+      let added: ReiseFoto | undefined;
+      try {
+        if (values.photo === 'yes') {
+          // Validate the draft before asking for a photo. A photo alone may be the post.
+          postInput(art, values, post, 0);
+          const image = await pickImage();
+          if (!image) throw new Error('Fotoauswahl abgebrochen. Du kannst es erneut versuchen oder ohne Foto speichern.');
+          added = await uploadPhoto<ReiseFoto>(`${path}/fotos?name=Foto.jpg`, image);
+        }
+        const body = postInput(art, values, post, added?.id);
+        if (post) {
+          await request(`${path}/beitraege/${post.id}`, { method: 'PATCH', body: { ...body, etag: post.etag } });
+          return 'Beitrag gespeichert.';
+        }
+        await request(`${path}/beitraege`, { method: 'POST', body });
+        return 'Beitrag hinzugefügt.';
+      } catch (error) {
+        if (added) await request(`${path}/fotos/${added.id}`, { method: 'DELETE' }).catch(() => undefined);
+        throw error;
       }
-      await request(`${path}/beitraege`, { method: 'POST', body });
-      return 'Beitrag hinzugefügt.';
     },
   };
 }
@@ -99,12 +120,27 @@ export function postEditor(path: string, art: ReiseBeitragArt, post?: ReiseBeitr
 export function postSection(path: string, diary: ReiseTagebuch, post: ReiseBeitrag): Section {
   const comments = post.kommentare.filter(({ fotoId }) => fotoId === null);
   const reactions = post.reaktionen.filter(({ fotoId }) => fotoId === null);
-  const videos = post.fotos.filter(({ video }) => !!video).length;
-  const photos = post.fotos.length - videos;
   const rows: Row[] = [
     ...(post.text ? [{ title: 'Beitrag', detail: post.text }] : []),
-    ...(photos ? [{ title: count(photos, 'Foto', 'Fotos') }] : []),
-    ...(videos ? [{ title: count(videos, 'Video', 'Videos') }] : []),
+    ...post.fotos.map((photo, index) => {
+      const title = `${photo.video ? 'Video' : 'Foto'} ${index + 1}`;
+      const imagePath = `${path}/fotos/${photo.id}?groesse=gross`;
+      return {
+        title,
+        open: async () => ({
+          title,
+          rows: [{ title, imagePath }],
+          actions: photo.video ? undefined : [{
+            label: 'Foto speichern',
+            run: async () => {
+              const saved = await downloadFile(imagePath, `Foto-${photo.id}.webp`, 'image/webp');
+              return saved ? 'Foto gespeichert.' : 'Speichern abgebrochen.';
+            },
+          }],
+        }),
+      };
+    }),
+    ...(post.gesehen?.length ? [{ title: 'Gesehen von', detail: post.gesehen.map(({ name }) => name).join(', ') }] : []),
     ...(reactions.length ? [{
       title: 'Reaktionen',
       detail: reactions.map(({ emoji, anzahl, ich }) => `${emoji} ${anzahl}${ich ? ' (auch von dir)' : ''}`).join(' · '),
@@ -132,7 +168,14 @@ export function postSection(path: string, diary: ReiseTagebuch, post: ReiseBeitr
     ]),
     rows,
     actions: [
-      ...(canEditPost(diary, post) ? [postEditor(path, post.art, post)] : []),
+      ...(canEditPost(diary, post) ? [postEditor(path, post.art, post), {
+        label: 'Beitrag löschen',
+        confirm: `„${postTitle(post)}“ mit allen Fotos endgültig löschen?`,
+        run: async () => {
+          await request(`${path}/beitraege/${post.id}`, { method: 'DELETE', etag: post.etag });
+          return 'Beitrag gelöscht.';
+        },
+      }] : []),
       {
         label: 'Kommentieren',
         fields: [{ key: 'text', label: 'Kommentar', required: true, multiline: true }],

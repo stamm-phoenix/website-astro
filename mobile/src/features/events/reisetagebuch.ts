@@ -3,9 +3,10 @@ import { request } from '../../connection/api';
 import type { Action, Section } from '../model';
 import { count, day, dayRange, join } from './labels';
 import { postEditor, postSection, postTitle } from './reise-beitrag';
+import { diaryPeople, roles } from './reise-personen';
+import { diaryPresentation } from './reise-praesentation';
 
 const root = '/api/intern/reisetagebuch';
-const roles = { besitzer: 'Besitzer*in', autor: 'Co-Autor*in', besucher: 'Besucher*in' };
 
 function diaryEditor(current?: ReiseTagebuch): Action {
   return {
@@ -34,25 +35,50 @@ function diaryEditor(current?: ReiseTagebuch): Action {
 async function diaryDetail(id: number): Promise<Section> {
   const path = `${root}/${id}`;
   const diary = await request<ReiseTagebuch>(path);
+  const own = diary.personen.find(({ login }) => login === diary.login);
+  const owner = diary.rolle === 'besitzer';
+  const actions: Action[] = [
+    ...(diary.rolle === 'besucher' ? [] : [postEditor(path, 'ort'), postEditor(path, 'unterwegs')]),
+    { label: 'Präsentation', run: async () => diaryPresentation(path, await request<ReiseTagebuch>(path)) },
+    { label: 'Personen', run: async () => ({ ...await diaryPeople(path), reload: () => diaryPeople(path) }) },
+  ];
+  let accessRemoved = false;
+  if (owner) actions.push(diaryEditor(diary), {
+    label: 'Tagebuch löschen',
+    confirm: `„${diary.titel}“ mit allen Beiträgen und Fotos endgültig löschen?`,
+    run: async () => {
+      await request(path, { method: 'DELETE', etag: diary.etag });
+      accessRemoved = true;
+      return 'Tagebuch gelöscht.';
+    },
+  });
+  if (own && (!owner || diary.personen.some((person) => person.id !== own.id && person.rolle === 'besitzer'))) {
+    actions.push({
+      label: 'Tagebuch verlassen',
+      confirm: `„${diary.titel}“ verlassen? Du verlierst den Zugang zu den Beiträgen.`,
+      run: async () => {
+        await request(`${path}/personen/${own.id}`, { method: 'DELETE' });
+        accessRemoved = true;
+        return 'Tagebuch verlassen.';
+      },
+    });
+  }
+
   return {
     title: diary.titel,
     description: diary.beschreibung || undefined,
+    reload: () => accessRemoved ? reisetagebuch() : diaryDetail(id),
     rows: diary.beitraege.map((post) => ({
       title: postTitle(post),
       subtitle: join([day(post.datum), post.ort, post.autorName]),
       open: async () => {
         const fresh = await request<ReiseTagebuch>(path);
         const currentPost = fresh.beitraege.find((candidate) => candidate.id === post.id);
-        if (!currentPost) throw new Error('Dieser Beitrag ist nicht mehr verfügbar.');
-        return postSection(path, fresh, currentPost);
+        return currentPost ? postSection(path, fresh, currentPost) : diaryDetail(id);
       },
     })),
     empty: 'Noch keine Beiträge',
-    actions: diary.rolle === 'besucher' ? undefined : [
-      postEditor(path, 'ort'),
-      postEditor(path, 'unterwegs'),
-      ...(diary.rolle === 'besitzer' ? [diaryEditor(diary)] : []),
-    ],
+    actions,
   };
 }
 
@@ -63,6 +89,7 @@ export async function reisetagebuch(): Promise<Section> {
       title: diary.titel,
       subtitle: join([dayRange(diary.von, diary.bis), roles[diary.rolle]]),
       detail: count(diary.beitraege, 'Beitrag', 'Beiträge'),
+      imagePath: diary.titelFoto ? `${root}/${diary.id}/fotos/${diary.titelFoto}?groesse=klein` : undefined,
       open: () => diaryDetail(diary.id),
     })),
     actions: [diaryEditor()],
