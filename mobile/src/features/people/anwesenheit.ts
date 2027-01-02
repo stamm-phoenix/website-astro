@@ -327,7 +327,7 @@ async function loadStufe(stufe: Stufe): Promise<Section> {
       },
       {
         title: 'Verlauf & Statistik',
-        subtitle: `${meetings.length} erfasste Termine`,
+        subtitle: meetings.length === 1 ? '1 erfasster Termin' : `${meetings.length} erfasste Termine`,
         open: () => loadHistory(stufe, loadTermin),
       },
     ],

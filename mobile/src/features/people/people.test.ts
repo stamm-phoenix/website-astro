@@ -50,6 +50,7 @@ describe('Anwesenheit', () => {
       notes: '',
       cancelled: false,
     };
+    expect(attendanceMonths([{ ...held, members: 1 }])[0].detail).toBe('Ø 1 Kind · 1 entschuldigt · 1 Gast');
     expect(
       attendanceMonths(
         [

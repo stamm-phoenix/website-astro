@@ -9,7 +9,7 @@ import type {
 import { request } from '../../connection/api';
 import type { Action, Row, Section } from '../model';
 import { pdfAction } from '../pdf';
-import { attendanceMonths } from './anwesenheit-statistik';
+import { attendanceMonths, guestCount } from './anwesenheit-statistik';
 import { dayLabel } from './presentation';
 
 export const overviewPath = '/api/intern/anwesenheit';
@@ -62,7 +62,7 @@ function meetingRow(slug: StufeSlug, meeting: AnwesenheitMeeting, edit: EditMeet
     title: dayLabel(meeting.date),
     subtitle: meeting.cancelled
       ? 'Ausgefallen'
-      : `${meeting.members} anwesend · ${meeting.excused} entschuldigt · ${meeting.guests} Gäste`,
+      : `${meeting.members} anwesend · ${meeting.excused} entschuldigt · ${guestCount(meeting.guests)}`,
     detail: meeting.notes || 'Kein Inhalt erfasst',
     open: () => loadHistoryEntry(slug, meeting.date, edit),
   };
@@ -125,7 +125,7 @@ export async function loadHistory(stufe: Stufe, edit: EditMeeting): Promise<Sect
         ...meetings.flatMap((meeting) => [
           `${dayLabel(meeting.date)} · ${meeting.cancelled
             ? 'Ausgefallen'
-            : `${meeting.members} Kinder · ${meeting.excused} entschuldigt · ${meeting.guests} Gäste`}`,
+            : `${meeting.members} ${meeting.members === 1 ? 'Kind' : 'Kinder'} · ${meeting.excused} entschuldigt · ${guestCount(meeting.guests)}`}`,
           meeting.notes || 'Kein Inhalt erfasst',
           '',
         ]),

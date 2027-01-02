@@ -9,6 +9,10 @@ interface Month {
   guests: number;
 }
 
+export function guestCount(count: number): string {
+  return count === 1 ? '1 Gast' : count + ' Gäste';
+}
+
 export function attendanceMonths(meetings: AnwesenheitMeeting[], today?: string): Row[] {
   let minimum = '';
   if (today) {
@@ -48,7 +52,7 @@ export function attendanceMonths(meetings: AnwesenheitMeeting[], today?: string)
         }).format(new Date(`${key}-01T00:00:00Z`)),
         bar: month.held && peak ? month.members / month.held / peak : 0,
         subtitle: `${month.held} stattgefunden · ${month.cancelled} ausgefallen`,
-        detail: `Ø ${average} Kinder · ${month.excused} entschuldigt · ${month.guests} Gäste`,
+        detail: `Ø ${average} ${average === '1' ? 'Kind' : 'Kinder'} · ${month.excused} entschuldigt · ${guestCount(month.guests)}`,
       };
     });
 }
