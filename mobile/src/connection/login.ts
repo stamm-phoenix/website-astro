@@ -59,12 +59,34 @@ export function loginCode(link: string, state: string): string | null {
   return query.get('code') ?? '';
 }
 
-export async function authenticate<T>(step: 'start' | 'exchange', body: object): Promise<T> {
+export async function authenticate<T>(
+  step: 'start' | 'exchange', body: object, timeout = step === 'start' ? 90000 : 30000,
+): Promise<T> {
   const response = await fetch(origin + '/.auth/mobile/' + step, {
     method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(step === 'start' ? 90000 : 30000),
+    body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
   });
   if (response.status === 403) throw new Error('Dieses Konto hat keinen Zugang zum Leitendenbereich.');
   if (!response.ok || response.redirected) throw new Error('Die Anmeldung ist gerade nicht verfügbar.');
   return await response.json() as T;
+}
+
+// The server accepts a login for ten minutes. Most of that has to remain for the password and MFA.
+const preparedLifetime = 2 * 60_000;
+let prepared: { at: number; login: Promise<Login | null> } | null = null;
+
+/** Fetches the address of the login page ahead of the tap. Microsoft is only contacted once it opens. */
+export function prepareLogin(): void {
+  prepared = { at: Date.now(), login: authenticate<Login>('start', {}, 10000).catch(() => null) };
+}
+
+/** Each prepared login is handed out once, so its state and verifier never serve two attempts. */
+export async function takeLogin(): Promise<Login> {
+  const ready = prepared;
+  prepared = null;
+  if (ready && Date.now() - ready.at < preparedLifetime) {
+    const login = await ready.login;
+    if (login) return login;
+  }
+  return authenticate<Login>('start', {});
 }

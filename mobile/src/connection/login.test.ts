@@ -1,10 +1,11 @@
-import { afterEach, expect, test } from 'bun:test';
-import { callbackUrl, isLoginRequest, loginCode, staffUser, warmPreview } from './login';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { callbackUrl, isLoginRequest, loginCode, prepareLogin, staffUser, takeLogin, warmPreview } from './login';
 import { bindSession, essensplanungRequest, request } from './api';
 
 const original = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = original;
+  setSystemTime();
   bindSession(null, null);
 });
 
@@ -101,4 +102,27 @@ test('an open plan cannot write once the staff session or its grant is gone', as
     })).rejects.toThrow();
     expect(calls).toEqual(['/api/intern/essensplanung/meine']);
   }
+});
+
+test('hands out a prepared login once, and a fresh one after expiry or a failed attempt', async () => {
+  let calls = 0;
+  let offline = false;
+  globalThis.fetch = async (url) => {
+    expect(String(url)).toEndWith('/.auth/mobile/start');
+    calls++;
+    if (offline) throw new Error('offline');
+    return Response.json({ url: '', state: String(calls), verifier: '', editorId: '' });
+  };
+  prepareLogin();
+  expect((await takeLogin()).state).toBe('1');
+  expect((await takeLogin()).state).toBe('2');
+
+  prepareLogin();
+  setSystemTime(Date.now() + 3 * 60_000);
+  expect((await takeLogin()).state).toBe('4');
+
+  offline = true;
+  prepareLogin();
+  offline = false;
+  expect((await takeLogin()).state).toBe('6');
 });

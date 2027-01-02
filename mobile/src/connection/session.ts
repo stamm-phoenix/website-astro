@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PhoenixLogin } from 'app-phoenixlogin';
+import { preloadFeatures } from '../features/modules';
 import { bindSession, request } from './api';
-import { authenticate, callbackUrl, isLoginRequest, loginCode, staffUser, warmPreview, type Identity, type Login, type User } from './login';
+import {
+  authenticate, callbackUrl, isLoginRequest, loginCode, prepareLogin, staffUser, takeLogin, warmPreview,
+  type Identity, type User,
+} from './login';
 
 interface Session {
   user: User | null;
@@ -11,6 +15,10 @@ interface Session {
   signIn: () => void;
   cancel: () => void;
   signOut: () => void;
+}
+
+function withNikolaus(user: User): User {
+  return { ...user, roles: [...user.roles, 'nikolaus-active'] };
 }
 
 export function useSession(): Session {
@@ -27,12 +35,18 @@ export function useSession(): Session {
     setPhase('idle');
     setUser(null);
     setError(message);
+    prepareLogin();
   }, []);
   const cancel = useCallback(() => reset(null), [reset]);
 
   useEffect(() => {
-    void warmPreview();
+    let mounted = true;
+    void warmPreview().then(() => {
+      // A tap during the wait has already fetched its own login.
+      if (mounted && !active.current) prepareLogin();
+    });
     return () => {
+      mounted = false;
       attempt.current++;
       active.current = false;
       bindSession(null, null);
@@ -47,11 +61,14 @@ export function useSession(): Session {
     setPhase('start');
     let step: 'start' | 'page' | 'exchange' = 'start';
     try {
-      const login = await authenticate<Login>('start', {});
+      const login = await takeLogin();
       if (current !== attempt.current) return;
       if (!isLoginRequest(login)) throw new Error();
       step = 'page';
-      const link = await new PhoenixLogin().signIn(login.url, callbackUrl);
+      const page = new PhoenixLogin().signIn(login.url, callbackUrl);
+      // The password takes longer than evaluating all areas, so none of them has to be loaded on opening.
+      preloadFeatures();
+      const link = await page;
       if (current !== attempt.current) return;
       if (!link) return reset(null);
       const code = loginCode(link, login.state);
@@ -64,15 +81,18 @@ export function useSession(): Session {
       if (current !== attempt.current) return;
       if (!session) throw new Error();
       bindSession(session, () => reset('Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.'), login.editorId);
+      // Both requests only need the session. Waiting for the account first would show seasonal
+      // modules late and make the overview load everything twice.
+      let seasonal = false;
+      void request<{ staffActive: boolean }>('/api/intern/nikolaus/status').then((status) => {
+        if (current !== attempt.current || !status.staffActive) return;
+        seasonal = true;
+        setUser((known) => known && withNikolaus(known));
+      }).catch(() => { /* Keep seasonal modules hidden when unavailable. */ });
       const person = staffUser(await request<Identity>('/.auth/me'));
       if (current !== attempt.current) return;
-      setUser(person);
+      setUser(seasonal ? withNikolaus(person) : person);
       setPhase('idle');
-      void request<{ staffActive: boolean }>('/api/intern/nikolaus/status').then((status) => {
-        if (current === attempt.current && status.staffActive) {
-          setUser({ ...person, roles: [...person.roles, 'nikolaus-active'] });
-        }
-      }).catch(() => { /* Keep seasonal modules hidden when unavailable. */ });
     } catch {
       if (current !== attempt.current) return;
       const message = {
