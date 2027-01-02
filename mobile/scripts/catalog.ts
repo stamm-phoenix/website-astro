@@ -56,14 +56,16 @@ await Bun.write(new URL('tabIcons.ts', generated), [
   ...imports, 'const icons: Record<string, typeof icon0> = {', ...icons, '};', 'export default icons;',
 ].join('\n'));
 
-for (const name of ['staffSearch', 'staffModuleTypes', 'listenFilter']) {
+for (const name of ['staffSearch', 'staffModuleTypes', 'listenFilter', 'staffCommonTasks']) {
   await Bun.write(new URL(name + '.ts', generated), Bun.file(`../web/src/lib/${name}.ts`));
 }
 
 // Bundle only the shared client logic. Server dependencies remain type-only
 // declarations (contracts.json), so no credentials or Node runtime ship.
 const shared = ['fahrtenPlan', 'campflowFields', 'eigenbeleg', 'belege', 'kostenstellen', 'essensplanungSteuerung',
-  'essensplanungPackliste', 'sammelbestellung', 'sammelKatalog'];
+  'essensplanungPackliste', 'sammelbestellung', 'sammelKatalog',
+  'namiAbgleich', 'personen', 'personenVorschlaege', 'campflowGroups', 'abrechnungRechnung', 'kjrZuschuss', 'abrechnungList',
+  'kurzbeschreibung', 'essensplanungStartseite', 'kjrFristen', 'aktionArt', 'beitraege', 'campflowBelege', 'helpContacts'];
 await Bun.build({
   entrypoints: shared.map((name) => `../web/src/lib/${name}.ts`),
   target: 'browser',

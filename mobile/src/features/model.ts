@@ -12,7 +12,10 @@ export interface Row {
   title: string;
   subtitle?: string;
   imageUrl?: string;
+  imagePath?: string;
   detail?: string;
+  /** Value relative to the largest monthly average (0 to 1). */
+  bar?: number;
   /** A local detail page, optionally loading more data on entry. */
   open?: Load;
   actions?: Action[];
@@ -32,6 +35,8 @@ export interface Field {
 
 export interface Action {
   label: string;
+  /** Only for actions that open a picker or preview without saving changes. */
+  direct?: boolean;
   /** Show the decision before a write. */
   confirm?: string;
   fields?: Field[];
